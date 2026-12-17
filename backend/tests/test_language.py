@@ -88,12 +88,9 @@ def test_air_india_express_borrowing_is_said(client: TestClient) -> None:
     if not ix:
         pytest.skip("no Air India Express flight in the stand-in schedule for that day")
     assert any("Air India Express has no figure of its own" in r for r in ix[0]["exposure"]["reasons"])
+    assert any("fog season (January 2026, February 2026)" in r for r in ix[0]["exposure"]["reasons"])
     for o in options:
-        assert (
-            "On-time record" in o["exposure"]["reasons"][-1]
-            or "No DGCA on-time figure" in o["exposure"]["reasons"][-1]
-            or "group figure" in o["exposure"]["reasons"][-1]
-        )
+        assert any("On-time record" in r or "No DGCA on-time figure" in r for r in o["exposure"]["reasons"])
 
 
 @pytest.mark.parametrize("lang", ["en", "hi"])

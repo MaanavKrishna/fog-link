@@ -82,7 +82,7 @@ def test_real_schedule_slice(dataset: DataSet) -> None:
     assert options, "stand-in schedule has Delhi to Bengaluru flights on 21 Dec 2026"
     assert all(o.date == "2026-12-21" for o in options)
     with_record = [o for o in options if o.airlineOnTimePct is not None]
-    assert with_record and all(o.airlineOnTimeMonth == "2025-12" for o in with_record)
+    assert with_record and all(o.airlineOnTimeMonth == "2026-01/2026-02" for o in with_record)
 
 
 def test_no_safest_tag_on_a_tie_or_without_data() -> None:

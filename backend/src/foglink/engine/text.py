@@ -70,6 +70,18 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "{airport} पर {month} में {airline} की समय-पालन दर: {pct}% (DGCA का मासिक आँकड़ा, पूरे दिन का, "
         "एयरलाइन द्वारा बताया गया)।",
     },
+    "exp.on_time_season": {
+        "en": "On-time record at {airport} in the fog season ({months}): ({parts}) / {count} = {pct}% for {airline} "
+        "(DGCA monthly figures, all day, reported by the airline).",
+        "hi": "कोहरे के मौसम ({months}) में {airport} पर {airline} की समय-पालन दर: ({parts}) / {count} = {pct}% "
+        "(DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    },
+    "exp.on_time_december": {
+        "en": "{month} was {pct}%, but DGCA's report for that month shows disruption at one airline, "
+        "so it is not used.",
+        "hi": "{month} में यह {pct}% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, "
+        "इसलिए इसे नहीं लिया गया।",
+    },
     "exp.on_time_group": {
         "en": "{airline} has no figure of its own in the DGCA report; "
         "this is the {group} group figure, which includes it.",
