@@ -204,7 +204,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T13:11:13+00:00"
+   "asOf": "2026-12-17T13:19:44+00:00"
   }
  },
  {
@@ -412,7 +412,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T13:11:13+00:00"
+   "asOf": "2026-12-17T13:19:44+00:00"
   }
  }
 ]

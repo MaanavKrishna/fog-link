@@ -18,11 +18,12 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from foglink.adapters.http import SourceUnavailable
-from foglink.engine.contract import Leg, to_json
+from foglink.engine.contract import Leg, TripAssessment, to_json
 from foglink.engine.decode import DecodeError, from_json
 from foglink.service import NotFound, Services, services_from_env
 
 MAX_LEGS = 6
+MAX_TICKET_CHARS = 5000
 
 
 class BadRequest(ValueError):
@@ -129,6 +130,28 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         ):
             raise BadRequest("transferMinutes must be a whole number from 0 to 1440")
         return _ok(services().assess(legs, transfer))
+
+    @app.post("/api/ticket/parse")
+    async def ticket_parse(request: Request) -> JSONResponse:
+        text = (await _json_body(request)).get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise BadRequest("text must be a non-empty string")
+        if len(text) > MAX_TICKET_CHARS:
+            raise BadRequest(f"text must be at most {MAX_TICKET_CHARS} characters")
+        return _ok(services().parse_ticket(text))
+
+    @app.post("/api/explain")
+    async def explain(request: Request) -> JSONResponse:
+        body = await _json_body(request)
+        lang = body.get("lang", "en")
+        if lang not in ("en", "hi"):
+            raise BadRequest("lang must be 'en' or 'hi'")
+        assessment = from_json(TripAssessment, body.get("assessment"), "$.assessment")
+        return _ok(services().explain(assessment, lang))
+
+    @app.get("/api/pulse")
+    def pulse(airport: Annotated[str, Query()]) -> JSONResponse:
+        return _ok(services().pulse(airport))
 
     @app.get("/api/rules")
     def rules() -> JSONResponse:

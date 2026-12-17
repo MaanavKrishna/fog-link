@@ -1,0 +1,36 @@
+{
+ "legs": [
+  {
+   "id": "leg-1",
+   "mode": "train",
+   "number": "12004",
+   "from": "LKO",
+   "to": "NDLS",
+   "scheduledDep": "2026-12-19T06:10:00+05:30",
+   "scheduledArr": "",
+   "classOrFare": "CC"
+  },
+  {
+   "id": "leg-2",
+   "mode": "flight",
+   "number": "6E 826",
+   "from": "DEL",
+   "to": "BLR",
+   "scheduledDep": "2026-12-20T09:30:00+05:30",
+   "scheduledArr": "2026-12-20T12:25:00+05:30",
+   "name": "IndiGo"
+  }
+ ],
+ "confidence": "low",
+ "notes": [
+  "6E 826: The arrival date is not stated; it is taken as the first 12:25 after departure."
+ ],
+ "missing": [
+  {
+   "legId": "leg-1",
+   "fields": [
+    "scheduledArr"
+   ]
+  }
+ ]
+}

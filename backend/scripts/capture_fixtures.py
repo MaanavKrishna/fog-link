@@ -27,7 +27,6 @@ GETS = {
 POSTS = {
     "trip_assess": ("/api/trip/assess", "trip_assess.request.json"),
     "ticket_parse": ("/api/ticket/parse", "ticket_parse.request.json"),
-    "explain": ("/api/explain", "explain.request.json"),
 }
 
 
@@ -37,12 +36,15 @@ def main(base: str) -> None:
             save(name, client.get(path))
         for name, (path, request_file) in POSTS.items():
             request = FIXTURES / request_file
-            if request.exists():
-                save(name, client.post(path, json=json.loads(request.read_text(encoding="utf-8"))))
+            save(name, client.post(path, json=json.loads(request.read_text(encoding="utf-8"))))
+        assessment = json.loads((FIXTURES / "trip_assess.json").read_text(encoding="utf-8"))
+        for lang in ("en", "hi"):
+            save(f"explain_{lang}", client.post("/api/explain", json={"assessment": assessment, "lang": lang}))
 
 
 def save(name: str, response: httpx.Response) -> None:
-    (FIXTURES / f"{name}.json").write_text(json.dumps(response.json(), indent=1, ensure_ascii=False) + "\n")
+    text = json.dumps(response.json(), indent=1, ensure_ascii=False) + "\n"
+    (FIXTURES / f"{name}.json").write_text(text, encoding="utf-8")
     print(f"{response.status_code} {name}")
 
 

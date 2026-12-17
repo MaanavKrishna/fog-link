@@ -37,6 +37,7 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [tool.ruff]
 line-length = 120
@@ -50,7 +51,7 @@ ignore = ["N815", "RUF009", "SIM108"]  # RUF009: opt() returns dataclasses.field
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src/foglink"]
+files = ["src/foglink", "tests"]
 
 [[tool.mypy.overrides]]
 # Optional AWS extras, imported lazily.

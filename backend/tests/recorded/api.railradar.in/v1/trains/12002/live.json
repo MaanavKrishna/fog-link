@@ -1,0 +1,30 @@
+{
+ "success": true,
+ "data": {
+  "trainNumber": "12002",
+  "trainName": "Bhopal Shatabdi",
+  "startDate": "2026-08-16",
+  "lastUpdatedAt": "2026-08-16T19:00:00+05:30",
+  "status": "running",
+  "delayMinutes": 4,
+  "train": {"number": "12002", "name": "Bhopal Shatabdi", "type": "Shatabdi", "category": "Premium",
+            "source": {"code": "NDLS", "name": "New Delhi"}, "destination": {"code": "RKMP", "name": "Rani Kamalapati"},
+            "runDays": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]},
+  "previousHalt": {"stationCode": "MTJ", "stationName": "Mathura Junction", "sequence": 2, "distance": 141},
+  "exceptions": [],
+  "route": [
+   {"sequence": 2, "stationCode": "MTJ", "stationName": "Mathura Junction", "isHalt": true,
+    "scheduledArrival": null, "scheduledDeparture": "2026-08-16T07:20:00+05:30",
+    "actualDeparture": "2026-08-16T07:21:00+05:30", "provenance": "observed",
+    "delayArrival": null, "delayDeparture": 1, "status": "departed", "platform": "1"},
+   {"sequence": 3, "stationCode": "AGC", "stationName": "Agra Cantt", "isHalt": true,
+    "scheduledArrival": "2026-08-16T07:50:00+05:30", "scheduledDeparture": "2026-08-16T07:55:00+05:30",
+    "actualArrival": "2026-08-16T07:52:00+05:30", "actualDeparture": "2026-08-16T07:56:00+05:30",
+    "provenance": "observed", "delayArrival": 2, "delayDeparture": 1, "status": "departed", "platform": "1"}
+  ],
+  "isLive": true,
+  "trackingMode": "real-time"
+ },
+ "meta": {"traceId": "9772f1c9-6ec6-4d9f-b269-a5210f33ec73", "timestamp": "2026-08-16T19:00:00+05:30",
+          "executionTime": 25, "source": "hybrid"}
+}

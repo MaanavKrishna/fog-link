@@ -8,10 +8,14 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
+from foglink.adapters.adsbfi import AdsbFi
 from foglink.adapters.aerodatabox import AeroDataBox
 from foglink.adapters.aviationweather import AviationWeather, RawWeather
+from foglink.adapters.explain import Explanation, explain
 from foglink.adapters.http import SourceUnavailable, make_client
+from foglink.adapters.llm import TextModel, text_model_from_env
 from foglink.adapters.railradar import RailRadar
+from foglink.adapters.ticket import TicketParse, parse_ticket_with_model
 from foglink.data import DataSet, dataset_from_env
 from foglink.engine.assess import TripInputs, assess_trip, end_fog, resolve_place
 from foglink.engine.bands import band_for
@@ -20,9 +24,11 @@ from foglink.engine.contract import (
     AirportFog,
     FogClimatology,
     FogExposure,
+    Lang,
     Leg,
     LegStatus,
     PlanOption,
+    Pulse,
     Rule,
     ScheduledFlight,
     SourceRef,
@@ -30,6 +36,7 @@ from foglink.engine.contract import (
 )
 from foglink.engine.exposure import leg_exposure
 from foglink.engine.planner import plan_flights
+from foglink.engine.pulse import build_pulse
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso, utc_now
 from foglink.engine.weather import (
     Forecast,
@@ -44,6 +51,8 @@ from foglink.store.base import Store
 from foglink.store.factory import store_from_env
 
 AWC_SOURCE_ID = "noaa-awc"
+ADSBFI_SOURCE_ID = "adsbfi"
+PULSE_WINDOW_MINUTES = 120
 ALTERNATIVES_PER_FLIGHT = 3
 PLAN_SOURCE_IDS = ("dgca-schedule", "dgca-traffic")
 
@@ -59,6 +68,8 @@ class Services:
     weather: AviationWeather
     trains: RailRadar
     flights: AeroDataBox
+    aircraft: AdsbFi
+    text_model: TextModel | None = None
     clock: Callable[[], datetime] = utc_now
 
     # ---------- reference data ----------
@@ -91,7 +102,7 @@ class Services:
                 "railradar": self.trains.configured,
                 "aerodatabox": self.flights.configured,
                 "adsbfi": True,
-                "textModel": bool(os.environ.get("BEDROCK_MODEL_ID")),
+                "textModel": self.text_model is not None,
             },
             "dataFiles": self.data.origins(),
         }
@@ -164,6 +175,33 @@ class Services:
         fog = self.fog_by_iata([o.iata, d.iata])
         return plan_flights(self.data.schedule, o.iata, d.iata, day, self._flight_exposure(fog), self.data.on_time)
 
+    # ---------- text ----------
+
+    def parse_ticket(self, text: str) -> TicketParse:
+        return parse_ticket_with_model(text, self.clock().astimezone(IST).date(), self.text_model)
+
+    def explain(self, assessment: TripAssessment, lang: Lang) -> Explanation:
+        return explain(assessment, lang, self.text_model)
+
+    # ---------- pulse ----------
+
+    def pulse(self, code: str) -> Pulse:
+        airport = self.airport(code)
+        now = self.clock()
+        try:
+            snapshots = self.aircraft.poll(airport, now)
+        except SourceUnavailable:
+            snapshots = self.aircraft.history(airport)  # show what we have, marked stale by build_pulse
+        known = self.data.source(ADSBFI_SOURCE_ID)
+        source = SourceRef(
+            ADSBFI_SOURCE_ID,
+            known.label if known else "Aircraft positions: adsb.fi (https://adsb.fi)",
+            known.url if known else "https://adsb.fi",
+            "live",
+            asOf=to_ist_iso(max(s.at for s in snapshots)) if snapshots else None,
+        )
+        return build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source)
+
     # ---------- trip ----------
 
     def status(self, leg: Leg, now: datetime) -> LegStatus:
@@ -223,4 +261,6 @@ def services_from_env() -> Services:
         weather=AviationWeather(client, store),
         trains=RailRadar(client, store, os.environ.get("RAILRADAR_API_KEY")),
         flights=AeroDataBox(client, store, os.environ.get("AERODATABOX_RAPIDAPI_KEY")),
+        aircraft=AdsbFi(client, store),
+        text_model=text_model_from_env(),
     )

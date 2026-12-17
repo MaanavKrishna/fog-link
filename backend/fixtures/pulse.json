@@ -1,0 +1,56 @@
+{
+ "airport": "DEL",
+ "windowMinutes": 120,
+ "buckets": [
+  {
+   "start": "2026-12-17T17:00:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T17:15:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T17:30:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T17:45:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T18:00:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T18:15:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T18:30:00+05:30",
+   "landings": 1,
+   "takeoffs": 2
+  },
+  {
+   "start": "2026-12-17T18:45:00+05:30",
+   "landings": 5,
+   "takeoffs": 0
+  }
+ ],
+ "holding": 0,
+ "freshness": "live",
+ "source": {
+  "id": "adsbfi",
+  "label": "Aircraft positions: adsb.fi (https://adsb.fi)",
+  "url": "https://adsb.fi",
+  "freshness": "live",
+  "asOf": "2026-12-17T18:49:00+05:30"
+ },
+ "note": "Estimated from aircraft positions near the airport; counts can miss aircraft out of receiver range."
+}

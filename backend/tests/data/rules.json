@@ -1,307 +1,322 @@
 [
- {
-  "id": "train-late-3h",
-  "mode": "train",
-  "situation": "Train runs more than 3 hours late against its scheduled departure from the station where your journey starts, and you choose not to travel.",
-  "entitlement": "Full refund, no cancellation charge or clerkage. Covers confirmed, RAC, waitlisted and Tatkal tickets.",
-  "action": "File the online claim (TDR) for an e-ticket before the train actually departs.",
-  "deadline": {
-   "kind": "before",
-   "anchor": "actualDeparture",
-   "offsetMinutes": 0
+  {
+    "id": "train-late-3h",
+    "mode": "train",
+    "situation": "Train runs more than 3 hours late against its scheduled departure from the station where your journey starts, and you choose not to travel.",
+    "entitlement": "Full refund, no cancellation charge or clerkage. Covers confirmed, RAC, waitlisted and Tatkal tickets.",
+    "action": "File the online claim (TDR) for an e-ticket before the train actually departs.",
+    "deadline": {
+      "kind": "before",
+      "anchor": "actualDeparture",
+      "offsetMinutes": 0
+    },
+    "status": "unsettled",
+    "caveat": "The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC.",
+    "quote": "the TDR is filed online before the actual departure of the train for availing full refund",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "train-late-over-3h"
   },
-  "status": "unsettled",
-  "caveat": "The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC.",
-  "quote": "the TDR is filed online before the actual departure of the train for availing full refund",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-cancelled",
-  "mode": "train",
-  "situation": "Railways cancel the train.",
-  "entitlement": "Full refund, processed automatically for e-tickets.",
-  "action": "Nothing to file for an e-ticket.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "train-cancelled",
+    "mode": "train",
+    "situation": "Railways cancel the train.",
+    "entitlement": "Full refund, processed automatically for e-tickets.",
+    "action": "Nothing to file for an e-ticket.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "quote": "Refund will be processed automatically w.e.f. 01/07/2015",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "train-cancelled"
   },
-  "status": "settled",
-  "quote": "Refund will be processed automatically w.e.f. 01/07/2015",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-missed-connection",
-  "mode": "train",
-  "situation": "You miss a connecting train because the first train ran late.",
-  "entitlement": "Refund for the missed onward journey may be granted. Decided by the zonal railway; not guaranteed.",
-  "action": "The two tickets must be linked PNRs. File the claim (TDR) within 3 hours of the actual arrival of the train you travelled on.",
-  "deadline": {
-   "kind": "within",
-   "anchor": "firstLegActualArrival",
-   "offsetMinutes": 180
+  {
+    "id": "train-missed-connection",
+    "mode": "train",
+    "situation": "You miss a connecting train because the first train ran late.",
+    "entitlement": "Refund for the missed onward journey may be granted. Decided by the zonal railway; not guaranteed.",
+    "action": "The two tickets must be linked PNRs. File the claim (TDR) within 3 hours of the actual arrival of the train you travelled on.",
+    "deadline": {
+      "kind": "within",
+      "anchor": "firstLegActualArrival",
+      "offsetMinutes": 180
+    },
+    "status": "unsettled",
+    "caveat": "Two open questions. (1) Claim: The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC. (2) Linking: the conditions come from 2019 press reports only. As reported, the second ticket is linked to the first PNR at the time of booking it; no source supports linking two existing tickets later, and whether the option still exists on IRCTC is not confirmed.",
+    "quote": "PNRs should be linked PNRs and TDR shall be filed within Three Hours of actual arrival of train by which passenger has traveled.",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "train-missed-connection"
   },
-  "status": "unsettled",
-  "caveat": "Two open questions. (1) Claim: The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC. (2) Linking: the conditions come from 2019 press reports only. As reported, the second ticket is linked to the first PNR at the time of booking it; no source supports linking two existing tickets later, and whether the option still exists on IRCTC is not confirmed.",
-  "quote": "PNRs should be linked PNRs and TDR shall be filed within Three Hours of actual arrival of train by which passenger has traveled.",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-cancel-confirmed-flat",
-  "mode": "train",
-  "situation": "You cancel a confirmed ticket well ahead of departure.",
-  "entitlement": "Refund minus a flat charge per passenger: AC First/Executive Rs 240, First Class/AC 2 Tier Rs 200, AC Chair Car/AC 3 Tier/AC 3 Economy Rs 180 (GST added on AC classes), Sleeper Rs 120, Second Rs 60.",
-  "action": "Cancel before the flat-charge window closes.",
-  "deadline": {
-   "kind": "before",
-   "anchor": "scheduledDeparture",
-   "offsetMinutes": 4320
+  {
+    "id": "train-cancel-confirmed-flat",
+    "mode": "train",
+    "situation": "You cancel a confirmed ticket well ahead of departure.",
+    "entitlement": "Refund minus a flat charge per passenger: AC First/Executive Rs 240, First Class/AC 2 Tier Rs 200, AC Chair Car/AC 3 Tier/AC 3 Economy Rs 180 (GST added on AC classes), Sleeper Rs 120, Second Rs 60.",
+    "action": "Cancel before the flat-charge window closes.",
+    "deadline": {
+      "kind": "before",
+      "anchor": "scheduledDeparture",
+      "offsetMinutes": 4320
+    },
+    "status": "unsettled",
+    "caveat": "IRCTC rules say the flat charge applies more than 48 hours before departure. A Ministry of Railways release of 24 Mar 2026 says the 48, 12 and 4 hour windows \"have been revised to 72, 24, and 8 hours\". The stricter 72 hours is used here. Confirm on IRCTC.",
+    "quote": "If the ticket is presented for cancellation more than forty eight hours in advance of the scheduled departure of the train",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "unsettled",
-  "caveat": "IRCTC rules say the flat charge applies more than 48 hours before departure. A Ministry of Railways release of 24 Mar 2026 says the 48, 12 and 4 hour windows \"have been revised to 72, 24, and 8 hours\". The stricter 72 hours is used here. Confirm on IRCTC.",
-  "quote": "If the ticket is presented for cancellation more than forty eight hours in advance of the scheduled departure of the train",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-cancel-confirmed-cutoff",
-  "mode": "train",
-  "situation": "You cancel a confirmed ticket close to departure.",
-  "entitlement": "25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 hours). No refund after the last cut-off.",
-  "action": "Cancel, or file the claim, before the last cut-off to get any refund.",
-  "deadline": {
-   "kind": "before",
-   "anchor": "scheduledDeparture",
-   "offsetMinutes": 480
+  {
+    "id": "train-cancel-confirmed-cutoff",
+    "mode": "train",
+    "situation": "You cancel a confirmed ticket close to departure.",
+    "entitlement": "25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 hours). No refund after the last cut-off.",
+    "action": "Cancel, or file the claim, before the last cut-off to get any refund.",
+    "deadline": {
+      "kind": "before",
+      "anchor": "scheduledDeparture",
+      "offsetMinutes": 480
+    },
+    "status": "unsettled",
+    "caveat": "IRCTC rules give a last cut-off of 4 hours before scheduled departure. A Ministry of Railways release of 24 Mar 2026 says it is now 8 hours (windows 72, 24, 8). The stricter 8 hours is used here. Confirm on IRCTC.",
+    "quote": "No refund of fare shall be admissible on the ticket having confirmed reservation in case ticket is not cancelled or TDR not filed online upto four hours before the scheduled departure of the train.",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "unsettled",
-  "caveat": "IRCTC rules give a last cut-off of 4 hours before scheduled departure. A Ministry of Railways release of 24 Mar 2026 says it is now 8 hours (windows 72, 24, 8). The stricter 8 hours is used here. Confirm on IRCTC.",
-  "quote": "No refund of fare shall be admissible on the ticket having confirmed reservation in case ticket is not cancelled or TDR not filed online upto four hours before the scheduled departure of the train.",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-cancel-rac-waitlist",
-  "mode": "train",
-  "situation": "You cancel an RAC or waitlisted ticket.",
-  "entitlement": "Refund minus Rs 60 clerkage per passenger (plus GST). Nothing after the cut-off.",
-  "action": "Cancel at least 30 minutes before scheduled departure.",
-  "deadline": {
-   "kind": "before",
-   "anchor": "scheduledDeparture",
-   "offsetMinutes": 30
+  {
+    "id": "train-cancel-rac-waitlist",
+    "mode": "train",
+    "situation": "You cancel an RAC or waitlisted ticket.",
+    "entitlement": "Refund minus Rs 60 clerkage per passenger (plus GST). Nothing after the cut-off.",
+    "action": "Cancel at least 30 minutes before scheduled departure.",
+    "deadline": {
+      "kind": "before",
+      "anchor": "scheduledDeparture",
+      "offsetMinutes": 30
+    },
+    "status": "settled",
+    "quote": "shall be made after deducting the clerkage if the ticket is present for cancellation upto thirty minutes before the scheduled departure of the train",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "settled",
-  "quote": "shall be made after deducting the clerkage if the ticket is present for cancellation upto thirty minutes before the scheduled departure of the train",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-tatkal-confirmed",
-  "mode": "train",
-  "situation": "You cancel a confirmed Tatkal ticket yourself.",
-  "entitlement": "No refund. (A train more than 3 hours late still follows the late-train rule.)",
-  "action": "None.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "train-tatkal-confirmed",
+    "mode": "train",
+    "situation": "You cancel a confirmed Tatkal ticket yourself.",
+    "entitlement": "No refund. (A train more than 3 hours late still follows the late-train rule.)",
+    "action": "None.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "quote": "No refund of fare shall be admissible on confirmed Tatkal Tickets.",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "settled",
-  "quote": "No refund of fare shall be admissible on confirmed Tatkal Tickets.",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-eticket-after-chart",
-  "mode": "train",
-  "situation": "You want to cancel an e-ticket after the reservation chart is prepared.",
-  "entitlement": "Online cancellation is possible only until chart preparation; after that, by claim only.",
-  "action": "Cancel before the chart is prepared; after that, file a claim (TDR).",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "train-eticket-after-chart",
+    "mode": "train",
+    "situation": "You want to cancel an e-ticket after the reservation chart is prepared.",
+    "entitlement": "Online cancellation is possible only until chart preparation; after that, by claim only.",
+    "action": "Cancel before the chart is prepared; after that, file a claim (TDR).",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "unsettled",
+    "caveat": "Chart time is not a fixed hour: the 24 Mar 2026 release says charts are now prepared \"9-18 hours before departure\" (a 10-hour figure is press only). The same release says the TDR requirement for e-tickets has been removed; the IRCTC document is not updated. Confirm on IRCTC.",
+    "quote": "E-Ticket can be cancelled online till preparation of charts",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "unsettled",
-  "caveat": "Chart time is not a fixed hour: the 24 Mar 2026 release says charts are now prepared \"9-18 hours before departure\" (a 10-hour figure is press only). The same release says the TDR requirement for e-tickets has been removed; the IRCTC document is not updated. Confirm on IRCTC.",
-  "quote": "E-Ticket can be cancelled online till preparation of charts",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "train-vande-bharat-sleeper",
-  "mode": "train",
-  "situation": "You cancel a confirmed Vande Bharat Sleeper or Amrit Bharat II ticket.",
-  "entitlement": "25% of fare deducted more than 72 hours ahead, 50% from 72 to 8 hours, no refund inside 8 hours.",
-  "action": "Cancel at least 8 hours before scheduled departure to get any refund.",
-  "deadline": {
-   "kind": "before",
-   "anchor": "scheduledDeparture",
-   "offsetMinutes": 480
+  {
+    "id": "train-vande-bharat-sleeper",
+    "mode": "train",
+    "situation": "You cancel a confirmed Vande Bharat Sleeper or Amrit Bharat II ticket.",
+    "entitlement": "25% of fare deducted more than 72 hours ahead, 50% from 72 to 8 hours, no refund inside 8 hours.",
+    "action": "Cancel at least 8 hours before scheduled departure to get any refund.",
+    "deadline": {
+      "kind": "before",
+      "anchor": "scheduledDeparture",
+      "offsetMinutes": 480
+    },
+    "status": "settled",
+    "quote": "if the ticket is presented for cancellation in less than eight hours of the scheduled departure of the train, no refund shall be granted.",
+    "source": {
+      "id": "irctc-refund-rules",
+      "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+      "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+      "asOf": "2026-01-19",
+      "freshness": "history"
+    },
+    "trigger": "user-cancels"
   },
-  "status": "settled",
-  "quote": "if the ticket is presented for cancellation in less than eight hours of the scheduled departure of the train, no refund shall be granted.",
-  "source": {
-   "id": "irctc-refund-rules",
-   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
-   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
-   "asOf": "2026-01-19",
-   "freshness": "history"
-  }
- },
- {
-  "id": "flight-delay-6h",
-  "mode": "flight",
-  "situation": "Domestic flight expected to be delayed more than 6 hours from its scheduled time.",
-  "entitlement": "Choice of an alternate flight within 6 hours, or a full refund.",
-  "action": "Ask the airline for the alternate flight or the refund.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "flight-delay-6h",
+    "mode": "flight",
+    "situation": "Domestic flight expected to be delayed more than 6 hours from its scheduled time.",
+    "entitlement": "Choice of an alternate flight within 6 hours, or a full refund.",
+    "action": "Ask the airline for the alternate flight or the refund.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "caveat": "Para 3.4.4 exempts airlines from the meals and hotel facilities (Para 3.8) in weather; its text does not exempt this alternate-or-refund option.",
+    "quote": "airlines shall offer an option of either an alternate flight within a period of 6 hours or full refund of ticket to the passenger.",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "flight-delayed-over-6h"
   },
-  "status": "settled",
-  "caveat": "Para 3.4.4 exempts airlines from the meals and hotel facilities (Para 3.8) in weather; its text does not exempt this alternate-or-refund option.",
-  "quote": "airlines shall offer an option of either an alternate flight within a period of 6 hours or full refund of ticket to the passenger.",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
-  }
- },
- {
-  "id": "flight-delay-meals",
-  "mode": "flight",
-  "situation": "Flight expected to be delayed 2 hours or more (block time up to 2.5 h), 3 hours or more (2.5 to 5 h), or 4 hours or more (longer), and you checked in on time.",
-  "entitlement": "Meals and refreshments, but not owed when the delay is due to extraordinary circumstances such as meteorological conditions (fog).",
-  "action": "Ask at the airline desk; in fog the airline may decline.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "flight-delay-meals",
+    "mode": "flight",
+    "situation": "Flight expected to be delayed 2 hours or more (block time up to 2.5 h), 3 hours or more (2.5 to 5 h), or 4 hours or more (longer), and you checked in on time.",
+    "entitlement": "Meals and refreshments, but not owed when the delay is due to extraordinary circumstances such as meteorological conditions (fog).",
+    "action": "Ask at the airline desk; in fog the airline may decline.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "caveat": "Para 3.4.4 with Para 1.5: the airline \"shall not be obliged to adhere to Para 3.8\" when the delay is caused by extraordinary circumstances, which include meteorological conditions.",
+    "quote": "if the passenger has checked in on time, and if the airline expects a delay",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "flight-delayed-2h"
   },
-  "status": "settled",
-  "caveat": "Para 3.4.4 with Para 1.5: the airline \"shall not be obliged to adhere to Para 3.8\" when the delay is caused by extraordinary circumstances, which include meteorological conditions.",
-  "quote": "if the passenger has checked in on time, and if the airline expects a delay",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
-  }
- },
- {
-  "id": "flight-delay-hotel",
-  "mode": "flight",
-  "situation": "Total delay more than 24 hours, or more than 6 hours for a flight scheduled to depart between 20:00 and 03:00.",
-  "entitlement": "Hotel accommodation with transfers, but not owed when the delay is due to meteorological conditions (fog).",
-  "action": "Ask at the airline desk; in fog the airline may decline.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "flight-delay-hotel",
+    "mode": "flight",
+    "situation": "Total delay more than 24 hours, or more than 6 hours for a flight scheduled to depart between 20:00 and 03:00.",
+    "entitlement": "Hotel accommodation with transfers, but not owed when the delay is due to meteorological conditions (fog).",
+    "action": "Ask at the airline desk; in fog the airline may decline.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "caveat": "Para 3.4.4 with Para 1.5 exempt airlines from Para 3.8 facilities in extraordinary circumstances, including meteorological conditions.",
+    "quote": "more than 6 hrs for flights scheduled to depart between 2000 and 0300 hrs",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "flight-delayed-hotel"
   },
-  "status": "settled",
-  "caveat": "Para 3.4.4 with Para 1.5 exempt airlines from Para 3.8 facilities in extraordinary circumstances, including meteorological conditions.",
-  "quote": "more than 6 hrs for flights scheduled to depart between 2000 and 0300 hrs",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
-  }
- },
- {
-  "id": "flight-cancel-refund",
-  "mode": "flight",
-  "situation": "Airline cancels your flight.",
-  "entitlement": "An alternate flight or a refund, as acceptable to you. Applies in fog too.",
-  "action": "Choose the alternate flight or the refund.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "flight-cancel-refund",
+    "mode": "flight",
+    "situation": "Airline cancels your flight.",
+    "entitlement": "An alternate flight or a refund, as acceptable to you. Applies in fog too.",
+    "action": "Choose the alternate flight or the refund.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "quote": "the airline shall offer an alternate flight or refund the ticket, as acceptable to the passenger.",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "flight-cancelled"
   },
-  "status": "settled",
-  "quote": "the airline shall offer an alternate flight or refund the ticket, as acceptable to the passenger.",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
-  }
- },
- {
-  "id": "flight-cancel-compensation",
-  "mode": "flight",
-  "situation": "Airline cancels your flight and told you less than 24 hours before departure.",
-  "entitlement": "Compensation on top of the refund: Rs 5,000 (block time up to 1 h), Rs 7,500 (1 to 2 h), Rs 10,000 (over 2 h), or the one-way basic fare plus fuel charge if less. Not payable when the cancellation is due to weather or other extraordinary circumstances (Para 3.3.4).",
-  "action": "Ask the airline; expect a refusal when fog caused the cancellation.",
-  "deadline": {
-   "kind": "none"
+  {
+    "id": "flight-cancel-compensation",
+    "mode": "flight",
+    "situation": "Airline cancels your flight and told you less than 24 hours before departure.",
+    "entitlement": "The airline either provides an alternate flight acceptable to you, or a full refund plus compensation: Rs 5,000 (block time up to 1 h), Rs 7,500 (1 to 2 h), Rs 10,000 (over 2 h), or the one-way basic fare plus fuel charge if less. Not payable when the cancellation is due to weather or other extraordinary circumstances (Para 3.3.4), or if you gave no email or phone number at booking (Para 3.3.3).",
+    "action": "Ask the airline; expect a refusal when fog caused the cancellation.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "quote": "INR 10,000 or booked one-way basic fare plus airline fuel charge, whichever is less",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "flight-cancelled"
   },
-  "status": "settled",
-  "quote": "INR 10,000 or booked one-way basic fare plus airline fuel charge, whichever is less",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
+  {
+    "id": "flight-separate-tickets",
+    "mode": "flight",
+    "situation": "You miss an onward flight booked on a separate ticket, or a flight after a late train.",
+    "entitlement": "Nothing in the rules. Only a connecting flight on the same ticket number is covered; train-to-flight connections have no rule in either regime.",
+    "action": "Contact the onward airline early; any rebooking is at its discretion.",
+    "deadline": {
+      "kind": "none"
+    },
+    "status": "settled",
+    "quote": "missed the connecting flight booked on the same ticket number of an airline",
+    "source": {
+      "id": "dgca-car-m4",
+      "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+      "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+      "asOf": "2023-01-25",
+      "freshness": "history"
+    },
+    "trigger": "missed-onward-flight"
   }
- },
- {
-  "id": "flight-separate-tickets",
-  "mode": "flight",
-  "situation": "You miss an onward flight booked on a separate ticket, or a flight after a late train.",
-  "entitlement": "Nothing in the rules. Only a connecting flight on the same ticket number is covered; train-to-flight connections have no rule in either regime.",
-  "action": "Contact the onward airline early; any rebooking is at its discretion.",
-  "deadline": {
-   "kind": "none"
-  },
-  "status": "settled",
-  "quote": "missed the connecting flight booked on the same ticket number of an airline",
-  "source": {
-   "id": "dgca-car-m4",
-   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
-   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
-   "asOf": "2023-01-25",
-   "freshness": "history"
-  }
- }
 ]

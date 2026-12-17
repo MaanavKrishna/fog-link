@@ -1,0 +1,37 @@
+{
+ "departures": [
+  {
+   "number": "6E 826",
+   "status": "Delayed",
+   "codeshareStatus": "IsOperator",
+   "isCargo": false,
+   "airline": {"name": "IndiGo", "iata": "6E", "icao": "IGO"},
+   "departure": {
+    "airport": {"icao": "VIDP", "iata": "DEL", "name": "Delhi"},
+    "scheduledTime": {"utc": "2026-12-18 04:00Z", "local": "2026-12-18 09:30+05:30"},
+    "revisedTime": {"utc": "2026-12-18 05:10Z", "local": "2026-12-18 10:40+05:30"},
+    "terminal": "1",
+    "gate": "14",
+    "quality": ["Basic", "Live"]
+   },
+   "arrival": {
+    "airport": {"icao": "VOBL", "iata": "BLR", "name": "Bengaluru"},
+    "scheduledTime": {"utc": "2026-12-18 06:55Z", "local": "2026-12-18 12:25+05:30"},
+    "quality": ["Basic"]
+   }
+  },
+  {
+   "number": "AI 2415",
+   "status": "Canceled",
+   "codeshareStatus": "IsOperator",
+   "isCargo": false,
+   "airline": {"name": "Air India", "iata": "AI", "icao": "AIC"},
+   "departure": {
+    "airport": {"icao": "VIDP", "iata": "DEL", "name": "Delhi"},
+    "scheduledTime": {"utc": "2026-12-18 04:00Z", "local": "2026-12-18 09:30+05:30"},
+    "quality": ["Basic", "Live"]
+   },
+   "arrival": {"airport": {"icao": "VOBL", "iata": "BLR", "name": "Bengaluru"}, "quality": ["Basic"]}
+  }
+ ]
+}
