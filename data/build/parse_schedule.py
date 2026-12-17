@@ -146,6 +146,34 @@ from datetime import timedelta  # noqa: E402
 _slack = timedelta(days=1)
 
 
+def _coords() -> dict[str, tuple[float, float]]:
+    import csv
+    path = fetch("https://davidmegginson.github.io/ourairports-data/airports.csv",
+                 RAW / "ourairports" / "airports.csv")
+    out = {}
+    with open(path, newline="", encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            if row["iso_country"] == "IN" and row["iata_code"]:
+                out[row["iata_code"]] = (float(row["latitude_deg"]), float(row["longitude_deg"]))
+    return out
+
+
+def km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    from math import asin, cos, radians, sin, sqrt
+    la1, lo1, la2, lo2 = map(radians, (*a, *b))
+    h = sin((la2 - la1) / 2) ** 2 + cos(la1) * cos(la2) * sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371 * asin(sqrt(h))
+
+
+def plausible(origin: str, dest: str, minutes: int, coords: dict) -> bool:
+    """Block time must fit the distance: faster than a jet at 850 km/h plus 10 min is impossible,
+    slower than a turboprop at 350 km/h plus 75 min means the rows were mis-paired."""
+    if origin not in coords or dest not in coords:
+        return 15 <= minutes <= 8 * 60
+    d = km(coords[origin], coords[dest])
+    return d / 850 * 60 + 10 <= minutes <= d / 350 * 60 + 75
+
+
 def to_min(t: str) -> int:
     h, m = t.split(":")
     return int(h) * 60 + int(m)
@@ -168,6 +196,8 @@ def parse_all() -> dict:
             arrivals[(mv.flight, codes[mv.station], mv.other)].append(mv)
             arrivals_from[(mv.flight, mv.other)].append(mv)
 
+    coords = _coords()
+    implausible = []
     flights = []
     unmatched = []
     res_via = []
@@ -187,7 +217,8 @@ def parse_all() -> dict:
         best_key = None
         for a in cands:
             dur = (to_min(a.time) - to_min(d.time)) % 1440
-            if not 15 <= dur <= 8 * 60:
+            if not plausible(origin, codes[a.station], dur, coords):
+                implausible.append((d.line, a.line))
                 continue
             ov = (min(a.eff_to, d.eff_to) - max(a.eff_from, d.eff_from)).days
             # arrival days are the departure days, shifted by one when the flight crosses midnight
@@ -226,6 +257,7 @@ def parse_all() -> dict:
         "unmatched": unmatched,
         "dupes_removed": len(flights) - len(uniq),
         "via": res_via,
+        "implausible": implausible,
     }
 
 
@@ -241,6 +273,9 @@ if __name__ == "__main__":
     print("flights:", len(res["flights"]), "dupes removed:", res["dupes_removed"],
           "unmatched deps:", len(res["unmatched"]))
     print("legs re-pointed to the real next stop:", len(res["via"]), res["via"][:4])
+    print("pairings rejected as implausible for the distance:", len(res["implausible"]))
+    for dl, al in res["implausible"][:6]:
+        print("  dep:", dl[:100], "\n  arr:", al[:100])
     print("flights per airline:", Counter(f["airline"] for f in res["flights"]))
     for d in res["unmatched"][:8]:
         print("  unmatched", d.airline, d.station, d.line[:110])
