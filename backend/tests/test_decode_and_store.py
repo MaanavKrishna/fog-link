@@ -103,6 +103,9 @@ class FakeTable:
         item = self.items.get(Key["pk"])
         return {"Item": item} if item else {}
 
+    def delete_item(self, Key: dict[str, str]) -> None:
+        self.items.pop(Key["pk"], None)
+
     def put_item(self, Item: dict[str, object]) -> None:
         self.items[str(Item["pk"])] = Item
 
@@ -134,3 +137,11 @@ def test_budget_counter_reads_back_on_dynamodb() -> None:
     budget.spend(1)
     budget.spend(1)
     assert budget.spent() == 2
+
+
+def test_delete_on_both_stores() -> None:
+    for store in (SqliteStore(":memory:"), DynamoStore("t", table=FakeTable())):
+        store.put("ns", "k", 1)
+        store.delete("ns", "k")
+        store.delete("ns", "absent")
+        assert store.get("ns", "k") is None
