@@ -76,11 +76,18 @@ def scheduled_flight(f, where):
 
 
 def on_time(r, where):
-    keys(r, ["airport", "airline", "month", "onTimePct"], ["note"], where)
+    keys(r, ["airport", "airline", "month", "onTimePct"], ["note", "kind", "months", "inputs"], where)
     assert re.fullmatch(r"[A-Z]{3}", r["airport"]), where
     assert r["airline"] == "ALL" or re.fullmatch(r"[A-Z0-9]{2}", r["airline"]), where
-    assert re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", r["month"]), where
     assert is_num(r["onTimePct"]) and 0 <= r["onTimePct"] <= 100, where
+    ym = r"\d{4}-(0[1-9]|1[0-2])"
+    if r.get("kind") == "fog-season":
+        assert r["month"] == "/".join(r["months"]), where
+        assert all(re.fullmatch(ym, m) for m in r["months"]), where
+        assert [i["month"] for i in r["inputs"]] == r["months"], where
+    else:
+        assert r.get("kind", "month") == "month" and "months" not in r and "inputs" not in r, where
+        assert re.fullmatch(ym, r["month"]), where
 
 
 def rule(r, where):

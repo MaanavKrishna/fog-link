@@ -18,7 +18,7 @@ FOG_MONTHS = ("2026-01", "2026-02")
 
 
 def build() -> list[dict]:
-    recs = read_json("on_time.json")
+    recs = [r for r in read_json("on_time.json") if r.get("kind") != "fog-season"]
     by = defaultdict(dict)
     for r in recs:
         by[(r["airport"], r["airline"])][r["month"]] = r
@@ -44,8 +44,29 @@ def build() -> list[dict]:
     return out
 
 
+def append_to_on_time(recs: list[dict]) -> int:
+    """Contract v1.3: also carry the fog-season mean as rows in on_time.json
+    (kind "fog-season", month "2026-01/2026-02", with months and inputs). Monthly rows are untouched."""
+    rows = [r for r in read_json("on_time.json") if r.get("kind") != "fog-season"]
+    added = 0
+    for r in recs:
+        if "fogSeason" not in r:
+            continue
+        fs = r["fogSeason"]
+        row = {"airport": r["airport"], "airline": r["airline"], "month": "/".join(FOG_MONTHS),
+               "onTimePct": fs["onTimePct"], "kind": "fog-season", "months": list(FOG_MONTHS),
+               "inputs": fs["inputs"]}
+        if r.get("note"):
+            row["note"] = r["note"]
+        rows.append(row)
+        added += 1
+    write_json("on_time.json", rows)
+    return added
+
+
 if __name__ == "__main__":
     recs = build()
+    print("fog-season rows added to on_time.json:", append_to_on_time(recs))
     print(write_json("on_time_fog_season.json", recs), len(recs), "records,",
           sum("fogSeason" in r for r in recs), "with a fog-season mean")
     for r in recs:

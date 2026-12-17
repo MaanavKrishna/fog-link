@@ -780,5 +780,219 @@
     "airline": "QP",
     "month": "2026-10",
     "onTimePct": 90.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-01/2026-02",
+    "onTimePct": 65.4,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 60.1
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 70.7
+      }
+    ]
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-01/2026-02",
+    "onTimePct": 67.0,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 61.4
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 72.5
+      }
+    ]
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-01/2026-02",
+    "onTimePct": 70.6,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 70.6
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 70.6
+      }
+    ],
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-01/2026-02",
+    "onTimePct": 66.7,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 63.9
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 69.5
+      }
+    ],
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-01/2026-02",
+    "onTimePct": 55.8,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 47.8
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 63.8
+      }
+    ]
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-01/2026-02",
+    "onTimePct": 54.2,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 54.9
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 53.6
+      }
+    ]
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-01/2026-02",
+    "onTimePct": 77.1,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 74.4
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 79.8
+      }
+    ]
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-01/2026-02",
+    "onTimePct": 62.0,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 56.6
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 67.5
+      }
+    ],
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-01/2026-02",
+    "onTimePct": 72.6,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 69.3
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 75.9
+      }
+    ],
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-01/2026-02",
+    "onTimePct": 47.5,
+    "kind": "fog-season",
+    "months": [
+      "2026-01",
+      "2026-02"
+    ],
+    "inputs": [
+      {
+        "month": "2026-01",
+        "onTimePct": 35.5
+      },
+      {
+        "month": "2026-02",
+        "onTimePct": 59.4
+      }
+    ]
   }
 ]

@@ -196,7 +196,10 @@ def test_hand_checked_rows(schedule):
 
 # ---------- on-time ----------
 def test_on_time_shape_and_figures():
-    recs = load("on_time.json")
+    allrecs = load("on_time.json")
+    for i, r in enumerate(allrecs):
+        shapes.on_time(r, f"on_time[{i}]")
+    recs = [r for r in allrecs if r.get("kind") != "fog-season"]
     for i, r in enumerate(recs):
         shapes.on_time(r, f"on_time[{i}]")
     key = {(r["airport"], r["airline"], r["month"]): r for r in recs}
@@ -328,7 +331,7 @@ def test_rules_not_overstated():
 
 def test_december_2025_note_is_sourced():
     for r in load("on_time.json"):
-        if r["month"] == "2025-12":
+        if r["month"] == "2025-12" and r.get("kind") != "fog-season":
             assert "9.65%" in r["note"] and "6.92%" in r["note"]
 
 
@@ -354,7 +357,8 @@ def test_rules_hindi():
 # ---------- fog-season on-time ----------
 def test_on_time_fog_season():
     recs = load("on_time_fog_season.json")
-    raw = {(r["airport"], r["airline"], r["month"]): r["onTimePct"] for r in load("on_time.json")}
+    raw = {(r["airport"], r["airline"], r["month"]): r["onTimePct"] for r in load("on_time.json")
+           if r.get("kind") != "fog-season"}
     assert len({(r["airport"], r["airline"]) for r in recs}) == len(recs)
     for r in recs:
         shapes.keys(r, ["airport", "airline", "latest"], ["fogSeason", "note"], "season")
@@ -374,3 +378,15 @@ def test_on_time_fog_season():
     assert all(r["latest"]["month"] != "2025-12" for r in recs)
     # December 2025 stays in on_time.json with its sourced note
     assert raw[("DEL", "6E", "2025-12")] == 50.8
+
+
+
+def test_fog_season_rows_in_on_time():
+    """Contract v1.3: fog-season rows in on_time.json equal the derived file's means."""
+    rows = [r for r in load("on_time.json") if r.get("kind") == "fog-season"]
+    season = {(r["airport"], r["airline"]): r for r in load("on_time_fog_season.json") if "fogSeason" in r}
+    assert len(rows) == len(season) == 10
+    for r in rows:
+        assert r["month"] == "2026-01/2026-02" and r["months"] == ["2026-01", "2026-02"]
+        s = season[(r["airport"], r["airline"])]["fogSeason"]
+        assert r["onTimePct"] == s["onTimePct"] and r["inputs"] == s["inputs"]

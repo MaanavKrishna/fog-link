@@ -63,7 +63,9 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **on_time_fog_season.json**: for the flight picker, so December 2025 (one airline's disruption) is never
   shown alone. Per airport and airline: `fogSeason.onTimePct` is the simple mean of the January 2026 and
   February 2026 DGCA figures, with both inputs in `fogSeason.inputs` (only when both months exist);
-  `latest` is the newest month as printed. Delhi IndiGo: 65.4 = (60.1 + 70.7) / 2.
+  `latest` is the newest month as printed. Delhi IndiGo: 65.4 = (60.1 + 70.7) / 2. The same means are
+  also rows in `on_time.json` (contract v1.3): `kind: "fog-season"`, `month: "2026-01/2026-02"`, `months`,
+  `inputs`. Monthly rows omit `kind`.
 - **rules.json**: 15 rules. Each has `hi` (Hindi, Devanagari) for situation, entitlement, action and caveat;
   `quote` stays in English. A test checks every number and the terms IRCTC, TDR, DGCA, PNR, RAC, GST survive
   translation. The Hindi has not been reviewed by a native speaker. Quotes are checked word for word against the source documents by the tests.

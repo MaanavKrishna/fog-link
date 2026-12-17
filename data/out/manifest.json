@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-17T23:19:17+05:30",
+  "generatedAt": "2026-12-17T23:21:56+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
-      "builtAt": "2026-12-17T22:50:58+05:30",
+      "builtAt": "2026-12-17T23:21:48+05:30",
       "sha256": "38e3e3c76698b4bd3b37be2925bbb3b3b79092e85481d941a5e226caa42f281d",
       "sources": [
         {
@@ -81,7 +81,7 @@
     },
     "fog_climatology.json": {
       "rows": 31,
-      "builtAt": "2026-12-17T22:51:01+05:30",
+      "builtAt": "2026-12-17T23:21:51+05:30",
       "sha256": "9f0618c2868110e53e7d03cab5157850cdd991599c7fc26c0c966b255a31a179",
       "sources": [
         {
@@ -97,7 +97,7 @@
     },
     "schedule.json": {
       "rows": 6447,
-      "builtAt": "2026-12-17T22:51:05+05:30",
+      "builtAt": "2026-12-17T23:21:56+05:30",
       "sha256": "4cfd68ac9ed33b6090e4ae499451c2b80f8fdae7d4fec87a70f8d920d8f48433",
       "sources": [
         {
@@ -166,9 +166,9 @@
       ]
     },
     "on_time.json": {
-      "rows": 122,
-      "builtAt": "2026-12-17T22:51:05+05:30",
-      "sha256": "e2d747779cc8382e9301e41b3f47e79a6210321017a51ab69b0a5782e5cb7ab2",
+      "rows": 132,
+      "builtAt": "2026-12-17T23:21:56+05:30",
+      "sha256": "2380ac5d30918e0e18f575e16ea63f8c8211e283532d0b415207dac4b5e3a241",
       "sources": [
         {
           "sourceId": "dgca-traffic",
@@ -286,7 +286,7 @@
     },
     "rules.json": {
       "rows": 15,
-      "builtAt": "2026-12-17T22:50:58+05:30",
+      "builtAt": "2026-12-17T23:21:48+05:30",
       "sha256": "a5a19d24815e5d0352bfa9d0e63e2a22532142db75cbcbd43d745df1f99e2314",
       "sources": [
         {
@@ -317,7 +317,7 @@
     },
     "on_time_fog_season.json": {
       "rows": 11,
-      "builtAt": "2026-12-17T23:19:06+05:30",
+      "builtAt": "2026-12-17T23:21:56+05:30",
       "sha256": "fa5397db5ce032178c43a247a02cf1aedbf480c74cd38e3b2ebbbfc394b8aa20",
       "sources": [
         {
@@ -436,13 +436,13 @@
     },
     "sources.json": {
       "rows": 15,
-      "builtAt": "2026-12-17T22:50:54+05:30",
+      "builtAt": "2026-12-17T23:21:43+05:30",
       "sha256": "d40853e84fcfbc5537f17cd3fc120280ba1d16a5f98c0458175a623d7ebc247f",
       "sources": []
     },
     "stations.json": {
       "rows": 41,
-      "builtAt": "2026-12-17T22:51:05+05:30",
+      "builtAt": "2026-12-17T23:21:56+05:30",
       "sha256": "3892beac59f61421b660086d644888ca8faf7897f05317394929db7aa2b456fa",
       "sources": [
         {
