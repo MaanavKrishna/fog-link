@@ -2,8 +2,7 @@
 `uv run python -m foglink.jobs weather` or `... pulse`.
 
 - weather: refresh the airport reports and forecasts for FOGLINK_WEATHER_AIRPORTS (one call per endpoint for the set,
-  at most every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also merges recent
-  reports into a rolling 11-day history per airport, which the fog probability features read.
+  at most every 5 minutes because of the cache), so API requests read a warm cache.
 - pulse: take one adsb.fi snapshot for each airport in FOGLINK_PULSE_AIRPORTS (at most once a minute each), so the
   airport pulse fills even when nobody is looking.
 """
@@ -16,7 +15,6 @@ import os
 import sys
 from typing import Any
 
-from foglink.adapters.aviationweather import record_history
 from foglink.adapters.http import SourceUnavailable
 from foglink.service import Services, pulse_airports, services_from_env
 
@@ -43,11 +41,7 @@ def refresh_weather(services: Services) -> dict[str, Any]:
         fog = services.fog(airports)
     except SourceUnavailable as e:
         return {"job": "weather", "ok": False, "error": str(e)}
-    try:
-        history = record_history(services.weather, [a.icao for a in airports], services.clock())
-    except SourceUnavailable as e:
-        return {"job": "weather", "ok": True, "airports": [f.airport.iata for f in fog], "historyError": str(e)}
-    return {"job": "weather", "ok": True, "airports": [f.airport.iata for f in fog], "historyRefreshed": len(history)}
+    return {"job": "weather", "ok": True, "airports": [f.airport.iata for f in fog]}
 
 
 def poll_pulse(services: Services) -> dict[str, Any]:

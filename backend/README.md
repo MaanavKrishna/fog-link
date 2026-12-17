@@ -247,6 +247,10 @@ on 17 Dec 2026 it reported "No known vulnerabilities found" for the 57 locked ru
 - `fixtures/*.json` are real responses captured at one moment; their `freshness: "live"` describes the capture,
   not now. The web app labels them as sample when it falls back to them.
 - Before a text model sees a pasted ticket, PNRs, phone numbers, emails and passenger lines are removed.
+- The learned fog probability model did not pass its held-out gate (see `data/FOG_MODEL_RESULT.md`), so the API has
+  no probability field and no model endpoint. `engine/fogmodel.py` (evaluator), `engine/fogfeatures.py` (features)
+  and `record_history` in `adapters/aviationweather.py` (rolling report history) stay as tested, unused modules;
+  the weather job does not fetch history. aviationweather.gov returns at most 400 rows and about 7 days back.
 
 ## Not verified
 
