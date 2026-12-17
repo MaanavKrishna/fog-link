@@ -50,6 +50,10 @@ class SqliteStore:
                 (namespace, key, json.dumps(value), self._expiry(ttl_seconds)),
             )
 
+    def delete(self, namespace: str, key: str) -> None:
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM kv WHERE namespace = ? AND key = ?", (namespace, key))
+
     def incr(self, namespace: str, key: str, amount: int, ttl_seconds: int | None = None) -> int:
         with self._lock, self._db:
             row = self._db.execute(

@@ -43,6 +43,9 @@ class DynamoStore:
             item["expires_at"] = int(self._clock() + ttl_seconds)
         self._table.put_item(Item=item)
 
+    def delete(self, namespace: str, key: str) -> None:
+        self._table.delete_item(Key={"pk": self._pk(namespace, key)})
+
     def incr(self, namespace: str, key: str, amount: int, ttl_seconds: int | None = None) -> int:
         """Atomic add. The counter is kept as a number attribute `n`, apart from JSON values."""
         expires = int(self._clock() + ttl_seconds) if ttl_seconds is not None else None

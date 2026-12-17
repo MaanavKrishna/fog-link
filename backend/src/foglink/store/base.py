@@ -15,3 +15,6 @@ class Store(Protocol):
 
     def incr(self, namespace: str, key: str, amount: int, ttl_seconds: int | None = None) -> int:
         """Add to a counter and return the new total. Used for monthly API budgets."""
+
+    def delete(self, namespace: str, key: str) -> None:
+        """Remove an entry; removing one that is absent is not an error."""
