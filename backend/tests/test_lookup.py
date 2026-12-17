@@ -45,7 +45,7 @@ def test_train_lookup_across_midnight_and_source_day() -> None:
 
 def test_no_timetable_is_said_plainly() -> None:
     result = lookup_train({}, "12230", date(2026, 12, 21), None, None)
-    assert not result.found and result.source is None and "No train timetable" in (result.note or "")
+    assert not result.found and result.source is None and "No current, licensed train timetable" in (result.note or "")
 
 
 def test_lookup_endpoint(make_services) -> None:  # type: ignore[no-untyped-def]

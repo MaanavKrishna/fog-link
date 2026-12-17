@@ -369,8 +369,10 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "यह फ़्लाइट नंबर उस दिन {count} हिस्सों में उड़ता है; जिसमें आप हैं, वही रखें।",
     },
     "lookup.no_timetable": {
-        "en": "No train timetable data is loaded yet, so trains cannot be looked up; enter the times yourself.",
-        "hi": "अभी ट्रेन की समय-सारणी उपलब्ध नहीं है, इसलिए ट्रेन खोजी नहीं जा सकती; समय ख़ुद भरें।",
+        "en": "No current, licensed train timetable is available to this app, so trains cannot be looked up; "
+        "enter the times from your ticket.",
+        "hi": "इस ऐप के पास ट्रेन की कोई मौजूदा, लाइसेंस वाली समय-सारणी नहीं है, इसलिए ट्रेन खोजी नहीं जा सकती; "
+        "अपने टिकट से समय भरें।",
     },
     "lookup.train_unknown": {
         "en": "Train {number} is not in the timetable data.",
