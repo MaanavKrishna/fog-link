@@ -1,0 +1,783 @@
+[
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2024-12",
+    "onTimePct": 70.1,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2024-12",
+    "onTimePct": 59.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2024-12",
+    "onTimePct": 64.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2024-12",
+    "onTimePct": 78.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2024-12",
+    "onTimePct": 71.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2025-01",
+    "onTimePct": 67.6,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2025-01",
+    "onTimePct": 57.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2025-01",
+    "onTimePct": 51.8
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2025-01",
+    "onTimePct": 74.2
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2025-01",
+    "onTimePct": 75.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2025-02",
+    "onTimePct": 71.2,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2025-02",
+    "onTimePct": 59.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2025-02",
+    "onTimePct": 58.8
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2025-02",
+    "onTimePct": 82.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2025-02",
+    "onTimePct": 78.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2025-12",
+    "onTimePct": 57.2,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2025-12",
+    "onTimePct": 65.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2025-12",
+    "onTimePct": 55.9,
+    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2025-12",
+    "onTimePct": 47.2,
+    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2025-12",
+    "onTimePct": 50.8,
+    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2025-12",
+    "onTimePct": 46.2,
+    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-01",
+    "onTimePct": 63.9,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-01",
+    "onTimePct": 70.6,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-01",
+    "onTimePct": 61.4
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-01",
+    "onTimePct": 54.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-01",
+    "onTimePct": 60.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-01",
+    "onTimePct": 47.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-01",
+    "onTimePct": 69.3,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-01",
+    "onTimePct": 56.6,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-01",
+    "onTimePct": 74.4
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-01",
+    "onTimePct": 35.5
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-02",
+    "onTimePct": 69.5,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-02",
+    "onTimePct": 70.6,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-02",
+    "onTimePct": 72.5
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-02",
+    "onTimePct": 53.6
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-02",
+    "onTimePct": 70.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-02",
+    "onTimePct": 63.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-02",
+    "onTimePct": 75.9,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-02",
+    "onTimePct": 67.5,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-02",
+    "onTimePct": 79.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-02",
+    "onTimePct": 59.4
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-03",
+    "onTimePct": 79.6,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-03",
+    "onTimePct": 77.7,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-03",
+    "onTimePct": 86.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-03",
+    "onTimePct": 47.0
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-03",
+    "onTimePct": 85.2
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-03",
+    "onTimePct": 73.3
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-03",
+    "onTimePct": 81.8,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-03",
+    "onTimePct": 73.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-03",
+    "onTimePct": 85.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-03",
+    "onTimePct": 66.2
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-04",
+    "onTimePct": 80.9,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-04",
+    "onTimePct": 81.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-04",
+    "onTimePct": 77.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-04",
+    "onTimePct": 45.4
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-04",
+    "onTimePct": 84.8
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-04",
+    "onTimePct": 72.4
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-04",
+    "onTimePct": 82.5,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-04",
+    "onTimePct": 73.9,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-04",
+    "onTimePct": 85.0
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-04",
+    "onTimePct": 87.6
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-05",
+    "onTimePct": 72.6,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-05",
+    "onTimePct": 72.5,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-05",
+    "onTimePct": 72.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-05",
+    "onTimePct": 39.0
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-05",
+    "onTimePct": 76.3
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-05",
+    "onTimePct": 69.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-05",
+    "onTimePct": 76.7,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-05",
+    "onTimePct": 62.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-05",
+    "onTimePct": 81.0
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-05",
+    "onTimePct": 88.0
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-06",
+    "onTimePct": 84.0,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-06",
+    "onTimePct": 88.0,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-06",
+    "onTimePct": 75.8
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-06",
+    "onTimePct": 42.2
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-06",
+    "onTimePct": 85.6
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-06",
+    "onTimePct": 77.6
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-06",
+    "onTimePct": 85.9,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-06",
+    "onTimePct": 76.1,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-06",
+    "onTimePct": 88.0
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-06",
+    "onTimePct": 94.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-07",
+    "onTimePct": 87.4,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-07",
+    "onTimePct": 89.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-07",
+    "onTimePct": 80.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-07",
+    "onTimePct": 40.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-07",
+    "onTimePct": 89.4
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-07",
+    "onTimePct": 88.8
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-07",
+    "onTimePct": 87.9,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-07",
+    "onTimePct": 84.5,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-07",
+    "onTimePct": 88.7
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-07",
+    "onTimePct": 92.3
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-08",
+    "onTimePct": 83.3,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-08",
+    "onTimePct": 82.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-08",
+    "onTimePct": 66.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-08",
+    "onTimePct": 24.3
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-08",
+    "onTimePct": 87.7
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-08",
+    "onTimePct": 87.4
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-08",
+    "onTimePct": 84.4,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-08",
+    "onTimePct": 71.7,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-08",
+    "onTimePct": 88.6
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-08",
+    "onTimePct": 88.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-09",
+    "onTimePct": 82.7,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-09",
+    "onTimePct": 80.0,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-09",
+    "onTimePct": 61.5
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-09",
+    "onTimePct": 21.0
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-09",
+    "onTimePct": 88.2
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-09",
+    "onTimePct": 86.7
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-09",
+    "onTimePct": 85.5,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-09",
+    "onTimePct": 75.6,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-09",
+    "onTimePct": 89.1
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-09",
+    "onTimePct": 92.8
+  },
+  {
+    "airport": "DEL",
+    "airline": "ALL",
+    "month": "2026-10",
+    "onTimePct": 82.2,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "DEL",
+    "airline": "AI",
+    "month": "2026-10",
+    "onTimePct": 83.4,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "DEL",
+    "airline": "9I",
+    "month": "2026-10",
+    "onTimePct": 66.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "SG",
+    "month": "2026-10",
+    "onTimePct": 30.9
+  },
+  {
+    "airport": "DEL",
+    "airline": "6E",
+    "month": "2026-10",
+    "onTimePct": 84.1
+  },
+  {
+    "airport": "DEL",
+    "airline": "QP",
+    "month": "2026-10",
+    "onTimePct": 79.3
+  },
+  {
+    "airport": "LKO",
+    "airline": "ALL",
+    "month": "2026-10",
+    "onTimePct": 82.3,
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet."
+  },
+  {
+    "airport": "LKO",
+    "airline": "AI",
+    "month": "2026-10",
+    "onTimePct": 77.9,
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+  },
+  {
+    "airport": "LKO",
+    "airline": "SG",
+    "month": "2026-10",
+    "onTimePct": 0.0
+  },
+  {
+    "airport": "LKO",
+    "airline": "6E",
+    "month": "2026-10",
+    "onTimePct": 83.1
+  },
+  {
+    "airport": "LKO",
+    "airline": "QP",
+    "month": "2026-10",
+    "onTimePct": 90.7
+  }
+]

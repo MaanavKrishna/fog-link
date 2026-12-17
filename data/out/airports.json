@@ -1,0 +1,1481 @@
+[
+  {
+    "iata": "DEL",
+    "icao": "VIDP",
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi",
+    "lat": 28.55563,
+    "lon": 77.09519,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow",
+    "lat": 26.7606,
+    "lon": 80.8893,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JAI",
+    "icao": "VIJP",
+    "name": "Jaipur International Airport",
+    "city": "Jaipur",
+    "lat": 26.8242,
+    "lon": 75.8122,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "ATQ",
+    "icao": "VIAR",
+    "name": "Sri Guru Ram Das Ji International Airport",
+    "city": "Amritsar",
+    "lat": 31.7096,
+    "lon": 74.7973,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXC",
+    "icao": "VICG",
+    "name": "Shaheed Bhagat Singh International Airport",
+    "city": "Chandigarh",
+    "lat": 30.6735,
+    "lon": 76.7885,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "VNS",
+    "icao": "VEBN",
+    "name": "Lal Bahadur Shastri International Airport",
+    "city": "Varanasi",
+    "lat": 25.45217,
+    "lon": 82.86255,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "PAT",
+    "icao": "VEPT",
+    "name": "Jay Prakash Narayan Airport",
+    "city": "Patna",
+    "lat": 25.5913,
+    "lon": 85.088,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "CCU",
+    "icao": "VECC",
+    "name": "Netaji Subhash Chandra Bose International Airport",
+    "city": "Kolkata",
+    "lat": 22.65401,
+    "lon": 88.44765,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GAU",
+    "icao": "VEGT",
+    "name": "Lokpriya Gopinath Bordoloi International Airport",
+    "city": "Guwahati",
+    "lat": 26.10665,
+    "lon": 91.58523,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "SXR",
+    "icao": "VISR",
+    "name": "Srinagar International Airport",
+    "city": "Srinagar",
+    "lat": 33.9871,
+    "lon": 74.7742,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BLR",
+    "icao": "VOBL",
+    "name": "Kempegowda International Airport Bengaluru",
+    "city": "Bengaluru",
+    "lat": 13.1979,
+    "lon": 77.7063,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BOM",
+    "icao": "VABB",
+    "name": "Chhatrapati Shivaji Maharaj International Airport",
+    "city": "Mumbai",
+    "lat": 19.0887,
+    "lon": 72.8679,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HYD",
+    "icao": "VOHS",
+    "name": "Rajiv Gandhi International Airport",
+    "city": "Hyderabad",
+    "lat": 17.23132,
+    "lon": 78.42986,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "MAA",
+    "icao": "VOMM",
+    "name": "Chennai International Airport",
+    "city": "Chennai",
+    "lat": 12.99001,
+    "lon": 80.1693,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "AJL",
+    "icao": "VELP",
+    "name": "Lengpui Airport",
+    "city": "Aizawl",
+    "lat": 23.8406,
+    "lon": 92.6197,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "AMD",
+    "icao": "VAAH",
+    "name": "Sardar Vallabh Patel International Airport",
+    "city": "Ahmedabad",
+    "lat": 23.0772,
+    "lon": 72.6347,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "AYJ",
+    "icao": "VEAY",
+    "name": "Maharshi Valmiki International Airport",
+    "city": "Ayodhya",
+    "lat": 26.74774,
+    "lon": 82.16366,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BBI",
+    "icao": "VEBS",
+    "name": "Biju Patnaik International Airport",
+    "city": "Bhubaneswar",
+    "lat": 20.25102,
+    "lon": 85.81475,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BDQ",
+    "icao": "VABO",
+    "name": "Vadodara International Airport",
+    "city": "Vadodara",
+    "lat": 22.3362,
+    "lon": 73.2263,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BEK",
+    "icao": "VIBY",
+    "name": "Bareilly Air Force Station",
+    "city": "Bareilly",
+    "lat": 28.4221,
+    "lon": 79.4508,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BHJ",
+    "icao": "VABJ",
+    "name": "Bhuj Airport",
+    "city": "Bhuj",
+    "lat": 23.2878,
+    "lon": 69.6702,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BHO",
+    "icao": "VABP",
+    "name": "Raja Bhoj International Airport",
+    "city": "Bhopal",
+    "lat": 23.2875,
+    "lon": 77.3374,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "BKB",
+    "icao": "VIBK",
+    "name": "Nal Airport",
+    "city": "Bikaner",
+    "lat": 28.0706,
+    "lon": 73.2072,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "CCJ",
+    "icao": "VOCL",
+    "name": "Calicut International Airport",
+    "city": "Kozhikode",
+    "lat": 11.136,
+    "lon": 75.95515,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "CJB",
+    "icao": "VOCB",
+    "name": "Coimbatore International Airport",
+    "city": "Coimbatore",
+    "lat": 11.03,
+    "lon": 77.0434,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "CNN",
+    "icao": "VOKN",
+    "name": "Kannur International Airport",
+    "city": "Kannur",
+    "lat": 11.91634,
+    "lon": 75.54498,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "COK",
+    "icao": "VOCI",
+    "name": "Cochin International Airport",
+    "city": "Kochi",
+    "lat": 10.15105,
+    "lon": 76.40084,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DBR",
+    "icao": "VEDH",
+    "name": "Darbhanga Airport",
+    "city": "Darbhanga",
+    "lat": 26.1928,
+    "lon": 85.9169,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DED",
+    "icao": "VIDN",
+    "name": "Dehradun Jolly Grant Airport",
+    "city": "Dehradun",
+    "lat": 30.18924,
+    "lon": 78.17665,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DGH",
+    "icao": "VEDO",
+    "name": "Deoghar Airport",
+    "city": "Deoghar",
+    "lat": 24.44684,
+    "lon": 86.70495,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DHM",
+    "icao": "VIGG",
+    "name": "Kangra Airport",
+    "city": "Dharamsala",
+    "lat": 32.1649,
+    "lon": 76.26302,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DIB",
+    "icao": "VEMN",
+    "name": "Dibrugarh Airport",
+    "city": "Dibrugarh",
+    "lat": 27.4839,
+    "lon": 95.0169,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "DMU",
+    "icao": "VEMR",
+    "name": "Dimapur Airport",
+    "city": "Dimapur",
+    "lat": 25.8839,
+    "lon": 93.7711,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GAY",
+    "icao": "VEGY",
+    "name": "Gaya Airport",
+    "city": "Gaya",
+    "lat": 24.7443,
+    "lon": 84.9512,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GOI",
+    "icao": "VOGO",
+    "name": "Goa Dabolim International Airport",
+    "city": "Goa",
+    "lat": 15.38006,
+    "lon": 73.83333,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GOP",
+    "icao": "VEGK",
+    "name": "Gorakhpur Airport",
+    "city": "Gorakhpur",
+    "lat": 26.7397,
+    "lon": 83.4497,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GOX",
+    "icao": "VOGA",
+    "name": "Manohar International Airport",
+    "city": "Goa (Mopa)",
+    "lat": 15.74426,
+    "lon": 73.86062,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "GWL",
+    "icao": "VIGR",
+    "name": "Gwalior Airport",
+    "city": "Gwalior",
+    "lat": 26.2933,
+    "lon": 78.2278,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HBX",
+    "icao": "VOHB",
+    "name": "Hubballi Airport",
+    "city": "Hubballi",
+    "lat": 15.36108,
+    "lon": 75.0821,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HGI",
+    "icao": "VEHO",
+    "name": "Itanagar Donyi Polo Hollongi Airport",
+    "city": "Hollongi",
+    "lat": 26.96683,
+    "lon": 93.63879,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HJR",
+    "icao": "VEKO",
+    "name": "Khajuraho Airport",
+    "city": "Khajuraho",
+    "lat": 24.8172,
+    "lon": 79.9186,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HSR",
+    "icao": "VAHS",
+    "name": "Rajkot International Airport",
+    "city": "Rajkot",
+    "lat": 22.37882,
+    "lon": 71.03939,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HSS",
+    "icao": "VIHR",
+    "name": "Maharaja Agrasen International Airport",
+    "city": "Hisar",
+    "lat": 29.18606,
+    "lon": 75.74142,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "HWR",
+    "icao": "VIHX",
+    "name": "Halwara International Airport",
+    "city": "Halwara",
+    "lat": 30.7485,
+    "lon": 75.6298,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IDR",
+    "icao": "VAID",
+    "name": "Devi Ahilya Bai Holkar International Airport",
+    "city": "Indore",
+    "lat": 22.7214,
+    "lon": 75.80051,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IMF",
+    "icao": "VEIM",
+    "name": "Bir Tikendrajit International Airport",
+    "city": "Imphal",
+    "lat": 24.76,
+    "lon": 93.8967,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "ISK",
+    "icao": "VAOZ",
+    "name": "Nashik International Airport",
+    "city": "Nashik",
+    "lat": 20.1191,
+    "lon": 73.9129,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXA",
+    "icao": "VEAT",
+    "name": "Agartala - Maharaja Bir Bikram Airport",
+    "city": "Agartala",
+    "lat": 23.887,
+    "lon": 91.2404,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXB",
+    "icao": "VEBD",
+    "name": "Bagdogra Airport",
+    "city": "Bagdogra",
+    "lat": 26.6812,
+    "lon": 88.3286,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXD",
+    "icao": "VEAB",
+    "name": "Prayagraj Airport",
+    "city": "Prayagraj",
+    "lat": 25.4401,
+    "lon": 81.7339,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXE",
+    "icao": "VOML",
+    "name": "Mangaluru International Airport",
+    "city": "Mangaluru",
+    "lat": 12.95471,
+    "lon": 74.88681,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXG",
+    "icao": "VOBM",
+    "name": "Belagavi Airport",
+    "city": "Belagavi",
+    "lat": 15.8593,
+    "lon": 74.6183,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXJ",
+    "icao": "VIJU",
+    "name": "Jammu Airport",
+    "city": "Jammu",
+    "lat": 32.68885,
+    "lon": 74.83815,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXL",
+    "icao": "VILH",
+    "name": "Leh Kushok Bakula Rimpochee Airport",
+    "city": "Leh",
+    "lat": 34.1359,
+    "lon": 77.5465,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXM",
+    "icao": "VOMD",
+    "name": "Madurai Airport",
+    "city": "Madurai",
+    "lat": 9.83451,
+    "lon": 78.0934,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXR",
+    "icao": "VERC",
+    "name": "Birsa Munda Airport",
+    "city": "Ranchi",
+    "lat": 23.3143,
+    "lon": 85.3217,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXU",
+    "icao": "VAAU",
+    "name": "Aurangabad Airport",
+    "city": "Aurangabad",
+    "lat": 19.86287,
+    "lon": 75.39631,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "IXZ",
+    "icao": "VOPB",
+    "name": "Veer Savarkar International Airport / INS Utkrosh",
+    "city": "Port Blair",
+    "lat": 11.64019,
+    "lon": 92.72902,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JDH",
+    "icao": "VIJO",
+    "name": "Jodhpur Airport",
+    "city": "Jodhpur",
+    "lat": 26.2511,
+    "lon": 73.0489,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JLR",
+    "icao": "VAJB",
+    "name": "Jabalpur Airport",
+    "city": "Jabalpur",
+    "lat": 23.1778,
+    "lon": 80.052,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JRG",
+    "icao": "VEJH",
+    "name": "Jharsuguda Airport",
+    "city": "Jharsuguda",
+    "lat": 21.9135,
+    "lon": 84.0504,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JRH",
+    "icao": "VEJT",
+    "name": "Jorhat Airport",
+    "city": "Jorhat",
+    "lat": 26.73046,
+    "lon": 94.17542,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "JSA",
+    "icao": "VIJR",
+    "name": "Jaisalmer Airport",
+    "city": "Jaisalmer",
+    "lat": 26.8887,
+    "lon": 70.865,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "KNU",
+    "icao": "VECX",
+    "name": "Kanpur Airport",
+    "city": "Kanpur",
+    "lat": 26.4043,
+    "lon": 80.4101,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "KQH",
+    "icao": "VIKG",
+    "name": "Kishangarh Airport Ajmer",
+    "city": "Kishangarh",
+    "lat": 26.59101,
+    "lon": 74.81296,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "KUU",
+    "icao": "VIBR",
+    "name": "Kullu Manali Airport",
+    "city": "Kullu",
+    "lat": 31.8767,
+    "lon": 77.1544,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "NAG",
+    "icao": "VANP",
+    "name": "Dr. Babasaheb Ambedkar International Airport",
+    "city": "Nagpur",
+    "lat": 21.0922,
+    "lon": 79.0472,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "NMB",
+    "icao": "VADN",
+    "name": "Daman Airport",
+    "city": "Daman",
+    "lat": 20.4344,
+    "lon": 72.8432,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "NMI",
+    "icao": "VANM",
+    "name": "Navi Mumbai International Airport",
+    "city": "Navi Mumbai",
+    "lat": 18.9846,
+    "lon": 73.06525,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "NNS",
+    "icao": "VIPG",
+    "name": "Pithoragarh Airport",
+    "city": "Pithoragarh",
+    "lat": 29.5936,
+    "lon": 80.2392,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "PAB",
+    "icao": "VEBU",
+    "name": "Bilaspur Airport",
+    "city": "Bilaspur",
+    "lat": 21.9884,
+    "lon": 82.111,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "PGH",
+    "icao": "VIPT",
+    "name": "Pantnagar Airport",
+    "city": "Pantnagar",
+    "lat": 29.0334,
+    "lon": 79.4737,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "PNQ",
+    "icao": "VAPO",
+    "name": "Pune International Airport",
+    "city": "Pune",
+    "lat": 18.5821,
+    "lon": 73.9197,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "RDP",
+    "icao": "VEDG",
+    "name": "Kazi Nazrul Islam Airport",
+    "city": "Durgapur",
+    "lat": 23.6225,
+    "lon": 87.243,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "REW",
+    "icao": "VERW",
+    "name": "Rewa Airport, Chorhata, REWA",
+    "city": "Rewa",
+    "lat": 24.5034,
+    "lon": 81.2203,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "RJA",
+    "icao": "VORY",
+    "name": "Rajahmundry Airport",
+    "city": "Rajahmundry",
+    "lat": 17.1058,
+    "lon": 81.8132,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "RPR",
+    "icao": "VERP",
+    "name": "Swami Vivekananda Airport",
+    "city": "Raipur",
+    "lat": 21.1804,
+    "lon": 81.7388,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "SAG",
+    "icao": "VASD",
+    "name": "Shirdi International Airport",
+    "city": "Shirdi",
+    "lat": 19.68921,
+    "lon": 74.37365,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "SHL",
+    "icao": "VEBI",
+    "name": "Shillong Airport",
+    "city": "Shillong",
+    "lat": 25.7036,
+    "lon": 91.9787,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "SLV",
+    "icao": "VISM",
+    "name": "Shimla Airport",
+    "city": "Shimla",
+    "lat": 31.0818,
+    "lon": 77.068,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "STV",
+    "icao": "VASU",
+    "name": "Surat International Airport",
+    "city": "Surat",
+    "lat": 21.11553,
+    "lon": 72.74325,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "TIR",
+    "icao": "VOTP",
+    "name": "Tirupati International Airport",
+    "city": "Tirupati",
+    "lat": 13.63199,
+    "lon": 79.53987,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "TRV",
+    "icao": "VOTV",
+    "name": "Thiruvananthapuram International Airport",
+    "city": "Thiruvananthapuram",
+    "lat": 8.48189,
+    "lon": 76.92003,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "TRZ",
+    "icao": "VOTR",
+    "name": "Tiruchirappalli International Airport",
+    "city": "Tiruchirappalli",
+    "lat": 10.76291,
+    "lon": 78.71774,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "UDR",
+    "icao": "VAUD",
+    "name": "Maharana Pratap Airport",
+    "city": "Udaipur",
+    "lat": 24.6177,
+    "lon": 73.8961,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "VGA",
+    "icao": "VOBZ",
+    "name": "Vijayawada International Airport",
+    "city": "Vijayawada",
+    "lat": 16.53001,
+    "lon": 80.80489,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  },
+  {
+    "iata": "VTZ",
+    "icao": "VOVI",
+    "name": "Alluri Sitarama Raju International Airport (Vizag)",
+    "city": "Visakhapatnam",
+    "lat": 17.97151,
+    "lon": 83.50362,
+    "cat3": false,
+    "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+    "capabilitySource": {
+      "id": "pib-cat3-2024-02-08",
+      "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+      "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+      "asOf": "2024-02-08",
+      "freshness": "history"
+    }
+  }
+]
