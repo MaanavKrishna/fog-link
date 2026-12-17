@@ -86,7 +86,7 @@ def main() -> None:
         design, airports, test = k["design"], k["airports"], k["test"]
         block = export_gbt(m, iso) if kind == "gbt" else export_lr(m, iso, design)
         models[key] = block
-        metrics[key] = {"kind": kind, "gate": g, "test": res["models"][kind]["test"],
+        metrics[key] = {"kind": kind, "gate": g, "test": res["models"][kind]["test"], "cvPerWinter": res["cvPerWinter"],
                         "cv": res["cv"], "baselinesOverall": res["baselinesOverall"]}
         # end-to-end vectors: a fog morning and a clear one per airport where possible, from the test winter
         rng = np.random.default_rng(7)
@@ -135,7 +135,11 @@ def main() -> None:
         "trainingWinters": [f"{y}-{str(y + 1)[2:]}" for y in TRAIN_WINTERS],
         "testWinter": f"{TEST_WINTER}-{str(TEST_WINTER + 1)[2:]}",
         "historyRequiredHours": 168,
-        "gate": {"rule": GATE, "passed": True, "perModel": {k: v["gate"] for k, v in metrics.items()}},
+        "gate": {"rule": GATE, "passed": True, "perModel": {k: v["gate"] for k, v in metrics.items()},
+                 "allConfigurations": {k: {"chosenKind": r["chosenKind"],
+                                           "passed": r["models"][r["chosenKind"]]["gate"]["passed"],
+                                           "shipped": k in models}
+                                       for k, r in results.items()}},
         "heldOutMetrics": metrics,
         "testVectors": vectors,
         "source": source_ref("iem"),

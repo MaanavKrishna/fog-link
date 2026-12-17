@@ -38,6 +38,10 @@ GATE = {
     "main_airport_bss_vs_climatology_min": 0.05,
     "main_airport_bss_ci_low_min": 0.0,  # 95% bootstrap over test dates
     "reliability_max_abs_gap": 0.10,  # in any of the ten bins holding at least 50 test rows
+    # added after an independent review, before any test scoring: a persistence lookup table would pass the
+    # climatology-only gate, so the model must also beat seasonal climatology x persistence
+    "overall_bss_vs_seasonal_cxp_min": 0.05,  # and its 7-day block-bootstrap 95% lower bound above 0
+    # each main airport must also not lose to seasonal climatology x persistence (point estimate >= 0)
 }
 
 LR_GRID = [0.01, 0.1, 1.0]
@@ -118,16 +122,41 @@ def brier(p, y):
 
 
 # ---------------- baselines ----------------
+def _cell_mean(train, keys, y, min_n=30):
+    g = train.groupby(keys)[y].agg(["mean", "count"])
+    return g["mean"].where(g["count"] >= min_n)
+
+
 def baselines(train: pd.DataFrame, test: pd.DataFrame, y: str) -> dict[str, np.ndarray]:
-    clim = train.groupby(["airport", "target_hour"])[y].mean()
+    """All fitted on training rows only. Seasonal = 15-day bins of day_of_season. Cells with fewer than 30
+    training rows fall back to the coarser baseline."""
     prev = "prev_same_hour_fog" if y == "y550" else "prev_same_hour_fog200"
-    cp = train.dropna(subset=[prev]).groupby(["airport", "target_hour", prev])[y].mean()
-    k = list(zip(test["airport"], test["target_hour"]))
-    c = np.array([clim.get(x, train[y].mean()) for x in k])
-    pers = test[prev].to_numpy(float)
-    cxp = np.array([cp.get((a, h, v), clim.get((a, h))) if v == v else clim.get((a, h))
-                    for (a, h), v in zip(k, pers)], dtype=float)
-    return {"climatology": c, "persistence": np.nan_to_num(pers, nan=0.0), "climatology_x_persistence": cxp}
+    tr = train.assign(sbin=train["day_of_season"] // 15)
+    te = test.assign(sbin=test["day_of_season"] // 15)
+    clim = tr.groupby(["airport", "target_hour"])[y].mean()
+    seas = _cell_mean(tr, ["airport", "target_hour", "sbin"], y)
+    cp = _cell_mean(tr.dropna(subset=[prev]), ["airport", "target_hour", prev], y)
+    scp = _cell_mean(tr.dropna(subset=[prev]), ["airport", "target_hour", "sbin", prev], y)
+    overall = tr[y].mean()
+    c, sc, cxp, scxp = [], [], [], []
+    for a, h, sb, v in zip(te["airport"], te["target_hour"], te["sbin"], te[prev]):
+        c0 = clim.get((a, h), overall)
+        s0 = seas.get((a, h, sb), np.nan)
+        s0 = c0 if s0 != s0 else s0
+        c.append(c0)
+        sc.append(s0)
+        if v == v:
+            x = cp.get((a, h, v), np.nan)
+            cxp.append(c0 if x != x else x)
+            x = scp.get((a, h, sb, v), np.nan)
+            scxp.append(s0 if x != x else x)
+        else:
+            cxp.append(c0)
+            scxp.append(s0)
+    return {"climatology": np.array(c, float), "seasonal_climatology": np.array(sc, float),
+            "persistence": np.nan_to_num(te[prev].to_numpy(float), nan=0.0),
+            "climatology_x_persistence": np.array(cxp, float),
+            "seasonal_climatology_x_persistence": np.array(scxp, float)}
 
 
 # ---------------- metrics ----------------
@@ -143,16 +172,19 @@ def reliability(p, y, bins=10):
     return out
 
 
-def boot_bss(p, ref, y, dates, n=1000, seed=SEED):
-    """95% interval for Brier skill of p against ref, resampling whole test dates (rows within a date are
-    correlated across hours and airports)."""
+def boot_bss(p, ref, y, dates, n=1000, seed=SEED, block=7):
+    """95% interval for Brier skill of p against ref. Moving-block bootstrap over test dates: blocks of 7
+    consecutive dates (fog days come in runs), all airports and hours of a date kept together."""
     rng = np.random.default_rng(seed)
-    ud, inv = np.unique(dates, return_inverse=True)
+    ud, inv = np.unique(dates, return_inverse=True)  # ISO dates sort chronologically
     se_p = np.bincount(inv, (p - y) ** 2, len(ud))
     se_r = np.bincount(inv, (ref - y) ** 2, len(ud))
+    nd = len(ud)
+    nb = int(np.ceil(nd / block))
     vals = []
     for _ in range(n):
-        s = rng.integers(0, len(ud), len(ud))
+        starts = rng.integers(0, nd, nb)
+        s = ((starts[:, None] + np.arange(block)[None, :]) % nd).ravel()[:nd]
         vals.append(1 - se_p[s].sum() / se_r[s].sum())
     return [round(float(np.percentile(vals, 2.5)), 4), round(float(np.percentile(vals, 97.5)), 4)]
 
@@ -170,6 +202,8 @@ def metric_block(p, base, y, dates):
         if y.sum():
             blk[f"auprc_{name}"] = round(float(average_precision_score(y, b)), 4)
     blk["bss_vs_climatology_ci95"] = boot_bss(p, base["climatology"], y, dates)
+    blk["bss_vs_seasonal_climatology_x_persistence_ci95"] = boot_bss(
+        p, base["seasonal_climatology_x_persistence"], y, dates)
     return blk
 
 
@@ -222,11 +256,33 @@ def run(issue_hour: int, y: str, df: pd.DataFrame, airports: list[str]) -> dict:
         results["models"][kind] = {"config": cfg, "cvBrierUncalibrated": round(brier(o, ytr), 5),
                                    "cvBrierCalibratedInSample": round(cv_cal, 5)}
 
-    # ---- the single look at the held-out winter ----
+    chosen = min(("lr", "gbt"), key=lambda k: results["models"][k]["cvBrierUncalibrated"])
+    results["chosenKind"] = chosen
+    results["models"]["lr" if chosen == "gbt" else "gbt"]["test"] = "not scored: not chosen by cross-validation"
+
+    # per-winter spread on training winters: chosen model (out of fold) vs baselines fitted on the other folds
+    o = oof(train, design, chosen, results["models"][chosen]["config"], y)
+    spread = {}
+    for fold in FOLDS:
+        va = train["winter"].isin(fold).to_numpy()
+        bb = baselines(train[~va], train[va], y)
+        for w in fold:
+            mk = (train.loc[va, "winter"] == w).to_numpy()
+            yy, pp = ytr[va][mk], o[va][mk]
+            spread[f"{w}-{str(w + 1)[2:]}"] = {
+                "baseRate": round(float(yy.mean()), 4),
+                "bss_vs_climatology": round(1 - brier(pp, yy) / brier(bb["climatology"][mk], yy), 4),
+                "bss_vs_seasonal_climatology_x_persistence": round(
+                    1 - brier(pp, yy) / brier(bb["seasonal_climatology_x_persistence"][mk], yy), 4)}
+    results["cvPerWinter"] = spread
+
+    # ---- the single look at the held-out winter, for the CV-chosen kind only ----
     yte = test[y].to_numpy()
     base = baselines(train, test, y)
     dates = test["date"].to_numpy()
     for kind, (_m, _iso, _cfg, raw, cal) in fitted.items():
+        if kind != chosen:
+            continue
         r = results["models"][kind]
         r["test"] = {"overall": metric_block(cal, base, yte, dates),
                      "overallUncalibrated": metric_block(raw, base, yte, dates),
@@ -243,12 +299,18 @@ def run(issue_hour: int, y: str, df: pd.DataFrame, airports: list[str]) -> dict:
 
 def gate(res_model: dict, airports_main: list[str]) -> dict:
     t = res_model["test"]
-    checks = {}
-    checks["overall_bss"] = t["overall"]["bss_vs_climatology"] >= GATE["overall_bss_vs_climatology_min"]
+    o = t["overall"]
+    checks = {
+        "overall_bss_vs_climatology": o["bss_vs_climatology"] >= GATE["overall_bss_vs_climatology_min"],
+        "overall_bss_vs_seasonal_cxp": o["bss_vs_seasonal_climatology_x_persistence"]
+        >= GATE["overall_bss_vs_seasonal_cxp_min"],
+        "overall_bss_vs_seasonal_cxp_ci_low": o["bss_vs_seasonal_climatology_x_persistence_ci95"][0] > 0,
+    }
     for a in airports_main:
         b = t["byAirport"].get(a)
         checks[f"{a}_bss"] = bool(b and b["bss_vs_climatology"] >= GATE["main_airport_bss_vs_climatology_min"]
-                                  and b["bss_vs_climatology_ci95"][0] > GATE["main_airport_bss_ci_low_min"])
+                                  and b["bss_vs_climatology_ci95"][0] > GATE["main_airport_bss_ci_low_min"]
+                                  and b["bss_vs_seasonal_climatology_x_persistence"] >= 0)
     gaps = [abs(r["meanPredicted"] - r["observedFrequency"]) for r in t["reliability"] if r["n"] >= 50]
     checks["reliability"] = max(gaps) <= GATE["reliability_max_abs_gap"] if gaps else False
     return {"passed": all(checks.values()), "checks": checks, "maxReliabilityGap": round(max(gaps), 4)}
@@ -263,18 +325,16 @@ if __name__ == "__main__":
     keep = {}
     for ih, y in [(18, "y550"), (18, "y200"), (12, "y550"), (21, "y550")]:
         res, fitted, design, train, test = run(ih, y, df, airports)
-        # the model kind is chosen by cross-validated Brier on training winters, never by the test winter
-        res["chosenKind"] = min(("lr", "gbt"), key=lambda k: res["models"][k]["cvBrierUncalibrated"])
         keep[f"{ih}:{y}"] = {"fitted": {k: (v[0], v[1], v[2]) for k, v in fitted.items()}, "design": design,
                              "airports": airports, "test": test}
-        for kind in ("lr", "gbt"):
-            res["models"][kind]["gate"] = gate(res["models"][kind], [a for a in MAIN if a in airports])
+        ck = res["chosenKind"]
+        res["models"][ck]["gate"] = gate(res["models"][ck], [a for a in MAIN if a in airports])
         out[f"{ih}:{y}"] = res
-        o = {k: res["models"][k]["test"]["overall"] for k in ("lr", "gbt")}
+        o = {ck: res["models"][ck]["test"]["overall"]}
         print(ih, y, "train", res["trainRows"], "test", res["testRows"], "baselines", res["baselinesOverall"])
-        for k in ("lr", "gbt"):
+        for k in (ck,):
             print(f"   {k}: brier {o[k]['brier']} bss_clim {o[k]['bss_vs_climatology']} {o[k]['bss_vs_climatology_ci95']}"
-                  f" bss_cxp {o[k]['bss_vs_climatology_x_persistence']} auprc {o[k]['auprc']} gate {res['models'][k]['gate']['passed']}")
+                  f" bss_cxp {o[k]['bss_vs_climatology_x_persistence']} bss_scxp {o[k]['bss_vs_seasonal_climatology_x_persistence']} {o[k]['bss_vs_seasonal_climatology_x_persistence_ci95']} auprc {o[k]['auprc']} gate {res['models'][k]['gate']['passed']}")
         print("   chosen by CV:", res["chosenKind"])
     (RAW / "fogmodel" / "results.json").write_text(json.dumps(out, indent=1, default=str))
     with open(RAW / "fogmodel" / "fitted.pkl", "wb") as fh:
