@@ -61,7 +61,11 @@ def _keys() -> tuple[bytes, bytes]:
 
 def _mailer() -> Mailer:
     if os.environ.get("FOGLINK_MAIL_MODE", "outbox") == "ses":
-        return SesMailer(os.environ["FOGLINK_MAIL_SENDER"], os.environ.get("AWS_REGION", "ap-south-1"))
+        return SesMailer(
+            os.environ["FOGLINK_MAIL_SENDER"],
+            os.environ.get("AWS_REGION", "ap-south-1"),
+            configuration_set=os.environ.get("FOGLINK_MAIL_CONFIGURATION_SET") or None,
+        )
     return FileOutbox(Path(os.environ.get("FOGLINK_OUTBOX_DIR", str(LOCAL_DIR / "outbox"))))
 
 

@@ -26,6 +26,13 @@ const config: FogLinkConfig = {
   bundleStrands: flag("bundleStrands", false),
   budgetUsd: Number(ctx("budgetUsd") ?? 20),
   alertEmail: ctx("alertEmail"),
+  watchEnabled: flag("watchEnabled", false),
+  watch: {
+    mailSender: ctx("mailSender"),
+    mailIdentity: ctx("mailIdentity"),
+    publicBaseUrl: ctx("publicBaseUrl"),
+    sandboxRecipients: (ctx("mailSandboxRecipients") ?? "").split(",").map((r) => r.trim()).filter(Boolean),
+  },
 };
 
 new FogLinkStack(app, "FogLink", config, {

@@ -14,6 +14,7 @@ import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import type { Construct } from "constructs";
 import { textModelStatements } from "./bedrock";
 import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
+import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchResources } from "./watch";
 
 export interface FogLinkConfig {
   /** Browser origins allowed to call the API, no wildcard. */
@@ -34,6 +35,10 @@ export interface FogLinkConfig {
   readonly budgetUsd: number;
   /** Address for the budget and error alarm emails. Unset: no budget and no alarm emails. */
   readonly alertEmail?: string;
+  /** "Watch my trip" (watch table, schedule group, watcher function, SES). Off by default. */
+  readonly watchEnabled?: boolean;
+  /** Required when watchEnabled: see lib/watch.ts. */
+  readonly watch?: Partial<WatchConfig>;
 }
 
 /** HTTP API default-route throttle. See README "Limits" for why these numbers. */
@@ -70,7 +75,13 @@ export class FogLinkStack extends Stack {
     const makeFunction = (
       name: string,
       handler: string,
-      opts: { memoryMB: number; timeout: Duration; env: Record<string, string>; description: string },
+      opts: {
+        memoryMB: number;
+        timeout: Duration;
+        env: Record<string, string>;
+        description: string;
+        functionName?: string;
+      },
     ): lambda.Function => {
       const logGroup = new logs.LogGroup(this, `${name}Logs`, {
         retention: logs.RetentionDays.TWO_WEEKS,
@@ -85,6 +96,7 @@ export class FogLinkStack extends Stack {
       logGroup.grantWrite(role);
       return new lambda.Function(this, name, {
         role,
+        functionName: opts.functionName,
         description: opts.description,
         runtime: lambda.Runtime.PYTHON_3_12,
         architecture: lambda.Architecture.ARM_64,
@@ -149,21 +161,24 @@ export class FogLinkStack extends Stack {
     const parameterArns = ["railradar-api-key", "aerodatabox-rapidapi-key"].map(
       (name) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${prefix}/${name}`,
     );
-    apiFn.addToRolePolicy(
-      new iam.PolicyStatement({ sid: "ReadApiKeys", actions: ["ssm:GetParameters"], resources: parameterArns }),
-    );
-    // The default aws/ssm key needs no IAM grant (its key policy allows use through SSM in the account).
-    // A customer managed key does: decrypt only through SSM in this region.
-    if (config.ssmKmsKeyArn) {
-      apiFn.addToRolePolicy(
-        new iam.PolicyStatement({
-          sid: "DecryptApiKeys",
-          actions: ["kms:Decrypt"],
-          resources: [config.ssmKmsKeyArn],
-          conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
-        }),
+    const grantApiKeys = (fn: lambda.Function): void => {
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({ sid: "ReadApiKeys", actions: ["ssm:GetParameters"], resources: parameterArns }),
       );
-    }
+      // The default aws/ssm key needs no IAM grant (its key policy allows use through SSM in the account).
+      // A customer managed key does: decrypt only through SSM in this region.
+      if (config.ssmKmsKeyArn) {
+        fn.addToRolePolicy(
+          new iam.PolicyStatement({
+            sid: "DecryptApiKeys",
+            actions: ["kms:Decrypt"],
+            resources: [config.ssmKmsKeyArn],
+            conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
+          }),
+        );
+      }
+    };
+    grantApiKeys(apiFn);
 
     // Only the API may call the text model, and only that one model.
     if (config.bedrockModelId) {
@@ -172,14 +187,39 @@ export class FogLinkStack extends Stack {
       }
     }
 
+    // ---------- "Watch my trip" (off unless watchEnabled) ----------
+    let watch: WatchResources | undefined;
+    if (config.watchEnabled) {
+      const watchConfig = validateWatchConfig(config.watch ?? {});
+      if (!config.corsOrigins.includes(watchConfig.publicBaseUrl)) {
+        Annotations.of(this).addWarningV2(
+          "foglink:watch-origin-not-in-cors",
+          `publicBaseUrl ${watchConfig.publicBaseUrl} is not in corsOrigins: the confirm and stop pages could not call the API.`,
+        );
+      }
+      watch = addWatch(this, {
+        config: watchConfig,
+        ssmPrefix: config.ssmPrefix,
+        apiFn,
+        makeFunction,
+        // No BEDROCK_MODEL_ID: the watcher uses the template text, and has no Bedrock permission.
+        assessEnv: { FOGLINK_SSM_PREFIX: config.ssmPrefix, FOGLINK_PULSE_AIRPORTS: config.pulseAirports },
+        grantCache: (fn) => table.grant(fn, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"),
+        grantApiKeys,
+      });
+    }
+
     // ---------- HTTP API ----------
     const api = new apigw.HttpApi(this, "HttpApi", {
       description: "Fog Link API",
       createDefaultStage: false,
       corsPreflight: {
         allowOrigins: config.corsOrigins,
-        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
-        allowHeaders: ["content-type"],
+        // The watch endpoints add DELETE (stop a watch) and the x-watch-token header (view, stop).
+        allowMethods: watch
+          ? [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.DELETE]
+          : [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+        allowHeaders: watch ? ["content-type", "x-watch-token"] : ["content-type"],
         maxAge: Duration.hours(1),
       },
     });
@@ -194,6 +234,14 @@ export class FogLinkStack extends Stack {
       methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST],
       integration: new HttpLambdaIntegration("ApiIntegration", apiFn),
     });
+    if (watch) {
+      // DELETE only on the one watch path, not on every /api route.
+      api.addRoutes({
+        path: "/api/watch/{watchId}",
+        methods: [apigw.HttpMethod.DELETE],
+        integration: new HttpLambdaIntegration("WatchStopIntegration", apiFn),
+      });
+    }
 
     // ---------- schedules (EventBridge Scheduler) ----------
     const schedule = (
@@ -210,7 +258,8 @@ export class FogLinkStack extends Stack {
           conditions: {
             StringEquals: {
               "aws:SourceAccount": this.account,
-              "aws:SourceArn": `arn:${this.partition}:scheduler:${this.region}:${this.account}:schedule/default/${scheduleName}`,
+              // Scheduler sets aws:SourceArn to the schedule GROUP ARN; these schedules are in the default group.
+              "aws:SourceArn": `arn:${this.partition}:scheduler:${this.region}:${this.account}:schedule-group/default`,
             },
           },
         }),
@@ -279,6 +328,37 @@ export class FogLinkStack extends Stack {
         });
         alarm.addAlarmAction(new cwActions.SnsAction(topic));
       }
+      if (watch) {
+        const alarms = [
+          new cloudwatch.Alarm(this, "WatchCheckErrors", {
+            alarmDescription: "Watch check function errors (unhandled exceptions or timeouts) in 15 minutes",
+            metric: watch.checkFn.metricErrors({ period: Duration.minutes(15), statistic: "Sum" }),
+            threshold: 3,
+            evaluationPeriods: 1,
+            comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+            treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+          }),
+          // The SES sandbox allows 200 messages per 24 hours; warn at three quarters of that.
+          new cloudwatch.Alarm(this, "WatchMailVolume", {
+            alarmDescription: "SES: 150 or more emails sent in a day (sandbox limit is 200 per 24 hours)",
+            metric: sesMetric("Send", Duration.days(1), "Sum"),
+            threshold: 150,
+            evaluationPeriods: 1,
+            comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+            treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+          }),
+          // A high bounce rate can put the SES account under review; warn early (unverified threshold choice).
+          new cloudwatch.Alarm(this, "WatchMailBounces", {
+            alarmDescription: "SES account bounce rate at 2 % or more",
+            metric: sesMetric("Reputation.BounceRate", Duration.hours(1), "Maximum"),
+            threshold: 0.02,
+            evaluationPeriods: 1,
+            comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+            treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+          }),
+        ];
+        for (const alarm of alarms) alarm.addAlarmAction(new cwActions.SnsAction(topic));
+      }
     } else {
       Annotations.of(this).addWarningV2(
         "foglink:no-alert-email",
@@ -292,6 +372,13 @@ export class FogLinkStack extends Stack {
     for (const [name, fn] of [["Api", apiFn], ["WeatherJob", weatherFn], ["PulseJob", pulseFn]] as const) {
       new CfnOutput(this, `${name}FunctionName`, { value: fn.functionName });
       new CfnOutput(this, `${name}LogGroup`, { value: fn.logGroup.logGroupName });
+    }
+    if (watch) {
+      new CfnOutput(this, "WatchTableName", { value: watch.table.tableName });
+      new CfnOutput(this, "WatchScheduleGroupName", { value: watch.group.name! });
+      new CfnOutput(this, "WatchCheckFunctionName", { value: watch.checkFn.functionName });
+      new CfnOutput(this, "WatchCheckLogGroup", { value: watch.checkFn.logGroup.logGroupName });
+      new CfnOutput(this, "WatchMailConfigurationSetName", { value: watch.configurationSet.configurationSetName });
     }
   }
 }

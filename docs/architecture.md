@@ -20,7 +20,14 @@ flowchart LR
         weatherFn["Weather job<br/>every 5 min"]
         pulseFn["Pulse job<br/>every 1 min"]
         files["data/out/*.json<br/>packaged with the functions"]
+        watchTable[("DynamoDB watch table<br/>KMS key, TTL after the trip")]
+        watchGroup["Scheduler group FogLink-watch<br/>one at() schedule per watch"]
+        watchFn["Watch check function"]
+        assess["assess the trip<br/>(same engine as the API)"]
+        ses["Amazon SES<br/>confirmation and alert emails"]
     end
+
+    inbox["Traveller's inbox"]
 
     awc["aviationweather.gov"]
     rail["RailRadar"]
@@ -42,7 +49,21 @@ flowchart LR
     pulseFn --> adsb
     weatherFn --> table
     pulseFn --> table
+
+    apiFn -->|"POST /api/watch: encrypted address, hashed tokens"| watchTable
+    apiFn -->|"confirmation email"| ses
+    apiFn -->|"after confirm: book next check"| watchGroup
+    watchGroup -->|"at(time), deleted after it runs"| watchFn
+    watchFn <--> watchTable
+    watchFn --> assess
+    assess -->|"if something changed"| ses
+    watchFn -->|"book next check"| watchGroup
+    ses --> inbox
 ```
+
+"Watch my trip" (the lower part) exists only when the stack is deployed with `watchEnabled`. A traveller leaves an
+address for one trip; after they confirm it, the trip is re-assessed at a cadence that tightens as departure nears,
+and an email goes out only when the verdict, the fog outlook or a due action changes.
 
 The scheduled jobs keep the cache warm. The weather job refreshes the airport reports and forecasts so API
 requests read them from the table. The pulse job takes one adsb.fi snapshot a minute so the airport pulse (landings,
@@ -83,6 +104,16 @@ the store per calendar month (UTC).
 - **Secrets live in SSM only.** The two API keys are SecureString parameters created by hand, read once per Lambda
   container, never logged and never written to the store. Only the API function may read them. Locally they come
   from an ignored `.env` file.
+
+- **Watch addresses are personal data and handled as such.** The address is encrypted in the app with AES-256-GCM
+  (key in SSM, the watch id as authenticated data, so a ciphertext cannot be moved to another watch) and the watch
+  table is encrypted again at rest with its own customer managed KMS key. Caps per address use an HMAC of the
+  address (a second SSM key), never the address itself; the address is never logged, never part of a key or
+  schedule name, and never in an error. Double opt-in: nothing but one confirmation email is sent until the link
+  in it is used. Confirm and stop tokens are random and unguessable, stored only as SHA-256 hashes and compared in
+  constant time. Unconfirmed watches expire after 24 hours and confirmed ones a day after the last arrival (DynamoDB
+  TTL), and stored legs carry no names or fares. Only the API and the watch function can read the keys, the table,
+  send mail (from one address, on one SES identity) or manage schedules (only `watch-*` in the watch group).
 
 ## Design decisions
 

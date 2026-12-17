@@ -21,7 +21,7 @@ and CDK documentation and has not been run against an account yet. See "Not veri
 | API function | `foglink.api.lambda_handler.handler`, Python 3.12, arm64, 512 MB, 25 s | One outside call can take up to 12 s (the backend's HTTP timeout) and a live trip assessment takes about 8 s; 25 s leaves room and stays under the HTTP API's 30 s integration limit |
 | Weather job | `foglink.jobs.weather_handler`, 256 MB, 60 s, every 5 minutes | Two outside calls at most (reports and forecasts for the whole airport set); the backend caches them 5 minutes |
 | Pulse job | `foglink.jobs.pulse_handler`, 256 MB, 30 s, every minute | One adsb.fi snapshot per airport; adsb.fi allows 1 request/s and the backend polls each airport at most once a minute |
-| Schedules | EventBridge Scheduler (not EventBridge rules), flexible time window off. Pulse: no retry, event dropped after 60 s (the next minute replaces it). Weather: 2 retries, dropped after 240 s | Each schedule has its own role that may only `lambda:InvokeFunction` its own function, trusted only for that schedule's ARN in this account |
+| Schedules | EventBridge Scheduler (not EventBridge rules), flexible time window off. Pulse: no retry, event dropped after 60 s (the next minute replaces it). Weather: 2 retries, dropped after 240 s | Each schedule has its own role that may only `lambda:InvokeFunction` its own function, trusted only by Scheduler in this account for the `default` schedule group (Scheduler sets `aws:SourceArn` to the group ARN, not the schedule ARN) |
 | DynamoDB table | Partition key `pk` (string), TTL on `expires_at`, on-demand, encrypted with the DynamoDB-owned key (the default; no KMS cost), point-in-time recovery off, deleted with the stack. Defined with CDK `TableV2`, so the template type is `AWS::DynamoDB::GlobalTable` with one region | It only holds caches, API budgets and 3 hours of pulse history, all rebuilt on use. Deleting it resets the monthly budget counters (see "Limits") |
 | Log groups | One per function, JSON log format, application level INFO, system level WARN, kept 2 weeks, deleted with the stack | |
 | Budget and alarms | Only when `alertEmail` is set: a monthly cost budget (`budgetUsd`, default 20 USD) emailing at 80 % actual and 100 % forecast, and an alarm per function at 3 or more errors in 15 minutes, emailed through SNS | The account runs on credits |
@@ -70,6 +70,11 @@ line, not in `cdk.json`.
 | `bundleStrands` | `false` | `true` bundles the backend's optional `aws` extra (Strands Agents and its own boto3). Bundle grows from about 15 MB to about 79 MB. With `false` and a model id set, the backend uses the plain Bedrock Converse client |
 | `weatherAirports` | `DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR` | Airports the weather job refreshes |
 | `pulseAirports` | `DEL` | Airports the pulse job polls |
+| `watchEnabled` | `false` | `true` adds "Watch my trip" (see below). Unset: the stack has no watch resources |
+| `mailSender` | unset | Watch: From address, on the verified SES identity. Required with `watchEnabled` |
+| `mailIdentity` | unset | Watch: the verified SES identity, a domain (`example.com`) or the sender address itself. Required with `watchEnabled` |
+| `publicBaseUrl` | unset | Watch: web app origin for the confirm and stop links, `https` (http only for localhost). Required with `watchEnabled`; should also be in `corsOrigins` |
+| `mailSandboxRecipients` | unset | Watch: comma-separated verified recipient addresses, only while SES is in the sandbox (see below) |
 | `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first |
 
 ## Deploy
@@ -173,6 +178,146 @@ aws ssm delete-parameter --name /foglink/aerodatabox-rapidapi-key
 The table and log groups are deleted with the stack (RemovalPolicy DESTROY, fine for a hackathon cache). The
 CDK bootstrap stack (`CDKToolkit`, with its S3 bucket and ECR repository) stays until you delete it yourself.
 
+## Watch my trip
+
+Off unless `-c watchEnabled=true`. Without it the template has no watch resources and no SES, Scheduler-management
+or watch-key permissions. Synth fails with a message naming the missing value if `mailSender`, `mailIdentity` or
+`publicBaseUrl` is missing, if the sender is not on the identity, or if the URL is not an `https` origin.
+
+### What it adds
+
+| Resource | Settings |
+|---|---|
+| Watch table | Partition key `pk`, TTL on `expires_at`, on-demand, encrypted at rest with its own customer managed KMS key (yearly rotation on). Separate from the cache table because it holds encrypted addresses. **RemovalPolicy DESTROY on both the table and the key** (hackathon choice: `cdk destroy` deletes every watch; the key is scheduled for deletion after 7 days). Use RETAIN for a real launch |
+| Schedule group | `<stack>-watch` (`FogLink-watch`). The backend creates one `at()` schedule per watch, named `watch-<id>`, deleted by Scheduler after it runs |
+| Scheduler role | Trusted only by `scheduler.amazonaws.com` with `aws:SourceAccount` = this account and `aws:SourceArn` = the group ARN; may only `lambda:InvokeFunction` the watch check function |
+| Watch check function | `foglink.watch.handler.check_handler`, named `<stack>-watch-check`, 512 MB, 30 s, same bundle, own role and log group (JSON, 2 weeks). Lambda async retries off (Scheduler already retries; a second retry layer could send an alert twice) |
+| SES configuration set | Reputation metrics on, sending on. Its name goes to the functions as `FOGLINK_MAIL_CONFIGURATION_SET` |
+| HTTP API | Adds `DELETE /api/watch/{watchId}` (stop) and allows the `x-watch-token` header and `DELETE` in CORS |
+| Alarms (with `alertEmail`) | Watch check errors (3 in 15 minutes), SES `Send` of 150 or more in a day (sandbox limit 200), SES account bounce rate of 2 % or more |
+
+Environment on the API and the watch function: `FOGLINK_WATCH_TABLE`, `FOGLINK_WATCH_SCHEDULER=eventbridge`,
+`FOGLINK_WATCH_SCHEDULE_GROUP`, `FOGLINK_WATCH_TARGET_ARN`, `FOGLINK_WATCH_ROLE_ARN`, `FOGLINK_MAIL_MODE=ses`,
+`FOGLINK_MAIL_SENDER`, `FOGLINK_MAIL_CONFIGURATION_SET`, `FOGLINK_PUBLIC_BASE_URL`. The watch function also gets
+`FOGLINK_SSM_PREFIX` and the cache table, so it can run a trip assessment; it gets no `BEDROCK_MODEL_ID`.
+
+Permissions added to the API and the watch function (nothing else gets them):
+
+| Allowed | Resource |
+|---|---|
+| `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem` | the watch table |
+| `kms:Decrypt`, `Encrypt`, `GenerateDataKey`, `DescribeKey`, only via DynamoDB in this region | the watch table key |
+| `ssm:GetParameters` | `<ssmPrefix>/watch-key` and `<ssmPrefix>/watch-hmac-key` only |
+| `scheduler:CreateSchedule`, `UpdateSchedule`, `DeleteSchedule`, `GetSchedule` | `schedule/<group>/watch-*` |
+| `iam:PassRole`, only when passed to `scheduler.amazonaws.com` | the scheduler role only |
+| `ses:SendEmail` (SES v2 `SendEmail` is authorised by this action), only with `ses:FromAddress` = `mailSender` | the `mailIdentity` identity, any `mailSandboxRecipients` identities, and the configuration set |
+
+The watch function also gets the cache-table actions and the two data-source keys, like the API.
+
+### 1. Verify the sender in SES (same region as the stack)
+
+Either a domain (recommended: DKIM-signed mail is less likely to land in spam):
+
+```bash
+aws sesv2 create-email-identity --region ap-south-1 --email-identity example.com
+aws sesv2 get-email-identity --region ap-south-1 --email-identity example.com \
+  --query 'DkimAttributes.Tokens' --output text
+# Add one CNAME per token at your DNS host:
+#   <token>._domainkey.example.com  CNAME  <token>.dkim.amazonses.com
+aws sesv2 get-email-identity --region ap-south-1 --email-identity example.com \
+  --query '[VerifiedForSendingStatus, DkimAttributes.Status]'     # wait for true, SUCCESS
+```
+
+Or a single address (fine for a demo): `aws sesv2 create-email-identity --region ap-south-1 --email-identity
+alerts@example.com`, then click the link in the email SES sends. Then use `-c mailIdentity=alerts@example.com`.
+
+### 2. The SES sandbox
+
+Every new account is in the SES sandbox, per region. In the sandbox SES sends **only to verified addresses and
+domains** (or the mailbox simulator), **at most 200 messages per 24 hours and 1 message per second**. Until
+production access is granted, the demo works only for recipients you have verified:
+
+```bash
+aws sesv2 create-email-identity --region ap-south-1 --email-identity you@example.org   # click the link
+```
+
+and deploy with `-c mailSandboxRecipients=you@example.org` (comma-separate several) so the send permission covers
+those recipient identities as well (see "Not verified").
+
+For real travellers, request production access (per region): SES console, Account dashboard, "View Get set up
+page", "Request production access"; mail type **Transactional**, the web app URL, contact addresses, language, and
+the acknowledgement. Or:
+
+```bash
+aws sesv2 put-account-details --region ap-south-1 --production-access-enabled --mail-type TRANSACTIONAL \
+  --website-url https://<web app origin> --additional-contact-email-addresses <your email> --contact-language EN
+```
+
+AWS gives a first answer within 96 hours and may ask for more detail. Have a use-case description ready, for
+example: "Travellers opt in on the website to get alerts about fog delays on a trip they entered. Each address
+first gets one confirmation email (double opt-in) and nothing more until it is confirmed; every email has a
+one-click stop link; watches and addresses are deleted a day after the trip; daily caps per address and per
+service; bounces and complaints are watched with CloudWatch alarms. Volume: a few emails per trip."
+Afterwards, drop `mailSandboxRecipients` and deploy again.
+
+### 3. Create the two watch keys (out of band, never in the template)
+
+32 random bytes, base64, for AES-256-GCM (addresses) and HMAC-SHA256 (counting per address). Generate each without
+printing it:
+
+```bash
+aws ssm put-parameter --region ap-south-1 --name /foglink/watch-key \
+  --type SecureString --value "$(openssl rand -base64 32)"
+aws ssm put-parameter --region ap-south-1 --name /foglink/watch-hmac-key \
+  --type SecureString --value "$(openssl rand -base64 32)"
+```
+
+Do not rotate `watch-key` while watches exist: stored addresses can only be decrypted with the key they were
+written with. Changing `watch-hmac-key` resets the per-address caps.
+
+### 4. Deploy
+
+```bash
+npx cdk diff -c watchEnabled=true -c mailSender=alerts@example.com -c mailIdentity=example.com \
+  -c publicBaseUrl=https://<web app origin> -c corsOrigins=https://<web app origin>
+npx cdk deploy -c watchEnabled=true -c mailSender=alerts@example.com -c mailIdentity=example.com \
+  -c publicBaseUrl=https://<web app origin> -c corsOrigins=https://<web app origin> \
+  -c alertEmail=<your email> [-c mailSandboxRecipients=you@example.org]
+```
+
+New outputs: `WatchTableName`, `WatchScheduleGroupName`, `WatchCheckFunctionName`, `WatchCheckLogGroup`,
+`WatchMailConfigurationSetName`.
+
+### 5. Test
+
+```bash
+API=<ApiUrl output>
+# A trip that ends in the future; the address must be verified while in the sandbox.
+curl -s -X POST "$API/api/watch" -H 'content-type: application/json' -d @watch.json   # 202 {"id":"...","status":"pending"}
+```
+
+The request body is the one the web app sends (`backend/src/foglink/api/requests.py`, `watch_request`). Then:
+
+1. Open the confirmation email and click the confirm link (`<publicBaseUrl>/watch/confirm?id=...&token=...`).
+2. See the next check in the group:
+   ```bash
+   aws scheduler list-schedules --region ap-south-1 --group-name FogLink-watch
+   aws scheduler get-schedule --region ap-south-1 --group-name FogLink-watch --name watch-<id>
+   ```
+3. Run a check now instead of waiting:
+   ```bash
+   aws lambda invoke --region ap-south-1 --function-name FogLink-watch-check \
+     --cli-binary-format raw-in-base64-out --payload '{"watchId":"<id>"}' /dev/stdout
+   aws logs tail <WatchCheckLogGroup> --since 10m
+   ```
+4. Stop it with the stop link in any email (or `curl -X DELETE "$API/api/watch/<id>" -H "x-watch-token: <token>"`).
+
+### Tear down
+
+`cdk destroy` deletes the watch table and schedules the key for deletion. One-off schedules left in the group are
+deleted with the group. Delete the two keys: `aws ssm delete-parameter --name /foglink/watch-key` and
+`/foglink/watch-hmac-key`. The SES identities stay until you delete them.
+
 ## Limits
 
 - **Throttle: 10 requests/s, burst 20, for the whole stage.** One page load makes a handful of API calls, so a few
@@ -208,6 +353,12 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
   inference profiles; untested. If a profile call is denied, check that statement first.
 - Whether Bedrock cross-region inference and EventBridge Scheduler work on a free-plan account.
 - Cost figures above are estimates.
+- Watch: nothing deployed or sent. In particular: whether DynamoDB with a customer managed key needs more than
+  `kms:Decrypt`, `Encrypt`, `GenerateDataKey` and `DescribeKey` for the caller; whether a sandboxed account also
+  needs `ses:SendEmail` on the recipient identity ARNs (why `mailSandboxRecipients` exists); that the account-level
+  `AWS/SES` `Send` and `Reputation.BounceRate` metrics appear without dimensions; that the 2 % bounce threshold is a
+  sensible early warning (a choice, not an SES figure). The `FOGLINK_MAIL_CONFIGURATION_SET` name is set here; the
+  backend wiring must read that exact name.
 
 ## Known limits
 
