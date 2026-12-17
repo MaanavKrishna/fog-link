@@ -1,0 +1,66 @@
+[
+ {
+  "id": "train-then-flight",
+  "title": "Overnight train into Delhi, then a morning flight to Bengaluru",
+  "legs": [
+   {
+    "id": "leg-1",
+    "mode": "train",
+    "number": "Example",
+    "from": "LKO",
+    "to": "NDLS",
+    "scheduledDep": "2026-12-17T20:00:00+05:30",
+    "scheduledArr": "2026-12-18T04:30:00+05:30",
+    "name": "Illustrative overnight train"
+   },
+   {
+    "id": "leg-2",
+    "mode": "flight",
+    "number": "AI 2803",
+    "from": "DEL",
+    "to": "BLR",
+    "scheduledDep": "2026-12-18T07:30:00+05:30",
+    "scheduledArr": "2026-12-18T10:20:00+05:30",
+    "name": "Air India"
+   }
+  ],
+  "notes": [
+   "The train leg is illustrative: its number and times are an example, not from a verified timetable.",
+   "AI 2803 DEL 07:30-10:20 is a real row of the DGCA winter schedule 2026, operating on 18 Dec."
+  ],
+  "illustrativeLegIds": [
+   "leg-1"
+  ]
+ },
+ {
+  "id": "flight-then-flight",
+  "title": "Lucknow to Delhi, then on to Bengaluru on a separate ticket",
+  "legs": [
+   {
+    "id": "leg-1",
+    "mode": "flight",
+    "number": "IX 2173",
+    "from": "LKO",
+    "to": "DEL",
+    "scheduledDep": "2026-12-18T06:00:00+05:30",
+    "scheduledArr": "2026-12-18T07:20:00+05:30",
+    "name": "Air India Express"
+   },
+   {
+    "id": "leg-2",
+    "mode": "flight",
+    "number": "6E 842",
+    "from": "DEL",
+    "to": "BLR",
+    "scheduledDep": "2026-12-18T10:45:00+05:30",
+    "scheduledArr": "2026-12-18T13:40:00+05:30",
+    "name": "IndiGo"
+   }
+  ],
+  "notes": [
+   "IX 2173 LKO 06:00-07:20 is a real row of the DGCA winter schedule 2026, operating on 18 Dec.",
+   "6E 842 DEL 10:45-13:40 is a real row of the DGCA winter schedule 2026, operating on 18 Dec."
+  ],
+  "illustrativeLegIds": []
+ }
+]

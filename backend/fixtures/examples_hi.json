@@ -1,0 +1,66 @@
+[
+ {
+  "id": "train-then-flight",
+  "title": "रात की ट्रेन से दिल्ली, फिर सुबह की फ़्लाइट से बेंगलुरु",
+  "legs": [
+   {
+    "id": "leg-1",
+    "mode": "train",
+    "number": "Example",
+    "from": "LKO",
+    "to": "NDLS",
+    "scheduledDep": "2026-12-17T20:00:00+05:30",
+    "scheduledArr": "2026-12-18T04:30:00+05:30",
+    "name": "उदाहरण के लिए रात की ट्रेन"
+   },
+   {
+    "id": "leg-2",
+    "mode": "flight",
+    "number": "AI 2803",
+    "from": "DEL",
+    "to": "BLR",
+    "scheduledDep": "2026-12-18T07:30:00+05:30",
+    "scheduledArr": "2026-12-18T10:20:00+05:30",
+    "name": "Air India"
+   }
+  ],
+  "notes": [
+   "ट्रेन वाला हिस्सा सिर्फ़ उदाहरण है: इसका नंबर और समय किसी जाँची हुई समय-सारणी से नहीं हैं।",
+   "AI 2803 DEL 07:30-10:20, DGCA शीतकालीन समय-सारणी 2026 की असली पंक्ति है, 18 Dec को चलती है।"
+  ],
+  "illustrativeLegIds": [
+   "leg-1"
+  ]
+ },
+ {
+  "id": "flight-then-flight",
+  "title": "लखनऊ से दिल्ली, फिर अलग टिकट पर बेंगलुरु",
+  "legs": [
+   {
+    "id": "leg-1",
+    "mode": "flight",
+    "number": "IX 2173",
+    "from": "LKO",
+    "to": "DEL",
+    "scheduledDep": "2026-12-18T06:00:00+05:30",
+    "scheduledArr": "2026-12-18T07:20:00+05:30",
+    "name": "Air India Express"
+   },
+   {
+    "id": "leg-2",
+    "mode": "flight",
+    "number": "6E 842",
+    "from": "DEL",
+    "to": "BLR",
+    "scheduledDep": "2026-12-18T10:45:00+05:30",
+    "scheduledArr": "2026-12-18T13:40:00+05:30",
+    "name": "IndiGo"
+   }
+  ],
+  "notes": [
+   "IX 2173 LKO 06:00-07:20, DGCA शीतकालीन समय-सारणी 2026 की असली पंक्ति है, 18 Dec को चलती है।",
+   "6E 842 DEL 10:45-13:40, DGCA शीतकालीन समय-सारणी 2026 की असली पंक्ति है, 18 Dec को चलती है।"
+  ],
+  "illustrativeLegIds": []
+ }
+]

@@ -1241,6 +1241,23 @@
   }
  },
  {
+  "iata": "PXN",
+  "icao": "VEPU",
+  "name": "Purnea Airport",
+  "city": "Purnia",
+  "lat": 25.7596,
+  "lon": 87.41,
+  "cat3": false,
+  "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "freshness": "history",
+   "asOf": "2024-02-08"
+  }
+ },
+ {
   "iata": "RDP",
   "icao": "VEDG",
   "name": "Kazi Nazrul Islam Airport",

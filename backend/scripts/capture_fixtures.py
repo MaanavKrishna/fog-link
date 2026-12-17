@@ -22,6 +22,10 @@ GETS = {
     "sources": "/api/sources",
     "plan": "/api/plan?from=DEL&to=BLR&date=2026-12-21",
     "pulse": "/api/pulse?airport=DEL",
+    "examples": "/api/examples",
+    "examples_hi": "/api/examples?lang=hi",
+    "rules_hi": "/api/rules?lang=hi",
+    "plan_hi": "/api/plan?from=DEL&to=BLR&date=2026-12-21&lang=hi",
     "error_not_found": "/api/climatology/XXXX",
 }
 POSTS = {
@@ -37,9 +41,10 @@ def main(base: str) -> None:
         for name, (path, request_file) in POSTS.items():
             request = FIXTURES / request_file
             save(name, client.post(path, json=json.loads(request.read_text(encoding="utf-8"))))
-        assessment = json.loads((FIXTURES / "trip_assess.json").read_text(encoding="utf-8"))
+        trip = json.loads((FIXTURES / "trip_assess.request.json").read_text(encoding="utf-8"))
+        save("trip_assess_hi", client.post("/api/trip/assess", json={**trip, "lang": "hi"}))
         for lang in ("en", "hi"):
-            save(f"explain_{lang}", client.post("/api/explain", json={"assessment": assessment, "lang": lang}))
+            save(f"explain_{lang}", client.post("/api/explain", json={"trip": trip, "lang": lang}))
 
 
 def save(name: str, response: httpx.Response) -> None:

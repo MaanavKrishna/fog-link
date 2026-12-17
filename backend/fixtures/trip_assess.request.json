@@ -1,4 +1,24 @@
-{"legs":[
- {"id":"leg-1","mode":"train","number":"12230","name":"Sample overnight train (example input)","from":"LKO","to":"NDLS","scheduledDep":"2026-12-17T22:00:00+05:30","scheduledArr":"2026-12-18T06:30:00+05:30","classOrFare":"3A"},
- {"id":"leg-2","mode":"flight","number":"6E 826","from":"DEL","to":"BLR","scheduledDep":"2026-12-18T09:30:00+05:30","scheduledArr":"2026-12-18T12:25:00+05:30"}
-]}
+{
+ "legs": [
+  {
+   "id": "leg-1",
+   "mode": "train",
+   "number": "12230",
+   "from": "LKO",
+   "to": "NDLS",
+   "scheduledDep": "2026-12-17T22:00:00+05:30",
+   "scheduledArr": "2026-12-18T06:30:00+05:30",
+   "classOrFare": "3A",
+   "name": "Sample overnight train (example input)"
+  },
+  {
+   "id": "leg-2",
+   "mode": "flight",
+   "number": "6E 826",
+   "from": "DEL",
+   "to": "BLR",
+   "scheduledDep": "2026-12-18T09:30:00+05:30",
+   "scheduledArr": "2026-12-18T12:25:00+05:30"
+  }
+ ]
+}
