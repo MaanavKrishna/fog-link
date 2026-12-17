@@ -100,7 +100,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
       >
         {scale && (
           <div className="tl-content" style={{ width }}>
-            <Grid scale={scale} step={step} lang={lang} marks={legs.flatMap((l) => [statusOf(l.id)?.expectedDep ?? l.scheduledDep, statusOf(l.id)?.expectedArr ?? l.scheduledArr])} />
+            <Grid scale={scale} step={step} lang={lang} now={now} marks={legs.flatMap((l) => [statusOf(l.id)?.expectedDep ?? l.scheduledDep, statusOf(l.id)?.expectedArr ?? l.scheduledArr])} />
 
             {fog.map((f) => (
               <FogRow key={f.airport.iata} f={f} scale={scale} origin={origin} reduced={reduced} uid={`${uid}-${f.airport.iata}`} now={now} />
@@ -161,14 +161,17 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
 
 // ---------- axis and grid ----------
 
-function Grid({ scale, step, lang, marks = [] }: { scale: TimeScale; step: number; lang: "en" | "hi"; marks?: string[] }) {
+function Grid({ scale, step, lang, marks = [], now }: { scale: TimeScale; step: number; lang: "en" | "hi"; marks?: string[]; now?: number }) {
   const ticks = hourTicks(scale.start, scale.end, step);
   const midnights = hourTicks(scale.start, scale.end, 24);
   return (
     <>
       <svg className="tl-grid" width={scale.width} height="100%" style={{ position: "absolute", inset: 0, height: "100%" }} aria-hidden="true">
         {ticks.map((tk) => (
-          <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={40} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
+          // A rule within a few pixels of the now line reads as a duplicate of it, so it is left out.
+          now !== undefined && Math.abs(scale.x(tk) - scale.x(now)) < 8 ? null : (
+            <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={40} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
+          )
         ))}
         {/* Each leg's departure and arrival run up through the fog rows, so the eye can read the band there. */}
         {marks.map((m, i) => (
@@ -240,6 +243,18 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
   const mainFresh = f.timeline.find((p) => p.freshness !== "live")?.freshness ?? f.source.freshness;
   const isSample = origin !== "api" || mainFresh === "sample";
   const curBand = f.band;
+
+  // No data inside this window: one quiet line instead of an empty strip that looks broken.
+  if (!runs.some((r) => r.end > scale.start && r.start < scale.end)) {
+    return (
+      <div className="tl-row">
+        <span className="tl-label">
+          {t("fogRowLabel", { airport: place(f.airport.city, lang) })}
+          <span className="weight-medium">{t("noForecastWindow")}</span>
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="tl-row">
@@ -491,7 +506,6 @@ function GapBracket({ c, legs, statuses, scale }: { c: Connection; legs: Leg[]; 
 // ---------- deadlines ----------
 
 function DeadlineRow({ deadlines, scale, now }: { deadlines: Deadline[]; scale: TimeScale; now: number }) {
-  const { t } = useI18n();
   const items = [...deadlines]
     .filter((d) => {
       const x = scale.x(d.time);
@@ -513,7 +527,6 @@ function DeadlineRow({ deadlines, scale, now }: { deadlines: Deadline[]; scale: 
   if (placed.length === 0) return null;
   return (
     <div className="tl-row">
-      <span className="tl-label">{t("actionsTitle")}</span>
       <svg width={scale.width} height={58} aria-hidden="true">
         {placed.map(({ d, x, lane, flip }) => {
           const y = 14 + lane * 22;

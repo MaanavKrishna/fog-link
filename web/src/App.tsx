@@ -596,7 +596,25 @@ function TripView({
           whatIf={whatIfVerdict ? { verdict: whatIfVerdict, minutes: Math.max(...Object.values(delays)) } : undefined}
         />
         <SaferOptions a={real} onUse={onUseInstead} readOnly={readOnly} />
-        <div className="row align-center">
+      </div>
+
+      <Timeline
+        title={t("timelineTitle")}
+        window={win}
+        now={now}
+        fog={orderFog(a.fog, a.legs)}
+        origin={origin}
+        legs={a.legs}
+        statuses={a.statuses}
+        connections={a.connections}
+        deadlines={deadlines}
+        illustrative={trip.illustrative}
+        exposures={a.exposures}
+        fit
+      />
+
+      {/* Share and edit come after the timeline, so on a phone the fog is in view on the first scroll. */}
+      <div className="row align-center trip-actions">
           <button type="button" className="btn btn-ghost" onClick={onShare}>
             <ShareIcon />
             {t("share")}
@@ -616,22 +634,7 @@ function TripView({
             {shareMsg ?? ""}
           </span>
         </div>
-      </div>
 
-      <Timeline
-        title={t("timelineTitle")}
-        window={win}
-        now={now}
-        fog={orderFog(a.fog, a.legs)}
-        origin={origin}
-        legs={a.legs}
-        statuses={a.statuses}
-        connections={a.connections}
-        deadlines={deadlines}
-        illustrative={trip.illustrative}
-        exposures={a.exposures}
-        fit
-      />
 
       <div className="grid-2 mt-0">
         <div className="stack">

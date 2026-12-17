@@ -1415,7 +1415,8 @@ footer.foot {
 }
 
 .fog-var rect {
-  fill: none;
+  fill: var(--fog-mist);
+  fill-opacity: 0.35;
   stroke: var(--ink);
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
@@ -1816,4 +1817,26 @@ footer.foot {
   height: 22px;
   margin: 2px 0 0;
   accent-color: var(--ink);
+}
+
+/* Verdict and safer options stack with a gap at every width; the verdict clears the sticky tabs on scroll. */
+.trip-top {
+  display: grid;
+  gap: var(--space-4);
+}
+.verdict {
+  scroll-margin-top: 72px;
+}
+@media (min-width: 1100px) {
+  .trip-top {
+    grid-template-columns: 1fr;
+  }
+}
+.trip-actions {
+  margin-top: calc(var(--space-2) * -1);
+}
+.fog-divider-label {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3px;
 }

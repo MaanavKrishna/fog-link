@@ -38,6 +38,11 @@ export function withoutVerdictPrefix(text: string, word: string): string {
   return text;
 }
 
+/** The API calls the illustrative train "Example" inside its sentences; show it as a labelled example. */
+export function localizeExample(text: string, label: string): string {
+  return text.replace(/\bExample\b/g, label);
+}
+
 /** The API names an illustrative train "Example"; show it as a labelled example instead of a number. */
 export function legNumber(number: string, t: (k: "exampleTrain") => string): string {
   return number === "Example" ? t("exampleTrain") : number;
@@ -70,11 +75,15 @@ export function VerdictCard({
             <span className="badge badge-whatif">{t("whatIfBadge")}</span> {t("whatIfHeadline", { n: wi.minutes })}
           </p>
         ) : (
-          <p className="verdict-text">{withoutVerdictPrefix(a.headline.text, word)}</p>
+          <p className="verdict-text">{localizeExample(withoutVerdictPrefix(a.headline.text, word), t("exampleTrain"))}</p>
         )}
       </div>
       <div className="verdict-meta small muted">
-        <FreshnessBadge freshness={origin === "api" ? (a.statuses.some((s) => s.freshness === "live") ? "live" : "forecast") : "sample"} origin={origin} source={a.sources[0]} />
+        {wi ? (
+          <span className="badge badge-whatif">{t("whatIfBadge")}</span>
+        ) : (
+          <FreshnessBadge freshness={origin === "api" ? (a.statuses.some((s) => s.freshness === "live") ? "live" : "forecast") : "sample"} origin={origin} source={a.sources[0]} />
+        )}
         <span className="num">{t("asOf", { time: formatIST(a.generatedAt) })}</span>
         {example && <span>{t("exampleNote")}</span>}
       </div>
@@ -240,8 +249,8 @@ export function ActionsList({ actions, now }: { actions: Action[]; now: number }
             </span>
             <div>
               {!a.deadline && <span className="urg">{t(`urgency_${a.urgency}` as StringKey)}</span>}
-              <h3>{a.title}</h3>
-              {a.detail && <p>{a.detail}</p>}
+              <h3>{localizeExample(a.title, t("exampleTrain"))}</h3>
+              {a.detail && <p>{localizeExample(a.detail, t("exampleTrain"))}</p>}
               {a.link && safeUrl(a.link.url) && (
                 <p>
                   <SourceLink url={a.link.url}>{a.link.label}</SourceLink>
@@ -385,7 +394,9 @@ function LegCard({
 
 function ShortText({ r, lang }: { r: ExplainResult; lang: string }) {
   const { t } = useI18n();
-  const s = shorten(r);
+  const s0 = shorten(r);
+  const fix = (x: string) => localizeExample(x, t("exampleTrain"));
+  const s = { lead: fix(s0.lead), lines: s0.lines.map(fix), rest: s0.rest.map(fix) };
   return (
     <div lang={lang} className="stack-xs">
       <p className="lead">{s.lead}</p>
@@ -495,7 +506,9 @@ export function saferOptions(a: TripAssessment): SaferOption[] {
 
 export function SaferOptions({ a, onUse, readOnly }: { a: TripAssessment; onUse: (replacesLegId: string, leg: Leg) => void; readOnly?: boolean }) {
   const { t, lang } = useI18n();
-  const opts = saferOptions(a).slice(0, 3);
+  const all = saferOptions(a).slice(0, 3);
+  const [more, setMore] = useState(false);
+  const opts = more ? all : all.slice(0, 1);
   if (opts.length === 0 || (a.headline.verdict !== "tight" && a.headline.verdict !== "risky")) return null;
   return (
     <section className="panel safer" aria-labelledby="safer-h">
@@ -519,7 +532,7 @@ export function SaferOptions({ a, onUse, readOnly }: { a: TripAssessment; onUse:
               </div>
               <div className="row gap-s small">
                 {o.spare !== null && <span className="badge">{t("spareN", { n: o.spare })}</span>}
-                <span>{t("exposureOutOf", { n: o.score })}</span>
+                <span>{t("exposureShort", { n: o.score })}</span>
               </div>
               {!readOnly && (
                 <div className="row">
@@ -532,6 +545,11 @@ export function SaferOptions({ a, onUse, readOnly }: { a: TripAssessment; onUse:
           </li>
         ))}
       </ul>
+      {all.length > 1 && (
+        <button type="button" className="linkish small mt-2" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+          {more ? t("showFewer") : t("saferMore", { n: all.length - 1 })}
+        </button>
+      )}
     </section>
   );
 }
