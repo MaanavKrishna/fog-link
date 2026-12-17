@@ -157,8 +157,41 @@ def test_one_address_cannot_be_flooded(rig: dict[str, Any]) -> None:
     codes = [
         client.post("/api/watch", json={"trip": TRIP, "email": "VICTIM@Example.com"}).status_code for _ in range(5)
     ]
-    assert codes.count(202) == 3 and codes[-1] == 429
-    assert len(mails(rig["outbox"])) == 3  # nothing sent past the cap, whatever the letter case
+    assert codes == [202] * 5  # the same answer whether or not the address is capped: no oracle
+    assert len(mails(rig["outbox"])) == 3  # but nothing is sent past the cap, whatever the letter case
+
+
+def test_watch_needs_real_numbers_ordered_legs_and_a_near_date(rig: dict[str, Any]) -> None:
+    client: TestClient = rig["client"]
+    leg1, leg2 = TRIP["legs"]
+    spam = {"trip": {"legs": [{**leg1, "number": "CALL 9876543210"}]}, "email": ADDRESS}
+    assert client.post("/api/watch", json=spam).status_code == 400
+    overlap = {"trip": {"legs": [leg1, {**leg2, "scheduledDep": "2026-12-19T05:00:00+05:30"}]}, "email": ADDRESS}
+    assert "previous leg" in client.post("/api/watch", json=overlap).json()["detail"]
+    far = {**leg1, "scheduledDep": "2027-01-20T22:00:00+05:30", "scheduledArr": "2027-01-21T06:30:00+05:30"}
+    assert "14 days" in client.post("/api/watch", json={"trip": {"legs": [far]}, "email": ADDRESS}).json()["detail"]
+    assert mails(rig["outbox"]) == [] if rig["outbox"].exists() else True
+
+
+def test_stop_during_a_running_check_wins(rig: dict[str, Any]) -> None:
+    client: TestClient = rig["client"]
+    watch: WatchService = rig["watch"]
+    watch_id = client.post("/api/watch", json={"trip": TRIP, "email": ADDRESS}).json()["id"]
+    _, token = link_token(mails(rig["outbox"])[0]["text"], "confirm")
+    client.post(f"/api/watch/{watch_id}/confirm", json={"token": token})
+    _, stop = link_token(mails(rig["outbox"])[0]["text"], "stop")
+    original = watch.assess
+
+    def assess_while_stopping(*args: Any) -> Any:
+        result = original(*args)
+        assert client.delete(f"/api/watch/{watch_id}", headers={"x-watch-token": stop}).status_code == 204
+        return result
+
+    watch.assess = assess_while_stopping
+    rig["clock"].now += timedelta(hours=7)
+    assert watch.check(watch_id).outcome == "gone"
+    assert watch.store.get("watch", f"w:{watch_id}") is None
+    assert watch.scheduler.due(rig["clock"]() + timedelta(days=30)) == []  # type: ignore[attr-defined]
 
 
 def test_malformed_ids_and_tokens(rig: dict[str, Any]) -> None:

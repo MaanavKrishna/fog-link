@@ -94,9 +94,11 @@ class Budget:
             mine = self._store.incr("budget", f"{day_key}:{client}", units, ttl_seconds=2 * 24 * 3600)
             if mine > self.per_client_daily:
                 raise BudgetExhausted(f"{self._name} allowance for this client is used up for today")
-        month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
         day = self._store.incr("budget", day_key, units, ttl_seconds=2 * 24 * 3600)
-        if month > self.monthly or day > self.daily:
+        if day > self.daily:
+            raise BudgetExhausted(f"{self._name} allowance is used up")  # refused today: the month is not charged
+        month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
+        if month > self.monthly:
             raise BudgetExhausted(f"{self._name} allowance is used up")
 
 

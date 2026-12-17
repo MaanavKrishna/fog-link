@@ -203,10 +203,33 @@ def watch_request(body: dict[str, Any], now: datetime) -> tuple[list[Leg], int |
     if not isinstance(trip, dict):
         raise BadRequest("$.trip: expected an object")
     legs, transfer, _ = assess_request(trip, now)
+    _watchable(legs, now)
     email = body.get("email")
     if not isinstance(email, str) or not 3 <= len(email) <= MAX_EMAIL_CHARS:
         raise BadRequest("email: expected an address")
     return legs, transfer, lang_of(body.get("lang")), email
+
+
+WATCH_HORIZON_DAYS = 14  # a watch is for a trip coming up soon, not a standing subscription
+WATCH_MAX_SPAN_HOURS = 96
+
+
+def _watchable(legs: list[Leg], now: datetime) -> None:
+    """Stricter than an assessment, because a watch sends email and runs checks for its whole life: real train
+    (five digits) and flight numbers only, legs in order without overlap, starting within two weeks, at most four
+    days end to end."""
+    for i, leg in enumerate(legs):
+        ok = TRAIN_NUMBER_RE.fullmatch(leg.number) if leg.mode == "train" else FLIGHT_NUMBER_RE.fullmatch(leg.number)
+        if not ok:
+            raise BadRequest(f"$.trip.legs[{i}].number: a watch needs a real {leg.mode} number")
+    times = [(parse_iso(leg.scheduledDep), parse_iso(leg.scheduledArr)) for leg in legs]
+    for i in range(1, len(times)):
+        if times[i][0] < times[i - 1][1]:
+            raise BadRequest(f"$.trip.legs[{i}]: must leave after the previous leg arrives")
+    if times[0][0] > now + timedelta(days=WATCH_HORIZON_DAYS):
+        raise BadRequest(f"a watch can start at most {WATCH_HORIZON_DAYS} days before the trip")
+    if times[-1][1] - times[0][0] > timedelta(hours=WATCH_MAX_SPAN_HOURS):
+        raise BadRequest(f"a watched trip can last at most {WATCH_MAX_SPAN_HOURS} hours")
 
 
 def watch_id(value: str) -> str:

@@ -37,7 +37,7 @@ def test_budget_fails_closed_on_month_and_day(store: SqliteStore) -> None:
     budget.spend(2)
     with pytest.raises(SourceUnavailable, match="allowance"):
         budget.spend(2)
-    assert budget.spent() == 4  # the refused attempt is counted: errs on the side of spending less
+    assert budget.spent() == 2  # refused by the day's cap, so the month is not charged
     daily = Budget(store, "y", 100, 1)
     daily.spend(1)
     with pytest.raises(SourceUnavailable):

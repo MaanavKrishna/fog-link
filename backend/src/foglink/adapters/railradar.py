@@ -141,7 +141,8 @@ class RailRadar:
             raise SourceUnavailable(f"RailRadar unreachable: {type(e).__name__}") from e
         body = json_object(response, "RailRadar")
         if response.status_code != 200 or not body.get("success"):
-            code = (body.get("error") or {}).get("code", response.status_code)
+            error = body.get("error")
+            code = error.get("code", response.status_code) if isinstance(error, dict) else response.status_code
             raise SourceUnavailable(f"RailRadar answered {code} for train {number} on {start_date}")
         data: dict[str, Any] = body["data"]
         return data

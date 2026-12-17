@@ -32,10 +32,22 @@ def normalise_address(raw: str) -> str:
     return f"{match['local']}@{match['domain'].lower()}"
 
 
+GMAIL_DOMAINS = {"gmail.com", "googlemail.com"}
+
+
+def canonical_mailbox(address: str) -> str:
+    """The mailbox an address delivers to, as far as caps are concerned: lower case, no "+tag", and for Gmail no
+    dots and one domain. Mail still goes to the address as typed; this only stops variants from dodging a cap."""
+    local, _, domain = address.strip().lower().rpartition("@")
+    local = local.split("+", 1)[0]
+    if domain in GMAIL_DOMAINS:
+        local, domain = local.replace(".", ""), "gmail.com"
+    return f"{local}@{domain}"
+
+
 def address_mac(key: bytes, address: str) -> str:
-    """HMAC-SHA256 of the address in lower case, for counting per address. Case is folded so that changing it
-    cannot dodge a cap."""
-    return hmac.new(key, address.strip().lower().encode(), hashlib.sha256).hexdigest()
+    """HMAC-SHA256 of the canonical mailbox, for counting per address."""
+    return hmac.new(key, canonical_mailbox(address).encode(), hashlib.sha256).hexdigest()
 
 
 def hash_token(token: str) -> str:

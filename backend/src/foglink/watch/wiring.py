@@ -28,6 +28,7 @@ from foglink.watch.service import WatchService
 
 LOCAL_DIR = BACKEND_DIR / ".local"
 DEFAULT_BASE_URL = "http://localhost:3000"
+WATCH_CLIENT = "watch-checks"
 
 
 def _store() -> Store:
@@ -43,8 +44,9 @@ def _local_keys(path: Path) -> dict[str, str]:
         return data
     path.parent.mkdir(parents=True, exist_ok=True)
     data = {name: base64.b64encode(secrets.token_bytes(32)).decode() for name in ("aes", "hmac")}
-    path.write_text(json.dumps(data), encoding="utf-8")
-    path.chmod(0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)  # private from the first byte
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(data))
     return data
 
 
@@ -90,7 +92,9 @@ def default_service() -> WatchService:
     aes, mac = _keys()
     return WatchService(
         store=store,
-        assess=lambda legs, transfer, lang: trips.assess(legs, transfer, lang),
+        # All watch checks share one client allowance of the capped live sources, so watches can never use up the
+        # day's RailRadar or AeroDataBox allowance that travellers using the site rely on.
+        assess=lambda legs, transfer, lang: trips.assess(legs, transfer, lang, client=WATCH_CLIENT),
         mailer=_mailer(),
         scheduler=_scheduler(store),
         cipher=AddressCipher(aes),

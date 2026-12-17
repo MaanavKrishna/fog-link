@@ -34,6 +34,7 @@ log = logging.getLogger("foglink.watch")
 NAMESPACE = "watch"
 MAX_LEGS = 6
 MAX_STOP_LINKS = 64  # stop-link hashes kept per watch: one per email sent, oldest dropped first
+STOPPED_KEEP = timedelta(days=2)
 PENDING_TTL = timedelta(hours=24)
 KEEP_AFTER_ARRIVAL = timedelta(days=1)
 Assess = Callable[[list[Leg], int | None, Lang], TripAssessment]
@@ -134,10 +135,14 @@ class WatchService:
         if not counter.take(f"client:{client or 'none'}", self.caps.per_client_daily):
             raise WatchRefused("client-daily-limit")
         alive = self._alive(mac)
-        if len(alive) >= self.caps.per_address_alive:
-            raise WatchRefused("address-watch-limit")
-        if not counter.take(f"address-confirm:{mac}", self.caps.per_address_confirm_daily):
-            raise WatchRefused("address-daily-limit")
+        confirmed = [e for e in alive if e.get("confirmed")]
+        if len(confirmed) >= self.caps.per_address_alive or not counter.take(
+            f"address-confirm:{mac}", self.caps.per_address_confirm_daily
+        ):
+            # Answer exactly as for a new watch and send nothing: the caller must not learn whether this address
+            # is watched, and cannot use the reply to probe it.
+            log.info("watch request for a capped address answered without sending")
+            return WatchCreated(secrets.token_urlsafe(16))
         if not counter.take("global-confirm", self.caps.global_confirm_daily) or not counter.take(
             "global-mail", self.caps.global_mail_daily
         ):
@@ -194,6 +199,7 @@ class WatchService:
         record.update(status="active", confirmedAt=_iso(now), snapshot=snapshot(assessment, now))
         record.update(lastVerdict=assessment.headline.verdict, lastCheckedAt=_iso(now))
         self._book_next(record, legs, now)
+        self._mark_confirmed(record["addressMac"], watch_id, last_arrival(legs) + KEEP_AFTER_ARRIVAL)
         log.info("watch %s confirmed", watch_id)
         return self._view(record)
 
@@ -218,6 +224,9 @@ class WatchService:
             log.warning("watch %s: assessment failed (%s)", watch_id, type(e).__name__)
             at = self._book_next(record, legs, now)
             return CheckResult(watch_id, "failed", 0, _iso(at) if at else None)
+        if self._stopped(watch_id):
+            self.scheduler.cancel(watch_id)
+            return CheckResult(watch_id, "gone")
         changes, new_snapshot = detect(record["snapshot"], assessment, now)
         outcome: Outcome = "quiet"
         if changes.count:
@@ -231,6 +240,8 @@ class WatchService:
 
     def stop(self, watch_id: str, token: str) -> None:
         record = self._authorised(watch_id, token, ("stopHashes",))
+        # Written first and checked by a check already running, so a stop during a check cannot be undone by it.
+        self.store.put(NAMESPACE, f"stopped:{watch_id}", True, int(STOPPED_KEEP.total_seconds()))
         self._delete(record)
         log.info("watch %s stopped", watch_id)
 
@@ -251,7 +262,13 @@ class WatchService:
     def _legs(self, record: dict[str, Any]) -> list[Leg]:
         return from_json(list[Leg], record["legs"], "$.legs")
 
+    def _stopped(self, watch_id: str) -> bool:
+        return self.store.get(NAMESPACE, f"stopped:{watch_id}") is not None
+
     def _book_next(self, record: dict[str, Any], legs: list[Leg], now: datetime) -> datetime | None:
+        if self._stopped(record["id"]):
+            self.scheduler.cancel(record["id"])
+            return None
         at = next_check_at(legs, now)
         record["nextCheckAt"] = _iso(at) if at else None
         ttl = int((last_arrival(legs) + KEEP_AFTER_ARRIVAL - now).total_seconds())
@@ -269,7 +286,8 @@ class WatchService:
             return "capped"
         lang: Lang = record["lang"]
         stop = secrets.token_urlsafe(32)  # a fresh stop link per email: only hashes are kept, so none is reused
-        record["stopHashes"] = [*record["stopHashes"], hash_token(stop)][-MAX_STOP_LINKS:]
+        first, *later = record["stopHashes"]  # the confirmation email's stop link always keeps working
+        record["stopHashes"] = [first, *[*later, hash_token(stop)][-(MAX_STOP_LINKS - 1) :]]
         body = self._alert_text(lang, record, changes, stop)
         try:
             address = self.cipher.decrypt(record["address"], record["id"])
@@ -351,6 +369,11 @@ class WatchService:
     def _remember_alive(self, mac: str, watch_id: str, until: datetime, alive: list[dict[str, Any]]) -> None:
         entries = [*alive, {"id": watch_id, "until": _iso(until)}]
         self._save_alive(mac, entries)
+
+    def _mark_confirmed(self, mac: str, watch_id: str, until: datetime) -> None:
+        """A confirmed watch counts towards the address's live watches until the trip is over."""
+        entries = [e for e in self._alive(mac) if e["id"] != watch_id]
+        self._save_alive(mac, [*entries, {"id": watch_id, "until": _iso(until), "confirmed": True}])
 
     def _save_alive(self, mac: str, entries: list[dict[str, Any]]) -> None:
         if not entries:

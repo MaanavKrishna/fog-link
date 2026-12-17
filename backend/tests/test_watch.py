@@ -464,22 +464,36 @@ def test_alert_lists_only_what_changed(h: Harness) -> None:
 # ---------------------------------------------------------------- caps
 
 
-def test_per_address_alive_cap(h: Harness) -> None:
+def test_per_address_cap_answers_like_success_and_sends_nothing(h: Harness) -> None:
     for client in ("c1", "c2", "c3"):
         h.create(client=client)
-    with pytest.raises(WatchRefused) as e:
-        h.create(address=ADDRESS.upper(), client="c4")
-    assert e.value.reason_code == "address-watch-limit"
-    assert ADDRESS.lower() not in str(e.value).lower()
+    decoy = h.service.create(h.legs(), 90, "en", ADDRESS.upper(), "c4")  # no error: the caller learns nothing
+    assert decoy.status == "pending"
+    assert h.service.store.get("watch", f"w:{decoy.id}") is None
+    assert len(h.mails()) == 3
+
+
+def test_confirmed_watches_keep_counting_after_a_day(h: Harness) -> None:
+    for client in ("c1", "c2", "c3"):
+        confirmed(h, client=client)
+    h.clock.advance(hours=25)  # past the pending TTL; the confirmed watches are still alive
+    sent = len(h.mails())
+    for client in ("c5", "c6", "c7"):
+        h.create(address=ADDRESS, client=client)
+    assert len(h.mails()) == sent  # still three live watches for the address: nothing more is sent
+
+
+def test_plus_tags_and_gmail_dots_share_one_cap(h: Harness) -> None:
+    for i, variant in enumerate(["vic.tim+1@gmail.com", "victim+2@googlemail.com", "V.I.C.T.I.M@gmail.com"]):
+        h.create(address=variant, client=f"c{i}")
+    h.create(address="victim@gmail.com", client="c9")
     assert len(h.mails()) == 3
 
 
 def test_per_address_daily_confirmation_cap_and_next_day(h: Harness) -> None:
     ids = [h.create(client=c) for c in ("c1", "c2", "c3")]
     h.service.stop(ids[0], token_in(h.mails()[0]["text"], "stop"))
-    with pytest.raises(WatchRefused) as e:
-        h.create(client="c4")
-    assert e.value.reason_code == "address-daily-limit"
+    h.create(address=ADDRESS, client="c4")  # answered as usual, nothing sent
     assert len(h.mails()) == 3
     h.clock.advance(days=1)
     h.create(client="c5")  # the pending ones have expired and it is a new day
@@ -622,11 +636,12 @@ def test_address_never_logged_or_in_errors(h: Harness, caplog: pytest.LogCapture
     caplog.set_level(logging.DEBUG)
     errors: list[str] = []
     watch_id, stop = confirmed(h)
-    for _ in range(3):
+    for _ in range(6):
         try:
-            h.create(client="c9")
+            h.create(address=ADDRESS, client="c9")
         except WatchRefused as e:
             errors.append(str(e))
+    assert errors == ["client-daily-limit"]
     h.trip.verdict = "risky"
     h.clock.advance(hours=6)
     h.service.check(watch_id)
