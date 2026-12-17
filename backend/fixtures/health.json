@@ -15,6 +15,7 @@
   "on_time": "data/out",
   "rules": "data/out",
   "sources": "data/out",
-  "stations": "data/out"
+  "stations": "data/out",
+  "trains": "missing"
  }
 }

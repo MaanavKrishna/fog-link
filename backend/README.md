@@ -141,6 +141,18 @@ unconfirmed watch). Tokens are random 32-byte values stored as SHA-256 hashes. C
 failing closed: 3 live watches and 3 confirmation emails a day per address, 5 watches a day per client, 10 alerts a
 day per watch, 50 confirmation emails and 300 emails a day in total.
 
+Watches are only for trips that start within 14 days, use real train or flight numbers, have legs in order and last
+at most 4 days; the confirmation email shows only codes, numbers and times. A request for an address that is already
+at its cap gets the same 202 answer and no email, so the answer reveals nothing about the address. A stop wins over a
+check that is running at the same moment. Watch checks share one small allowance of the paid live sources, so they
+cannot use up what travellers on the site need.
+
+Known limits: one actor with many addresses (for example a large IPv6 block) can still fill the global cap of 50
+confirmation emails a day, which stops new watches for everyone until the next UTC day; a challenge on the web form
+(for example a CAPTCHA) is the remedy for a public launch. On AWS, if a check fails outside the assessment (a database
+or scheduler error) and the scheduler's two retries also fail, that one-off schedule is gone and the watch stops being
+checked; an alarm on watcher errors is in the stack.
+
 Locally it runs with no AWS: emails are written to `backend/.local/outbox/*.json`, checks are run with
 `uv run python -m foglink.watch run-due`, and keys are generated once into `backend/.local/watch-keys.json`. On AWS:
 SES (`FOGLINK_MAIL_MODE=ses`, `FOGLINK_MAIL_SENDER`), one EventBridge Scheduler `at()` schedule per watch

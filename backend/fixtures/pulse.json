@@ -3,16 +3,6 @@
  "windowMinutes": 120,
  "buckets": [
   {
-   "start": "2026-12-17T21:15:00+05:30",
-   "landings": 0,
-   "takeoffs": 0
-  },
-  {
-   "start": "2026-12-17T21:30:00+05:30",
-   "landings": 0,
-   "takeoffs": 0
-  },
-  {
    "start": "2026-12-17T21:45:00+05:30",
    "landings": 0,
    "takeoffs": 0
@@ -39,8 +29,18 @@
   },
   {
    "start": "2026-12-17T23:00:00+05:30",
-   "landings": 5,
-   "takeoffs": 3
+   "landings": 6,
+   "takeoffs": 4
+  },
+  {
+   "start": "2026-12-17T23:15:00+05:30",
+   "landings": 0,
+   "takeoffs": 0
+  },
+  {
+   "start": "2026-12-17T23:30:00+05:30",
+   "landings": 9,
+   "takeoffs": 0
   }
  ],
  "holding": 0,
@@ -50,7 +50,9 @@
   "label": "Aircraft positions: adsb.fi (https://adsb.fi)",
   "url": "https://adsb.fi",
   "freshness": "live",
-  "asOf": "2026-12-17T23:09:00+05:30"
+  "asOf": "2026-12-17T23:41:00+05:30"
  },
- "note": "Estimated from aircraft positions near the airport; counts can miss aircraft out of receiver range."
+ "note": "Estimated from aircraft positions near the airport; counts can miss aircraft out of receiver range.",
+ "baseline": null,
+ "baselineNote": "No usual level yet for this hour: it needs at least 3 earlier days of positions, so this count cannot be called higher or lower than normal."
 }

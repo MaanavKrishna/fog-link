@@ -6,8 +6,8 @@
    "number": "12230",
    "from": "LKO",
    "to": "NDLS",
-   "scheduledDep": "2026-12-17T22:00:00+05:30",
-   "scheduledArr": "2026-12-18T06:30:00+05:30",
+   "scheduledDep": "2026-12-18T22:00:00+05:30",
+   "scheduledArr": "2026-12-19T06:30:00+05:30",
    "classOrFare": "3A",
    "name": "Sample overnight train (example input)"
   },
@@ -17,8 +17,8 @@
    "number": "6E 826",
    "from": "DEL",
    "to": "BLR",
-   "scheduledDep": "2026-12-18T09:30:00+05:30",
-   "scheduledArr": "2026-12-18T12:25:00+05:30"
+   "scheduledDep": "2026-12-19T09:30:00+05:30",
+   "scheduledArr": "2026-12-19T12:25:00+05:30"
   }
  ]
 }

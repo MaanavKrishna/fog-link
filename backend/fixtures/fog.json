@@ -17,24 +17,18 @@
     "asOf": "2024-02-08"
    }
   },
-  "observedAt": "2026-12-17T23:00:00+05:30",
+  "observedAt": "2026-12-17T23:30:00+05:30",
   "visibilityM": 2700,
   "band": "clear",
   "runwayVisualRange": [],
-  "rawObservation": "METAR VIDP 171730Z 26006KT 2700 HZ NSC 12/07 Q1017 NOSIG",
+  "rawObservation": "METAR VIDP 171800Z 25006KT 2700 HZ NSC 12/07 Q1017 NOSIG",
   "rawForecast": "TAF VIDP 171700Z 1718/1824 25006KT 2700 HZ NSC BECMG 1801/1803 0600 MIFG BECMG 1804/1806 32006KT 1500 HZ BECMG 1810/1812 3000 HZ BECMG 1818/1820 26004KT 2200 HZ BR",
   "timeline": [
-   {
-    "time": "2026-12-17T23:00:00+05:30",
-    "visibilityM": 2700,
-    "band": "clear",
-    "freshness": "live"
-   },
    {
     "time": "2026-12-17T23:30:00+05:30",
     "visibilityM": 2700,
     "band": "clear",
-    "freshness": "forecast"
+    "freshness": "live"
    },
    {
     "time": "2026-12-18T00:30:00+05:30",
@@ -216,7 +210,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T17:38:11+00:00"
+   "asOf": "2026-12-17T18:07:15+00:00"
   }
  },
  {
@@ -237,24 +231,18 @@
     "asOf": "2024-02-08"
    }
   },
-  "observedAt": "2026-12-17T23:00:00+05:30",
+  "observedAt": "2026-12-17T23:30:00+05:30",
   "visibilityM": 2000,
   "band": "clear",
   "runwayVisualRange": [],
-  "rawObservation": "METAR VILK 171730Z 31004KT 2000 BR NSC 10/09 Q1016 NOSIG",
+  "rawObservation": "METAR VILK 171800Z 31005KT 2000 BR NSC 10/09 Q1016 NOSIG",
   "rawForecast": "TAF VILK 171700Z 1718/1803 27005KT 1500 BR NSC BECMG 1720/1722 0800 MIFG BECMG 1801/1803 VRB02KT 0300 FG",
   "timeline": [
    {
-    "time": "2026-12-17T23:00:00+05:30",
+    "time": "2026-12-17T23:30:00+05:30",
     "visibilityM": 2000,
     "band": "clear",
     "freshness": "live"
-   },
-   {
-    "time": "2026-12-17T23:30:00+05:30",
-    "visibilityM": 1500,
-    "band": "clear",
-    "freshness": "forecast"
    },
    {
     "time": "2026-12-18T00:30:00+05:30",
@@ -310,7 +298,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T17:38:11+00:00"
+   "asOf": "2026-12-17T18:07:15+00:00"
   }
  }
 ]

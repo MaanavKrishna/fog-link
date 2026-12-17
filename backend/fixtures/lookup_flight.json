@@ -1,0 +1,22 @@
+{
+ "found": true,
+ "legs": [
+  {
+   "id": "lookup-1",
+   "mode": "flight",
+   "number": "6E 826",
+   "from": "DEL",
+   "to": "BLR",
+   "scheduledDep": "2026-12-21T09:30:00+05:30",
+   "scheduledArr": "2026-12-21T12:25:00+05:30",
+   "name": "IndiGo"
+  }
+ ],
+ "source": {
+  "id": "dgca-schedule",
+  "label": "Schedule: Directorate General of Civil Aviation, Approved Winter Schedule 2026 (Domestic), published 22/10/2026. Approved seasonal plan, not daily operations.",
+  "url": "https://www.dgca.gov.in",
+  "freshness": "schedule",
+  "asOf": "2026-10-22"
+ }
+}

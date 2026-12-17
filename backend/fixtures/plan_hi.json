@@ -34,13 +34,13 @@
     "पहुँच BLR 17:20 IST: 17:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 1,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -77,13 +77,14 @@
     "पहुँच BLR 17:45 IST: 17:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 2,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -120,13 +121,14 @@
     "पहुँच BLR 18:45 IST: 18:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 3,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -163,13 +165,13 @@
     "पहुँच BLR 18:40 IST: 18:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 4,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -206,13 +208,13 @@
     "पहुँच BLR 19:55 IST: 19:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 5,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -249,13 +251,13 @@
     "पहुँच BLR 20:25 IST: 20:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 0।",
-    "DEL पर 2025-12 में QP की समय-पालन दर: 46.2% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर QP की समय-पालन दर: (47.8 + 63.8) / 2 = 55.8% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 46.2% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 46.2,
+  "airlineOnTimePct": 55.8,
   "rank": 6,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -292,13 +294,14 @@
     "पहुँच BLR 15:50 IST: 15:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 373 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 7,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -335,13 +338,13 @@
     "पहुँच BLR 16:10 IST: 16:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 8,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -375,13 +378,14 @@
     "पहुँच BLR 20:50 IST: 20:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 9,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -415,13 +419,13 @@
     "पहुँच BLR 21:10 IST: 21:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 10,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -458,13 +462,13 @@
     "पहुँच BLR 22:00 IST: 22:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में QP की समय-पालन दर: 46.2% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर QP की समय-पालन दर: (47.8 + 63.8) / 2 = 55.8% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 46.2% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 46.2,
+  "airlineOnTimePct": 55.8,
   "rank": 11,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -501,13 +505,14 @@
     "पहुँच BLR 22:15 IST: 22:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 12,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -544,13 +549,13 @@
     "पहुँच BLR 22:25 IST: 22:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 1।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 13,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -587,13 +592,14 @@
     "पहुँच BLR 23:25 IST: 23:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 2।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 14,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -630,13 +636,13 @@
     "पहुँच BLR 23:40 IST: 23:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 2।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 15,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -669,13 +675,13 @@
     "पहुँच BLR 23:40 IST: 23:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 2।",
-    "DEL पर 2025-12 में QP की समय-पालन दर: 46.2% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर QP की समय-पालन दर: (47.8 + 63.8) / 2 = 55.8% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 46.2% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 46.2,
+  "airlineOnTimePct": 55.8,
   "rank": 16,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -712,13 +718,13 @@
     "पहुँच BLR 14:55 IST: 14:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 3।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 17,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -755,13 +761,14 @@
     "पहुँच BLR 14:45 IST: 14:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 3।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 18,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -798,14 +805,15 @@
     "पहुँच BLR 00:10 IST: 00:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 379 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 4।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।",
-    "DGCA रिपोर्ट में Air India Express का अलग आँकड़ा नहीं है; यह AI समूह का आँकड़ा है, जिसमें यह शामिल है।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "DGCA रिपोर्ट में Air India Express का अलग आँकड़ा नहीं है; यह AI समूह का आँकड़ा है, जिसमें यह शामिल है।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 19,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -842,13 +850,14 @@
     "पहुँच BLR 00:25 IST: 00:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 379 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 4।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 20,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -885,13 +894,13 @@
     "पहुँच BLR 00:55 IST: 00:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 379 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 4।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 21,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -928,13 +937,14 @@
     "पहुँच BLR 00:55 IST: 00:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 379 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 6।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 22,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -970,13 +980,13 @@
     "पहुँच BLR 02:00 IST: 02:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 6।",
-    "DEL पर 2025-12 में QP की समय-पालन दर: 46.2% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर QP की समय-पालन दर: (47.8 + 63.8) / 2 = 55.8% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 46.2% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 46.2,
+  "airlineOnTimePct": 55.8,
   "rank": 23,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1013,13 +1023,13 @@
     "पहुँच BLR 02:25 IST: 02:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 8।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 24,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1056,14 +1066,15 @@
     "पहुँच BLR 03:05 IST: 03:00 IST की पिछली रिपोर्टों में से 2.6% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 378 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 2.6 x 0.8 = 2.1।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 10।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 25,
   "tag": "earliest",
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1100,13 +1111,13 @@
     "पहुँच BLR 05:40 IST: 05:00 IST की पिछली रिपोर्टों में से 10.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 378 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 10.3 x 0.8 = 8.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 18।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 26,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1143,13 +1154,13 @@
     "पहुँच BLR 13:40 IST: 13:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 373 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 18।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 27,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1186,13 +1197,14 @@
     "पहुँच BLR 13:50 IST: 13:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 373 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 18।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 28,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1229,13 +1241,14 @@
     "पहुँच BLR 07:20 IST: 07:00 IST की पिछली रिपोर्टों में से 17% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 17 x 0.8 = 13.6।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 26।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 29,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1272,13 +1285,13 @@
     "पहुँच BLR 12:25 IST: 12:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 26।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 30,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1315,13 +1328,14 @@
     "पहुँच BLR 12:20 IST: 12:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 377 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 26।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 31,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1358,13 +1372,13 @@
     "पहुँच BLR 08:05 IST: 08:00 IST की पिछली रिपोर्टों में से 10.1% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 378 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 10.1 x 0.8 = 8.1।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 28।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 32,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1401,13 +1415,14 @@
     "पहुँच BLR 08:50 IST: 08:00 IST की पिछली रिपोर्टों में से 10.1% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 378 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 10.1 x 0.8 = 8.1।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 30।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 33,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1444,13 +1459,13 @@
     "पहुँच BLR 09:40 IST: 09:00 IST की पिछली रिपोर्टों में से 1.1% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 375 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 1.1 x 0.8 = 0.9।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 30।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 34,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1485,13 +1500,14 @@
     "पहुँच BLR 10:20 IST: 10:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 32।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 35,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1528,14 +1544,15 @@
     "पहुँच BLR 10:25 IST: 10:00 IST की पिछली रिपोर्टों में से 0.3% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 374 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0.3 x 0.8 = 0.2।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 32।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।",
-    "DGCA रिपोर्ट में Air India Express का अलग आँकड़ा नहीं है; यह AI समूह का आँकड़ा है, जिसमें यह शामिल है।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "DGCA रिपोर्ट में Air India Express का अलग आँकड़ा नहीं है; यह AI समूह का आँकड़ा है, जिसमें यह शामिल है।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 36,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1572,13 +1589,13 @@
     "पहुँच BLR 11:10 IST: 11:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 32।",
-    "DEL पर 2025-12 में 6E की समय-पालन दर: 50.8% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर 6E की समय-पालन दर: (60.1 + 70.7) / 2 = 65.4% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 50.8% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 50.8,
+  "airlineOnTimePct": 65.4,
   "rank": 37,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  },
  {
   "flight": {
@@ -1615,13 +1632,14 @@
     "पहुँच BLR 11:10 IST: 11:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 32।",
-    "DEL पर 2025-12 में AI की समय-पालन दर: 65.4% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर AI की समय-पालन दर: (70.6 + 70.6) / 2 = 70.6% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 65.4% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 65.4,
+  "airlineOnTimePct": 70.6,
   "rank": 38,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one."
  },
  {
   "flight": {
@@ -1658,12 +1676,12 @@
     "पहुँच BLR 11:40 IST: 11:00 IST की पिछली रिपोर्टों में से 0% में दृश्यता 550 m से कम थी (10 Dec to 10 Feb, सर्दियाँ 2023-24, 2024-25, 2025-26, 376 रिपोर्ट)।",
     "BLR पर CAT III लैंडिंग की मंज़ूरी है: 0 x 0.8 = 0।",
     "दोनों सिरों में जो ज़्यादा है, वही अंक: 100 में से 32।",
-    "DEL पर 2025-12 में QP की समय-पालन दर: 46.2% (DGCA का मासिक आँकड़ा, पूरे दिन का, एयरलाइन द्वारा बताया गया)।"
+    "कोहरे के मौसम (जनवरी 2026, फ़रवरी 2026) में DEL पर QP की समय-पालन दर: (47.8 + 63.8) / 2 = 55.8% (DGCA के मासिक आँकड़े, पूरे दिन के, एयरलाइन द्वारा बताए गए)।",
+    "दिसंबर 2025 में यह 46.2% थी, पर DGCA की उस महीने की रिपोर्ट एक एयरलाइन में गड़बड़ी दिखाती है, इसलिए इसे नहीं लिया गया।"
    ]
   },
-  "airlineOnTimePct": 46.2,
+  "airlineOnTimePct": 55.8,
   "rank": 39,
-  "airlineOnTimeMonth": "2025-12",
-  "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+  "airlineOnTimeMonth": "2026-01/2026-02"
  }
 ]

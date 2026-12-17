@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17T23:09:00+05:30",
+ "generatedAt": "2026-12-17T23:41:00+05:30",
  "legs": [
   {
    "id": "leg-1",
@@ -7,8 +7,8 @@
    "number": "12230",
    "from": "LKO",
    "to": "NDLS",
-   "scheduledDep": "2026-12-17T22:00:00+05:30",
-   "scheduledArr": "2026-12-18T06:30:00+05:30",
+   "scheduledDep": "2026-12-18T22:00:00+05:30",
+   "scheduledArr": "2026-12-19T06:30:00+05:30",
    "name": "Sample overnight train (example input)",
    "classOrFare": "3A"
   },
@@ -18,8 +18,8 @@
    "number": "6E 826",
    "from": "DEL",
    "to": "BLR",
-   "scheduledDep": "2026-12-18T09:30:00+05:30",
-   "scheduledArr": "2026-12-18T12:25:00+05:30"
+   "scheduledDep": "2026-12-19T09:30:00+05:30",
+   "scheduledArr": "2026-12-19T12:25:00+05:30"
   }
  ],
  "statuses": [
@@ -28,8 +28,8 @@
    "freshness": "schedule",
    "state": "unknown",
    "delayMinutes": null,
-   "expectedDep": "2026-12-17T22:00:00+05:30",
-   "expectedArr": "2026-12-18T06:30:00+05:30",
+   "expectedDep": "2026-12-18T22:00:00+05:30",
+   "expectedArr": "2026-12-19T06:30:00+05:30",
    "source": null,
    "note": "No live train key configured; showing the timetable only."
   },
@@ -38,8 +38,8 @@
    "freshness": "schedule",
    "state": "unknown",
    "delayMinutes": null,
-   "expectedDep": "2026-12-18T09:30:00+05:30",
-   "expectedArr": "2026-12-18T12:25:00+05:30",
+   "expectedDep": "2026-12-19T09:30:00+05:30",
+   "expectedArr": "2026-12-19T12:25:00+05:30",
    "source": null,
    "note": "No live flight key configured; showing the schedule only."
   }
@@ -48,39 +48,33 @@
   {
    "legId": "leg-1",
    "exposure": {
-    "score": 34,
+    "score": 38,
     "depHourPctBelow550": 9.7,
     "arrHourPctBelow550": 37.7,
     "forecastBandAtDep": null,
-    "forecastBandAtArr": "mist",
+    "forecastBandAtArr": null,
     "reasons": [
      "Departs LKO 22:00 IST: 9.7% of past reports at 22:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 268 reports).",
      "New Delhi (NDLS) uses fog data from the nearest airport, Delhi (DEL).",
      "Arrives NDLS (via DEL) 06:30 IST: 37.7% of past reports at 06:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 374 reports).",
-     "Forecast for NDLS (via DEL) then: 600 m, mist band, scored 30.",
-     "NDLS (via DEL): average of history and forecast, (37.7 + 30) / 2 = 33.9.",
-     "Exposure is the worse end: 34 of 100."
+     "Exposure is the worse end: 38 of 100."
     ]
    }
   },
   {
    "legId": "leg-2",
    "exposure": {
-    "score": 25,
+    "score": 26,
     "depHourPctBelow550": 32.7,
     "arrHourPctBelow550": 0.0,
-    "forecastBandAtDep": "mist",
-    "forecastBandAtArr": "clear",
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
     "reasons": [
      "Departs DEL 09:30 IST: 32.7% of past reports at 09:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 376 reports).",
-     "Forecast for DEL then: 600 m, mist band, scored 30.",
-     "DEL: average of history and forecast, (32.7 + 30) / 2 = 31.4.",
-     "DEL is certified for CAT III landings: 31.4 x 0.8 = 25.1.",
+     "DEL is certified for CAT III landings: 32.7 x 0.8 = 26.2.",
      "Arrives BLR 12:25 IST: 0% of past reports at 12:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
-     "Forecast for BLR then: 6000 m, clear band, scored 0.",
-     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
      "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
-     "Exposure is the worse end: 25 of 100."
+     "Exposure is the worse end: 26 of 100."
     ]
    }
   }
@@ -104,24 +98,18 @@
      "asOf": "2024-02-08"
     }
    },
-   "observedAt": "2026-12-17T23:00:00+05:30",
-   "visibilityM": 5000,
+   "observedAt": "2026-12-17T23:30:00+05:30",
+   "visibilityM": 4000,
    "band": "clear",
    "runwayVisualRange": [],
-   "rawObservation": "METAR VOBL 171730Z 09006KT 5000 HZ NSC 19/13 Q1018 TEMPO 4000 HZ",
+   "rawObservation": "METAR VOBL 171800Z 09005KT 4000 HZ NSC 18/13 Q1018 TEMPO 3000 BR",
    "rawForecast": "TAF VOBL 171700Z 1718/1824 09008KT 6000 FEW012 BECMG 1721/1722 3000 BR FEW008 TEMPO 1800/1803 0800 FG BKN005 SCT012 BECMG 1804/1806 6000 FEW012 BECMG 1820/1822 3000 BR FEW008",
    "timeline": [
     {
-     "time": "2026-12-17T23:00:00+05:30",
-     "visibilityM": 5000,
+     "time": "2026-12-17T23:30:00+05:30",
+     "visibilityM": 4000,
      "band": "clear",
      "freshness": "live"
-    },
-    {
-     "time": "2026-12-17T23:30:00+05:30",
-     "visibilityM": 6000,
-     "band": "clear",
-     "freshness": "forecast"
     },
     {
      "time": "2026-12-18T00:30:00+05:30",
@@ -318,7 +306,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T17:38:11+00:00"
+    "asOf": "2026-12-17T18:07:15+00:00"
    }
   },
   {
@@ -339,24 +327,18 @@
      "asOf": "2024-02-08"
     }
    },
-   "observedAt": "2026-12-17T23:00:00+05:30",
+   "observedAt": "2026-12-17T23:30:00+05:30",
    "visibilityM": 2700,
    "band": "clear",
    "runwayVisualRange": [],
-   "rawObservation": "METAR VIDP 171730Z 26006KT 2700 HZ NSC 12/07 Q1017 NOSIG",
+   "rawObservation": "METAR VIDP 171800Z 25006KT 2700 HZ NSC 12/07 Q1017 NOSIG",
    "rawForecast": "TAF VIDP 171700Z 1718/1824 25006KT 2700 HZ NSC BECMG 1801/1803 0600 MIFG BECMG 1804/1806 32006KT 1500 HZ BECMG 1810/1812 3000 HZ BECMG 1818/1820 26004KT 2200 HZ BR",
    "timeline": [
-    {
-     "time": "2026-12-17T23:00:00+05:30",
-     "visibilityM": 2700,
-     "band": "clear",
-     "freshness": "live"
-    },
     {
      "time": "2026-12-17T23:30:00+05:30",
      "visibilityM": 2700,
      "band": "clear",
-     "freshness": "forecast"
+     "freshness": "live"
     },
     {
      "time": "2026-12-18T00:30:00+05:30",
@@ -538,7 +520,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T17:38:11+00:00"
+    "asOf": "2026-12-17T18:07:15+00:00"
    }
   },
   {
@@ -559,24 +541,18 @@
      "asOf": "2024-02-08"
     }
    },
-   "observedAt": "2026-12-17T23:00:00+05:30",
+   "observedAt": "2026-12-17T23:30:00+05:30",
    "visibilityM": 2000,
    "band": "clear",
    "runwayVisualRange": [],
-   "rawObservation": "METAR VILK 171730Z 31004KT 2000 BR NSC 10/09 Q1016 NOSIG",
+   "rawObservation": "METAR VILK 171800Z 31005KT 2000 BR NSC 10/09 Q1016 NOSIG",
    "rawForecast": "TAF VILK 171700Z 1718/1803 27005KT 1500 BR NSC BECMG 1720/1722 0800 MIFG BECMG 1801/1803 VRB02KT 0300 FG",
    "timeline": [
     {
-     "time": "2026-12-17T23:00:00+05:30",
+     "time": "2026-12-17T23:30:00+05:30",
      "visibilityM": 2000,
      "band": "clear",
      "freshness": "live"
-    },
-    {
-     "time": "2026-12-17T23:30:00+05:30",
-     "visibilityM": 1500,
-     "band": "clear",
-     "freshness": "forecast"
     },
     {
      "time": "2026-12-18T00:30:00+05:30",
@@ -632,7 +608,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T17:38:11+00:00"
+    "asOf": "2026-12-17T18:07:15+00:00"
    }
   }
  ],
@@ -650,7 +626,12 @@
     "Needed: 150 min (default allowance for train to flight: reach the airport, check in and clear security; change it if yours differs).",
     "180 - 150 = 30 min spare, under the 45 min margin. Tight.",
     "Train 12230 can run up to 30 min later than this before the connection breaks."
-   ]
+   ],
+   "delayThresholds": {
+    "tightAtMinutes": 0,
+    "riskyAtMinutes": 31,
+    "basis": "scheduledArrival"
+   }
   }
  ],
  "headline": {
@@ -662,8 +643,8 @@
    "id": "connection:leg-1:leg-2",
    "title": "Keep a backup for 6E 826",
    "detail": "180 - 150 = 30 min spare, under the 45 min margin. Tight. Train 12230 can run up to 30 min later than this before the connection breaks.",
-   "deadline": "2026-12-18T09:30:00+05:30",
-   "urgency": "soon"
+   "deadline": "2026-12-19T09:30:00+05:30",
+   "urgency": "later"
   }
  ],
  "rights": [
@@ -698,7 +679,7 @@
     }
    },
    "applies": "if-it-happens",
-   "deadline": "2026-12-17T22:00:00+05:30",
+   "deadline": "2026-12-18T22:00:00+05:30",
    "legId": "leg-1"
   },
   {
@@ -762,7 +743,7 @@
     }
    },
    "applies": "if-it-happens",
-   "deadline": "2026-12-14T22:00:00+05:30",
+   "deadline": "2026-12-15T22:00:00+05:30",
    "legId": "leg-1"
   },
   {
@@ -796,7 +777,7 @@
     }
    },
    "applies": "if-it-happens",
-   "deadline": "2026-12-17T14:00:00+05:30",
+   "deadline": "2026-12-18T14:00:00+05:30",
    "legId": "leg-1"
   },
   {
@@ -828,7 +809,7 @@
     }
    },
    "applies": "if-it-happens",
-   "deadline": "2026-12-17T21:30:00+05:30",
+   "deadline": "2026-12-18T21:30:00+05:30",
    "legId": "leg-1"
   },
   {
@@ -922,7 +903,7 @@
     }
    },
    "applies": "if-it-happens",
-   "deadline": "2026-12-17T14:00:00+05:30",
+   "deadline": "2026-12-18T14:00:00+05:30",
    "legId": "leg-1"
   },
   {
@@ -1135,30 +1116,28 @@
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
    },
-   "date": "2026-12-18",
+   "date": "2026-12-19",
    "exposure": {
     "score": 0,
     "depHourPctBelow550": 0.5,
     "arrHourPctBelow550": 0.0,
-    "forecastBandAtDep": "clear",
-    "forecastBandAtArr": "clear",
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
     "reasons": [
      "Departs DEL 14:20 IST: 0.5% of past reports at 14:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 376 reports).",
-     "Forecast for DEL then: 1500 m, clear band, scored 0.",
-     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
-     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "DEL is certified for CAT III landings: 0.5 x 0.8 = 0.4.",
      "Arrives BLR 17:20 IST: 0% of past reports at 17:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
-     "Forecast for BLR then: 6000 m, clear band, scored 0.",
-     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
      "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
      "Exposure is the worse end: 0 of 100.",
-     "On-time record at DEL, 2025-12: 50.8% for 6E (DGCA monthly figure, all day, reported by the airline)."
+     "On-time record at DEL in the fog season (January 2026, February 2026): (60.1 + 70.7) / 2 = 65.4% for 6E (DGCA monthly figures, all day, reported by the airline).",
+     "December 2025 was 50.8%, but DGCA's report for that month shows disruption at one airline, so it is not used."
     ]
    },
-   "airlineOnTimePct": 50.8,
+   "airlineOnTimePct": 65.4,
    "rank": 1,
-   "airlineOnTimeMonth": "2025-12",
-   "airlineOnTimeNote": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+   "airlineOnTimeMonth": "2026-01/2026-02",
+   "spareMinutes": 320,
+   "replacesLegId": "leg-2"
   },
   {
    "flight": {
@@ -1182,30 +1161,29 @@
     "effectiveTo": "2027-03-27",
     "aircraft": "A 320"
    },
-   "date": "2026-12-18",
+   "date": "2026-12-19",
    "exposure": {
     "score": 0,
     "depHourPctBelow550": 0.5,
     "arrHourPctBelow550": 0.0,
-    "forecastBandAtDep": "clear",
-    "forecastBandAtArr": "clear",
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
     "reasons": [
      "Departs DEL 15:00 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
-     "Forecast for DEL then: 1500 m, clear band, scored 0.",
-     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
-     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "DEL is certified for CAT III landings: 0.5 x 0.8 = 0.4.",
      "Arrives BLR 17:45 IST: 0% of past reports at 17:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
-     "Forecast for BLR then: 6000 m, clear band, scored 0.",
-     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
      "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
      "Exposure is the worse end: 0 of 100.",
-     "On-time record at DEL, 2025-12: 65.4% for AI (DGCA monthly figure, all day, reported by the airline)."
+     "On-time record at DEL in the fog season (January 2026, February 2026): (70.6 + 70.6) / 2 = 70.6% for AI (DGCA monthly figures, all day, reported by the airline).",
+     "December 2025 was 65.4%, but DGCA's report for that month shows disruption at one airline, so it is not used."
     ]
    },
-   "airlineOnTimePct": 65.4,
+   "airlineOnTimePct": 70.6,
    "rank": 2,
-   "airlineOnTimeMonth": "2025-12",
-   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+   "airlineOnTimeMonth": "2026-01/2026-02",
+   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one.",
+   "spareMinutes": 360,
+   "replacesLegId": "leg-2"
   },
   {
    "flight": {
@@ -1229,30 +1207,119 @@
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
    },
-   "date": "2026-12-18",
+   "date": "2026-12-19",
    "exposure": {
     "score": 0,
     "depHourPctBelow550": 0.5,
     "arrHourPctBelow550": 0.0,
-    "forecastBandAtDep": "clear",
-    "forecastBandAtArr": "clear",
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
     "reasons": [
      "Departs DEL 15:25 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
-     "Forecast for DEL then: 1500 m, clear band, scored 0.",
-     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
-     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "DEL is certified for CAT III landings: 0.5 x 0.8 = 0.4.",
      "Arrives BLR 18:45 IST: 0% of past reports at 18:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
-     "Forecast for BLR then: 6000 m, clear band, scored 0.",
-     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
      "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
      "Exposure is the worse end: 0 of 100.",
-     "On-time record at DEL, 2025-12: 65.4% for AI (DGCA monthly figure, all day, reported by the airline)."
+     "On-time record at DEL in the fog season (January 2026, February 2026): (70.6 + 70.6) / 2 = 70.6% for AI (DGCA monthly figures, all day, reported by the airline).",
+     "December 2025 was 65.4%, but DGCA's report for that month shows disruption at one airline, so it is not used."
+    ]
+   },
+   "airlineOnTimePct": 70.6,
+   "rank": 3,
+   "airlineOnTimeMonth": "2026-01/2026-02",
+   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one.",
+   "spareMinutes": 385,
+   "replacesLegId": "leg-2"
+  },
+  {
+   "flight": {
+    "flightNo": "6E 880",
+    "airline": "6E",
+    "airlineName": "IndiGo",
+    "origin": "DEL",
+    "destination": "BLR",
+    "depIST": "15:45",
+    "arrIST": "18:40",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "effectiveFrom": "2026-10-25",
+    "effectiveTo": "2027-03-27",
+    "aircraft": "A 321"
+   },
+   "date": "2026-12-19",
+   "exposure": {
+    "score": 0,
+    "depHourPctBelow550": 0.5,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
+    "reasons": [
+     "Departs DEL 15:45 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
+     "DEL is certified for CAT III landings: 0.5 x 0.8 = 0.4.",
+     "Arrives BLR 18:40 IST: 0% of past reports at 18:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 0 of 100.",
+     "On-time record at DEL in the fog season (January 2026, February 2026): (60.1 + 70.7) / 2 = 65.4% for 6E (DGCA monthly figures, all day, reported by the airline).",
+     "December 2025 was 50.8%, but DGCA's report for that month shows disruption at one airline, so it is not used."
     ]
    },
    "airlineOnTimePct": 65.4,
-   "rank": 3,
-   "airlineOnTimeMonth": "2025-12",
-   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
+   "rank": 4,
+   "airlineOnTimeMonth": "2026-01/2026-02",
+   "spareMinutes": 405,
+   "replacesLegId": "leg-2"
+  },
+  {
+   "flight": {
+    "flightNo": "6E 837",
+    "airline": "6E",
+    "airlineName": "IndiGo",
+    "origin": "DEL",
+    "destination": "BLR",
+    "depIST": "17:00",
+    "arrIST": "19:55",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "effectiveFrom": "2026-10-25",
+    "effectiveTo": "2027-03-27",
+    "aircraft": "A 321"
+   },
+   "date": "2026-12-19",
+   "exposure": {
+    "score": 0,
+    "depHourPctBelow550": 0.3,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": null,
+    "forecastBandAtArr": null,
+    "reasons": [
+     "Departs DEL 17:00 IST: 0.3% of past reports at 17:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "DEL is certified for CAT III landings: 0.3 x 0.8 = 0.2.",
+     "Arrives BLR 19:55 IST: 0% of past reports at 19:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 374 reports).",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 0 of 100.",
+     "On-time record at DEL in the fog season (January 2026, February 2026): (60.1 + 70.7) / 2 = 65.4% for 6E (DGCA monthly figures, all day, reported by the airline).",
+     "December 2025 was 50.8%, but DGCA's report for that month shows disruption at one airline, so it is not used."
+    ]
+   },
+   "airlineOnTimePct": 65.4,
+   "rank": 5,
+   "airlineOnTimeMonth": "2026-01/2026-02",
+   "spareMinutes": 480,
+   "replacesLegId": "leg-2"
   }
  ],
  "sources": [
@@ -1261,7 +1328,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T17:38:11+00:00"
+   "asOf": "2026-12-17T18:07:15+00:00"
   },
   {
    "id": "iem",
@@ -1316,5 +1383,6 @@
    "minutes": 150,
    "text": "Default transfer time, train to flight: reach the airport, check in and clear security: 150 min. An assumption of this app, not an official minimum."
   }
- ]
+ ],
+ "trainAlternatives": []
 }
