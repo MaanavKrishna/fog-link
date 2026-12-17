@@ -45,3 +45,5 @@ All changes are additive unless marked otherwise. v1 code keeps working.
 - Request header `x-foglink-preview` (server-side only) for the web server's link previews.
 - Watch my trip: `POST /watch`, `POST /watch/:id/confirm`, `GET` and `DELETE /watch/:id` with `WatchCreated` and
   `WatchView`. Confirm and stop links point at the web app's `/watch/confirm` and `/watch/stop` pages.
+- `GET /health` adds `features: { watch: boolean }` (false when email cannot be sent). Watch email links carry id and
+  token after `#`.

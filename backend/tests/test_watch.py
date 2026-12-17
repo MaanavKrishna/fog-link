@@ -259,7 +259,7 @@ class Harness:
 
 
 def token_in(text: str, kind: str) -> str:
-    match = re.search(rf"/watch/{kind}\?id=[A-Za-z0-9_-]+&token=([A-Za-z0-9_-]+)", text)
+    match = re.search(rf"/watch/{kind}#id=[A-Za-z0-9_-]+&token=([A-Za-z0-9_-]+)", text)
     assert match is not None, f"no {kind} link"
     return match.group(1)
 
@@ -307,7 +307,8 @@ def test_create_sends_one_confirmation_and_nothing_else(h: Harness) -> None:
     assert len(mails) == 1
     assert mails[0]["to"] == NORMALISED
     assert ADDRESS.lower() not in mails[0]["subject"].lower()
-    assert "/watch/confirm?" in mails[0]["text"] and "/watch/stop?" in mails[0]["text"]
+    assert "/watch/confirm#id=" in mails[0]["text"] and "/watch/stop#id=" in mails[0]["text"]
+    assert "?id=" not in mails[0]["text"]  # tokens only in the fragment, never in a request line
     assert h.scheduler.due(T0 + timedelta(days=30)) == []
     h.clock.advance(hours=1)
     assert h.service.check(created.id).outcome == "pending"
@@ -901,7 +902,7 @@ def test_default_service_runs_locally_from_the_environment(monkeypatch: pytest.M
     try:
         service = default_service()
         assert isinstance(service.mailer, Outbox) and isinstance(service.scheduler, Local)
-        assert service.base_url == "http://localhost:3000"
+        assert service.base_url == "http://localhost:5173"
     finally:
         default_service.cache_clear()
 

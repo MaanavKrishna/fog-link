@@ -98,7 +98,7 @@ def mails(folder: Path) -> list[dict[str, str]]:
 
 
 def link_token(text: str, kind: str) -> tuple[str, str]:
-    m = re.search(rf"/watch/{kind}\?id=([\w-]+)&token=([\w-]+)", text)
+    m = re.search(rf"/watch/{kind}#id=([\w-]+)&token=([\w-]+)", text)
     assert m, text
     return m.group(1), m.group(2)
 

@@ -27,8 +27,16 @@ from foglink.watch.schedulers import CheckScheduler, EventBridgeScheduler, Local
 from foglink.watch.service import WatchService
 
 LOCAL_DIR = BACKEND_DIR / ".local"
-DEFAULT_BASE_URL = "http://localhost:3000"
+DEFAULT_BASE_URL = "http://localhost:5173"
 WATCH_CLIENT = "watch-checks"
+
+
+def watch_available() -> bool:
+    """Whether emails can be sent: a file outbox on a local run, or SES with a sender on AWS."""
+    mode = os.environ.get("FOGLINK_MAIL_MODE", "outbox")
+    if mode == "ses":
+        return bool(os.environ.get("FOGLINK_MAIL_SENDER"))
+    return mode == "outbox" and os.environ.get("FOGLINK_STORE", "local") == "local"
 
 
 def _store() -> Store:

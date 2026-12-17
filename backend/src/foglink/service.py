@@ -56,6 +56,7 @@ from foglink.engine.weather import (
 from foglink.secrets import load_keys
 from foglink.store.base import Store
 from foglink.store.factory import store_from_env
+from foglink.watch.wiring import watch_available
 
 DEFAULT_PULSE_AIRPORTS = "DEL"
 AWC_SOURCE_ID = "noaa-awc"
@@ -135,6 +136,7 @@ class Services:
                 "textModel": self.text_model is not None,
             },
             "dataFiles": self.data.origins(),
+            "features": {"watch": watch_available()},
         }
 
     # ---------- fog ----------

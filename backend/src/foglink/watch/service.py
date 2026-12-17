@@ -333,7 +333,8 @@ class WatchService:
         return "\n".join(lines)
 
     def _link(self, kind: str, watch_id: str, token: str) -> str:
-        return f"{self.base_url.rstrip('/')}/watch/{kind}?{urlencode({'id': watch_id, 'token': token})}"
+        # After "#": a fragment never leaves the browser, so the token is in no server, CDN or hosting log.
+        return f"{self.base_url.rstrip('/')}/watch/{kind}#{urlencode({'id': watch_id, 'token': token})}"
 
     def _leg_line(self, lang: Lang, leg: Leg) -> str:
         dep = parse_iso(leg.scheduledDep)

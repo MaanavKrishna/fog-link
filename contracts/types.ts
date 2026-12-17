@@ -335,7 +335,8 @@ export interface ApiError {
 
 // Endpoints (all JSON, prefix /api):
 //   GET  /health                               -> { ok: true, store: string, liveSources: Record<string, boolean>,
-//                                                   dataFiles: Record<string, "data/out" | "stand-in"> }  (dataFiles v1.1)
+//                                                   dataFiles: Record<string, "data/out" | "stand-in" | "missing">,
+//                                                   features: { watch: boolean } }  (dataFiles v1.1, features v1.3)
 //   GET  /airports                             -> Airport[]
 //   GET  /fog?airports=DEL,LKO                 -> AirportFog[]
 //   GET  /climatology/:icao                    -> FogClimatology
@@ -365,3 +366,5 @@ export interface ApiError {
 //   GET  /watch/:id      header X-Watch-Token   -> WatchView
 //   DELETE /watch/:id    header X-Watch-Token   -> 204
 //   Errors: 404 not-found (unknown id or wrong token), 400 bad-request, 429 watch-limit (detail = cap code).
+//   Email links: {FOGLINK_PUBLIC_BASE_URL}/watch/confirm#id=..&token=.. and /watch/stop#id=..&token=.. (fragment,
+//   so the token never reaches a server or CDN log).

@@ -53,7 +53,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_WATCH_KEY`, `FOGLINK_WATCH_HMAC_KEY` | generated locally | Watch: AES key (base64, 32 bytes) and HMAC key. From SSM on AWS. |
 | `FOGLINK_MAIL_MODE`, `FOGLINK_MAIL_SENDER`, `FOGLINK_OUTBOX_DIR` | `outbox` | Watch email: file outbox locally, `ses` on AWS. |
 | `FOGLINK_WATCH_SCHEDULER` and `FOGLINK_WATCH_*` | `local` | Watch checks: local scheduler, or EventBridge Scheduler on AWS. |
-| `FOGLINK_PUBLIC_BASE_URL` | `http://localhost:3000` | Host of the confirm and stop links in emails. |
+| `FOGLINK_PUBLIC_BASE_URL` | `http://localhost:5173` | Host of the confirm and stop links in emails. |
 | `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` | Comma-separated origins allowed to call the API. |
 
 ## How the numbers are made
@@ -158,7 +158,7 @@ Locally it runs with no AWS: emails are written to `backend/.local/outbox/*.json
 SES (`FOGLINK_MAIL_MODE=ses`, `FOGLINK_MAIL_SENDER`), one EventBridge Scheduler `at()` schedule per watch
 (`FOGLINK_WATCH_SCHEDULER=eventbridge`, `FOGLINK_WATCH_SCHEDULE_GROUP`, `FOGLINK_WATCH_TARGET_ARN`,
 `FOGLINK_WATCH_ROLE_ARN`), its own table (`FOGLINK_WATCH_TABLE`) and keys from SSM. Links point at
-`FOGLINK_PUBLIC_BASE_URL` (default `http://localhost:3000`), whose `/watch/confirm` and `/watch/stop` pages call the API.
+`FOGLINK_PUBLIC_BASE_URL` (default `http://localhost:5173`), whose `/watch/confirm` and `/watch/stop` pages call the API.
 
 ## Outside sources and limits
 
