@@ -2,8 +2,8 @@
 `uv run python -m foglink.jobs weather` or `... pulse`.
 
 - weather: refresh the airport reports and forecasts for FOGLINK_WEATHER_AIRPORTS (one call per endpoint for the set,
-  at most every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also merges the
-  last 26 hours of reports into a rolling 30-hour history per airport, which the fog probability features read.
+  at most every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also merges recent
+  reports into a rolling 11-day history per airport, which the fog probability features read.
 - pulse: take one adsb.fi snapshot for each airport in FOGLINK_PULSE_AIRPORTS (at most once a minute each), so the
   airport pulse fills even when nobody is looking.
 """

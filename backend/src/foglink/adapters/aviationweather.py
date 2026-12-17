@@ -18,11 +18,19 @@ from foglink.store.base import Store
 BASE_URL = "https://aviationweather.gov/api/data"
 CACHE_SECONDS = 300
 NAMESPACE = "awc"
-# Rolling history of reports per airport, kept for the fog probability features (latest report and the 24 hours
-# before it). Refreshed by the scheduled weather job at most once an hour, one call for the whole set of airports.
+# Rolling history of reports per airport, kept for the fog probability features (the latest report and the days
+# before it). Refreshed by the scheduled weather job at most once an hour.
+# aviationweather.gov returns at most 400 rows per response (checked 18 Dec 2026: three airports over 168 hours came
+# back as exactly 400 rows, the oldest cut off), so requests are split to stay well under that: an airport with less
+# than BOOTSTRAP_HOURS of history is fetched alone over BOOTSTRAP_HOURS (about 2 reports an hour), the rest in small
+# groups over HISTORY_FETCH_HOURS.
 HISTORY_NAMESPACE = "awc-history"
-HISTORY_KEEP_HOURS = 30
+HISTORY_KEEP_HOURS = 264
 HISTORY_FETCH_HOURS = 26
+BOOTSTRAP_HOURS = 168
+ROWS_PER_RESPONSE_LIMIT = 400
+ROWS_PER_REQUEST_TARGET = 300
+REPORTS_PER_HOUR = 2
 HISTORY_REFRESH_SECONDS = 3600
 
 
@@ -116,24 +124,45 @@ def _merge(old: list[list[Any]], new: list[tuple[int, str]], now_s: int) -> list
     return sorted(merged.items())
 
 
+def _history_rows(weather: AviationWeather, icaos: list[str], hours: int) -> list[tuple[str, int, str]]:
+    rows = weather._get("metar", {"ids": ",".join(icaos), "format": "json", "hours": str(hours)})
+    out = []
+    for row in rows:
+        station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime")
+        if station in icaos and isinstance(raw, str) and raw and isinstance(obs, int) and not isinstance(obs, bool):
+            out.append((station, obs, raw))
+    return out
+
+
 def record_history(weather: AviationWeather, icaos: list[str], now: datetime, force: bool = False) -> list[str]:
-    """Fetch the last HISTORY_FETCH_HOURS of reports for the airports and merge them into the stored history.
-    Skipped when the last refresh was under an hour ago, unless forced. Returns the airports refreshed."""
+    """Merge recent reports for the airports into the stored history. Skipped when the last refresh was under an
+    hour ago, unless forced. Returns the airports refreshed."""
     store = weather._store
     if not force and store.get(HISTORY_NAMESPACE, "_refreshed") is not None:
         return []
     wanted = sorted({i.upper() for i in icaos})
-    rows = weather._get("metar", {"ids": ",".join(wanted), "format": "json", "hours": str(HISTORY_FETCH_HOURS)})
-    by_station: dict[str, list[tuple[int, str]]] = {i: [] for i in wanted}
-    for row in rows:
-        station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime")
-        if station in by_station and isinstance(raw, str) and raw and isinstance(obs, int) and not isinstance(obs, bool):
-            by_station[station].append((obs, raw))
     now_s = int(now.timestamp())
+    stored = {i: (store.get(HISTORY_NAMESPACE, i) or {}).get("reports", []) for i in wanted}
+    # Fetched alone over BOOTSTRAP_HOURS: no history, history not yet BOOTSTRAP_HOURS deep, or a gap since the last
+    # stored report that a HISTORY_FETCH_HOURS request would not close.
+    short = [
+        i
+        for i in wanted
+        if not stored[i]
+        or int(stored[i][0][0]) > now_s - (BOOTSTRAP_HOURS - 2) * 3600
+        or int(stored[i][-1][0]) < now_s - (HISTORY_FETCH_HOURS - 2) * 3600
+    ]
+    full = [i for i in wanted if i not in short]
+    group = max(1, ROWS_PER_REQUEST_TARGET // (HISTORY_FETCH_HOURS * REPORTS_PER_HOUR))
+    requests = [([i], BOOTSTRAP_HOURS) for i in short]
+    requests += [(full[k : k + group], HISTORY_FETCH_HOURS) for k in range(0, len(full), group)]
+    fresh: dict[str, list[tuple[int, str]]] = {i: [] for i in wanted}
+    for ids, hours in requests:
+        for station, obs, raw in _history_rows(weather, ids, hours):
+            fresh[station].append((obs, raw))
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")
-    for icao, fresh in by_station.items():
-        old = store.get(HISTORY_NAMESPACE, icao) or {}
-        reports = _merge(old.get("reports", []), fresh, now_s)
+    for icao in wanted:
+        reports = _merge(stored[icao], fresh[icao], now_s)
         store.put(HISTORY_NAMESPACE, icao, {"reports": reports, "refreshedAt": stamp}, HISTORY_KEEP_HOURS * 3600)
     store.put(HISTORY_NAMESPACE, "_refreshed", stamp, HISTORY_REFRESH_SECONDS - 60)
     return wanted
