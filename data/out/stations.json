@@ -1,0 +1,289 @@
+[
+  {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "lat": 28.64348,
+    "lon": 77.22274,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "DLI",
+    "name": "Delhi Junction",
+    "lat": 28.66093,
+    "lon": 77.22765,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "NZM",
+    "name": "Hazrat Nizamuddin Junction",
+    "lat": 28.58896,
+    "lon": 77.25352,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "ANVT",
+    "name": "Anand Vihar Terminal",
+    "lat": 28.64885,
+    "lon": 77.3155,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "DEE",
+    "name": "Delhi Sarai Rohilla",
+    "lat": 28.66275,
+    "lon": 77.18526,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "GZB",
+    "name": "Ghaziabad Junction",
+    "lat": 28.65286,
+    "lon": 77.42824,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "LKO",
+    "name": "Lucknow Charbagh",
+    "lat": 26.83116,
+    "lon": 80.92436,
+    "nearestAirportIata": "LKO"
+  },
+  {
+    "code": "LJN",
+    "name": "Lucknow Junction",
+    "lat": 26.83151,
+    "lon": 80.9223,
+    "nearestAirportIata": "LKO"
+  },
+  {
+    "code": "CNB",
+    "name": "Kanpur Central",
+    "lat": 26.45386,
+    "lon": 80.35124,
+    "nearestAirportIata": "KNU"
+  },
+  {
+    "code": "PRYJ",
+    "name": "Prayagraj Junction",
+    "lat": 25.44543,
+    "lon": 81.82596,
+    "nearestAirportIata": "IXD"
+  },
+  {
+    "code": "BSB",
+    "name": "Varanasi Junction Railway Station",
+    "lat": 25.32755,
+    "lon": 82.98678,
+    "nearestAirportIata": "VNS"
+  },
+  {
+    "code": "DDU",
+    "name": "Pt. Deen Dayal Upadhyaya Junction",
+    "lat": 25.28039,
+    "lon": 83.12074,
+    "nearestAirportIata": "VNS"
+  },
+  {
+    "code": "PNBE",
+    "name": "Patna Junction",
+    "lat": 25.60321,
+    "lon": 85.13769,
+    "nearestAirportIata": "PAT"
+  },
+  {
+    "code": "GAYA",
+    "name": "Gaya Junction",
+    "lat": 24.80352,
+    "lon": 84.99943,
+    "nearestAirportIata": "GAY"
+  },
+  {
+    "code": "JP",
+    "name": "Jaipur Junction",
+    "lat": 26.92079,
+    "lon": 75.78665,
+    "nearestAirportIata": "JAI"
+  },
+  {
+    "code": "ASR",
+    "name": "Amritsar Junction",
+    "lat": 31.63321,
+    "lon": 74.86714,
+    "nearestAirportIata": "ATQ"
+  },
+  {
+    "code": "CDG",
+    "name": "Chandigarh Railway Station",
+    "lat": 30.70216,
+    "lon": 76.82145,
+    "nearestAirportIata": "IXC"
+  },
+  {
+    "code": "UMB",
+    "name": "Ambala Cantonment Junction",
+    "lat": 30.33824,
+    "lon": 76.8287,
+    "nearestAirportIata": "IXC"
+  },
+  {
+    "code": "LDH",
+    "name": "Ludhiana",
+    "lat": 30.91225,
+    "lon": 75.84938,
+    "nearestAirportIata": "HWR"
+  },
+  {
+    "code": "JAT",
+    "name": "Jammu Tawi",
+    "lat": 32.70604,
+    "lon": 74.87999,
+    "nearestAirportIata": "IXJ"
+  },
+  {
+    "code": "SVDK",
+    "name": "Shri Mata Vaishno Devi Katra",
+    "lat": 32.98304,
+    "lon": 74.935,
+    "nearestAirportIata": "IXJ"
+  },
+  {
+    "code": "JUC",
+    "name": "Jalandhar City Junction",
+    "lat": 31.33122,
+    "lon": 75.59072,
+    "nearestAirportIata": "HWR"
+  },
+  {
+    "code": "PTK",
+    "name": "Pathankot Junction",
+    "lat": 32.2722,
+    "lon": 75.64778,
+    "nearestAirportIata": "DHM"
+  },
+  {
+    "code": "AGC",
+    "name": "Agra Cantonment",
+    "lat": 27.15895,
+    "lon": 77.99005,
+    "nearestAirportIata": "GWL"
+  },
+  {
+    "code": "MTJ",
+    "name": "Mathura Junction",
+    "lat": 27.48011,
+    "lon": 77.67376,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "GWL",
+    "name": "Gwalior Junction",
+    "lat": 26.21624,
+    "lon": 78.1826,
+    "nearestAirportIata": "GWL"
+  },
+  {
+    "code": "VGLJ",
+    "name": "Virangana Lakshmibai Jhansi Junction",
+    "lat": 25.44395,
+    "lon": 78.55344,
+    "nearestAirportIata": "GWL"
+  },
+  {
+    "code": "BE",
+    "name": "Bareilly Junction",
+    "lat": 28.3381,
+    "lon": 79.41027,
+    "nearestAirportIata": "BEK"
+  },
+  {
+    "code": "MB",
+    "name": "Moradabad Junction",
+    "lat": 28.83139,
+    "lon": 78.76544,
+    "nearestAirportIata": "PGH"
+  },
+  {
+    "code": "DDN",
+    "name": "Dehradun",
+    "lat": 30.31434,
+    "lon": 78.03356,
+    "nearestAirportIata": "DED"
+  },
+  {
+    "code": "HW",
+    "name": "Haridwar",
+    "lat": 29.94747,
+    "lon": 78.15433,
+    "nearestAirportIata": "DED"
+  },
+  {
+    "code": "GKP",
+    "name": "Gorakhpur Junction",
+    "lat": 26.75967,
+    "lon": 83.38197,
+    "nearestAirportIata": "GOP"
+  },
+  {
+    "code": "AY",
+    "name": "Ayodhya Dham Junction",
+    "lat": 26.78794,
+    "lon": 82.201,
+    "nearestAirportIata": "AYJ"
+  },
+  {
+    "code": "KOTA",
+    "name": "Kota Junction",
+    "lat": 25.22398,
+    "lon": 75.88085,
+    "nearestAirportIata": "JAI"
+  },
+  {
+    "code": "AII",
+    "name": "Ajmer Junction",
+    "lat": 26.45634,
+    "lon": 74.63735,
+    "nearestAirportIata": "KQH"
+  },
+  {
+    "code": "JU",
+    "name": "Jodhpur",
+    "lat": 26.28386,
+    "lon": 73.02269,
+    "nearestAirportIata": "JDH"
+  },
+  {
+    "code": "ALJN",
+    "name": "Aligarh Junction",
+    "lat": 27.88881,
+    "lon": 78.07474,
+    "nearestAirportIata": "DEL"
+  },
+  {
+    "code": "DBG",
+    "name": "Darbhanga Junction",
+    "lat": 26.15453,
+    "lon": 85.9077,
+    "nearestAirportIata": "DBR"
+  },
+  {
+    "code": "MFP",
+    "name": "Muzaffarpur Junction",
+    "lat": 26.1224,
+    "lon": 85.37839,
+    "nearestAirportIata": "DBR"
+  },
+  {
+    "code": "BJU",
+    "name": "Barauni Junction",
+    "lat": 25.46296,
+    "lon": 85.98791,
+    "nearestAirportIata": "DBR"
+  },
+  {
+    "code": "SML",
+    "name": "Shimla",
+    "lat": 31.10247,
+    "lon": 77.16006,
+    "nearestAirportIata": "SLV"
+  }
+]

@@ -7,8 +7,8 @@ evaluate; nothing here is decided by a text model.
 
 from __future__ import annotations
 
-from common import write_json
-from sources import ref
+from common import RAW, fetch, write_json
+from sources import BY_ID, ref
 
 IRCTC = "irctc-refund-rules"
 PIB_RAIL = "pib-railways-2026-03-24"
@@ -222,5 +222,13 @@ RULES = [
 ]
 
 
+def fetch_documents() -> None:
+    """Cache the source documents so tests/test_outputs.py can re-check every quote."""
+    fetch(BY_ID[IRCTC]["url"], RAW / "rules" / "irctc_refund.pdf")
+    fetch(BY_ID[CAR]["url"], RAW / "rules" / "car_m4.pdf")
+    fetch(BY_ID[PIB_RAIL]["url"], RAW / "rules" / "pib_2244597.html")
+
+
 if __name__ == "__main__":
+    fetch_documents()
     print(write_json("rules.json", RULES), len(RULES), "rules")

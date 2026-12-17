@@ -1534,5 +1534,1541 @@
       "freshness": "history",
       "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
+  },
+  "VOBL": {
+    "icao": "VOBL",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 9026,
+    "days": {
+      "total": 189,
+      "anyBelow550": 52,
+      "anyBelow200": 32
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 379,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 378,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 374,
+        "pctBelow1000": 0.8,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 3,
+        "reports": 378,
+        "pctBelow1000": 3.4,
+        "pctBelow550": 2.6,
+        "pctBelow200": 0.5
+      },
+      {
+        "hourIST": 4,
+        "reports": 377,
+        "pctBelow1000": 9.3,
+        "pctBelow550": 6.9,
+        "pctBelow200": 1.3
+      },
+      {
+        "hourIST": 5,
+        "reports": 378,
+        "pctBelow1000": 14.0,
+        "pctBelow550": 10.3,
+        "pctBelow200": 5.3
+      },
+      {
+        "hourIST": 6,
+        "reports": 374,
+        "pctBelow1000": 20.3,
+        "pctBelow550": 12.0,
+        "pctBelow200": 7.5
+      },
+      {
+        "hourIST": 7,
+        "reports": 377,
+        "pctBelow1000": 27.3,
+        "pctBelow550": 17.0,
+        "pctBelow200": 10.9
+      },
+      {
+        "hourIST": 8,
+        "reports": 378,
+        "pctBelow1000": 16.1,
+        "pctBelow550": 10.1,
+        "pctBelow200": 5.0
+      },
+      {
+        "hourIST": 9,
+        "reports": 375,
+        "pctBelow1000": 2.4,
+        "pctBelow550": 1.1,
+        "pctBelow200": 0.5
+      },
+      {
+        "hourIST": 10,
+        "reports": 374,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 376,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VABB": {
+    "icao": "VABB",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 9043,
+    "days": {
+      "total": 189,
+      "anyBelow550": 0,
+      "anyBelow200": 0
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 6,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 7,
+        "reports": 377,
+        "pctBelow1000": 1.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 8,
+        "reports": 379,
+        "pctBelow1000": 1.6,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 9,
+        "reports": 378,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 10,
+        "reports": 379,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 375,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 379,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 379,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 379,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 379,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VOHS": {
+    "icao": "VOHS",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 8668,
+    "days": {
+      "total": 189,
+      "anyBelow550": 13,
+      "anyBelow200": 3
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 363,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 368,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 367,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 355,
+        "pctBelow1000": 0.6,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 363,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 354,
+        "pctBelow1000": 2.5,
+        "pctBelow550": 1.4,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 6,
+        "reports": 365,
+        "pctBelow1000": 3.8,
+        "pctBelow550": 2.5,
+        "pctBelow200": 0.8
+      },
+      {
+        "hourIST": 7,
+        "reports": 363,
+        "pctBelow1000": 9.1,
+        "pctBelow550": 4.1,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 8,
+        "reports": 364,
+        "pctBelow1000": 5.5,
+        "pctBelow550": 3.0,
+        "pctBelow200": 0.8
+      },
+      {
+        "hourIST": 9,
+        "reports": 351,
+        "pctBelow1000": 2.0,
+        "pctBelow550": 1.1,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 10,
+        "reports": 360,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 356,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 357,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 362,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 365,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 336,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 360,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 363,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 358,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 370,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 367,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 372,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 369,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 360,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VOMM": {
+    "icao": "VOMM",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 9045,
+    "days": {
+      "total": 189,
+      "anyBelow550": 8,
+      "anyBelow200": 3
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 378,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 373,
+        "pctBelow1000": 0.8,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 6,
+        "reports": 376,
+        "pctBelow1000": 4.0,
+        "pctBelow550": 1.9,
+        "pctBelow200": 0.5
+      },
+      {
+        "hourIST": 7,
+        "reports": 378,
+        "pctBelow1000": 6.3,
+        "pctBelow550": 4.0,
+        "pctBelow200": 1.3
+      },
+      {
+        "hourIST": 8,
+        "reports": 377,
+        "pctBelow1000": 5.6,
+        "pctBelow550": 2.4,
+        "pctBelow200": 0.3
+      },
+      {
+        "hourIST": 9,
+        "reports": 376,
+        "pctBelow1000": 1.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 10,
+        "reports": 378,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 377,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 375,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 377,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 376,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 376,
+        "pctBelow1000": 0.8,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 375,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 376,
+        "pctBelow1000": 0.8,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 378,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 378,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 378,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VELP": {
+    "icao": "VELP",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 3462,
+    "days": {
+      "total": 189,
+      "anyBelow550": 11,
+      "anyBelow200": 1
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 4,
+        "pctBelow1000": 25.0,
+        "pctBelow550": 25.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 6,
+        "reports": 87,
+        "pctBelow1000": 29.9,
+        "pctBelow550": 8.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 7,
+        "reports": 257,
+        "pctBelow1000": 15.2,
+        "pctBelow550": 5.8,
+        "pctBelow200": 0.4
+      },
+      {
+        "hourIST": 8,
+        "reports": 274,
+        "pctBelow1000": 7.3,
+        "pctBelow550": 1.8,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 9,
+        "reports": 360,
+        "pctBelow1000": 1.9,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 10,
+        "reports": 360,
+        "pctBelow1000": 0.6,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 369,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 372,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 359,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 363,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 356,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 226,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 75,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 0,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VAAH": {
+    "icao": "VAAH",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 8924,
+    "days": {
+      "total": 189,
+      "anyBelow550": 3,
+      "anyBelow200": 0
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 372,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 372,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 366,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 360,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 6,
+        "reports": 364,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 7,
+        "reports": 370,
+        "pctBelow1000": 3.8,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 8,
+        "reports": 372,
+        "pctBelow1000": 5.6,
+        "pctBelow550": 1.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 9,
+        "reports": 375,
+        "pctBelow1000": 5.9,
+        "pctBelow550": 1.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 10,
+        "reports": 376,
+        "pctBelow1000": 2.7,
+        "pctBelow550": 1.1,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 373,
+        "pctBelow1000": 1.9,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 368,
+        "pctBelow1000": 1.6,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 375,
+        "pctBelow1000": 1.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 369,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 370,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 375,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 375,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 373,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 374,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VEAY": {
+    "icao": "VEAY",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 3494,
+    "days": {
+      "total": 189,
+      "anyBelow550": 66,
+      "anyBelow200": 36
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 5,
+        "pctBelow1000": 40.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 1,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 25.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 2,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 50.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 3,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 50.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 4,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 50.0,
+        "pctBelow200": 50.0
+      },
+      {
+        "hourIST": 5,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 50.0,
+        "pctBelow200": 50.0
+      },
+      {
+        "hourIST": 6,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 50.0,
+        "pctBelow200": 50.0
+      },
+      {
+        "hourIST": 7,
+        "reports": 154,
+        "pctBelow1000": 64.3,
+        "pctBelow550": 39.6,
+        "pctBelow200": 22.7
+      },
+      {
+        "hourIST": 8,
+        "reports": 281,
+        "pctBelow1000": 65.5,
+        "pctBelow550": 36.3,
+        "pctBelow200": 19.2
+      },
+      {
+        "hourIST": 9,
+        "reports": 292,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 25.0,
+        "pctBelow200": 15.1
+      },
+      {
+        "hourIST": 10,
+        "reports": 307,
+        "pctBelow1000": 30.6,
+        "pctBelow550": 16.3,
+        "pctBelow200": 5.9
+      },
+      {
+        "hourIST": 11,
+        "reports": 306,
+        "pctBelow1000": 16.7,
+        "pctBelow550": 8.2,
+        "pctBelow200": 0.7
+      },
+      {
+        "hourIST": 12,
+        "reports": 312,
+        "pctBelow1000": 12.5,
+        "pctBelow550": 2.9,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 306,
+        "pctBelow1000": 8.8,
+        "pctBelow550": 1.6,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 304,
+        "pctBelow1000": 4.9,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 303,
+        "pctBelow1000": 4.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 301,
+        "pctBelow1000": 4.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 280,
+        "pctBelow1000": 3.9,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 214,
+        "pctBelow1000": 11.7,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 55,
+        "pctBelow1000": 25.5,
+        "pctBelow550": 10.9,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 28,
+        "pctBelow1000": 46.4,
+        "pctBelow550": 10.7,
+        "pctBelow200": 3.6
+      },
+      {
+        "hourIST": 21,
+        "reports": 13,
+        "pctBelow1000": 53.8,
+        "pctBelow550": 7.7,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 5,
+        "pctBelow1000": 20.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 4,
+        "pctBelow1000": 50.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+  },
+  "VEBS": {
+    "icao": "VEBS",
+    "window": "10 Dec to 10 Feb",
+    "winters": [
+      "2023-24",
+      "2024-25",
+      "2025-26"
+    ],
+    "reports": 8930,
+    "days": {
+      "total": 189,
+      "anyBelow550": 27,
+      "anyBelow200": 17
+    },
+    "byHour": [
+      {
+        "hourIST": 0,
+        "reports": 376,
+        "pctBelow1000": 4.0,
+        "pctBelow550": 1.3,
+        "pctBelow200": 0.8
+      },
+      {
+        "hourIST": 1,
+        "reports": 371,
+        "pctBelow1000": 5.4,
+        "pctBelow550": 1.9,
+        "pctBelow200": 1.1
+      },
+      {
+        "hourIST": 2,
+        "reports": 370,
+        "pctBelow1000": 6.2,
+        "pctBelow550": 2.2,
+        "pctBelow200": 1.6
+      },
+      {
+        "hourIST": 3,
+        "reports": 364,
+        "pctBelow1000": 9.6,
+        "pctBelow550": 2.5,
+        "pctBelow200": 1.4
+      },
+      {
+        "hourIST": 4,
+        "reports": 371,
+        "pctBelow1000": 13.7,
+        "pctBelow550": 4.3,
+        "pctBelow200": 3.2
+      },
+      {
+        "hourIST": 5,
+        "reports": 369,
+        "pctBelow1000": 18.2,
+        "pctBelow550": 6.2,
+        "pctBelow200": 3.3
+      },
+      {
+        "hourIST": 6,
+        "reports": 369,
+        "pctBelow1000": 22.2,
+        "pctBelow550": 9.5,
+        "pctBelow200": 3.8
+      },
+      {
+        "hourIST": 7,
+        "reports": 372,
+        "pctBelow1000": 21.2,
+        "pctBelow550": 9.7,
+        "pctBelow200": 4.8
+      },
+      {
+        "hourIST": 8,
+        "reports": 370,
+        "pctBelow1000": 14.9,
+        "pctBelow550": 5.1,
+        "pctBelow200": 2.4
+      },
+      {
+        "hourIST": 9,
+        "reports": 374,
+        "pctBelow1000": 5.9,
+        "pctBelow550": 1.1,
+        "pctBelow200": 0.5
+      },
+      {
+        "hourIST": 10,
+        "reports": 375,
+        "pctBelow1000": 3.2,
+        "pctBelow550": 0.5,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 11,
+        "reports": 374,
+        "pctBelow1000": 1.1,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 12,
+        "reports": 370,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 13,
+        "reports": 372,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 14,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 15,
+        "reports": 371,
+        "pctBelow1000": 0.3,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 16,
+        "reports": 370,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 17,
+        "reports": 376,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 18,
+        "reports": 370,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 19,
+        "reports": 372,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 20,
+        "reports": 368,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 21,
+        "reports": 377,
+        "pctBelow1000": 0.0,
+        "pctBelow550": 0.0,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 22,
+        "reports": 376,
+        "pctBelow1000": 0.5,
+        "pctBelow550": 0.3,
+        "pctBelow200": 0.0
+      },
+      {
+        "hourIST": 23,
+        "reports": 377,
+        "pctBelow1000": 0.8,
+        "pctBelow550": 0.8,
+        "pctBelow200": 0.5
+      }
+    ],
+    "source": {
+      "id": "iem",
+      "label": "Iowa Environmental Mesonet of Iowa State University",
+      "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+      "freshness": "history",
+      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
   }
 }

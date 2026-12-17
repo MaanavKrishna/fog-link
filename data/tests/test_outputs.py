@@ -1,0 +1,256 @@
+"""Every output file matches contracts/types.ts, plus sanity numbers checked by hand."""
+
+import re
+import sys
+from collections import Counter
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shapes  # noqa: E402
+from conftest import RAW, load  # noqa: E402
+
+CORE = ["DEL", "LKO", "JAI", "ATQ", "IXC", "VNS", "PAT", "CCU", "GAU", "SXR", "BLR", "BOM", "HYD", "MAA"]
+
+
+# ---------- sources ----------
+def test_sources_shape_and_unique(sources):
+    for i, s in enumerate(sources):
+        shapes.source_ref(s, f"sources[{i}]")
+    assert len({s["id"] for s in sources}) == len(sources)
+
+
+def test_plan_credit_lines_exact(sources):
+    by = {s["id"]: s["label"] for s in sources}
+    assert by["noaa-awc"] == "Weather observations: NOAA/NWS Aviation Weather Center"
+    assert by["railradar"] == "Train data: RailRadar (railradar.in), not affiliated with Indian Railways"
+    assert by["aerodatabox"] == "Flight data by AeroDataBox"
+    assert by["iem"] == "Iowa Environmental Mesonet of Iowa State University"
+    assert by["strands"] == "Strands Agents SDK, Apache-2.0"
+    assert "© OpenStreetMap contributors" in by["osm"]
+
+
+def test_every_embedded_source_is_listed(sources):
+    ids = {s["id"] for s in sources}
+    embedded = [a["capabilitySource"] for a in load("airports.json")]
+    embedded += [c["source"] for c in load("fog_climatology.json").values()]
+    embedded += [r["source"] for r in load("rules.json")]
+    for s in embedded:
+        assert s["id"] in ids
+        assert s == next(x for x in sources if x["id"] == s["id"])
+
+
+# ---------- airports ----------
+def test_airports_shape(airports):
+    for i, a in enumerate(airports):
+        shapes.airport(a, f"airports[{i}]")
+    assert len({a["iata"] for a in airports}) == len(airports)
+    assert len({a["icao"] for a in airports}) == len(airports)
+
+
+def test_core_airports_present(airports):
+    have = {a["iata"] for a in airports}
+    assert set(CORE) <= have
+
+
+def test_cat3_only_official_six(airports):
+    assert {a["iata"] for a in airports if a["cat3"]} == {"DEL", "LKO", "JAI", "ATQ", "BLR", "CCU"}
+    for a in airports:
+        if not a["cat3"]:
+            assert "not confirmed" in a["capabilityNote"]
+
+
+def test_known_coordinates(airports):
+    by = {a["iata"]: a for a in airports}
+    assert by["DEL"]["icao"] == "VIDP" and abs(by["DEL"]["lat"] - 28.57) < 0.05 and abs(by["DEL"]["lon"] - 77.10) < 0.05
+    assert by["LKO"]["icao"] == "VILK" and abs(by["LKO"]["lat"] - 26.76) < 0.05
+
+
+def test_every_delhi_destination_has_airport_or_is_known_gap(airports, schedule):
+    have = {a["iata"] for a in airports}
+    dests = {f["destination"] for f in schedule if f["origin"] == "DEL"}
+    assert dests - have <= {"PXN"}  # Purnia: no OurAirports row, left out on purpose
+
+
+# ---------- fog climatology ----------
+def test_climatology_shape():
+    clim = load("fog_climatology.json")
+    icaos = {a["icao"] for a in load("airports.json")}
+    assert "VIDP" in clim
+    for k, c in clim.items():
+        assert k == c["icao"] and k in icaos
+        shapes.fog_climatology(c, f"fog_climatology[{k}]")
+        assert c["winters"] == ["2023-24", "2024-25", "2025-26"]
+        assert c["days"]["total"] == 189
+
+
+def test_delhi_matches_independent_reference():
+    c = load("fog_climatology.json")["VIDP"]
+    assert c["reports"] == 9032
+    h = {x["hourIST"]: x for x in c["byHour"]}
+    assert h[8]["pctBelow550"] == 40.6 and h[8]["pctBelow200"] == 18.8
+    assert h[14]["pctBelow550"] == 0.5
+    assert c["days"]["anyBelow550"] == 38 + 25 + 31
+    assert c["days"]["anyBelow200"] == 22 + 17 + 18
+    ref = {0: (12.5, 6.6), 2: (22.8, 10.6), 4: (32.7, 15.8), 6: (37.7, 20.6), 9: (32.7, 13.3),
+           10: (22.9, 4.5), 11: (9.6, 0.8), 12: (4.3, 0.0), 16: (0.0, 0.0), 20: (2.4, 0.3), 22: (7.1, 1.8)}
+    for hr, (p550, p200) in ref.items():
+        assert (h[hr]["pctBelow550"], h[hr]["pctBelow200"]) == (p550, p200), hr
+
+
+def test_delhi_days_per_winter_from_raw():
+    """Per-winter day counts (38, 25, 31) recomputed from the cached archive, when present."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "build"))
+    if not (RAW / "iem" / "VIDP_2023-24.csv").exists():
+        pytest.skip("raw archive not downloaded")
+    from build_climatology import climatology
+    _, stats = climatology("VIDP")
+    got = [w["anyBelow550"] for w in stats["perWinter"].values()]
+    assert got == [38, 25, 31]
+
+
+def test_visibility_parser():
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "build"))
+    from build_climatology import visibility
+    assert visibility("VIDP 091830Z 25004KT 3000 HZ NSC 14/08 Q1018 NOSIG") == 3000
+    assert visibility("VIDP 100030Z 00000KT 0050 R28/0300N FG VV/// 08/08 Q1019") == 50
+    assert visibility("VILK 100030Z VRB02KT 0100 FG") == 100
+    assert visibility("VIDP 100030Z 27005G15KT 240V300 0800 BR") == 800
+    assert visibility("VOBL 100030Z 09008KT CAVOK 18/12 Q1017") == 9999
+    assert visibility("VIDP 100030Z 1200 BR") is None
+
+
+# ---------- schedule ----------
+def test_schedule_shape(schedule, airports):
+    keep = {a["iata"] for a in airports}
+    for i, f in enumerate(schedule):
+        shapes.scheduled_flight(f, f"schedule[{i}]")
+        assert f["origin"] in keep or f["destination"] in keep, f
+        assert "2026-10-25" <= f["effectiveFrom"] and f["effectiveTo"] <= "2027-03-27", f
+
+
+def test_schedule_no_duplicates(schedule):
+    rows = Counter(tuple((k, tuple(v) if isinstance(v, list) else v) for k, v in sorted(f.items()))
+                   for f in schedule)
+    assert max(rows.values()) == 1
+
+
+def test_schedule_airlines(schedule):
+    counts = Counter(f["airline"] for f in schedule)
+    assert set(counts) == {"6E", "AI", "IX", "QP", "9I", "S5", "SG"}
+    assert counts["6E"] > 3000 and counts["IX"] > 1000 and counts["AI"] > 500
+
+
+def test_day_of_week_convention(schedule):
+    """1 = Monday: rows valid on one date must name that date's weekday (DGCA has a few off-by-one rows)."""
+    single = [f for f in schedule if f["effectiveFrom"] == f["effectiveTo"]]
+    bad = [f for f in single if date.fromisoformat(f["effectiveFrom"]).isoweekday() not in f["days"]]
+    assert len(single) > 500
+    assert len(bad) / len(single) < 0.03
+
+
+def test_delhi_monday_21_dec_sanity(schedule):
+    d = date(2026, 12, 21)
+    deps = [f for f in schedule if f["origin"] == "DEL" and d.isoweekday() in f["days"]
+            and f["effectiveFrom"] <= d.isoformat() <= f["effectiveTo"]]
+    early = [f for f in deps if "04:00" <= f["depIST"] <= "09:59"]
+    assert 470 <= len(deps) <= 530, len(deps)
+    assert 140 <= len(early) <= 170, len(early)
+
+
+def test_hand_checked_rows(schedule):
+    """Rows read by eye in the DGCA PDF text."""
+    want = [
+        ("6E 762", "BOM", "DEL", "06:00", "08:10", [1, 2, 3, 4, 5, 6, 7]),
+        ("6E 877", "DEL", "SXR", "06:45", "08:10", [1, 2, 3, 4, 5, 6, 7]),
+        ("6E 933", "DEL", "MAA", "02:10", "05:00", [1, 2, 3, 4, 5, 6, 7]),
+        ("AI 2710", "CCU", "DEL", "22:25", "00:45", [1, 2, 3, 4, 5, 6, 7]),
+        ("6E 2380", "IXC", "DEL", "13:30", "14:30", [3]),
+        ("QP 2017", "NMI", "LKO", "12:05", "14:15", [1, 2, 3, 4, 5, 6, 7]),
+        ("6E 7894", "DEL", "RPR", "11:55", "14:40", [3, 6, 7]),  # DGCA lists final stop JGB
+    ]
+    for no, o, d, dep, arr, days in want:
+        hit = [f for f in schedule if (f["flightNo"], f["origin"], f["destination"], f["depIST"],
+                                       f["arrIST"], f["days"]) == (no, o, d, dep, arr, days)]
+        assert hit, (no, o, d)
+
+
+# ---------- on-time ----------
+def test_on_time_shape_and_figures():
+    recs = load("on_time.json")
+    for i, r in enumerate(recs):
+        shapes.on_time(r, f"on_time[{i}]")
+    key = {(r["airport"], r["airline"], r["month"]): r for r in recs}
+    assert len(key) == len(recs)
+    assert {r["airport"] for r in recs} == {"DEL", "LKO"}
+    assert key[("DEL", "ALL", "2025-12")]["onTimePct"] == 57.2
+    assert key[("DEL", "ALL", "2026-01")]["onTimePct"] == 63.9
+    assert key[("DEL", "ALL", "2026-02")]["onTimePct"] == 69.5
+    assert key[("DEL", "ALL", "2026-10")]["onTimePct"] == 82.2
+    # the 70.1 quoted for Dec 2024 is Air India Group at Delhi; the report has no all-airline figure
+    assert key[("DEL", "AI", "2024-12")]["onTimePct"] == 70.1
+    assert ("DEL", "ALL", "2024-12") not in key
+    for r in recs:
+        if r["month"] == "2025-12":
+            assert "operational crisis" in r.get("note", "")
+
+
+# ---------- rules ----------
+def test_rules_shape():
+    rules = load("rules.json")
+    for i, r in enumerate(rules):
+        shapes.rule(r, f"rules[{i}]")
+    assert len({r["id"] for r in rules}) == len(rules)
+
+
+def test_unsettled_rules_marked():
+    by = {r["id"]: r for r in load("rules.json")}
+    for rid in ("train-late-3h", "train-missed-connection", "train-cancel-confirmed-flat",
+                "train-cancel-confirmed-cutoff"):
+        assert by[rid]["status"] == "unsettled"
+    assert "72" in by["train-cancel-confirmed-flat"]["caveat"] and "48" in by["train-cancel-confirmed-flat"]["caveat"]
+    assert "8 hours" in by["train-cancel-confirmed-cutoff"]["caveat"] and "4 hours" in by["train-cancel-confirmed-cutoff"]["caveat"]
+    assert "removed" in by["train-late-3h"]["caveat"]
+    assert "Linking" in by["train-missed-connection"]["caveat"]
+
+
+def test_rule_deadlines():
+    by = {r["id"]: r for r in load("rules.json")}
+    assert by["train-late-3h"]["deadline"] == {"kind": "before", "anchor": "actualDeparture", "offsetMinutes": 0}
+    assert by["train-missed-connection"]["deadline"] == {"kind": "within", "anchor": "firstLegActualArrival", "offsetMinutes": 180}
+    assert by["train-cancel-rac-waitlist"]["deadline"]["offsetMinutes"] == 30
+
+
+def _norm(s):
+    return re.sub(r"\s+", " ", s.replace("’", "'")).strip()
+
+
+def test_rule_quotes_are_verbatim():
+    """Each quote appears in the source document's text (needs raw/rules from build_rules.py)."""
+    import subprocess
+    docs = {"irctc-refund-rules": RAW / "rules" / "irctc_refund.pdf", "dgca-car-m4": RAW / "rules" / "car_m4.pdf"}
+    if not all(p.exists() for p in docs.values()):
+        pytest.skip("rule documents not downloaded")
+    text = {}
+    for sid, p in docs.items():
+        a = subprocess.run(["pdftotext", "-layout", str(p), "-"], capture_output=True, text=True).stdout
+        b = subprocess.run(["pdftotext", str(p), "-"], capture_output=True, text=True).stdout
+        text[sid] = (_norm(a), _norm(b))
+    for r in load("rules.json"):
+        t = text[r["source"]["id"]]
+        assert _norm(r["quote"]) in t[0] or _norm(r["quote"]) in t[1], r["id"]
+
+
+# ---------- stations ----------
+def test_stations():
+    st = load("stations.json")
+    iata = {a["iata"] for a in load("airports.json")}
+    assert 35 <= len(st) <= 50
+    for i, s in enumerate(st):
+        shapes.station(s, f"stations[{i}]")
+        assert s["nearestAirportIata"] in iata
+    by = {s["code"]: s for s in st}
+    assert by["NDLS"]["nearestAirportIata"] == "DEL" and by["LKO"]["nearestAirportIata"] == "LKO"
+    assert abs(by["NDLS"]["lat"] - 28.642) < 0.01 and abs(by["NDLS"]["lon"] - 77.22) < 0.01

@@ -175,6 +175,10 @@ def build() -> list[dict]:
 
 def main() -> None:
     records = build()
+    for rec in records:
+        if rec["onTimePct"] == 0.0:
+            zero = "Printed as 0.0 in the DGCA report; treat as no usable figure."
+            rec["note"] = f"{rec['note']} {zero}" if rec.get("note") else zero
     path = write_json("on_time.json", records)
     print(f"wrote {len(records)} records to {path}")
 

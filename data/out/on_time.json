@@ -766,7 +766,8 @@
     "airport": "LKO",
     "airline": "SG",
     "month": "2026-10",
-    "onTimePct": 0.0
+    "onTimePct": 0.0,
+    "note": "Printed as 0.0 in the DGCA report; treat as no usable figure."
   },
   {
     "airport": "LKO",
