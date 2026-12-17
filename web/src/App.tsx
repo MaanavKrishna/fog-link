@@ -87,6 +87,20 @@ export function App() {
   const [readOnly, setReadOnly] = useState(!!hashTrip);
   const [trip, setTrip] = useState<SavedTrip | null>(() => hashTrip ?? loadSavedTrip());
   const [editing, setEditing] = useState(false);
+  // A shared link opened in a tab that already has the app: pick up the new trip.
+  useEffect(() => {
+    const on = () => {
+      const tr = tripFromHash(window.location.hash);
+      if (tr) {
+        setTrip(tr);
+        setReadOnly(true);
+        setEditing(false);
+        setTab("trip");
+      }
+    };
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   const [tab, setTab] = useState<Tab>("trip");
   const [assess, setAssess] = useState<AssessState>({ s: "idle" });
   const now = useNow(1000);
@@ -231,7 +245,21 @@ export function App() {
             </div>
           )}
 
-          <nav className="tabs" role="tablist" aria-label={t("tabsLabel")}>
+          <nav
+            className="tabs"
+            role="tablist"
+            aria-label={t("tabsLabel")}
+            onKeyDown={(e) => {
+              const order: Tab[] = ["trip", "plan", "pulse", "rights"];
+              const i = order.indexOf(tab);
+              const next = e.key === "ArrowRight" ? order[(i + 1) % 4] : e.key === "ArrowLeft" ? order[(i + 3) % 4] : null;
+              if (next) {
+                e.preventDefault();
+                setTab(next);
+                document.getElementById(`tab-${next}`)?.focus();
+              }
+            }}
+          >
             {(["trip", "plan", "pulse", "rights"] as Tab[]).map((k) => (
               <button
                 key={k}
@@ -239,6 +267,7 @@ export function App() {
                 role="tab"
                 id={`tab-${k}`}
                 aria-selected={tab === k}
+                tabIndex={tab === k ? 0 : -1}
                 aria-controls="main"
                 className="tab"
                 onClick={() => setTab(k)}
@@ -436,7 +465,8 @@ function TripView({
   }
   if (!shown) {
     return (
-      <div style={{ display: "grid", gap: 14 }} aria-busy="true" aria-label={t("loading")}>
+      <div style={{ display: "grid", gap: 14 }} aria-busy="true">
+        <p role="status" className="muted">{t("checkingLong")}</p>
         <Skeleton h={120} />
         <Skeleton h={240} />
         <Skeleton h={160} />

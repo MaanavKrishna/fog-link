@@ -1,0 +1,51 @@
+# Fog Link web app
+
+Single-page app (Vite, React, TypeScript). One screen: a trip timeline with a fog band, with four stages
+(My trip, Plan, Airport now, If it breaks). Static build, intended for AWS Amplify Hosting.
+
+## Run
+
+```bash
+pnpm install
+pnpm dev          # http://localhost:5173, proxies /api to http://localhost:8787
+```
+
+The backend does not have to be running. Each call tries the API first; if it does not answer (network error,
+404 or 5xx) the client serves a saved response from `../backend/fixtures/*.json` when one matches, otherwise
+contract-shaped sample data from `src/mocks/`. Every fallback is labelled on screen ("Sample", dashed badges and a
+notice naming the parts affected). A 400 from the API is shown as an error, never replaced by sample data.
+When `/api/health` answers again the app drops the sample notice and reloads the trip.
+
+## Build, check, test
+
+```bash
+pnpm build        # tsc -b && vite build, output in dist/
+pnpm typecheck
+pnpm test         # vitest: time-to-pixel mapping, countdowns, fog runs, share link
+```
+
+For production set `VITE_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
+`${VITE_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
+
+## Layout
+
+- `src/api/` typed client with fallback (`client.ts`); types re-exported from `../contracts/types.ts` via the
+  `@contracts` alias, never redefined.
+- `src/components/Timeline.tsx` the signature element: one time scale for fog rows, legs, connection gap,
+  deadlines and now.
+- `src/lib/time.ts` time-to-pixel scale, IST formatting, countdown and screen-reader announcement thresholds.
+- `src/lib/trip.ts` example trips, share link (trip encoded in the URL fragment, never sent to a server),
+  local storage.
+- `src/i18n/strings.ts` every interface string in English and Hindi.
+- `src/stages/` Plan, Airport now, If it breaks.
+
+## Gotchas
+
+- All times display in IST regardless of the device zone (`formatIST`), because tickets are in IST.
+- Fog band height encodes density (clear, mist, fog, dense), so colour is never the only cue. Verdicts carry a word
+  and a lamp position as well as a colour.
+- Charts measure their own width; do not set them to a fixed `viewBox` or phone labels shrink to unreadable.
+- Grid and flex children that hold the timeline need `min-width: 0`, or the wide timeline pushes the page sideways.
+- Native `<input type="time">` cannot be filled by browser automation; tests set it through the value setter.
+- `POST /trip/assess` can take about 8 seconds live (fresh forecasts); the loading state says so.
+- Example trips use illustrative times; see `CONTRACT-REQUESTS.md`.

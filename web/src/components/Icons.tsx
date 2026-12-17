@@ -55,7 +55,7 @@ export const ShareIcon = () => (
 
 export const BookIcon = () => (
   <svg {...base()}>
-    <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5M8 7h7" />
+    <path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z" />
   </svg>
 );
 
