@@ -6,7 +6,7 @@ Pure: every input (fog, history, statuses, rules, alternatives) is fetched by th
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import pairwise
 
@@ -64,6 +64,7 @@ class TripInputs:
     transfer_minutes: int | None
     now: datetime
     lang: Lang = "en"
+    assumed_delays: Mapping[str, int] = field(default_factory=dict)  # what-if, minutes late by leg id
     alternative_sources: Sequence[SourceRef] = ()  # credited only when alternatives are listed
 
 
@@ -266,7 +267,13 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
 
     connections = [
         assess_connection(
-            a, inputs.statuses.get(a.id), b, inputs.statuses.get(b.id), inputs.transfer_minutes, inputs.lang
+            a,
+            inputs.statuses.get(a.id),
+            b,
+            inputs.statuses.get(b.id),
+            inputs.transfer_minutes,
+            inputs.lang,
+            inputs.assumed_delays.get(a.id),
         )
         for a, b in pairwise(legs)
     ]

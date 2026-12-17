@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -268,7 +268,12 @@ class Services:
         return self.flights.status(leg, origin.icao if origin else None, now, lang, client)
 
     def assess(
-        self, legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang = "en", client: str | None = None
+        self,
+        legs: Sequence[Leg],
+        transfer_minutes: int | None,
+        lang: Lang = "en",
+        client: str | None = None,
+        assumed_delays: Mapping[str, int] | None = None,
     ) -> TripAssessment:
         now = self.clock()
         places = [
@@ -307,6 +312,7 @@ class Services:
                 transfer_minutes=transfer_minutes,
                 now=now,
                 lang=lang,
+                assumed_delays=assumed_delays or {},
                 alternative_sources=[s for s in (self.data.source(i) for i in PLAN_SOURCE_IDS) if s is not None],
             )
         )

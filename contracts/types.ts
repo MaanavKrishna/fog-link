@@ -221,6 +221,9 @@ export interface Connection {
   bufferMinutes: number | null; // expected arrival of leg A to scheduled departure of leg B
   neededMinutes: number; // transfer time needed
   arithmetic: string[];
+  /** v1.3: minutes late against leg A's SCHEDULED arrival at which the verdict becomes Tight and Risky (0 = already).
+   *  Absent when a leg is cancelled or diverted. Lets a slider move without a request per step. */
+  delayThresholds?: { tightAtMinutes: number; riskyAtMinutes: number; basis: "scheduledArrival" };
 }
 
 export interface Action {
@@ -299,7 +302,11 @@ export interface ApiError {
 //   GET  /fog?airports=DEL,LKO                 -> AirportFog[]
 //   GET  /climatology/:icao                    -> FogClimatology
 //   GET  /plan?from=DEL&to=BLR&date=YYYY-MM-DD -> PlanOption[]
-//   POST /trip/assess   { legs: Leg[], transferMinutes?: number, lang?: Lang }   -> TripAssessment
+//   POST /trip/assess   { legs: Leg[], transferMinutes?: number, lang?: Lang,
+//                         assumeDelayMinutes?: Record<legId, number> }   -> TripAssessment
+//                       assumeDelayMinutes (v1.3, what-if, 0-1440): that leg arrives this many minutes after its
+//                       schedule, replacing any live time, for the connection out of it.
+//   GET  /lookup?mode=flight|train&number=6E%202329&date=YYYY-MM-DD[&from=LKO&to=NDLS]  -> LookupResult (v1.3)
 //   GET  /examples?lang=hi                     -> ExampleTrip[]   (v1.2)
 // v1.2 language: every sentence the API writes (headline, reasons, arithmetic, actions, notes, assumptions, rule
 // text) comes from templates in the requested language. GET endpoints take ?lang=en|hi, POST bodies take "lang".

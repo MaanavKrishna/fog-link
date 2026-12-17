@@ -88,3 +88,37 @@ def test_diverted_leg_is_risky_without_buffer() -> None:
     diverted = LegStatus("a", "live", "diverted", None, None, "2026-12-18T06:00:00+05:30", None)
     c = assess_connection(TRAIN, diverted, flight_at("2026-12-18T11:30:00+05:30"), None)  # type: ignore[arg-type]
     assert (c.verdict, c.bufferMinutes) == ("risky", None)
+
+
+def test_assumed_delay_replaces_live_time_and_matches_thresholds() -> None:
+    flight = flight_at("2026-12-18T09:30:00+05:30")
+    base = assess_connection(TRAIN, None, flight, None)  # type: ignore[arg-type]
+    assert base.delayThresholds is not None
+    tight_at, risky_at = base.delayThresholds.tightAtMinutes, base.delayThresholds.riskyAtMinutes
+    assert (tight_at, risky_at) == (0, 31)  # 30 min spare on schedule, already under the 45 min margin
+    late = live("2026-12-18T06:35:00+05:30", 5)
+    just_ok = assess_connection(TRAIN, late, flight, None, assumed_delay=risky_at - 1)  # type: ignore[arg-type]
+    broken = assess_connection(TRAIN, late, flight, None, assumed_delay=risky_at)  # type: ignore[arg-type]
+    assert (just_ok.verdict, broken.verdict) == ("tight", "risky")
+    assert "what-if: 31 min later than scheduled" in broken.arithmetic[0]
+
+
+@pytest.mark.parametrize("spare", [0, 1, 44, 45, 46, 200])
+def test_thresholds_are_exact_for_every_spare(spare: int) -> None:
+    from foglink.engine.connection import delay_thresholds
+
+    th = delay_thresholds(spare)
+
+    def verdict(delay: int) -> str:
+        left = spare - delay
+        return "risky" if left < 0 else "tight" if left < TIGHT_MARGIN_MINUTES else "safe"
+
+    for d in range(0, spare + 3):
+        expected = "risky" if d >= th.riskyAtMinutes else "tight" if d >= th.tightAtMinutes else "safe"
+        assert verdict(d) == expected, (spare, d)
+
+
+def test_cancelled_has_no_thresholds() -> None:
+    cancelled = LegStatus("a", "live", "cancelled", None, None, None, None)
+    c = assess_connection(TRAIN, cancelled, flight_at("2026-12-18T09:30:00+05:30"), None)  # type: ignore[arg-type]
+    assert c.delayThresholds is None

@@ -456,14 +456,18 @@ _JOURNEY_LINE = re.compile(
 )
 _PRIVATE = (
     (
-        re.compile(r"(?i)\b(pnr|booking\s+ref(?:erence)?|ref(?:erence)?|confirmation(?:\s+code)?)\b(\W{0,8})[A-Z0-9]{5,10}\b"),
+        re.compile(
+            r"(?i)\b(pnr|booking\s+ref(?:erence)?|ref(?:erence)?|confirmation(?:\s+code)?)\b(\W{0,8})[A-Z0-9]{5,10}\b"
+        ),
         r"\1\2[ref]",
     ),
     (re.compile(r"\b\d{10}\b"), "[number]"),  # PNRs and mobile numbers
     (re.compile(r"\+\d{1,3}[ -]?\d[\d -]{8,12}\d\b"), "[number]"),  # phones with a country code
     (re.compile(r"\b0?\d{5}[ -]\d{5}\b|\b\d{4}[ -]\d{3}[ -]\d{3}\b"), "[number]"),  # spaced mobile numbers
     (
-        re.compile(r"(?i)\b(dear|mr|mrs|ms|miss|traveller|passenger|guest|name)\b\.?\s*:?\s*[A-Za-z][\w.']*(?:\s+[A-Z][\w.']*){0,3}"),
+        re.compile(
+            r"(?i)\b(dear|mr|mrs|ms|miss|traveller|passenger|guest|name)\b\.?\s*:?\s*[A-Za-z][\w.']*(?:\s+[A-Z][\w.']*){0,3}"
+        ),
         r"\1 [name]",
     ),
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),

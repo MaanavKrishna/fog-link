@@ -109,8 +109,28 @@ def _check_leg(i: int, leg: Leg, now: datetime) -> Leg:
     return replace(leg, from_=from_, to=to)
 
 
+MAX_ASSUMED_DELAY = 1440
+
+
+def assumed_delays(value: object, legs: list[Leg]) -> dict[str, int]:
+    """`assumeDelayMinutes`: a what-if delay (0 to 1440) for any of the request's own legs."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise BadRequest("assumeDelayMinutes must be an object of leg id to minutes")
+    ids = {leg.id for leg in legs}
+    out: dict[str, int] = {}
+    for key, minutes in value.items():
+        if key not in ids:
+            raise BadRequest(f"assumeDelayMinutes: {_short(key)} is not one of the legs")
+        if not isinstance(minutes, int) or isinstance(minutes, bool) or not 0 <= minutes <= MAX_ASSUMED_DELAY:
+            raise BadRequest(f"assumeDelayMinutes.{key}: a whole number from 0 to {MAX_ASSUMED_DELAY}")
+        out[key] = minutes
+    return out
+
+
 def assess_request(body: dict[str, Any], now: datetime) -> tuple[list[Leg], int | None, Lang]:
-    _only(body, {"legs", "transferMinutes", "lang"})
+    _only(body, {"legs", "transferMinutes", "lang", "assumeDelayMinutes"})
     raw_legs = body.get("legs")
     if not isinstance(raw_legs, list) or not 1 <= len(raw_legs) <= MAX_LEGS:
         raise BadRequest(f"$.legs: give between 1 and {MAX_LEGS} legs")

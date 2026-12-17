@@ -9,7 +9,9 @@ Transfer allowances are defaults chosen for this app, not official minimums. The
 
 from __future__ import annotations
 
-from foglink.engine.contract import Connection, Lang, Leg, LegStatus, Mode, Verdict
+from datetime import timedelta
+
+from foglink.engine.contract import Connection, DelayThresholds, Lang, Leg, LegStatus, Mode, Verdict
 from foglink.engine.text import t
 from foglink.engine.timeutil import ist_hhmm, minutes_between, parse_iso
 
@@ -24,6 +26,18 @@ TRANSFER_DEFAULTS: dict[tuple[Mode, Mode, bool], tuple[int, str]] = {
     ("flight", "flight", False): (180, "tr.flight_flight_other"),
     ("flight", "train", False): (90, "tr.flight_train"),
 }
+
+
+def delay_thresholds(scheduled_spare: int) -> DelayThresholds:
+    """Minutes late against the scheduled arrival at which the verdict turns Tight and Risky.
+
+    With s minutes to spare on schedule, a delay d leaves s - d: Tight once s - d < margin (d >= s - margin + 1),
+    Risky once s - d < 0 (d >= s + 1). Zero means the verdict is already that bad on schedule.
+    """
+    return DelayThresholds(
+        tightAtMinutes=max(0, scheduled_spare - TIGHT_MARGIN_MINUTES + 1),
+        riskyAtMinutes=max(0, scheduled_spare + 1),
+    )
 
 
 def default_transfer(a: Leg, b: Leg) -> tuple[int, str]:
@@ -46,7 +60,9 @@ def assess_connection(
     b_status: LegStatus | None,
     needed_override: int | None = None,
     lang: Lang = "en",
+    assumed_delay: int | None = None,
 ) -> Connection:
+    """`assumed_delay` (what-if) replaces any live time: leg a arrives that many minutes after its schedule."""
     lines: list[str] = []
     if needed_override is not None:
         needed, why = needed_override, t(lang, "conn.why_override")
@@ -54,8 +70,12 @@ def assess_connection(
         needed, what = default_transfer(a, b)
         why = t(lang, "conn.why_default", what=t(lang, what))
 
+    departure = parse_iso(b.scheduledDep)
+    thresholds = delay_thresholds(minutes_between(parse_iso(a.scheduledArr), departure) - needed)
+
     def result(verdict: Verdict, buffer: int | None) -> Connection:
-        return Connection(a.id, b.id, verdict, buffer, needed, lines)
+        # A broken leg (buffer None) has no delay at which things change, so no thresholds.
+        return Connection(a.id, b.id, verdict, buffer, needed, lines, thresholds if buffer is not None else None)
 
     for leg, status in ((a, a_status), (b, b_status)):
         broken = ("cancelled", "diverted") if leg is a else ("cancelled",)
@@ -64,7 +84,10 @@ def assess_connection(
             lines.append(t(lang, "conn.broken", leg=leg_label(leg, lang), state=state))
             return result("risky", None)
 
-    if a_status is not None and a_status.freshness == "live" and a_status.expectedArr:
+    if assumed_delay is not None:
+        arrival = parse_iso(a.scheduledArr) + timedelta(minutes=assumed_delay)
+        basis = t(lang, "conn.basis_assumed", minutes=assumed_delay)
+    elif a_status is not None and a_status.freshness == "live" and a_status.expectedArr:
         arrival = parse_iso(a_status.expectedArr)
         if a_status.delayMinutes:
             basis = t(lang, "conn.basis_live_late", minutes=a_status.delayMinutes)
@@ -73,7 +96,6 @@ def assess_connection(
     else:
         arrival = parse_iso(a.scheduledArr)
         basis = t(lang, "conn.basis_scheduled")
-    departure = parse_iso(b.scheduledDep)
     lines.append(t(lang, "conn.expected", leg=leg_label(a, lang), place=a.to, time=ist_hhmm(arrival), basis=basis))
     lines.append(t(lang, "conn.departs", leg=leg_label(b, lang), place=b.from_, time=ist_hhmm(departure)))
 

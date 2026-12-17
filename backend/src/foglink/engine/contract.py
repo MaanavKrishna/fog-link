@@ -295,6 +295,15 @@ class FogExposure:
 
 
 @dataclass(frozen=True)
+class DelayThresholds:
+    """Minutes late against the scheduled arrival of the first leg at which the verdict turns (contract v1.3)."""
+
+    tightAtMinutes: int
+    riskyAtMinutes: int
+    basis: Literal["scheduledArrival"] = "scheduledArrival"
+
+
+@dataclass(frozen=True)
 class Connection:
     fromLegId: str
     toLegId: str
@@ -302,6 +311,7 @@ class Connection:
     bufferMinutes: int | None
     neededMinutes: int
     arithmetic: list[str]
+    delayThresholds: DelayThresholds | None = opt()
 
 
 @dataclass(frozen=True)

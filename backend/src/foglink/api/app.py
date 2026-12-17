@@ -168,8 +168,10 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
     @app.post("/api/trip/assess")
     async def assess(request: Request) -> JSONResponse:
         s = services()
-        legs, transfer, lang = req.assess_request(await _json_body(request), s.clock())
-        return _ok(s.assess(legs, transfer, lang, _client(request)))
+        body = await _json_body(request)
+        legs, transfer, lang = req.assess_request(body, s.clock())
+        assumed = req.assumed_delays(body.get("assumeDelayMinutes"), legs)
+        return _ok(s.assess(legs, transfer, lang, _client(request), assumed))
 
     @app.post("/api/ticket/parse")
     async def ticket_parse(request: Request) -> JSONResponse:

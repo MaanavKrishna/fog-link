@@ -117,6 +117,10 @@ _T: dict[str, dict[Lang, str]] = {
     "state.diverted": {"en": "diverted", "hi": "दूसरी जगह भेजी गई"},
     "conn.basis_live": {"en": "live status", "hi": "लाइव स्थिति"},
     "conn.basis_live_late": {"en": "live status, {minutes} min late", "hi": "लाइव स्थिति, {minutes} मिनट देर"},
+    "conn.basis_assumed": {
+        "en": "what-if: {minutes} min later than scheduled",
+        "hi": "मान लें: समय-सारणी से {minutes} मिनट देर",
+    },
     "conn.basis_scheduled": {"en": "scheduled; no live status", "hi": "समय-सारणी से; लाइव स्थिति नहीं"},
     "conn.expected": {
         "en": "{leg} expected at {place} {time} IST ({basis}).",

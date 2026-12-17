@@ -48,7 +48,7 @@ def test_health(client: TestClient) -> None:
     body = client.get("/api/health").json()
     assert body["ok"] is True and body["store"] == "local-sqlite"
     assert body["liveSources"]["railradar"] is False
-    assert set(body["dataFiles"].values()) == {"stand-in"}
+    assert set(body["dataFiles"].values()) == {"stand-in", "missing"}  # no train timetable among the stand-ins
 
 
 def test_cors_for_the_web_app(client: TestClient) -> None:
@@ -227,6 +227,7 @@ def test_fog_source_freshness_follows_the_current_value(client: TestClient) -> N
 
 def test_cancelled_single_flight_is_risky(make_services: Callable[..., Services]) -> None:
     services = make_services()
+
     def cancelled(leg: Leg, now: object, lang: str = "en", client: str | None = None) -> LegStatus:
         return LegStatus(leg.id, "live", "cancelled", None, None, None, None)
 
@@ -234,3 +235,12 @@ def test_cancelled_single_flight_is_risky(make_services: Callable[..., Services]
     body = assess(TestClient(create_app(lambda: services)), {"legs": [TRIP["legs"][1]]})
     assert body["headline"] == {"verdict": "risky", "text": "Risky: 6E 826 is cancelled."}
     assert any(r["rule"]["id"] == "flight-cancel-refund" and r["applies"] == "now" for r in body["rights"])
+
+
+def test_what_if_delay_via_api(client: TestClient) -> None:
+    base = assess(client, TRIP)
+    th = base["connections"][0]["delayThresholds"]
+    worse = assess(client, {**TRIP, "assumeDelayMinutes": {"leg-1": th["riskyAtMinutes"]}})
+    assert worse["headline"]["verdict"] == "risky"
+    assert client.post("/api/trip/assess", json={**TRIP, "assumeDelayMinutes": {"nope": 5}}).status_code == 400
+    assert client.post("/api/trip/assess", json={**TRIP, "assumeDelayMinutes": {"leg-1": 2000}}).status_code == 400
