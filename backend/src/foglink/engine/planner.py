@@ -12,9 +12,11 @@ figure). It is all-day and airline-reported.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 
-from foglink.engine.contract import FogExposure, OnTimeRecord, PlanOption, ScheduledFlight
+from foglink.engine.contract import FogExposure, Lang, OnTimeRecord, PlanOption, ScheduledFlight
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST
 
 # DGCA reports Air India Express inside the Air India Group figure (data/out/on_time.json notes "AI" as the group).
@@ -49,6 +51,16 @@ def on_time_for(records: Sequence[OnTimeRecord], airport: str, airline: str, day
     return max(same_month or mine, key=lambda r: r.month)
 
 
+def on_time_reasons(flight: ScheduledFlight, rec: OnTimeRecord | None, lang: Lang) -> list[str]:
+    """Say which on-time figure is attached, and when it belongs to the airline's group rather than the airline."""
+    if rec is None:
+        return [t(lang, "exp.on_time_none", airline=flight.airlineName, airport=flight.origin)]
+    lines = [t(lang, "exp.on_time", airport=rec.airport, month=rec.month, pct=rec.onTimePct, airline=rec.airline)]
+    if rec.airline != flight.airline:
+        lines.append(t(lang, "exp.on_time_group", airline=flight.airlineName, group=rec.airline))
+    return lines
+
+
 def _has_data(e: FogExposure) -> bool:
     return e.depHourPctBelow550 is not None or e.arrHourPctBelow550 is not None or e.forecastBandAtDep is not None
 
@@ -60,6 +72,7 @@ def plan_flights(
     day: date,
     exposure_for: ExposureFn,
     on_time: Sequence[OnTimeRecord],
+    lang: Lang = "en",
 ) -> list[PlanOption]:
     candidates = [f for f in flights if f.origin == origin and f.destination == destination and operates_on(f, day)]
     scored: list[tuple[ScheduledFlight, FogExposure]] = []
@@ -86,7 +99,7 @@ def plan_flights(
             PlanOption(
                 flight=f,
                 date=day.isoformat(),
-                exposure=exp,
+                exposure=replace(exp, reasons=[*exp.reasons, *on_time_reasons(f, rec, lang)]),
                 airlineOnTimePct=rec.onTimePct if rec else None,
                 rank=rank,
                 tag=tag,  # type: ignore[arg-type]

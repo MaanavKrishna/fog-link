@@ -143,6 +143,16 @@ class Deadline:
 
 
 @dataclass(frozen=True)
+class RuleText:
+    """Hindi text for a rule (contract v1.2). The quote stays in English: it is the source's exact wording."""
+
+    situation: str
+    entitlement: str
+    action: str
+    caveat: str | None = opt()
+
+
+@dataclass(frozen=True)
 class Rule:
     id: str
     mode: Mode
@@ -155,6 +165,7 @@ class Rule:
     source: SourceRef
     caveat: str | None = opt()
     trigger: RuleTrigger | None = opt()
+    hi: RuleText | None = opt()
 
 
 @dataclass(frozen=True)
@@ -307,6 +318,15 @@ class PlanOption:
 
 
 @dataclass(frozen=True)
+class Assumption:
+    """A number the app assumes rather than knows (contract v1.2)."""
+
+    id: str
+    minutes: int
+    text: str
+
+
+@dataclass(frozen=True)
 class TripAssessment:
     generatedAt: str
     legs: list[Leg]
@@ -319,6 +339,7 @@ class TripAssessment:
     rights: list[Right]
     alternatives: list[PlanOption]
     sources: list[SourceRef]
+    assumptions: list[Assumption] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

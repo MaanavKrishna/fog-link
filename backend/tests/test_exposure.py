@@ -37,7 +37,7 @@ def test_forecast_is_averaged_with_history(dataset: DataSet) -> None:
     exp = leg_exposure("train", DEP, ARR, end(dataset, "VIDP", "dense", 50), end(dataset, None))
     assert exp.score == round((pct(dataset, "VIDP", 7) + 100) / 2)
     assert exp.forecastBandAtDep == "dense"
-    assert any("50 m, dense band, scored 100" in r for r in exp.reasons)
+    assert any("50 m, dense fog band, scored 100" in r for r in exp.reasons)
 
 
 def test_cat3_reduces_flights_but_not_trains(dataset: DataSet) -> None:

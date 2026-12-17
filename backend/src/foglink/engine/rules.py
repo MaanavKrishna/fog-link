@@ -11,13 +11,14 @@ Anchors use the live expected time when there is one, otherwise the scheduled ti
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from foglink.engine.contract import (
     Action,
     Applies,
     Connection,
+    Lang,
     Leg,
     LegStatus,
     Link,
@@ -26,6 +27,7 @@ from foglink.engine.contract import (
     RuleTrigger,
     Urgency,
 )
+from foglink.engine.text import t
 from foglink.engine.timeutil import ist_date, ist_hhmm, ist_hour, minutes_between, parse_iso, to_ist_iso
 
 TRAIN_LATE_TRIGGER_MINUTES = 180  # IRCTC: "more than 3 hours late"
@@ -162,7 +164,19 @@ class RulesResult:
     actions: list[Action]
 
 
-def evaluate_rules(contexts: Sequence[LegContext], rules: Sequence[Rule], now: datetime) -> RulesResult:
+def localise_rule(rule: Rule, lang: Lang) -> Rule:
+    """The rule with its traveller-facing text in `lang`, from the data file's own translation."""
+    if lang == "en" or rule.hi is None:
+        return rule
+    h = rule.hi
+    return replace(
+        rule, situation=h.situation, entitlement=h.entitlement, action=h.action, caveat=h.caveat or rule.caveat
+    )
+
+
+def evaluate_rules(
+    contexts: Sequence[LegContext], rules: Sequence[Rule], now: datetime, lang: Lang = "en"
+) -> RulesResult:
     rights: list[Right] = []
     actions: list[Action] = []
     if not contexts:
@@ -176,27 +190,25 @@ def evaluate_rules(contexts: Sequence[LegContext], rules: Sequence[Rule], now: d
             if applies is None:
                 continue
             dl = compute_deadline(rule, ctx, first)
+            shown = localise_rule(rule, lang)
             deadline_iso = to_ist_iso(dl.at) if dl.at is not None else None
-            rights.append(Right(rule=rule, applies=applies, deadline=deadline_iso, legId=ctx.leg.id))
+            rights.append(Right(rule=shown, applies=applies, deadline=deadline_iso, legId=ctx.leg.id))
             if applies == "now":
-                actions.append(_action_for(rule, ctx, dl, now))
+                actions.append(_action_for(shown, ctx, dl, now, lang))
     return RulesResult(rights, sort_actions(actions))
 
 
-def _action_for(rule: Rule, ctx: LegContext, dl: ComputedDeadline, now: datetime) -> Action:
+def _action_for(rule: Rule, ctx: LegContext, dl: ComputedDeadline, now: datetime, lang: Lang) -> Action:
     parts = [rule.entitlement]
     if dl.at is not None:
-        when = f"{ist_hhmm(dl.at)} IST on {ist_date(dl.at)}"
-        if dl.at <= now:
-            parts.append(f"The deadline passed at {when}.")
-        else:
-            parts.append(f"Deadline {when}.")
+        key = "act.deadline_passed" if dl.at <= now else "act.deadline"
+        parts.append(t(lang, key, time=ist_hhmm(dl.at), date=ist_date(dl.at)))
         if dl.estimated:
-            parts.append(
-                "Worked out from the scheduled time because no live time is available; it moves if the leg runs late."
-            )
+            parts.append(t(lang, "act.estimated"))
     if rule.status == "unsettled":
-        parts.append(f"Unsettled: {rule.caveat or 'official sources disagree.'}")
+        parts.append(t(lang, "act.unsettled", caveat=rule.caveat or t(lang, "act.unsettled_default")))
+    if lang != "en" and rule.hi is None:
+        parts.append(t(lang, "rule.english_only"))
     return Action(
         id=f"{rule.id}:{ctx.leg.id}",
         title=rule.action,

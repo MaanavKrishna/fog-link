@@ -10,7 +10,7 @@ import os
 from collections.abc import Callable
 from datetime import date
 from functools import lru_cache
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -19,12 +19,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from foglink.adapters.http import SourceUnavailable
-from foglink.engine.contract import Leg, TripAssessment, to_json
+from foglink.engine.contract import Lang, Leg, TripAssessment, to_json
 from foglink.engine.decode import DecodeError, from_json
 from foglink.engine.timeutil import parse_iso
 from foglink.service import NotFound, Services, services_from_env
 
 MAX_LEGS = 6
+LangQuery = Annotated[Literal["en", "hi"], Query()]
 MAX_TICKET_CHARS = 5000
 DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -52,6 +53,15 @@ async def _json_body(request: Request) -> dict[str, Any]:
     if not isinstance(body, dict):
         raise BadRequest("Body must be a JSON object")
     return body
+
+
+def _lang(body: dict[str, Any]) -> Lang:
+    lang = body.get("lang", "en")
+    if lang == "en":
+        return "en"
+    if lang == "hi":
+        return "hi"
+    raise BadRequest("lang must be 'en' or 'hi'")
 
 
 def _check_times(i: int, leg: Leg) -> None:
@@ -129,8 +139,13 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         from_: Annotated[str, Query(alias="from")],
         to: Annotated[str, Query()],
         day: Annotated[date, Query(alias="date")],
+        lang: LangQuery = "en",
     ) -> JSONResponse:
-        return _ok(services().plan(from_, to, day))
+        return _ok(services().plan(from_, to, day, lang))
+
+    @app.get("/api/examples")
+    def examples(lang: LangQuery = "en") -> JSONResponse:
+        return _ok(services().examples(lang))
 
     @app.post("/api/trip/assess")
     async def assess(request: Request) -> JSONResponse:
@@ -147,33 +162,31 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
             not isinstance(transfer, int) or isinstance(transfer, bool) or not 0 <= transfer <= 1440
         ):
             raise BadRequest("transferMinutes must be a whole number from 0 to 1440")
-        return _ok(services().assess(legs, transfer))
+        return _ok(services().assess(legs, transfer, _lang(body)))
 
     @app.post("/api/ticket/parse")
     async def ticket_parse(request: Request) -> JSONResponse:
-        text = (await _json_body(request)).get("text")
+        body = await _json_body(request)
+        text = body.get("text")
         if not isinstance(text, str) or not text.strip():
             raise BadRequest("text must be a non-empty string")
         if len(text) > MAX_TICKET_CHARS:
             raise BadRequest(f"text must be at most {MAX_TICKET_CHARS} characters")
-        return _ok(services().parse_ticket(text))
+        return _ok(services().parse_ticket(text, _lang(body)))
 
     @app.post("/api/explain")
     async def explain(request: Request) -> JSONResponse:
         body = await _json_body(request)
-        lang = body.get("lang", "en")
-        if lang not in ("en", "hi"):
-            raise BadRequest("lang must be 'en' or 'hi'")
         assessment = from_json(TripAssessment, body.get("assessment"), "$.assessment")
-        return _ok(services().explain(assessment, lang))
+        return _ok(services().explain(assessment, _lang(body)))
 
     @app.get("/api/pulse")
-    def pulse(airport: Annotated[str, Query()]) -> JSONResponse:
-        return _ok(services().pulse(airport))
+    def pulse(airport: Annotated[str, Query()], lang: LangQuery = "en") -> JSONResponse:
+        return _ok(services().pulse(airport, lang))
 
     @app.get("/api/rules")
-    def rules() -> JSONResponse:
-        return _ok(services().rules())
+    def rules(lang: LangQuery = "en") -> JSONResponse:
+        return _ok(services().rules(lang))
 
     @app.get("/api/sources")
     def sources() -> JSONResponse:

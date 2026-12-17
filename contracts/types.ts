@@ -90,6 +90,8 @@ export interface Rule {
   source: SourceRef;
   /** v1.1: which situation, detected by code from leg statuses, makes this rule apply. See RuleTrigger. */
   trigger?: RuleTrigger;
+  /** v1.2: Hindi text, written in the data file. `quote` stays English: it is the source's exact wording. */
+  hi?: { situation: string; entitlement: string; action: string; caveat?: string };
 }
 /**
  * v1.1. A rule without a trigger is shown for its mode as "if-it-happens".
@@ -207,6 +209,22 @@ export interface Action {
   link?: { label: string; url: string };
 }
 
+/** v1.2: a number the app assumes rather than knows (transfer times, the "tight" margin), for display. */
+export interface Assumption {
+  id: string; // "tight-margin" or "transfer:<fromLegId>:<toLegId>"
+  minutes: number;
+  text: string;
+}
+
+/** v1.2: GET /examples. Flights are real DGCA schedule rows for tomorrow; train legs are illustrative. */
+export interface ExampleTrip {
+  id: string;
+  title: string;
+  legs: Leg[];
+  notes: string[];
+  illustrativeLegIds: string[];
+}
+
 export interface TripAssessment {
   generatedAt: string;
   legs: Leg[];
@@ -220,6 +238,7 @@ export interface TripAssessment {
   rights: { rule: Rule; applies: "now" | "if-it-happens"; deadline: string | null; legId?: string }[];
   alternatives: PlanOption[];
   sources: SourceRef[];
+  assumptions: Assumption[]; // v1.2
 }
 
 export interface PlanOption {
@@ -256,7 +275,11 @@ export interface ApiError {
 //   GET  /fog?airports=DEL,LKO                 -> AirportFog[]
 //   GET  /climatology/:icao                    -> FogClimatology
 //   GET  /plan?from=DEL&to=BLR&date=YYYY-MM-DD -> PlanOption[]
-//   POST /trip/assess   { legs: Leg[], transferMinutes?: number }   -> TripAssessment
+//   POST /trip/assess   { legs: Leg[], transferMinutes?: number, lang?: Lang }   -> TripAssessment
+//   GET  /examples?lang=hi                     -> ExampleTrip[]   (v1.2)
+// v1.2 language: every sentence the API writes (headline, reasons, arithmetic, actions, notes, assumptions, rule
+// text) comes from templates in the requested language. GET endpoints take ?lang=en|hi, POST bodies take "lang".
+// Default "en". Codes, numbers and times stay in digits and Latin letters.
 //   POST /ticket/parse  { text: string }       -> { legs: Leg[], confidence: "high"|"low", notes: string[],
 //                                                   missing: { legId: string; fields: string[] }[] }  (missing v1.1;
 //                                                   a missing time is sent as "" and listed here for the user to fill)

@@ -17,7 +17,8 @@ from itertools import pairwise
 from typing import Any, Literal
 
 from foglink.adapters.llm import TextModel
-from foglink.engine.contract import Leg, Mode
+from foglink.engine.contract import Lang, Leg, Mode
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 
 Confidence = Literal["high", "low"]
@@ -61,7 +62,18 @@ JOURNEY_DATE_RE = re.compile(r"(?i:\bdoj\b|date of journey|journey date|travel d
 BOOKING_DATE_RE = re.compile(r"(?i:book\w*|issued|transaction)")
 FARE_CLASS_RE = re.compile(r"\b(?i:premium economy|economy|business)\b")
 TRAIN_CLASS_RE = re.compile(rf"\b({'|'.join(TRAIN_CLASSES)})\b")
-NO_LEGS_NOTE = "No train or flight number found in the message."
+# A note to show the traveller: a key in engine/text.py and its values, rendered in the request's language.
+Note = tuple[str, tuple[tuple[str, str], ...]]
+
+
+def _note(key: str, **values: str) -> Note:
+    return key, tuple(values.items())
+
+
+def _render(note: Note, lang: Lang) -> str:
+    return t(lang, note[0], **dict(note[1]))
+
+
 ISO_IST_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::00)?\+05:30")
 
 
@@ -108,39 +120,39 @@ class _Draft:
     dep: datetime | None
     arr: datetime | None
     classOrFare: str | None
-    warnings: tuple[str, ...] = ()
-    info: tuple[str, ...] = ()
+    warnings: tuple[Note, ...] = ()
+    info: tuple[Note, ...] = ()
 
 
 # ---------------------------------------------------------------- public API
 
 
-def parse_ticket(text: str, today: date) -> TicketParse:
+def parse_ticket(text: str, today: date, lang: Lang = "en") -> TicketParse:
     """Legs found in a booking message, in time order, with ids leg-1, leg-2, and so on."""
     drafts = _drafts(text, today)
     if not drafts:
-        return TicketParse([], "low", [NO_LEGS_NOTE], [])
-    return _assemble(drafts, [])
+        return TicketParse([], "low", [t(lang, "ticket.no_legs")], [])
+    return _assemble(drafts, [], lang)
 
 
-def parse_ticket_with_model(text: str, today: date, model: TextModel | None) -> TicketParse:
+def parse_ticket_with_model(text: str, today: date, model: TextModel | None, lang: Lang = "en") -> TicketParse:
     """`parse_ticket`, then, when something is missing and a text model is given, let it fill only the gaps.
 
     Every value the model returns is validated and must appear in the message; the result stays low confidence.
     """
     drafts = _drafts(text, today)
     if not drafts:
-        return TicketParse([], "low", [NO_LEGS_NOTE], [])
-    base = _assemble(drafts, [])
+        return TicketParse([], "low", [t(lang, "ticket.no_legs")], [])
+    base = _assemble(drafts, [], lang)
     if base.confidence == "high" or model is None:
         return base
     proposals = _ask_model(model, text, today, drafts)
     if proposals is None:
-        return _assemble(drafts, ["A text model was asked to fill the gaps, but its answer could not be used."])
+        return _assemble(drafts, [_note("ticket.model_unusable")], lang)
     filled_drafts, filled = _merge(drafts, proposals, text, today)
     if not filled:
-        return _assemble(drafts, ["A text model was asked to fill the gaps, but none of its values passed the checks."])
-    result = _assemble(filled_drafts, [f"Filled by a text model: {', '.join(filled)}; check them."])
+        return _assemble(drafts, [_note("ticket.model_rejected")], lang)
+    result = _assemble(filled_drafts, [_note("ticket.model_filled", fields=", ".join(filled))], lang)
     return replace(result, confidence="low")  # values from a text model always need a second look
 
 
@@ -188,26 +200,26 @@ def _segments(text: str) -> list[tuple[_Anchor, str]]:
 
 def _read_leg(anchor: _Anchor, segment: str, today: date) -> _Draft:
     hits = _dates(segment, today)
-    warnings = [f"Could not read the date '{h.raw}'." for h in hits if h.value is None]
+    warnings = [_note("ticket.bad_date", raw=h.raw) for h in hits if h.value is None]
     dep_time, dep_hit = _labelled(segment, DEP_LABEL_RE, hits)
     arr_time, arr_hit = _labelled(segment, ARR_LABEL_RE, hits)
     if dep_time is None and arr_time is None:
         dep_time, arr_time = _time_range(segment)
     if dep_time is None and arr_time is None and TIME_RE.search(segment):
-        warnings.append("Times were found without a departure or arrival label, so none was used.")
+        warnings.append(_note("ticket.unlabelled_times"))
     dep_date, date_warning = _departure_date(segment, hits, dep_hit, arr_hit)
     if date_warning:
         warnings.append(date_warning)
     dep = datetime.combine(dep_date, dep_time, IST) if dep_date and dep_time else None
     arr, date_inferred = _arrival(dep, arr_time, arr_hit)
-    info: list[str] = []
+    info: list[Note] = []
     if arr is not None and date_inferred:
         # A domestic flight lands within hours, so the next such clock time is its arrival.
         # A train can run for more than a day, so for a train this stays a warning to check.
-        note = f"The arrival date is not stated; it is taken as the first {arr:%H:%M} after departure."
+        note = _note("ticket.arrival_inferred", time=f"{arr:%H:%M}")
         (info if anchor.mode == "flight" else warnings).append(note)
     if arr is not None and dep is not None and arr <= dep:
-        warnings.append("The arrival is not after the departure; both times were left out.")
+        warnings.append(_note("ticket.arrival_before"))
         dep = arr = None
     from_, to = _route(segment, anchor.mode)
     return _Draft(
@@ -318,7 +330,7 @@ def _time_range(segment: str) -> tuple[time | None, time | None]:
 
 def _departure_date(
     segment: str, hits: Sequence[_DateHit], dep_hit: _DateHit | None, arr_hit: _DateHit | None
-) -> tuple[date | None, str | None]:
+) -> tuple[date | None, Note | None]:
     """The departure date: next to the departure time, after a journey-date label, or the only date given."""
     if dep_hit is not None:
         return dep_hit.value, None
@@ -330,7 +342,7 @@ def _departure_date(
         h.value for h in hits if h is not arr_hit and h.value is not None and not _is_booking_date(segment, h)
     }
     if len(candidates) > 1:
-        return None, "Several dates were found and none is marked as the journey date."
+        return None, _note("ticket.many_dates")
     return (candidates.pop() if candidates else None), None
 
 
@@ -385,23 +397,26 @@ def _missing_fields(draft: _Draft) -> list[str]:
     return [name for name, value in values.items() if value is None]
 
 
-def _assemble(drafts: Sequence[_Draft], extra_notes: Sequence[str]) -> TicketParse:
+def _assemble(drafts: Sequence[_Draft], extra_notes: Sequence[Note], lang: Lang) -> TicketParse:
     order_known = all(d.dep is not None for d in drafts)
     ordered = sorted(drafts, key=lambda d: d.dep.timestamp() if d.dep else 0.0) if order_known else list(drafts)
     notes: list[str] = []
     if not order_known and len(drafts) > 1:
-        notes.append("Some departure times are missing, so the legs are kept in the order written.")
+        notes.append(t(lang, "ticket.order_unknown"))
     legs: list[Leg] = []
     missing: list[MissingFields] = []
     for index, draft in enumerate(ordered, start=1):
         leg_id = f"leg-{index}"
         legs.append(_to_leg(draft, leg_id))
-        notes += [f"{draft.number}: {note}" for note in (*draft.warnings, *draft.info)]
+        notes += [
+            t(lang, "ticket.leg_note", number=draft.number, note=_render(note, lang))
+            for note in (*draft.warnings, *draft.info)
+        ]
         gaps = _missing_fields(draft)
         if gaps:
             missing.append(MissingFields(leg_id, gaps))
     unsure = bool(missing) or not order_known or any(d.warnings for d in drafts)
-    notes += extra_notes
+    notes += [_render(note, lang) for note in extra_notes]
     return TicketParse(legs, "low" if unsure else "high", notes, missing)
 
 

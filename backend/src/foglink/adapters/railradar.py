@@ -13,7 +13,8 @@ from typing import Any
 import httpx
 
 from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
-from foglink.engine.contract import Leg, LegState, LegStatus, SourceRef
+from foglink.engine.contract import Lang, Leg, LegState, LegStatus, SourceRef
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
 from foglink.store.base import Store
 
@@ -56,7 +57,7 @@ def _shift(scheduled: str, delay: int | None) -> str:
     return to_ist_iso(base + timedelta(minutes=delay or 0))
 
 
-def status_from_live(leg: Leg, data: dict[str, Any], fetched_at: str) -> LegStatus:
+def status_from_live(leg: Leg, data: dict[str, Any], fetched_at: str, lang: Lang = "en") -> LegStatus:
     """Map a RailRadar `LiveTrainData` object onto the leg (its boarding and alighting stations)."""
     route = data.get("route") or []
     board, alight = _stop(route, leg.from_), _stop(route, leg.to)
@@ -91,9 +92,9 @@ def status_from_live(leg: Leg, data: dict[str, Any], fetched_at: str) -> LegStat
 
     notes = []
     if board is None or alight is None:
-        notes.append(f"{leg.from_ if board is None else leg.to} is not on this train's route; times are estimates.")
+        notes.append(t(lang, "status.not_on_route", code=leg.from_ if board is None else leg.to))
     if not live:
-        notes.append("RailRadar has no live position for this run yet; times are from the timetable.")
+        notes.append(t(lang, "status.no_live_position"))
     if exceptions:
         notes.append("; ".join(e.get("message", "") for e in data.get("exceptions") or [] if e))
     return LegStatus(
@@ -141,11 +142,11 @@ class RailRadar:
         data: dict[str, Any] = body["data"]
         return data
 
-    def status(self, leg: Leg, now: datetime) -> LegStatus:
+    def status(self, leg: Leg, now: datetime, lang: Lang = "en") -> LegStatus:
         if not self.configured:
-            return schedule_status(leg, "No live train key configured; showing the timetable only.")
+            return schedule_status(leg, t(lang, "status.no_train_key"))
         if minutes_between(now, parse_iso(leg.scheduledDep)) > 2 * 24 * 60:
-            return schedule_status(leg, "Live status starts within two days of departure; showing the timetable.")
+            return schedule_status(leg, t(lang, "status.train_too_early"))
         start = journey_start_date(leg)
         try:
             data, fetched_at = cached(
@@ -156,5 +157,5 @@ class RailRadar:
                 lambda: self._fetch(leg.number, start),
             )
         except SourceUnavailable as e:
-            return schedule_status(leg, f"{e}; showing the timetable.")
-        return status_from_live(leg, data, fetched_at)
+            return schedule_status(leg, t(lang, "status.source_error_train", detail=e))
+        return status_from_live(leg, data, fetched_at, lang)

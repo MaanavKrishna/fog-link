@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from foglink.adapters.adsbfi import AdsbFi
@@ -32,9 +32,11 @@ from foglink.engine.contract import (
     SourceRef,
     TripAssessment,
 )
+from foglink.engine.examples import ExampleTrip, build_examples
 from foglink.engine.exposure import leg_exposure
 from foglink.engine.planner import plan_flights
 from foglink.engine.pulse import build_pulse
+from foglink.engine.rules import localise_rule
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso, utc_now
 from foglink.engine.weather import (
     Forecast,
@@ -85,8 +87,8 @@ class Services:
             raise NotFound(f"No fog history for {icao!r}; available: {', '.join(sorted(self.data.climatology))}")
         return clim
 
-    def rules(self) -> list[Rule]:
-        return self.data.rules
+    def rules(self, lang: Lang = "en") -> list[Rule]:
+        return [localise_rule(r, lang) for r in self.data.rules]
 
     def sources(self) -> list[SourceRef]:
         return self.data.sources
@@ -159,32 +161,39 @@ class Services:
     # ---------- planner ----------
 
     def _flight_exposure(
-        self, fog: dict[str, AirportFog]
+        self, fog: dict[str, AirportFog], lang: Lang
     ) -> Callable[[ScheduledFlight, datetime, datetime], FogExposure]:
         airports, stations, clim = self.data.airports, self.data.stations, self.data.climatology
 
         def exposure(f: ScheduledFlight, dep: datetime, arr: datetime) -> FogExposure:
-            o, d = resolve_place(f.origin, airports, stations), resolve_place(f.destination, airports, stations)
-            return leg_exposure("flight", dep, arr, end_fog(o, dep, fog, clim), end_fog(d, arr, fog, clim))
+            o = resolve_place(f.origin, airports, stations, lang)
+            d = resolve_place(f.destination, airports, stations, lang)
+            return leg_exposure("flight", dep, arr, end_fog(o, dep, fog, clim), end_fog(d, arr, fog, clim), lang)
 
         return exposure
 
-    def plan(self, origin: str, destination: str, day: date) -> list[PlanOption]:
+    def plan(self, origin: str, destination: str, day: date, lang: Lang = "en") -> list[PlanOption]:
         o, d = self.airport(origin), self.airport(destination)
         fog = self.fog_by_iata([o.iata, d.iata])
-        return plan_flights(self.data.schedule, o.iata, d.iata, day, self._flight_exposure(fog), self.data.on_time)
+        exposure = self._flight_exposure(fog, lang)
+        return plan_flights(self.data.schedule, o.iata, d.iata, day, exposure, self.data.on_time, lang)
+
+    def examples(self, lang: Lang = "en") -> list[ExampleTrip]:
+        """Example trips for tomorrow (IST), so the demo always shows a night-before view."""
+        tomorrow = self.clock().astimezone(IST).date() + timedelta(days=1)
+        return build_examples(self.data.schedule, tomorrow, lang)
 
     # ---------- text ----------
 
-    def parse_ticket(self, text: str) -> TicketParse:
-        return parse_ticket_with_model(text, self.clock().astimezone(IST).date(), self.text_model)
+    def parse_ticket(self, text: str, lang: Lang = "en") -> TicketParse:
+        return parse_ticket_with_model(text, self.clock().astimezone(IST).date(), self.text_model, lang)
 
     def explain(self, assessment: TripAssessment, lang: Lang) -> Explanation:
         return explain(assessment, lang, self.text_model)
 
     # ---------- pulse ----------
 
-    def pulse(self, code: str) -> Pulse:
+    def pulse(self, code: str, lang: Lang = "en") -> Pulse:
         airport = self.airport(code)
         now = self.clock()
         try:
@@ -199,32 +208,32 @@ class Services:
             "live",
             asOf=to_ist_iso(max(s.at for s in snapshots)) if snapshots else None,
         )
-        pulse = build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source)
+        pulse = build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source, lang)
         return replace(pulse, source=replace(source, freshness=pulse.freshness))
 
     # ---------- trip ----------
 
-    def status(self, leg: Leg, now: datetime) -> LegStatus:
+    def status(self, leg: Leg, now: datetime, lang: Lang = "en") -> LegStatus:
         if leg.mode == "train":
-            return self.trains.status(leg, now)
+            return self.trains.status(leg, now, lang)
         origin = self.data.airports.get(leg.from_.upper())
-        return self.flights.status(leg, origin.icao if origin else None, now)
+        return self.flights.status(leg, origin.icao if origin else None, now, lang)
 
-    def assess(self, legs: Sequence[Leg], transfer_minutes: int | None) -> TripAssessment:
+    def assess(self, legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang = "en") -> TripAssessment:
         now = self.clock()
         places = [
             resolve_place(code, self.data.airports, self.data.stations) for leg in legs for code in (leg.from_, leg.to)
         ]
         fog = self.fog_by_iata([p.airport.iata for p in places if p.airport is not None])
-        statuses = {leg.id: self.status(leg, now) for leg in legs}
-        exposure = self._flight_exposure(fog)
+        statuses = {leg.id: self.status(leg, now, lang) for leg in legs}
+        exposure = self._flight_exposure(fog, lang)
 
         def alternatives(leg: Leg) -> list[PlanOption]:
             day = parse_iso(leg.scheduledDep).astimezone(IST).date()
             if leg.from_.upper() not in self.data.airports or leg.to.upper() not in self.data.airports:
                 return []
             options = plan_flights(
-                self.data.schedule, leg.from_.upper(), leg.to.upper(), day, exposure, self.data.on_time
+                self.data.schedule, leg.from_.upper(), leg.to.upper(), day, exposure, self.data.on_time, lang
             )
             booked = "".join(leg.number.upper().split())
             later = [
@@ -247,6 +256,7 @@ class Services:
                 alternatives_for=alternatives,
                 transfer_minutes=transfer_minutes,
                 now=now,
+                lang=lang,
                 alternative_sources=[s for s in (self.data.source(i) for i in PLAN_SOURCE_IDS) if s is not None],
             )
         )

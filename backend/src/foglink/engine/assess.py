@@ -11,16 +11,18 @@ from datetime import datetime, timedelta
 from itertools import pairwise
 
 from foglink.engine.bands import BAND_ORDER
-from foglink.engine.connection import assess_connection
+from foglink.engine.connection import TIGHT_MARGIN_MINUTES, assess_connection, default_transfer
 from foglink.engine.contract import (
     Action,
     Airport,
     AirportFog,
+    Assumption,
     Connection,
     FogClimatology,
     FogExposure,
     FogPoint,
     Headline,
+    Lang,
     Leg,
     LegExposure,
     LegStatus,
@@ -33,6 +35,7 @@ from foglink.engine.contract import (
 )
 from foglink.engine.exposure import EndFog, leg_exposure
 from foglink.engine.rules import LegContext, evaluate_rules, sort_actions, urgency_for
+from foglink.engine.text import band_name, t
 from foglink.engine.timeutil import ist_hhmm, parse_iso, to_ist_iso
 
 VERDICT_RANK: dict[Verdict, int] = {"safe": 0, "unknown": 1, "tight": 2, "risky": 3}
@@ -60,10 +63,13 @@ class TripInputs:
     alternatives_for: Callable[[Leg], list[PlanOption]]
     transfer_minutes: int | None
     now: datetime
+    lang: Lang = "en"
     alternative_sources: Sequence[SourceRef] = ()  # credited only when alternatives are listed
 
 
-def resolve_place(code: str, airports: Mapping[str, Airport], stations: Mapping[str, Station]) -> Place:
+def resolve_place(
+    code: str, airports: Mapping[str, Airport], stations: Mapping[str, Station], lang: Lang = "en"
+) -> Place:
     """An airport by IATA, or a railway station mapped to its nearest airport's fog data."""
     key = code.upper()
     if key in airports:
@@ -71,8 +77,8 @@ def resolve_place(code: str, airports: Mapping[str, Airport], stations: Mapping[
     station = stations.get(key)
     if station is not None and station.nearestAirportIata in airports:
         ap = airports[station.nearestAirportIata]
-        note = f"{station.name} ({key}) uses fog data from the nearest airport, {ap.city} ({ap.iata})."
-        return Place(ap, f"{key} (via {ap.iata})", note)
+        note = t(lang, "place.proxy_note", name=station.name, code=key, city=ap.city, iata=ap.iata)
+        return Place(ap, t(lang, "place.proxy_label", code=key, iata=ap.iata), note)
     return Place(None, key, None)
 
 
@@ -98,10 +104,10 @@ def end_fog(
     if point is None:
         return EndFog(place.label, clim, None, None, ap.cat3, place.proxyNote)
     band, vis = point.band, point.visibilityM
-    what = "Latest report" if point.freshness == "live" else "Forecast"
+    what = "live" if point.freshness == "live" else "forecast"
     if point.variation is not None and BAND_ORDER[point.variation.band] > BAND_ORDER[point.band]:
         band, vis = point.variation.band, point.variation.visibilityM  # count a TEMPO/PROB dip at that hour
-        what = f"Forecast {point.variation.kind} group"
+        what = point.variation.kind
     return EndFog(place.label, clim, band, vis, ap.cat3, place.proxyNote, what)
 
 
@@ -114,6 +120,7 @@ def _headline(
     exposures: Sequence[LegExposure],
     legs: Sequence[Leg],
     statuses: Mapping[str, LegStatus],
+    lang: Lang,
 ) -> Headline:
     if connections:
         # The worst verdict; among equals, the one with the least to spare.
@@ -121,28 +128,29 @@ def _headline(
         spare = _spare(worst)
         nxt = next(leg for leg in legs if leg.id == worst.toLegId)
         prev = next(leg for leg in legs if leg.id == worst.fromLegId)
+        names = {"prev": prev.number, "next": nxt.number}
         if worst.verdict == "risky" and spare is not None:
-            text = f"Risky: {prev.number} leaves you {-spare} min short for {nxt.number}."
+            text = t(lang, "head.risky_short", short=-spare, **names)
         elif worst.verdict == "risky":
-            text = f"Risky: the connection to {nxt.number} cannot be made as booked."
+            text = t(lang, "head.risky_broken", **names)
         elif worst.verdict == "tight":
-            text = f"Tight: {prev.number} can run only {spare} min late before {nxt.number} is at risk."
+            text = t(lang, "head.tight", spare=spare, **names)
         else:
-            text = f"Safe: {spare} min to spare between {prev.number} and {nxt.number}."
+            text = t(lang, "head.safe", spare=spare, **names)
         return Headline(worst.verdict, text)
     if not exposures:
-        return Headline("unknown", "No legs to assess.")
+        return Headline("unknown", t(lang, "head.no_legs"))
     broken = [s for s in statuses.values() if s.freshness == "live" and s.state in ("cancelled", "diverted")]
     if broken:
         leg = next(leg for leg in legs if leg.id == broken[0].legId)
-        return Headline("risky", f"Risky: {leg.number} is {broken[0].state}.")
+        return Headline("risky", t(lang, "head.leg_broken", leg=leg.number, state=t(lang, f"state.{broken[0].state}")))
     if all(_knows_nothing(e.exposure) for e in exposures):
-        return Headline("unknown", "No fog history or forecast for this trip; no connection to check.")
+        return Headline("unknown", t(lang, "head.unknown"))
     score = max(e.exposure.score for e in exposures)
     verdict: Verdict = (
         "risky" if score >= SINGLE_LEG_RISKY_SCORE else "tight" if score >= SINGLE_LEG_TIGHT_SCORE else "safe"
     )
-    return Headline(verdict, f"Fog exposure {score} of 100 for this trip; no connection to check.")
+    return Headline(verdict, t(lang, "head.single", score=score))
 
 
 def _knows_nothing(e: FogExposure) -> bool:
@@ -158,6 +166,7 @@ def _fog_actions(
     exposures: Mapping[str, LegExposure],
     places: Mapping[str, tuple[Place, Place]],
     now: datetime,
+    lang: Lang,
 ) -> list[Action]:
     actions: list[Action] = []
     for leg in legs:
@@ -169,16 +178,20 @@ def _fog_actions(
         ):
             if band not in ("fog", "dense"):
                 continue
-            check = "your flight with the airline" if leg.mode == "flight" else "live running status"
+            name = band_name(lang, band)
+            title = t(
+                lang,
+                "act.fog_title",
+                band=name,
+                place=place.label,
+                role=t(lang, f"act.role.{role}"),
+                time=ist_hhmm(when),
+            )
             actions.append(
                 Action(
                     id=f"fog:{leg.id}:{role}",
-                    title=f"{band.capitalize()} expected at {place.label} around your {role} ({ist_hhmm(when)} IST)",
-                    detail=(
-                        f"The airport weather for that hour (latest report or forecast) puts visibility in the "
-                        f"{band} band. "
-                        f"Check {check} before you set out."
-                    ),
+                    title=title[0].upper() + title[1:],
+                    detail=t(lang, f"act.fog_detail_{leg.mode}", band=name),
                     deadline=to_ist_iso(when),
                     urgency=urgency_for(when, now),
                 )
@@ -187,17 +200,17 @@ def _fog_actions(
 
 
 def _connection_actions(
-    connections: Sequence[Connection], legs_by_id: Mapping[str, Leg], now: datetime
+    connections: Sequence[Connection], legs_by_id: Mapping[str, Leg], now: datetime, lang: Lang
 ) -> list[Action]:
     actions: list[Action] = []
     for c in connections:
         nxt = legs_by_id[c.toLegId]
         dep = parse_iso(nxt.scheduledDep)
         if c.verdict == "risky":
-            title = f"Your connection to {nxt.number} is at risk"
-            detail = " ".join(c.arithmetic[-2:]) + " Look at the later options listed, and the rights below."
+            title = t(lang, "act.conn_risky_title", next=nxt.number)
+            detail = " ".join([*c.arithmetic[-2:], t(lang, "act.conn_risky_more")])
         elif c.verdict == "tight":
-            title = f"Keep a backup for {nxt.number}"
+            title = t(lang, "act.conn_tight_title", next=nxt.number)
             detail = " ".join(c.arithmetic[-2:])
         else:
             continue
@@ -216,6 +229,20 @@ def _collect_sources(*groups: Sequence[SourceRef | None]) -> list[SourceRef]:
     return list(seen.values())
 
 
+def assumptions(legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang) -> list[Assumption]:
+    """The numbers this app assumes rather than knows, so the interface can show them next to the verdict."""
+    out = [Assumption("tight-margin", TIGHT_MARGIN_MINUTES, t(lang, "assume.margin", minutes=TIGHT_MARGIN_MINUTES))]
+    for a, b in pairwise(legs):
+        if transfer_minutes is not None:
+            text = t(lang, "assume.override", minutes=transfer_minutes)
+            out.append(Assumption(f"transfer:{a.id}:{b.id}", transfer_minutes, text))
+            continue
+        minutes, what = default_transfer(a, b)
+        text = t(lang, "assume.transfer", what=t(lang, what), minutes=minutes)
+        out.append(Assumption(f"transfer:{a.id}:{b.id}", minutes, text))
+    return out
+
+
 def assess_trip(inputs: TripInputs) -> TripAssessment:
     legs = list(inputs.legs)
     legs_by_id = {leg.id: leg for leg in legs}
@@ -223,8 +250,8 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
     places: dict[str, tuple[Place, Place]] = {}
     exposures: list[LegExposure] = []
     for leg in legs:
-        dep_place = resolve_place(leg.from_, inputs.airports, inputs.stations)
-        arr_place = resolve_place(leg.to, inputs.airports, inputs.stations)
+        dep_place = resolve_place(leg.from_, inputs.airports, inputs.stations, inputs.lang)
+        arr_place = resolve_place(leg.to, inputs.airports, inputs.stations, inputs.lang)
         places[leg.id] = (dep_place, arr_place)
         dep_t, arr_t = parse_iso(leg.scheduledDep), parse_iso(leg.scheduledArr)
         exp = leg_exposure(
@@ -233,11 +260,14 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
             arr_t,
             end_fog(dep_place, dep_t, inputs.fog, inputs.climatology),
             end_fog(arr_place, arr_t, inputs.fog, inputs.climatology),
+            inputs.lang,
         )
         exposures.append(LegExposure(leg.id, exp))
 
     connections = [
-        assess_connection(a, inputs.statuses.get(a.id), b, inputs.statuses.get(b.id), inputs.transfer_minutes)
+        assess_connection(
+            a, inputs.statuses.get(a.id), b, inputs.statuses.get(b.id), inputs.transfer_minutes, inputs.lang
+        )
         for a, b in pairwise(legs)
     ]
     contexts = [
@@ -250,11 +280,11 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
         )
         for i, leg in enumerate(legs)
     ]
-    rules_result = evaluate_rules(contexts, inputs.rules, inputs.now)
+    rules_result = evaluate_rules(contexts, inputs.rules, inputs.now, inputs.lang)
     actions = sort_actions(
         rules_result.actions
-        + _connection_actions(connections, legs_by_id, inputs.now)
-        + _fog_actions(legs, {e.legId: e for e in exposures}, places, inputs.now)
+        + _connection_actions(connections, legs_by_id, inputs.now, inputs.lang)
+        + _fog_actions(legs, {e.legId: e for e in exposures}, places, inputs.now, inputs.lang)
     )
 
     alternatives: list[PlanOption] = []
@@ -292,7 +322,8 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
         exposures=exposures,
         fog=fog,
         connections=connections,
-        headline=_headline(connections, exposures, legs, inputs.statuses),
+        headline=_headline(connections, exposures, legs, inputs.statuses, inputs.lang),
+        assumptions=assumptions(legs, inputs.transfer_minutes, inputs.lang),
         actions=actions,
         rights=rules_result.rights,
         alternatives=alternatives,

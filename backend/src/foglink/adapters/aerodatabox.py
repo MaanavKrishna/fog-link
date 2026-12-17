@@ -15,7 +15,8 @@ import httpx
 
 from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
 from foglink.adapters.railradar import DELAYED_FROM_MINUTES, schedule_status
-from foglink.engine.contract import Leg, LegState, LegStatus, SourceRef
+from foglink.engine.contract import Lang, Leg, LegState, LegStatus, SourceRef
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
 from foglink.store.base import Store
 
@@ -58,7 +59,7 @@ def _time(movement: dict[str, Any] | None, field: str) -> str | None:
     return to_ist_iso(parse_iso(value)) if value else None
 
 
-def status_from_board(leg: Leg, flight: dict[str, Any], fetched_at: str) -> LegStatus:
+def status_from_board(leg: Leg, flight: dict[str, Any], fetched_at: str, lang: Lang = "en") -> LegStatus:
     dep, arr = flight.get("departure"), flight.get("arrival")
     live = "Live" in ((dep or {}).get("quality") or [])
     sched_dep = _time(dep, "scheduledTime") or leg.scheduledDep
@@ -80,7 +81,7 @@ def status_from_board(leg: Leg, flight: dict[str, Any], fetched_at: str) -> LegS
         expectedArr=expected_arr,
         source=SourceRef(SOURCE.id, SOURCE.label, SOURCE.url, "live" if live else "schedule", asOf=fetched_at),
         platformOrGate=gate,
-        note=None if live else "The airport board has schedule data only for this flight, not live updates.",
+        note=None if live else t(lang, "status.board_schedule_only"),
     )
 
 
@@ -117,16 +118,16 @@ class AeroDataBox:
         departures: list[dict[str, Any]] = json_object(response, "AeroDataBox").get("departures") or []
         return departures
 
-    def status(self, leg: Leg, origin_icao: str | None, now: datetime) -> LegStatus:
+    def status(self, leg: Leg, origin_icao: str | None, now: datetime, lang: Lang = "en") -> LegStatus:
         if not self.configured:
-            return schedule_status(leg, "No live flight key configured; showing the schedule only.")
+            return schedule_status(leg, t(lang, "status.no_flight_key"))
         if origin_icao is None:
-            return schedule_status(leg, f"{leg.from_} is not a known airport; showing the schedule only.")
+            return schedule_status(leg, t(lang, "status.unknown_airport", code=leg.from_))
         dep = parse_iso(leg.scheduledDep)
         if dep - now > timedelta(hours=24):
-            return schedule_status(leg, "The airport board is checked from 24 hours before departure.")
+            return schedule_status(leg, t(lang, "status.flight_too_early"))
         if now - dep > timedelta(hours=12):
-            return schedule_status(leg, "This flight left more than 12 hours ago; the board is no longer checked.")
+            return schedule_status(leg, t(lang, "status.flight_past"))
         start, end = board_window(dep)
         try:
             board, fetched_at = cached(
@@ -137,9 +138,9 @@ class AeroDataBox:
                 lambda: self._board(origin_icao, start, end),
             )
         except SourceUnavailable as e:
-            return schedule_status(leg, f"{e}; showing the schedule only.")
+            return schedule_status(leg, t(lang, "status.source_error_flight", detail=e))
         wanted = normalise_flight_number(leg.number)
         match = next((f for f in board if normalise_flight_number(str(f.get("number", ""))) == wanted), None)
         if match is None:
-            return schedule_status(leg, f"{leg.number} is not on the {leg.from_} departures board for that window.")
-        return status_from_board(leg, match, fetched_at)
+            return schedule_status(leg, t(lang, "status.not_on_board", number=leg.number, airport=leg.from_))
+        return status_from_board(leg, match, fetched_at, lang)

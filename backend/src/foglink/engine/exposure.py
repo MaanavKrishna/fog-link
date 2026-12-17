@@ -20,7 +20,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from foglink.engine.contract import FogBand, FogClimatology, FogExposure, FogHour, Mode
+from foglink.engine.contract import FogBand, FogClimatology, FogExposure, FogHour, Lang, Mode
+from foglink.engine.text import band_name, t
 from foglink.engine.timeutil import ist_hhmm, ist_hour
 
 FORECAST_BAND_SCORE: dict[FogBand, int] = {"clear": 0, "mist": 30, "fog": 70, "dense": 100}
@@ -38,7 +39,7 @@ class EndFog:
     forecastVisibilityM: int | None
     cat3: bool  # only used for flights
     proxyNote: str | None = None  # set when a station borrows its nearest airport's data
-    forecastKind: str = "Forecast"  # "Latest report", "Forecast" or "Forecast TEMPO group": where the band came from
+    forecastKind: str = "forecast"  # "live" (latest report), "forecast", or a TEMPO/PROB group name
 
 
 def _hour_record(clim: FogClimatology, hour: int) -> FogHour | None:
@@ -54,37 +55,62 @@ def _fmt(x: float) -> str:
     return f"{x:.1f}".rstrip("0").rstrip(".")
 
 
+def _kind(lang: Lang, kind: str) -> str:
+    if kind in ("live", "forecast"):
+        return t(lang, f"exp.kind.{kind}")
+    return t(lang, "exp.kind.variation", kind=kind)
+
+
 def _end_score(
-    role: str, when: datetime, end: EndFog, mode: Mode, reasons: list[str]
+    role: str, when: datetime, end: EndFog, mode: Mode, reasons: list[str], lang: Lang
 ) -> tuple[float | None, float | None]:
     """Returns (end score, history percent used)."""
     if end.proxyNote:
         reasons.append(end.proxyNote)
+    where = {"role": role, "place": end.label, "time": ist_hhmm(when)}
     hist: float | None = None
     if end.climatology is None:
-        reasons.append(f"{role} {end.label} {ist_hhmm(when)} IST: no fog history for this place.")
+        reasons.append(t(lang, "exp.no_place", **where))
     else:
         rec = _hour_record(end.climatology, ist_hour(when))
         if rec is None or rec.pctBelow550 is None:
-            reasons.append(f"{role} {end.label} {ist_hhmm(when)} IST: no fog history for this hour.")
+            reasons.append(t(lang, "exp.no_hour", **where))
         else:
             hist = rec.pctBelow550
             c = end.climatology
             reasons.append(
-                f"{role} {end.label} {ist_hhmm(when)} IST: {_fmt(hist)}% of past reports at {rec.hourIST:02d}:00 IST "
-                f"were below 550 m ({c.window}, winters {', '.join(c.winters)}, {rec.reports} reports)."
+                t(
+                    lang,
+                    "exp.history",
+                    **where,
+                    pct=_fmt(hist),
+                    hour=f"{rec.hourIST:02d}",
+                    window=c.window,
+                    winters=", ".join(c.winters),
+                    reports=rec.reports,
+                )
             )
 
     fc: int | None = None
     if end.forecastBand is not None:
         fc = FORECAST_BAND_SCORE[end.forecastBand]
         vis = f"{end.forecastVisibilityM} m, " if end.forecastVisibilityM is not None else ""
-        reasons.append(f"{end.forecastKind} for {end.label} then: {vis}{end.forecastBand} band, scored {fc}.")
+        reasons.append(
+            t(
+                lang,
+                "exp.forecast",
+                kind=_kind(lang, end.forecastKind),
+                place=end.label,
+                vis=vis,
+                band=band_name(lang, end.forecastBand),
+                score=fc,
+            )
+        )
 
     score: float | None
     if hist is not None and fc is not None:
         avg = HISTORY_SHARE_WITH_FORECAST * hist + (1 - HISTORY_SHARE_WITH_FORECAST) * fc
-        reasons.append(f"{end.label}: average of history and forecast, ({_fmt(hist)} + {fc}) / 2 = {_fmt(avg)}.")
+        reasons.append(t(lang, "exp.average", place=end.label, hist=_fmt(hist), fc=fc, avg=_fmt(avg)))
         score = avg
     elif hist is not None:
         score = hist
@@ -96,23 +122,25 @@ def _end_score(
     if score is not None and mode == "flight" and end.cat3:
         reduced = score * CAT3_FACTOR
         reasons.append(
-            f"{end.label} is certified for CAT III landings: {_fmt(score)} x {CAT3_FACTOR} = {_fmt(reduced)}."
+            t(lang, "exp.cat3", place=end.label, score=_fmt(score), factor=CAT3_FACTOR, reduced=_fmt(reduced))
         )
         score = reduced
     return score, hist
 
 
-def leg_exposure(mode: Mode, dep_time: datetime, arr_time: datetime, dep: EndFog, arr: EndFog) -> FogExposure:
+def leg_exposure(
+    mode: Mode, dep_time: datetime, arr_time: datetime, dep: EndFog, arr: EndFog, lang: Lang = "en"
+) -> FogExposure:
     reasons: list[str] = []
-    dep_score, dep_hist = _end_score("Departs", dep_time, dep, mode, reasons)
-    arr_score, arr_hist = _end_score("Arrives", arr_time, arr, mode, reasons)
+    dep_score, dep_hist = _end_score(t(lang, "exp.departs"), dep_time, dep, mode, reasons, lang)
+    arr_score, arr_hist = _end_score(t(lang, "exp.arrives"), arr_time, arr, mode, reasons, lang)
     known = [s for s in (dep_score, arr_score) if s is not None]
     if known:
         score = round(max(known))
-        reasons.append(f"Exposure is the worse end: {score} of 100.")
+        reasons.append(t(lang, "exp.worse_end", score=score))
     else:
         score = 0
-        reasons.append("No fog history or forecast for either end, so the score is 0: unknown, not safe.")
+        reasons.append(t(lang, "exp.unknown"))
     return FogExposure(
         score=score,
         depHourPctBelow550=dep_hist,

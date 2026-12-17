@@ -19,7 +19,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
-from foglink.engine.contract import Pulse, PulseBucket, SourceRef
+from foglink.engine.contract import Lang, Pulse, PulseBucket, SourceRef
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST, to_ist_iso
 
 LOW_ALTITUDE_FT = 2500
@@ -115,7 +116,12 @@ def _bucket_start(at: datetime) -> datetime:
 
 
 def build_pulse(
-    airport: str, snapshots: Sequence[Snapshot], now: datetime, window_minutes: int, source: SourceRef
+    airport: str,
+    snapshots: Sequence[Snapshot],
+    now: datetime,
+    window_minutes: int,
+    source: SourceRef,
+    lang: Lang = "en",
 ) -> Pulse:
     count = window_minutes // 15
     current = _bucket_start(now)
@@ -128,12 +134,12 @@ def build_pulse(
     buckets = [PulseBucket(to_ist_iso(s), counts[s]["landing"], counts[s]["takeoff"]) for s in starts]
 
     latest = max(snapshots, key=lambda s: s.at) if snapshots else None
-    notes = ["Estimated from aircraft positions near the airport; counts can miss aircraft out of receiver range."]
+    notes = [t(lang, "pulse.estimate")]
     if len(snapshots) < 2:
-        notes.append("Collecting: counts need positions taken about a minute apart.")
+        notes.append(t(lang, "pulse.collecting"))
     fresh = latest is not None and now - latest.at <= STALE_AFTER
     if latest is not None and not fresh:
-        notes.append(f"Latest positions are from {to_ist_iso(latest.at)}.")
+        notes.append(t(lang, "pulse.stale", time=to_ist_iso(latest.at)))
     return Pulse(
         airport=airport,
         windowMinutes=window_minutes,
