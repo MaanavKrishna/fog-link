@@ -5,13 +5,7 @@ import dynamic from "next/dynamic";
 
 const App = dynamic(() => import("./App").then((m) => m.App), {
   ssr: false,
-  loading: () => (
-    <div className="shell" aria-busy="true">
-      <div className="skel" style={{ height: 56, marginTop: 14 }} />
-      <div className="skel" style={{ height: 220, marginTop: 18 }} />
-      <div className="skel" style={{ height: 180, marginTop: 14 }} />
-    </div>
-  ),
+  loading: () => <div className="app" aria-busy="true" />,
 });
 
 export function ClientApp({ sharedCode }: { sharedCode?: string }) {

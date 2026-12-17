@@ -217,7 +217,13 @@ export const api = {
   assess: (req: AssessRequest, lang: Lang = "en") =>
     withFallback<TripAssessment>(
       "assess",
-      () => http("POST", "/trip/assess", { legs: req.legs.map(contractLeg), ...(req.transferMinutes !== undefined ? { transferMinutes: req.transferMinutes } : {}), lang }),
+      () =>
+        http("POST", "/trip/assess", {
+          legs: req.legs.map(contractLeg),
+          ...(req.transferMinutes !== undefined ? { transferMinutes: req.transferMinutes } : {}),
+          ...(req.assumeDelayMinutes ? { assumeDelayMinutes: req.assumeDelayMinutes } : {}),
+          lang,
+        }),
       async () => {
         const f = await loadFixture<TripAssessment>(
           ["trip-assess", "trip_assess", "assess"],

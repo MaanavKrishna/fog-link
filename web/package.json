@@ -13,9 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^5.3.1",
-    "@fontsource/ibm-plex-sans-condensed": "^5.3.1",
-    "@fontsource/ibm-plex-sans-devanagari": "^5.3.1",
+    "@fontsource-variable/anek-devanagari": "^5.3.1",
+    "@fontsource-variable/anek-latin": "^5.3.1",
     "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

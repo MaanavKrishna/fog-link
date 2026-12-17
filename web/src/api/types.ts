@@ -24,6 +24,8 @@ export interface ExplainResult {
 export interface AssessRequest {
   legs: Leg[];
   transferMinutes?: number;
+  /** v1.3 what-if: that leg arrives this many minutes after its schedule. */
+  assumeDelayMinutes?: Record<string, number>;
 }
 
 export interface ExplainRequest {

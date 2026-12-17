@@ -8,13 +8,10 @@ importers:
 
   .:
     dependencies:
-      '@fontsource/ibm-plex-sans':
+      '@fontsource-variable/anek-devanagari':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/ibm-plex-sans-condensed':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/ibm-plex-sans-devanagari':
+      '@fontsource-variable/anek-latin':
         specifier: ^5.3.1
         version: 5.3.1
       next:
@@ -48,14 +45,11 @@ packages:
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
 
-  '@fontsource/ibm-plex-sans-condensed@5.3.1':
-    resolution: {integrity: sha512-l/vFET9CuIZoKRcFivJPWr1iqnWlj+aKrArsdPFkNgNBSOnjlaPvBRAv5A+z639ePA32Fnhf6/tScqO4rfo6tA==}
+  '@fontsource-variable/anek-devanagari@5.3.1':
+    resolution: {integrity: sha512-TAYw8B7lqxYo58dq+ZXhyeq5m4v9f8afSSsjDdpyItmzZ2nKqcAOQHY2FlZ+Mm2zPgWVtBY8mjO3CznsYE99nA==}
 
-  '@fontsource/ibm-plex-sans-devanagari@5.3.1':
-    resolution: {integrity: sha512-Dn/4xZ91tGA2z+yMOg3wwzlQ2IVALlvFYyOZH7d9/I2AIRmIas/oPU3BeGC/3zgbj1IHlwgPuZkOK9dSDBTeHw==}
-
-  '@fontsource/ibm-plex-sans@5.3.1':
-    resolution: {integrity: sha512-hoPG0UApEs3Ih291ylTaf0nRsX8XJOC6xixDJrjyycEUtsNaEG7u4d2YSljBtxfeMtyBJYITGZXq2ssa1J4nQA==}
+  '@fontsource-variable/anek-latin@5.3.1':
+    resolution: {integrity: sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -963,11 +957,9 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
-  '@fontsource/ibm-plex-sans-condensed@5.3.1': {}
+  '@fontsource-variable/anek-devanagari@5.3.1': {}
 
-  '@fontsource/ibm-plex-sans-devanagari@5.3.1': {}
-
-  '@fontsource/ibm-plex-sans@5.3.1': {}
+  '@fontsource-variable/anek-latin@5.3.1': {}
 
   '@img/colour@1.1.0':
     optional: true
