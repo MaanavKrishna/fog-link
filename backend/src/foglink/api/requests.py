@@ -191,6 +191,36 @@ def _time(value: str, where: str) -> None:
         raise BadRequest(f"{where}: {_short(value)} is not an ISO 8601 time") from e
 
 
+WATCH_ID_RE = re.compile(r"[A-Za-z0-9_-]{8,64}")
+TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{20,100}")
+MAX_EMAIL_CHARS = 254
+
+
+def watch_request(body: dict[str, Any], now: datetime) -> tuple[list[Leg], int | None, Lang, str]:
+    """A watch needs a trip and an address. The address is checked by the watch service and never echoed back."""
+    _only(body, {"trip", "email", "lang"})
+    trip = body.get("trip")
+    if not isinstance(trip, dict):
+        raise BadRequest("$.trip: expected an object")
+    legs, transfer, _ = assess_request(trip, now)
+    email = body.get("email")
+    if not isinstance(email, str) or not 3 <= len(email) <= MAX_EMAIL_CHARS:
+        raise BadRequest("email: expected an address")
+    return legs, transfer, lang_of(body.get("lang")), email
+
+
+def watch_id(value: str) -> str:
+    if not WATCH_ID_RE.fullmatch(value):
+        raise BadRequest("not a watch id")
+    return value
+
+
+def watch_token(value: object) -> str:
+    if not isinstance(value, str) or not TOKEN_RE.fullmatch(value):
+        raise BadRequest("token: missing or malformed")
+    return value
+
+
 def _only(body: dict[str, Any], allowed: set[str]) -> None:
     unknown = sorted(str(k) for k in body if k not in allowed)
     if unknown:

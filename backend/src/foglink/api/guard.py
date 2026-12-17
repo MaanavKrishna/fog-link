@@ -122,7 +122,8 @@ class GuardMiddleware:
         if limiter is not None and scope.get("method") != "OPTIONS":
             who = limiter.client_id(str((scope.get("client") or ("unknown", 0))[0]))
             scope.setdefault("state", {})["client"] = who  # read by the app for per-client allowances
-            bucket = "preview" if self._is_preview(scope) else "spend" if path in SPEND_PATHS else "read"
+            spends = path in SPEND_PATHS or path.startswith("/api/watch")
+            bucket = "preview" if self._is_preview(scope) else "spend" if spends else "read"
             if not limiter.allow(who, bucket):
                 body = b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
                 await _reply(send, 429, body, [(b"retry-after", b"60")])

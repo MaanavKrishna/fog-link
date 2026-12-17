@@ -3,6 +3,8 @@ is set, they are read once per container from SSM Parameter Store SecureString p
 
     <prefix>/railradar-api-key          -> RAILRADAR_API_KEY
     <prefix>/aerodatabox-rapidapi-key   -> AERODATABOX_RAPIDAPI_KEY
+    <prefix>/watch-key                  -> FOGLINK_WATCH_KEY
+    <prefix>/watch-hmac-key             -> FOGLINK_WATCH_HMAC_KEY
 
 Keys are never logged and never written to the store.
 """
@@ -16,6 +18,8 @@ from collections.abc import Mapping
 PARAMETERS = {
     "railradar-api-key": "RAILRADAR_API_KEY",
     "aerodatabox-rapidapi-key": "AERODATABOX_RAPIDAPI_KEY",
+    "watch-key": "FOGLINK_WATCH_KEY",  # base64 of 32 random bytes: AES-GCM key for stored email addresses
+    "watch-hmac-key": "FOGLINK_WATCH_HMAC_KEY",  # separate secret for the per-address caps
 }
 
 

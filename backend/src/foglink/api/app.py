@@ -17,7 +17,7 @@ from typing import Annotated, Any, Literal
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from foglink.adapters.http import SourceUnavailable
@@ -27,6 +27,8 @@ from foglink.api.requests import BadRequest
 from foglink.engine.contract import to_json
 from foglink.engine.decode import DecodeError
 from foglink.service import NotFound, Services, services_from_env
+from foglink.watch.service import WatchNotFound, WatchRefused, WatchService
+from foglink.watch.wiring import default_service as default_watch_service
 
 DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 LangQuery = Annotated[Literal["en", "hi"], Query()]
@@ -68,7 +70,13 @@ async def _json_body(request: Request) -> dict[str, Any]:
     return body
 
 
-def create_app(services_factory: Callable[[], Services] = services_from_env) -> FastAPI:
+REFUSAL_STATUS = {"bad-lang": 400, "bad-trip": 400, "bad-address": 400, "trip-over": 400}
+
+
+def create_app(
+    services_factory: Callable[[], Services] = services_from_env,
+    watch_factory: Callable[[], WatchService] = default_watch_service,
+) -> FastAPI:
     docs = os.environ.get("FOGLINK_DOCS", "1") == "1"
     app = FastAPI(
         title="Fog Link API",
@@ -89,8 +97,8 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins(),
-        allow_methods=["GET", "POST"],
-        allow_headers=["Content-Type"],
+        allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["Content-Type", "X-Watch-Token"],
         max_age=600,
     )
 
@@ -108,6 +116,16 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         first = e.errors()[0] if e.errors() else {}
         where = ".".join(str(p) for p in first.get("loc", []))
         return _error(400, "bad-request", f"{where}: {first.get('msg', 'invalid')}"[:200])
+
+    @app.exception_handler(WatchNotFound)
+    async def watch_not_found(_: Request, e: WatchNotFound) -> JSONResponse:
+        return _error(404, "not-found", "watch not found")
+
+    @app.exception_handler(WatchRefused)
+    async def watch_refused(_: Request, e: WatchRefused) -> JSONResponse:
+        code = str(e)
+        status = REFUSAL_STATUS.get(code, 429)  # every other refusal is a cap
+        return _error(status, "bad-request" if status == 400 else "watch-limit", code)
 
     @app.exception_handler(SourceUnavailable)
     async def upstream(_: Request, e: SourceUnavailable) -> JSONResponse:
@@ -199,6 +217,29 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
     @app.get("/api/rules")
     def rules(lang: LangQuery = "en") -> JSONResponse:
         return _ok(services().rules(lang))
+
+    @app.post("/api/watch", status_code=202)
+    async def watch_create(request: Request) -> JSONResponse:
+        legs, transfer, lang, email = req.watch_request(await _json_body(request), services().clock())
+        created = watch_factory().create(legs, transfer, lang, email, _client(request))
+        return JSONResponse(to_json(created), status_code=202)
+
+    @app.post("/api/watch/{watch_id}/confirm")
+    async def watch_confirm(watch_id: str, request: Request) -> JSONResponse:
+        body = await _json_body(request)
+        req._only(body, {"token"})
+        return _ok(watch_factory().confirm(req.watch_id(watch_id), req.watch_token(body.get("token"))))
+
+    @app.get("/api/watch/{watch_id}")
+    def watch_view(watch_id: str, request: Request) -> JSONResponse:
+        token = req.watch_token(request.headers.get("x-watch-token"))
+        return _ok(watch_factory().view(req.watch_id(watch_id), token))
+
+    @app.delete("/api/watch/{watch_id}", status_code=204)
+    def watch_stop(watch_id: str, request: Request) -> Response:
+        token = req.watch_token(request.headers.get("x-watch-token"))
+        watch_factory().stop(req.watch_id(watch_id), token)
+        return Response(status_code=204)
 
     @app.get("/api/sources")
     def sources() -> JSONResponse:
