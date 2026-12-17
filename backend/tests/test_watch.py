@@ -871,6 +871,32 @@ def test_check_handler_ignores_bad_events(h: Harness, event: Any) -> None:
     assert check_handler(event, None, service_factory=lambda: h.service) == {"outcome": "ignored"}
 
 
-def test_default_service_is_left_for_wiring() -> None:
-    with pytest.raises(NotImplementedError, match=r"wired by foglink\.service"):
-        default_service()
+def test_default_service_runs_locally_from_the_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import base64
+
+    from foglink.watch.mail import FileOutbox as Outbox
+    from foglink.watch.schedulers import LocalScheduler as Local
+
+    monkeypatch.setenv("FOGLINK_LOCAL_DB", str(tmp_path / "core.db"))
+    monkeypatch.setenv("FOGLINK_WATCH_DB", str(tmp_path / "watch.db"))
+    monkeypatch.setenv("FOGLINK_OUTBOX_DIR", str(tmp_path / "outbox"))
+    monkeypatch.setenv("FOGLINK_WATCH_KEY", base64.b64encode(b"a" * 32).decode())
+    monkeypatch.setenv("FOGLINK_WATCH_HMAC_KEY", base64.b64encode(b"b" * 32).decode())
+    default_service.cache_clear()
+    try:
+        service = default_service()
+        assert isinstance(service.mailer, Outbox) and isinstance(service.scheduler, Local)
+        assert service.base_url == "http://localhost:3000"
+    finally:
+        default_service.cache_clear()
+
+
+def test_aws_refuses_to_run_without_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    from foglink.watch.wiring import _keys
+
+    monkeypatch.setenv("FOGLINK_STORE", "dynamodb")
+    monkeypatch.delenv("FOGLINK_WATCH_KEY", raising=False)
+    monkeypatch.delenv("FOGLINK_WATCH_HMAC_KEY", raising=False)
+    monkeypatch.delenv("FOGLINK_SSM_PREFIX", raising=False)
+    with pytest.raises(RuntimeError, match="not configured"):
+        _keys()
