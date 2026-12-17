@@ -70,8 +70,13 @@ def test_hotel_trigger_follows_para_3_4_3(dep: str, delay: int, expected: str) -
 
 
 def test_flight_triggers() -> None:
-    assert trigger_state("flight-delayed-2h", ctx(FLIGHT, status("f", delay=120))) == "now"
-    assert trigger_state("flight-delayed-2h", ctx(FLIGHT, status("f", delay=119))) == "if-it-happens"
+    # 6E 826 is blocked at 2 h 55 min, so DGCA's meal threshold is 3 h (para 3.4.1).
+    assert trigger_state("flight-delayed-2h", ctx(FLIGHT, status("f", delay=180))) == "now"
+    assert trigger_state("flight-delayed-2h", ctx(FLIGHT, status("f", delay=179))) == "if-it-happens"
+    short = replace(FLIGHT, scheduledArr="2026-12-18T11:00:00+05:30")  # 1 h 30 min block
+    assert trigger_state("flight-delayed-2h", ctx(short, status("f", delay=120))) == "now"
+    long = replace(FLIGHT, scheduledArr="2026-12-18T15:00:00+05:30")  # 5 h 30 min block
+    assert trigger_state("flight-delayed-2h", ctx(long, status("f", delay=239))) == "if-it-happens"
     assert trigger_state("flight-delayed-over-6h", ctx(FLIGHT, status("f", delay=361))) == "now"
     assert trigger_state("flight-cancelled", ctx(FLIGHT, status("f", state="cancelled"))) == "now"
     assert trigger_state("missed-onward-flight", ctx(FLIGHT)) is None
@@ -140,8 +145,9 @@ def test_rights_only_for_matching_mode(dataset: DataSet) -> None:
 
 
 def test_passed_deadline_is_info_and_says_it_passed(dataset: DataSet) -> None:
-    late = status("t", delay=200, dep="2026-12-17T22:30:00+05:30")
-    result = evaluate_rules([ctx(TRAIN, late)], dataset.rules, NOW)
+    early = replace(TRAIN, scheduledDep="2026-12-17T18:00:00+05:30")
+    late = status("t", delay=200, dep="2026-12-17T21:20:00+05:30")  # left 200 min late, before NOW
+    result = evaluate_rules([ctx(early, late)], dataset.rules, NOW)
     action = next(a for a in result.actions if a.ruleId == "train-late-3h")
     assert action.urgency == "info"
     assert "passed" in action.detail
@@ -176,3 +182,21 @@ def test_actions_sort_by_urgency_then_deadline() -> None:
         Action("e", "e", "", None, "now"),
     ]
     assert [a.id for a in sort_actions(actions)] == ["d", "b", "a", "e", "c"]
+
+
+def test_trigger_uses_boarding_delay_not_arrival_delay() -> None:
+    # Left on time, running 200 min late at the far end: the 3-hour refund rule is about the boarding station.
+    on_time_start = status("t", delay=200, dep="2026-12-17T22:00:00+05:30", arr="2026-12-18T09:50:00+05:30")
+    assert trigger_state("train-late-over-3h", ctx(TRAIN, on_time_start)) == "if-it-happens"
+
+
+def test_schedule_status_is_not_evidence() -> None:
+    sched = LegStatus("t", "schedule", "cancelled", 500, "2026-12-18T07:00:00+05:30", None, None)
+    assert trigger_state("train-cancelled", ctx(TRAIN, sched)) == "if-it-happens"
+    assert trigger_state("train-late-over-3h", ctx(TRAIN, sched)) == "if-it-happens"
+
+
+def test_deadline_from_schedule_status_is_marked_estimated(dataset: DataSet) -> None:
+    sched = LegStatus("t", "schedule", "unknown", None, TRAIN.scheduledDep, TRAIN.scheduledArr, None)
+    dl = compute_deadline(rule(dataset, "train-late-3h"), ctx(TRAIN, sched), ctx(TRAIN, sched))
+    assert dl.estimated

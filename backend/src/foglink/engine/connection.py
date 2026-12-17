@@ -53,8 +53,8 @@ def assess_connection(
     def result(verdict: Verdict, buffer: int | None) -> Connection:
         return Connection(a.id, b.id, verdict, buffer, needed, lines)
 
-    if a_status is not None and a_status.state == "cancelled":
-        lines.append(f"{_label(a)} is cancelled, so this connection cannot be made as booked.")
+    if a_status is not None and a_status.state in ("cancelled", "diverted"):
+        lines.append(f"{_label(a)} is {a_status.state}, so this connection cannot be made as booked.")
         return result("risky", None)
     if b_status is not None and b_status.state == "cancelled":
         lines.append(f"{_label(b)} is cancelled, so this connection cannot be made as booked.")

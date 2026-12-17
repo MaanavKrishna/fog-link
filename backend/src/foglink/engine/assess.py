@@ -18,6 +18,7 @@ from foglink.engine.contract import (
     AirportFog,
     Connection,
     FogClimatology,
+    FogExposure,
     FogPoint,
     Headline,
     Leg,
@@ -93,16 +94,31 @@ def end_fog(
         return EndFog(place.label, None, None, None, False, None)
     fog = fog_by_iata.get(ap.iata)
     point = point_at(fog.timeline, when) if fog is not None else None
-    band, vis = (point.band, point.visibilityM) if point is not None else (None, None)
-    if point is not None and point.variation is not None and BAND_ORDER[point.variation.band] > BAND_ORDER[point.band]:
+    clim = climatology.get(ap.icao)
+    if point is None:
+        return EndFog(place.label, clim, None, None, ap.cat3, place.proxyNote)
+    band, vis = point.band, point.visibilityM
+    what = "Latest report" if point.freshness == "live" else "Forecast"
+    if point.variation is not None and BAND_ORDER[point.variation.band] > BAND_ORDER[point.band]:
         band, vis = point.variation.band, point.variation.visibilityM  # count a TEMPO/PROB dip at that hour
-    return EndFog(place.label, climatology.get(ap.icao), band, vis, ap.cat3, place.proxyNote)
+        what = f"Forecast {point.variation.kind} group"
+    return EndFog(place.label, clim, band, vis, ap.cat3, place.proxyNote, what)
 
 
-def _headline(connections: Sequence[Connection], exposures: Sequence[LegExposure], legs: Sequence[Leg]) -> Headline:
+def _spare(c: Connection) -> int | None:
+    return c.bufferMinutes - c.neededMinutes if c.bufferMinutes is not None else None
+
+
+def _headline(
+    connections: Sequence[Connection],
+    exposures: Sequence[LegExposure],
+    legs: Sequence[Leg],
+    statuses: Mapping[str, LegStatus],
+) -> Headline:
     if connections:
-        worst = max(connections, key=lambda c: VERDICT_RANK[c.verdict])
-        spare = (worst.bufferMinutes - worst.neededMinutes) if worst.bufferMinutes is not None else None
+        # The worst verdict; among equals, the one with the least to spare.
+        worst = max(connections, key=lambda c: (VERDICT_RANK[c.verdict], -(_spare(c) or 0)))
+        spare = _spare(worst)
         nxt = next(leg for leg in legs if leg.id == worst.toLegId)
         prev = next(leg for leg in legs if leg.id == worst.fromLegId)
         if worst.verdict == "risky" and spare is not None:
@@ -116,11 +132,25 @@ def _headline(connections: Sequence[Connection], exposures: Sequence[LegExposure
         return Headline(worst.verdict, text)
     if not exposures:
         return Headline("unknown", "No legs to assess.")
+    broken = [s for s in statuses.values() if s.freshness == "live" and s.state in ("cancelled", "diverted")]
+    if broken:
+        leg = next(leg for leg in legs if leg.id == broken[0].legId)
+        return Headline("risky", f"Risky: {leg.number} is {broken[0].state}.")
+    if all(_knows_nothing(e.exposure) for e in exposures):
+        return Headline("unknown", "No fog history or forecast for this trip; no connection to check.")
     score = max(e.exposure.score for e in exposures)
     verdict: Verdict = (
         "risky" if score >= SINGLE_LEG_RISKY_SCORE else "tight" if score >= SINGLE_LEG_TIGHT_SCORE else "safe"
     )
     return Headline(verdict, f"Fog exposure {score} of 100 for this trip; no connection to check.")
+
+
+def _knows_nothing(e: FogExposure) -> bool:
+    return (
+        e.depHourPctBelow550 is None
+        and e.arrHourPctBelow550 is None
+        and not (e.forecastBandAtDep or e.forecastBandAtArr)
+    )
 
 
 def _fog_actions(
@@ -143,9 +173,10 @@ def _fog_actions(
             actions.append(
                 Action(
                     id=f"fog:{leg.id}:{role}",
-                    title=f"{band.capitalize()} forecast at {place.label} around your {role} ({ist_hhmm(when)} IST)",
+                    title=f"{band.capitalize()} expected at {place.label} around your {role} ({ist_hhmm(when)} IST)",
                     detail=(
-                        f"The airport forecast puts visibility in the {band} band at that hour. "
+                        f"The airport weather for that hour (latest report or forecast) puts visibility in the "
+                        f"{band} band. "
                         f"Check {check} before you set out."
                     ),
                     deadline=to_ist_iso(when),
@@ -261,7 +292,7 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
         exposures=exposures,
         fog=fog,
         connections=connections,
-        headline=_headline(connections, exposures, legs),
+        headline=_headline(connections, exposures, legs, inputs.statuses),
         actions=actions,
         rights=rules_result.rights,
         alternatives=alternatives,

@@ -241,3 +241,11 @@ def test_strands_preferred_when_installed(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: spec if name == "strands" else None)
     model = text_model_from_env({"BEDROCK_MODEL_ID": "test-model", "AWS_REGION": "us-east-1"})
     assert model == StrandsTextModel("test-model", "us-east-1")
+
+
+def test_swapped_numbers_are_rejected() -> None:
+    from foglink.adapters.explain import is_faithful
+
+    template = "Arrives 06:10, 45 min to spare."
+    assert is_faithful("It arrives at 06:10 with 45 min to spare.", template)
+    assert not is_faithful("It arrives at 06:45 with 10 min to spare.", template)

@@ -44,6 +44,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_LOCAL_DB` | `backend/.local/foglink.db` | SQLite path. |
 | `FOGLINK_DATA_DIR` | `../data/out` | Static data files. |
 | `PORT` | `8787` | Local port. |
+| `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to call the API. |
 
 ## How the numbers are made
 
@@ -76,15 +77,16 @@ Safe from 45. Default transfer allowances (this app's choices, overridable with 
 same station 30, across stations 90; train to flight 150; flight to flight same airport 120, across airports 180;
 flight to train 90. The arithmetic includes how late the first leg can run before the connection breaks.
 
-**Rules.** Each rule's `trigger` (contract v1.1) is matched against leg statuses: train delay over 180 min, flight
-delay of 120 min or more, over 360 min, the hotel threshold of DGCA CAR para 3.4.3 (over 24 h, or over 6 h for
-departures between 20:00 and 03:00), cancellations, a risky connection into a linked train or an onward flight.
-Deadlines: `before` = anchor minus offset, `within` = anchor plus offset. "Actual" anchors use the live time and fall
-back to the scheduled time, and the action says when it did. Unsettled rules carry their caveat into the action.
+**Rules.** Each rule's `trigger` (contract v1.1) is matched against live leg statuses only (a timetable is not
+evidence): departure delay from the boarding station over 180 min for trains; for flights the DGCA meal threshold
+by block time (2 h up to 2.5 h, 3 h up to 5 h, 4 h beyond), over 360 min, and the hotel threshold of para 3.4.3
+(over 24 h, or over 6 h for departures between 20:00 and 03:00); cancellations; a risky connection into a linked
+train or an onward flight. Deadlines: `before` = anchor minus offset, `within` = anchor plus offset. "Actual"
+anchors use the live time and fall back to the scheduled time, and the action says when it did. Unsettled rules carry their caveat into the action.
 Urgency: now within 3 h, soon within 24 h, later beyond, info when undated or passed.
 
 **Planner.** Scheduled flights on that route and weekday, ranked by exposure then departure time. `fog-safest` is
-the lowest score; `avoid` is a score of 40 or more and at least 20 above the safest; `earliest` is the earliest
+the lowest score when strictly lower than the next and based on history or forecast; `avoid` is a score of 40 or more and at least 20 above the safest; `earliest` is the earliest
 departure if untagged. The on-time figure is DGCA's monthly figure for the origin airport, same calendar month in the
 latest year, with its month; Air India Express uses the Air India Group figure.
 
@@ -104,7 +106,8 @@ on AWS a scheduled call would keep it filled.
 | RailRadar | 10 min cache per train run; stops at 450 of the 500 monthly calls; errors count | Train data: RailRadar (railradar.in), not affiliated with Indian Railways |
 | AeroDataBox | one board per 12-hour window, cached 20 min, 2 units each; stops at 400 units/month; never per flight | Flight data by AeroDataBox |
 
-Every call sends the user agent `foglink-student-project`. Budgets are counted in the store per calendar month (UTC).
+Every call sends the user agent `foglink-student-project`. Hashed aircraft keys are pseudonymous: the salt lives in
+the store and expires with the 3-hour history. Budgets are counted in the store per calendar month (UTC).
 
 ## Gotchas
 
@@ -117,6 +120,13 @@ Every call sends the user agent `foglink-student-project`. Budgets are counted i
 - If aviationweather.gov is down, `/api/fog` answers 502, while `/api/trip/assess` still scores from history and
   returns an empty `fog` list.
 - adsb.fi terms are personal, non-commercial use with a citation; a public demo needs their one-line OK.
+- Failed outside calls are cached like successes (same time), so a refusing source is not asked, or charged, again
+  on every request.
+- Budgets and the once-a-minute pulse poll are enforced per store key but not atomically: several Lambda instances
+  at once could overshoot by a call or two. Fine at demo traffic; a DynamoDB condition expression would close it.
+- `fixtures/*.json` are real responses captured at one moment; their `freshness: "live"` describes the capture,
+  not now. The web app labels them as sample when it falls back to them.
+- Before a text model sees a pasted ticket, PNRs, phone numbers, emails and passenger lines are removed.
 
 ## Not verified
 

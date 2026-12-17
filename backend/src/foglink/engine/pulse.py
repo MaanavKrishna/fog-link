@@ -1,7 +1,7 @@
 """Airport pulse from aircraft positions: landings and take-offs per 15 minutes, and an estimate of aircraft holding.
 
 Input is a series of position snapshots near one airport, taken about a minute apart. Aircraft are matched between
-consecutive snapshots by an anonymous key (never an aircraft identifier). Detection rules:
+consecutive snapshots by a pseudonymous key (never an aircraft identifier). Detection rules:
 - landing: airborne in one snapshot and on the ground in the next; or low (below LOW_ALTITUDE_FT), descending and
   within NEAR_NM in one snapshot and gone from the next (ground coverage is patchy, so a landing aircraft often
   drops out);
@@ -38,7 +38,7 @@ Movement = Literal["landing", "takeoff"]
 
 @dataclass(frozen=True)
 class Aircraft:
-    key: str  # anonymous, stable between snapshots
+    key: str  # pseudonymous, stable between snapshots
     onGround: bool
     altitudeFt: int | None
     verticalRateFpm: int | None

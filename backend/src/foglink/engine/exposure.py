@@ -38,6 +38,7 @@ class EndFog:
     forecastVisibilityM: int | None
     cat3: bool  # only used for flights
     proxyNote: str | None = None  # set when a station borrows its nearest airport's data
+    forecastKind: str = "Forecast"  # "Latest report", "Forecast" or "Forecast TEMPO group": where the band came from
 
 
 def _hour_record(clim: FogClimatology, hour: int) -> FogHour | None:
@@ -78,7 +79,7 @@ def _end_score(
     if end.forecastBand is not None:
         fc = FORECAST_BAND_SCORE[end.forecastBand]
         vis = f"{end.forecastVisibilityM} m, " if end.forecastVisibilityM is not None else ""
-        reasons.append(f"Forecast for {end.label} then: {vis}{end.forecastBand} band, scored {fc}.")
+        reasons.append(f"{end.forecastKind} for {end.label} then: {vis}{end.forecastBand} band, scored {fc}.")
 
     score: float | None
     if hist is not None and fc is not None:

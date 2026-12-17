@@ -82,3 +82,9 @@ def test_default_transfers(a: tuple[str, str], b: tuple[str, str], minutes: int)
     x = leg("x", a[0], "1", "AAA", a[1], "2026-12-18T00:00:00+05:30", "2026-12-18T01:00:00+05:30")
     y = leg("y", b[0], "2", b[1], "ZZZ", "2026-12-18T05:00:00+05:30", "2026-12-18T06:00:00+05:30")
     assert default_transfer(x, y)[0] == minutes
+
+
+def test_diverted_leg_is_risky_without_buffer() -> None:
+    diverted = LegStatus("a", "live", "diverted", None, None, "2026-12-18T06:00:00+05:30", None)
+    c = assess_connection(TRAIN, diverted, flight_at("2026-12-18T11:30:00+05:30"), None)  # type: ignore[arg-type]
+    assert (c.verdict, c.bufferMinutes) == ("risky", None)

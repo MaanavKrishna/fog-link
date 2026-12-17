@@ -1,7 +1,7 @@
 """Planner: rank the scheduled flights for a route and date by fog exposure.
 
 Sort by exposure score, then departure time. Tags:
-- fog-safest: the lowest score, when there is more than one option.
+- fog-safest: the lowest score, when it is strictly lower than the next option and rests on history or forecast.
 - avoid: score at least AVOID_MIN_SCORE and at least AVOID_GAP above the safest option.
 - earliest: the earliest departure, if it carries no other tag.
 The airline's on-time figure is the DGCA monthly figure for the origin airport, from the same calendar month as
@@ -49,6 +49,10 @@ def on_time_for(records: Sequence[OnTimeRecord], airport: str, airline: str, day
     return max(same_month or mine, key=lambda r: r.month)
 
 
+def _has_data(e: FogExposure) -> bool:
+    return e.depHourPctBelow550 is not None or e.arrHourPctBelow550 is not None or e.forecastBandAtDep is not None
+
+
 def plan_flights(
     flights: Sequence[ScheduledFlight],
     origin: str,
@@ -71,7 +75,7 @@ def plan_flights(
     options: list[PlanOption] = []
     for rank, (f, exp) in enumerate(scored, start=1):
         tag = None
-        if rank == 1 and len(scored) > 1:
+        if rank == 1 and len(scored) > 1 and exp.score < scored[1][1].score and _has_data(exp):
             tag = "fog-safest"
         elif exp.score >= AVOID_MIN_SCORE and exp.score - best >= AVOID_GAP:
             tag = "avoid"

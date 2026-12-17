@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from foglink.adapters.aviationweather import AviationWeather
 from foglink.adapters.http import make_client
 from foglink.api.app import create_app
+from foglink.engine.contract import LegStatus
 from foglink.service import Services
 
 TRIP = {
@@ -93,7 +94,10 @@ def test_climatology_rules_sources_airports(client: TestClient) -> None:
 def test_plan(client: TestClient) -> None:
     options = client.get("/api/plan?from=DEL&to=BLR&date=2026-12-21").json()
     assert options and [o["rank"] for o in options] == list(range(1, len(options) + 1))
-    assert options[0]["tag"] == "fog-safest"
+    if options[0]["exposure"]["score"] < options[1]["exposure"]["score"]:
+        assert options[0]["tag"] == "fog-safest"
+    else:
+        assert options[0].get("tag") != "fog-safest"  # a tie is not called safest
     scores = [o["exposure"]["score"] for o in options]
     assert scores == sorted(scores)
 
@@ -186,3 +190,44 @@ def test_explain_round_trips_an_assessment(client: TestClient) -> None:
         assert "12230" in body["text"] and "6E 826" in body["text"]
     assert client.post("/api/explain", json={"assessment": assessment, "lang": "fr"}).status_code == 400
     assert client.post("/api/explain", json={"assessment": {"legs": []}, "lang": "en"}).status_code == 400
+
+
+@pytest.mark.parametrize(
+    ("patch", "detail"),
+    [
+        ({"scheduledArr": ""}, "$.legs[0].scheduledArr: '' is not an ISO 8601 time"),
+        ({"scheduledDep": "tomorrow"}, "$.legs[0].scheduledDep"),
+        ({"scheduledArr": "2026-12-17T21:00:00+05:30"}, "scheduledArr must be after scheduledDep"),
+    ],
+)
+def test_assess_rejects_bad_times(client: TestClient, patch: dict[str, str], detail: str) -> None:
+    body = {"legs": [{**TRIP["legs"][0], **patch}]}
+    r = client.post("/api/trip/assess", json=body)
+    assert r.status_code == 400 and detail in r.json()["detail"]
+
+
+def test_single_leg_without_any_fog_data_is_unknown(client: TestClient) -> None:
+    leg = {
+        "id": "x",
+        "mode": "flight",
+        "number": "QP 1",
+        "from": "GOI",
+        "to": "IXZ",
+        "scheduledDep": "2026-12-18T09:00:00+05:30",
+        "scheduledArr": "2026-12-18T12:00:00+05:30",
+    }
+    assert assess(client, {"legs": [leg]})["headline"]["verdict"] == "unknown"
+
+
+def test_fog_source_freshness_follows_the_current_value(client: TestClient) -> None:
+    delhi = client.get("/api/fog?airports=DEL").json()[0]
+    assert delhi["source"]["freshness"] == "live"  # recorded report is 15 min old at the test clock
+    assert delhi["runwayVisualRange"] == []
+
+
+def test_cancelled_single_flight_is_risky(make_services: Callable[..., Services]) -> None:
+    services = make_services()
+    services.status = lambda leg, now: LegStatus(leg.id, "live", "cancelled", None, None, None, None)  # type: ignore[method-assign]
+    body = assess(TestClient(create_app(lambda: services)), {"legs": [TRIP["legs"][1]]})
+    assert body["headline"] == {"verdict": "risky", "text": "Risky: 6E 826 is cancelled."}
+    assert any(r["rule"]["id"] == "flight-cancel-refund" and r["applies"] == "now" for r in body["rights"])

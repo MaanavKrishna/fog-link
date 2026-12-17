@@ -1,8 +1,9 @@
 """adsb.fi open data: aircraft positions near an airport, for the airport pulse.
 
 Limits: at most one request per second overall, and each airport is polled at most once a minute. Positions are
-reduced to anonymous snapshots before storage: the aircraft address is replaced by a salted hash, and no callsign,
-registration or address is stored or returned. Terms: personal, non-commercial use, cite adsb.fi with a link.
+reduced to pseudonymous snapshots before storage: the aircraft address is replaced by a salted hash, and no
+callsign, registration or address is stored or returned. The salt expires with the history (3 hours), so old keys
+cannot be linked to new ones. Terms: personal, non-commercial use, cite adsb.fi with a link.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from foglink.adapters.http import MinInterval, SourceUnavailable
+from foglink.adapters.http import MinInterval, SourceUnavailable, json_object
 from foglink.engine.contract import Airport
 from foglink.engine.pulse import Aircraft, Snapshot
 from foglink.store.base import Store
@@ -64,7 +65,7 @@ class AdsbFi:
         salt = self._store.get("pulse", "salt")
         if salt is None:
             salt = secrets.token_hex(16)
-            self._store.put("pulse", "salt", salt)
+            self._store.put("pulse", "salt", salt, ttl_seconds=int(KEEP.total_seconds()))
         return str(salt)
 
     def history(self, airport: Airport) -> list[Snapshot]:
@@ -84,7 +85,8 @@ class AdsbFi:
         if response.status_code != 200:
             raise SourceUnavailable(f"adsb.fi answered {response.status_code}")
         salt = self._salt()
-        aircraft = [a for a in (to_aircraft(r, salt) for r in response.json().get("ac") or []) if a is not None]
+        rows = json_object(response, "adsb.fi").get("ac") or []
+        aircraft = [a for a in (to_aircraft(r, salt) for r in rows) if a is not None]
         snapshots = [s for s in snapshots if now - s.at <= KEEP] + [Snapshot(now.astimezone(UTC), aircraft)]
         self._store.put("pulse", airport.iata, [_encode(s) for s in snapshots], ttl_seconds=int(KEEP.total_seconds()))
         return snapshots

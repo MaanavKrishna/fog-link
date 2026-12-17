@@ -125,8 +125,9 @@ def is_faithful(candidate: str, template: str) -> bool:
     return _numbers(candidate) == _numbers(template)
 
 
-def _numbers(text: str) -> set[int]:
-    return {int(digits) for digits in NUMBER_RE.findall(text)}  # int() reads Devanagari digits too
+def _numbers(text: str) -> list[int]:
+    """Every number in order of appearance, so swapping two numbers is caught as well as adding or dropping one."""
+    return [int(digits) for digits in NUMBER_RE.findall(text)]  # int() reads Devanagari digits too
 
 
 def render_template(assessment: TripAssessment, lang: Lang) -> str:

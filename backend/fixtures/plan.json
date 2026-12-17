@@ -38,7 +38,6 @@
   },
   "airlineOnTimePct": 50.8,
   "rank": 1,
-  "tag": "fog-safest",
   "airlineOnTimeMonth": "2025-12",
   "airlineOnTimeNote": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
  },
@@ -783,8 +782,10 @@
     "Exposure is the worse end: 4 of 100."
    ]
   },
-  "airlineOnTimePct": null,
-  "rank": 19
+  "airlineOnTimePct": 65.4,
+  "rank": 19,
+  "airlineOnTimeMonth": "2025-12",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
  },
  {
   "flight": {
@@ -1493,8 +1494,10 @@
     "Exposure is the worse end: 32 of 100."
    ]
   },
-  "airlineOnTimePct": null,
-  "rank": 36
+  "airlineOnTimePct": 65.4,
+  "rank": 36,
+  "airlineOnTimeMonth": "2025-12",
+  "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
  },
  {
   "flight": {

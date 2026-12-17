@@ -6,6 +6,7 @@ Request bodies are decoded with the same contract types. Every failure is an `Ap
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from datetime import date
 from functools import lru_cache
@@ -20,10 +21,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from foglink.adapters.http import SourceUnavailable
 from foglink.engine.contract import Leg, TripAssessment, to_json
 from foglink.engine.decode import DecodeError, from_json
+from foglink.engine.timeutil import parse_iso
 from foglink.service import NotFound, Services, services_from_env
 
 MAX_LEGS = 6
 MAX_TICKET_CHARS = 5000
+DEFAULT_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 class BadRequest(ValueError):
@@ -51,11 +54,24 @@ async def _json_body(request: Request) -> dict[str, Any]:
     return body
 
 
+def _check_times(i: int, leg: Leg) -> None:
+    """Both times must be ISO 8601 and in order. /ticket/parse sends "" for a time it could not read."""
+    times = []
+    for field in ("scheduledDep", "scheduledArr"):
+        value = getattr(leg, field)
+        try:
+            times.append(parse_iso(value))
+        except ValueError as e:
+            raise BadRequest(f"$.legs[{i}].{field}: {value!r} is not an ISO 8601 time") from e
+    if times[1] <= times[0]:
+        raise BadRequest(f"$.legs[{i}]: scheduledArr must be after scheduledDep")
+
+
 def create_app(services_factory: Callable[[], Services] = services_from_env) -> FastAPI:
     app = FastAPI(title="Fog Link API", version="1.1", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=os.environ.get("FOGLINK_CORS_ORIGINS", DEFAULT_ORIGINS).split(","),
         allow_methods=["GET", "POST"],
         allow_headers=["Content-Type"],
     )
@@ -124,6 +140,8 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
             raise BadRequest(f"Give between 1 and {MAX_LEGS} legs")
         if len({leg.id for leg in legs}) != len(legs):
             raise BadRequest("Leg ids must be unique")
+        for i, leg in enumerate(legs):
+            _check_times(i, leg)
         transfer = body.get("transferMinutes")
         if transfer is not None and (
             not isinstance(transfer, int) or isinstance(transfer, bool) or not 0 <= transfer <= 1440

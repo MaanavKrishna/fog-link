@@ -427,10 +427,25 @@ _MODEL_SYSTEM = (
 )
 
 
+_PRIVATE = (
+    (re.compile(r"\b\d{10}\b"), "[number]"),  # PNRs and mobile numbers
+    (re.compile(r"(?:\+\d{1,3}[ -]?)?\b\d{5}[ -]\d{5}\b|\+\d{1,3}[ -]?\d{10}\b"), "[number]"),  # phones
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
+    (re.compile(r"(?im)^\s*(?:passenger\b|(?:mr|mrs|ms|miss)\.?\s|name\s*:).*$"), "[passenger line removed]"),
+)
+
+
+def redact(text: str) -> str:
+    """Remove what the model does not need (PNR, phone, email, passenger lines) before the text leaves the server."""
+    for pattern, replacement in _PRIVATE:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def _ask_model(model: TextModel, text: str, today: date, drafts: Sequence[_Draft]) -> list[dict[str, Any]] | None:
     wanted = [{"number": d.number, "mode": d.mode, "missing": _missing_fields(d)} for d in drafts]
     prompt = (
-        f"Today is {today.isoformat()}. Booking message:\n<<<\n{text}\n>>>\n\n"
+        f"Today is {today.isoformat()}. Booking message:\n<<<\n{redact(text)}\n>>>\n\n"
         f"Legs already read, with the fields still missing: {json.dumps(wanted)}\n\n"
         'Reply as {"legs": [{"number": "...", "from": "CODE", "to": "CODE", '
         '"scheduledDep": "YYYY-MM-DDTHH:MM+05:30", "scheduledArr": "YYYY-MM-DDTHH:MM+05:30"}]}. '

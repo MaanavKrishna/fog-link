@@ -1,0 +1,158 @@
+{
+ "ac": [
+  {
+   "alt_baro": 9075,
+   "baro_rate": 3264,
+   "gs": 262.9,
+   "dst": 11.672,
+   "track_rate": -1.62,
+   "roll": -23.03,
+   "track": 278.53,
+   "hex": "f00000"
+  },
+  {
+   "alt_baro": 15450,
+   "baro_rate": 896,
+   "gs": 387.0,
+   "dst": 10.024,
+   "track_rate": 0.0,
+   "roll": 0.35,
+   "track": 119.74,
+   "hex": "f00001"
+  },
+  {
+   "alt_baro": 8775,
+   "baro_rate": 3264,
+   "gs": 290.6,
+   "dst": 13.508,
+   "track_rate": -0.12,
+   "roll": 0.18,
+   "track": 191.31,
+   "hex": "f00002"
+  },
+  {
+   "alt_baro": 2400,
+   "baro_rate": 1152,
+   "gs": 202.1,
+   "dst": 3.109,
+   "track_rate": -0.03,
+   "roll": -0.35,
+   "track": 285.21,
+   "hex": "f00003"
+  },
+  {
+   "alt_baro": "ground",
+   "gs": 0.0,
+   "dst": 1.022,
+   "hex": "f00004"
+  },
+  {
+   "alt_baro": "ground",
+   "baro_rate": 448,
+   "gs": 10.2,
+   "dst": 0.7,
+   "hex": "f00005"
+  },
+  {
+   "alt_baro": "ground",
+   "gs": 7.8,
+   "dst": 0.56,
+   "hex": "f00006"
+  },
+  {
+   "alt_baro": "ground",
+   "gs": 5.8,
+   "dst": 0.576,
+   "hex": "f00007"
+  },
+  {
+   "alt_baro": "ground",
+   "gs": 6.2,
+   "dst": 0.643,
+   "hex": "f00008"
+  },
+  {
+   "alt_baro": 1200,
+   "baro_rate": -864,
+   "gs": 147.2,
+   "dst": 2.508,
+   "track_rate": -0.06,
+   "roll": 0.0,
+   "track": 283.75,
+   "hex": "f00009"
+  },
+  {
+   "alt_baro": 2525,
+   "baro_rate": 0,
+   "gs": 152.5,
+   "dst": 7.765,
+   "track_rate": -1.78,
+   "roll": -13.89,
+   "track": 292.36,
+   "hex": "f0000a"
+  },
+  {
+   "alt_baro": 7000,
+   "baro_rate": 64,
+   "gs": 266.8,
+   "dst": 21.567,
+   "track_rate": 0.03,
+   "roll": 0.18,
+   "track": 9.71,
+   "hex": "f0000b"
+  },
+  {
+   "alt_baro": 4850,
+   "baro_rate": -832,
+   "gs": 223.3,
+   "dst": 12.703,
+   "track_rate": 0.0,
+   "roll": -0.18,
+   "track": 8.24,
+   "hex": "f0000c"
+  },
+  {
+   "alt_baro": 15425,
+   "baro_rate": 2240,
+   "gs": 422.9,
+   "dst": 24.318,
+   "track_rate": 0.03,
+   "roll": 0.18,
+   "track": 113.11,
+   "hex": "f0000d"
+  },
+  {
+   "alt_baro": 21325,
+   "baro_rate": 1472,
+   "gs": 453.2,
+   "dst": 21.752,
+   "track_rate": -0.06,
+   "roll": 0.0,
+   "track": 118.32,
+   "hex": "f0000e"
+  },
+  {
+   "alt_baro": 3950,
+   "baro_rate": -512,
+   "gs": 152.1,
+   "dst": 11.983,
+   "track_rate": 0.09,
+   "roll": 0.7,
+   "track": 301.29,
+   "hex": "f0000f"
+  },
+  {
+   "alt_baro": 650,
+   "baro_rate": -64,
+   "gs": 127.0,
+   "dst": 16.345,
+   "track_rate": -0.16,
+   "roll": 0.53,
+   "track": 270.45,
+   "hex": "f00010"
+  }
+ ],
+ "msg": "No error",
+ "now": 1797512248001,
+ "total": 17
+}

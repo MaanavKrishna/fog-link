@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Any
 
@@ -18,7 +18,6 @@ from foglink.adapters.railradar import RailRadar
 from foglink.adapters.ticket import TicketParse, parse_ticket_with_model
 from foglink.data import DataSet, dataset_from_env
 from foglink.engine.assess import TripInputs, assess_trip, end_fog, resolve_place
-from foglink.engine.bands import band_for
 from foglink.engine.contract import (
     Airport,
     AirportFog,
@@ -43,7 +42,6 @@ from foglink.engine.weather import (
     Observation,
     WeatherParseError,
     build_timeline,
-    forecast_at,
     parse_metar,
     parse_taf,
 )
@@ -136,19 +134,20 @@ class Services:
         except WeatherParseError:
             fc = None
         timeline = build_timeline(obs, fc, now)
-        visibility = obs.visibilityM if obs else None
-        if visibility is None and fc is not None:
-            visibility = forecast_at(fc, now).visibilityM
+        # The headline value is the timeline's current hour: a recent report, else the forecast for this hour.
+        # With neither, visibilityM is null and band is "clear" only as a placeholder (see contracts/types.ts).
+        current = timeline[0] if timeline and parse_iso(timeline[0].time) <= now else None
+        source = self._awc_source(raw.fetchedAt)
         return AirportFog(
             airport=airport,
             observedAt=to_ist_iso(obs.time) if obs else None,
-            visibilityM=visibility,
-            band=band_for(visibility) if visibility is not None else (timeline[0].band if timeline else "clear"),
-            runwayVisualRange=obs.runwayVisualRange if obs else [],
+            visibilityM=current.visibilityM if current else None,
+            band=current.band if current else "clear",
+            runwayVisualRange=obs.runwayVisualRange if obs and current and current.freshness == "live" else [],
             rawObservation=obs_text,
             rawForecast=fc_text,
             timeline=timeline,
-            source=self._awc_source(raw.fetchedAt),
+            source=replace(source, freshness=current.freshness) if current else replace(source, freshness="history"),
         )
 
     def fog_by_iata(self, iatas: Sequence[str]) -> dict[str, AirportFog]:
@@ -200,7 +199,8 @@ class Services:
             "live",
             asOf=to_ist_iso(max(s.at for s in snapshots)) if snapshots else None,
         )
-        return build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source)
+        pulse = build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source)
+        return replace(pulse, source=replace(source, freshness=pulse.freshness))
 
     # ---------- trip ----------
 

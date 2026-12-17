@@ -26,10 +26,12 @@ from foglink.engine.contract import (
     RuleTrigger,
     Urgency,
 )
-from foglink.engine.timeutil import ist_date, ist_hhmm, ist_hour, parse_iso, to_ist_iso
+from foglink.engine.timeutil import ist_date, ist_hhmm, ist_hour, minutes_between, parse_iso, to_ist_iso
 
 TRAIN_LATE_TRIGGER_MINUTES = 180  # IRCTC: "more than 3 hours late"
-FLIGHT_DELAY_TRIGGER_MINUTES = 120  # DGCA CAR para 3.4.1: first meal threshold, 2 hours
+# DGCA CAR para 3.4.1: meals at an expected delay of 2 h for block time up to 2.5 h, 3 h for 2.5 to 5 h, 4 h beyond.
+MEAL_DELAY_BY_BLOCK_TIME = ((150, 120), (300, 180))
+MEAL_DELAY_LONG_BLOCK = 240
 FLIGHT_LONG_DELAY_TRIGGER_MINUTES = 360  # DGCA CAR para 3.4.2: "more than 6 hours"
 HOTEL_DELAY_MINUTES = 24 * 60  # DGCA CAR para 3.4.3: delay over 24 hours
 HOTEL_NIGHT_DELAY_MINUTES = 6 * 60  # ...or over 6 hours for departures between 20:00 and 03:00
@@ -48,19 +50,37 @@ class LegContext:
     incoming: Connection | None = None  # connection from the previous leg into this one
 
 
-def _delay(status: LegStatus | None) -> int:
-    if status is None or status.delayMinutes is None:
+def _live(status: LegStatus | None) -> LegStatus | None:
+    """Only a live status counts as evidence that something is happening."""
+    return status if status is not None and status.freshness == "live" else None
+
+
+def departure_delay(ctx: LegContext) -> int:
+    """Minutes late leaving the boarding station or airport, which is what the train and flight rules measure."""
+    s = _live(ctx.status)
+    if s is None:
         return 0
-    return status.delayMinutes
+    if s.expectedDep:
+        return max(0, minutes_between(parse_iso(ctx.leg.scheduledDep), parse_iso(s.expectedDep)))
+    return s.delayMinutes or 0
+
+
+def meal_threshold(leg: Leg) -> int:
+    block = minutes_between(parse_iso(leg.scheduledDep), parse_iso(leg.scheduledArr))
+    for max_block, threshold in MEAL_DELAY_BY_BLOCK_TIME:
+        if block <= max_block:
+            return threshold
+    return MEAL_DELAY_LONG_BLOCK
 
 
 def trigger_state(trigger: RuleTrigger | None, ctx: LegContext) -> Applies | None:
     """'now' when the situation is happening, 'if-it-happens' when it could, None when the rule cannot apply."""
-    s = ctx.status
-    state = s.state if s is not None else "unknown"
+    live = _live(ctx.status)
+    state = live.state if live is not None else "unknown"
+    delay = departure_delay(ctx)
     match trigger:
         case "train-late-over-3h":
-            return "now" if _delay(s) > TRAIN_LATE_TRIGGER_MINUTES else "if-it-happens"
+            return "now" if delay > TRAIN_LATE_TRIGGER_MINUTES else "if-it-happens"
         case "train-cancelled" | "flight-cancelled":
             return "now" if state == "cancelled" else "if-it-happens"
         case "train-missed-connection":
@@ -71,14 +91,14 @@ def trigger_state(trigger: RuleTrigger | None, ctx: LegContext) -> Applies | Non
         case "user-cancels":
             return "if-it-happens"
         case "flight-delayed-2h":
-            return "now" if _delay(s) >= FLIGHT_DELAY_TRIGGER_MINUTES else "if-it-happens"
+            return "now" if delay >= meal_threshold(ctx.leg) else "if-it-happens"
         case "flight-delayed-over-6h":
-            return "now" if _delay(s) > FLIGHT_LONG_DELAY_TRIGGER_MINUTES else "if-it-happens"
+            return "now" if delay > FLIGHT_LONG_DELAY_TRIGGER_MINUTES else "if-it-happens"
         case "flight-delayed-hotel":
             dep_hour = ist_hour(parse_iso(ctx.leg.scheduledDep))
             night = dep_hour >= 20 or dep_hour < 3
             limit = HOTEL_NIGHT_DELAY_MINUTES if night else HOTEL_DELAY_MINUTES
-            return "now" if _delay(s) > limit else "if-it-happens"
+            return "now" if delay > limit else "if-it-happens"
         case "missed-onward-flight":
             if ctx.incoming is None:
                 return None
@@ -91,14 +111,14 @@ def trigger_state(trigger: RuleTrigger | None, ctx: LegContext) -> Applies | Non
 @dataclass(frozen=True)
 class ComputedDeadline:
     at: datetime | None
-    estimated: bool  # True when an "actual" anchor fell back to the scheduled time
+    estimated: bool  # True when an "actual" anchor fell back to the scheduled time (no live status)
 
 
 def compute_deadline(rule: Rule, ctx: LegContext, first: LegContext) -> ComputedDeadline:
     spec = rule.deadline
     if spec.kind == "none" or spec.anchor is None:
         return ComputedDeadline(None, False)
-    leg, status = ctx.leg, ctx.status
+    leg, status, first_status = ctx.leg, _live(ctx.status), _live(first.status)
     estimated = False
     match spec.anchor:
         case "scheduledDeparture":
@@ -116,8 +136,8 @@ def compute_deadline(rule: Rule, ctx: LegContext, first: LegContext) -> Computed
             else:
                 anchor, estimated = parse_iso(leg.scheduledArr), True
         case "firstLegActualArrival":
-            if first.status is not None and first.status.expectedArr:
-                anchor = parse_iso(first.status.expectedArr)
+            if first_status is not None and first_status.expectedArr:
+                anchor = parse_iso(first_status.expectedArr)
             else:
                 anchor, estimated = parse_iso(first.leg.scheduledArr), True
     offset = timedelta(minutes=spec.offsetMinutes or 0)

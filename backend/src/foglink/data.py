@@ -1,8 +1,8 @@
 """Static data files (contracts/README.md, "Static data files").
 
 Each file is read from FOGLINK_DATA_DIR (default: the repository's data/out). A file not there yet falls back to the
-small stand-in of the same name under backend/tests/data, whose sources say freshness "sample". /api/health
-reports which was used for each file.
+trimmed copy of the same name under backend/tests/data (see its README). /api/health reports which was used for
+each file.
 """
 
 from __future__ import annotations

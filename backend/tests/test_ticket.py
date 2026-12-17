@@ -276,3 +276,15 @@ def test_model_cannot_add_legs_to_garbage() -> None:
     result = parse_ticket_with_model("nothing useful here", TODAY, model)
     assert result.legs == []
     assert model.calls == 0
+
+
+def test_redact_keeps_journey_facts_and_drops_personal_ones() -> None:
+    from foglink.adapters.ticket import redact
+
+    text = (
+        "Train No./Name: 12230/LUCKNOW MAIL\nPassenger Name: Test Person\nMr. Test Person, B1 34\n"
+        "PNR: 0000000009 Call +91 98765 43210, test@example.com\nDOJ 19-12-2026 22:40 LKO-NDLS"
+    )
+    out = redact(text)
+    assert "12230" in out and "19-12-2026 22:40" in out and "LKO-NDLS" in out
+    assert "Test Person" not in out and "0000000009" not in out and "98765" not in out and "@" not in out

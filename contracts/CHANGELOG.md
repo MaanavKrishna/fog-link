@@ -10,3 +10,8 @@ All changes are additive unless marked otherwise. v1 code keeps working.
 - `TripAssessment.rights[].legId?`.
 - `GET /health` adds `dataFiles`.
 - `POST /ticket/parse` adds `missing`; a time the message does not contain is sent as `""`.
+
+## v1.1.1 (17 Dec 2026)
+- Comments only: trigger delays are live departure delays; `flight-delayed-2h` follows the DGCA meal thresholds by
+  block time; the first live `FogPoint.time` is the observation time; `AirportFog.band` is a placeholder when
+  `visibilityM` is null.

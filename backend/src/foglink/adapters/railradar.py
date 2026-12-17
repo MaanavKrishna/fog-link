@@ -12,7 +12,7 @@ from typing import Any
 
 import httpx
 
-from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached
+from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
 from foglink.engine.contract import Leg, LegState, LegStatus, SourceRef
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
 from foglink.store.base import Store
@@ -134,7 +134,7 @@ class RailRadar:
             )
         except httpx.HTTPError as e:
             raise SourceUnavailable(f"RailRadar unreachable: {type(e).__name__}") from e
-        body = response.json() if response.content else {}
+        body = json_object(response, "RailRadar")
         if response.status_code != 200 or not body.get("success"):
             code = (body.get("error") or {}).get("code", response.status_code)
             raise SourceUnavailable(f"RailRadar answered {code} for train {number} on {start_date}")

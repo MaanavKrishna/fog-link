@@ -18,7 +18,8 @@ def no_fog(f: ScheduledFlight, dep: datetime, arr: datetime) -> FogExposure:
 
 def by_hour(scores: dict[str, int]) -> ExposureFn:
     def exposure(f: ScheduledFlight, dep: datetime, arr: datetime) -> FogExposure:
-        return FogExposure(scores[ist_hhmm(dep)], None, None, None, None, [])
+        score = scores[ist_hhmm(dep)]
+        return FogExposure(score, float(score), None, None, None, [])
 
     return exposure
 
@@ -82,3 +83,11 @@ def test_real_schedule_slice(dataset: DataSet) -> None:
     assert all(o.date == "2026-12-21" for o in options)
     with_record = [o for o in options if o.airlineOnTimePct is not None]
     assert with_record and all(o.airlineOnTimeMonth == "2025-12" for o in with_record)
+
+
+def test_no_safest_tag_on_a_tie_or_without_data() -> None:
+    flights = [flight("A 1", "13:00", "15:45"), flight("B 2", "13:30", "16:15")]
+    tie = plan_flights(flights, "DEL", "BLR", MONDAY, by_hour({"13:00": 0, "13:30": 0}), [])
+    assert "fog-safest" not in [o.tag for o in tie]
+    unknown = plan_flights(flights, "DEL", "BLR", MONDAY, no_fog, [])
+    assert "fog-safest" not in [o.tag for o in unknown]

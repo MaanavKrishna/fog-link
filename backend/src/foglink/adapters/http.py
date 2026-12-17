@@ -32,14 +32,35 @@ def make_client(transport: httpx.BaseTransport | None = None, headers: dict[str,
 
 
 def cached[T](store: Store, namespace: str, key: str, ttl_seconds: int, fetch: Callable[[], T]) -> tuple[T, str]:
-    """Return (value, fetched_at ISO UTC), calling `fetch` only when the cache has no live entry."""
+    """Return (value, fetched_at ISO UTC), calling `fetch` only when the cache has no live entry.
+
+    Failures are cached for the same time, so a failing or refusing source is not asked again (and charged again)
+    on every request.
+    """
     hit = store.get(namespace, key)
     if hit is not None:
+        if "error" in hit:
+            raise SourceUnavailable(hit["error"])
         return hit["value"], hit["fetchedAt"]
-    value = fetch()
     fetched_at = datetime.now(UTC).isoformat(timespec="seconds")
+    try:
+        value = fetch()
+    except SourceUnavailable as e:
+        store.put(namespace, key, {"error": str(e), "fetchedAt": fetched_at}, ttl_seconds)
+        raise
     store.put(namespace, key, {"value": value, "fetchedAt": fetched_at}, ttl_seconds)
     return value, fetched_at
+
+
+def json_object(response: httpx.Response, source: str) -> dict[str, Any]:
+    """The response body as a JSON object, or SourceUnavailable (for example a gateway's HTML error page)."""
+    try:
+        body = response.json() if response.content else {}
+    except ValueError as e:
+        raise SourceUnavailable(f"{source} answered {response.status_code} with a body that is not JSON") from e
+    if not isinstance(body, dict):
+        raise SourceUnavailable(f"{source} answered {response.status_code} with an unexpected body")
+    return body
 
 
 class MonthlyBudget:

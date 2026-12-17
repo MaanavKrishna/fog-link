@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-17T18:49:00+05:30",
+ "generatedAt": "2026-12-17T19:00:00+05:30",
  "legs": [
   {
    "id": "leg-1",
@@ -308,7 +308,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T13:16:54+00:00"
+    "asOf": "2026-12-17T13:28:28+00:00"
    }
   },
   {
@@ -516,7 +516,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T13:16:54+00:00"
+    "asOf": "2026-12-17T13:28:28+00:00"
    }
   },
   {
@@ -724,7 +724,7 @@
     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
     "url": "https://aviationweather.gov",
     "freshness": "live",
-    "asOf": "2026-12-17T13:16:54+00:00"
+    "asOf": "2026-12-17T13:28:28+00:00"
    }
   }
  ],
@@ -752,8 +752,8 @@
  "actions": [
   {
    "id": "fog:leg-1:arrival",
-   "title": "Fog forecast at NDLS (via DEL) around your arrival (06:30 IST)",
-   "detail": "The airport forecast puts visibility in the fog band at that hour. Check live running status before you set out.",
+   "title": "Fog expected at NDLS (via DEL) around your arrival (06:30 IST)",
+   "detail": "The airport weather for that hour (latest report or forecast) puts visibility in the fog band. Check live running status before you set out.",
    "deadline": "2026-12-18T06:30:00+05:30",
    "urgency": "soon"
   },
@@ -766,8 +766,8 @@
   },
   {
    "id": "fog:leg-2:departure",
-   "title": "Fog forecast at DEL around your departure (09:30 IST)",
-   "detail": "The airport forecast puts visibility in the fog band at that hour. Check your flight with the airline before you set out.",
+   "title": "Fog expected at DEL around your departure (09:30 IST)",
+   "detail": "The airport weather for that hour (latest report or forecast) puts visibility in the fog band. Check your flight with the airline before you set out.",
    "deadline": "2026-12-18T09:30:00+05:30",
    "urgency": "soon"
   }
@@ -1185,7 +1185,6 @@
    },
    "airlineOnTimePct": 65.4,
    "rank": 1,
-   "tag": "fog-safest",
    "airlineOnTimeMonth": "2025-12",
    "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
   },
@@ -1288,7 +1287,7 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "live",
-   "asOf": "2026-12-17T13:16:54+00:00"
+   "asOf": "2026-12-17T13:28:28+00:00"
   },
   {
    "id": "iem",

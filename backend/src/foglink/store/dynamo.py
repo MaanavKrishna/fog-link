@@ -33,6 +33,8 @@ class DynamoStore:
         expires = item.get("expires_at")
         if expires is not None and float(expires) <= self._clock():
             return None
+        if "value" not in item:
+            return int(item["n"])  # a counter written by incr()
         return json.loads(item["value"])
 
     def put(self, namespace: str, key: str, value: Any, ttl_seconds: int | None = None) -> None:

@@ -50,7 +50,7 @@ class AviationWeather:
             rows = self._get("metar", {"ids": ids, "format": "json", "hours": "3"})
             newest: dict[str, tuple[int, str]] = {}
             for row in rows:
-                station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime", 0)
+                station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime") or 0
                 if station and raw and (station not in newest or obs > newest[station][0]):
                     newest[station] = (obs, raw)
             return {k: v[1] for k, v in newest.items()}

@@ -125,3 +125,12 @@ def test_dynamo_store_with_fake_table() -> None:
     assert store.get("ns", "k") is None  # TTL deletion is lazy, so reads check expiry
     assert store.incr("budget", "x", 2) == 2
     assert store.incr("budget", "x", 2) == 4
+
+
+def test_budget_counter_reads_back_on_dynamodb() -> None:
+    from foglink.adapters.http import MonthlyBudget
+
+    budget = MonthlyBudget(DynamoStore("t", table=FakeTable()), "railradar", 5)
+    budget.spend(1)
+    budget.spend(1)
+    assert budget.spent() == 2

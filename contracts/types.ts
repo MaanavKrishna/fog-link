@@ -93,11 +93,13 @@ export interface Rule {
 }
 /**
  * v1.1. A rule without a trigger is shown for its mode as "if-it-happens".
+ * Delays are departure delays from the boarding station or airport, and only a live status counts.
  * - train-late-over-3h: train delay at boarding station over 180 min
  * - train-cancelled / flight-cancelled: leg state "cancelled"
  * - train-missed-connection: next leg is a train with linkedToPrevious, and the connection is risky
  * - user-cancels: the traveller chooses to cancel; always "if-it-happens", deadline still computed
- * - flight-delayed-2h: flight delay of 120 min or more
+ * - flight-delayed-2h: delay reaching the DGCA meal threshold for the block time: 2 h up to 2.5 h block,
+ *   3 h up to 5 h, 4 h beyond (name kept from v1.1)
  * - flight-delayed-over-6h: flight delay over 360 min
  * - flight-delayed-hotel: delay over 24 h, or over 6 h for a departure scheduled 20:00 to 03:00 IST
  * - missed-onward-flight: flight leg preceded by another leg; "now" when that connection is risky
@@ -139,7 +141,8 @@ export interface Leg {
 }
 
 export interface FogPoint {
-  time: string; // start of the hour (forecast hours follow the TAF, so they start at :30 IST)
+  time: string; // start of the hour (forecast hours follow the TAF, so they start at :30 IST);
+  // for the first point when freshness is "live", the observation time
   visibilityM: number | null;
   band: FogBand;
   freshness: Freshness; // "live" for observations, "forecast" for TAF
@@ -157,6 +160,8 @@ export interface AirportFog {
   rawObservation: string | null;
   rawForecast: string | null;
   timeline: FogPoint[]; // hourly, now to +30 h
+  // visibilityM/band are the current hour of the timeline. When it is empty, visibilityM is null and band is
+  // "clear" only as a placeholder: check visibilityM. source.freshness says whether the value is live or forecast.
   source: SourceRef;
 }
 

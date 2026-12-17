@@ -13,7 +13,7 @@ from typing import Any
 
 import httpx
 
-from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached
+from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
 from foglink.adapters.railradar import DELAYED_FROM_MINUTES, schedule_status
 from foglink.engine.contract import Leg, LegState, LegStatus, SourceRef
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
@@ -114,7 +114,7 @@ class AeroDataBox:
             return []
         if response.status_code != 200:
             raise SourceUnavailable(f"AeroDataBox answered {response.status_code} for the {icao} board")
-        departures: list[dict[str, Any]] = response.json().get("departures") or []
+        departures: list[dict[str, Any]] = json_object(response, "AeroDataBox").get("departures") or []
         return departures
 
     def status(self, leg: Leg, origin_icao: str | None, now: datetime) -> LegStatus:
@@ -123,8 +123,10 @@ class AeroDataBox:
         if origin_icao is None:
             return schedule_status(leg, f"{leg.from_} is not a known airport; showing the schedule only.")
         dep = parse_iso(leg.scheduledDep)
-        if not timedelta(hours=-12) <= dep - now <= timedelta(hours=24):
+        if dep - now > timedelta(hours=24):
             return schedule_status(leg, "The airport board is checked from 24 hours before departure.")
+        if now - dep > timedelta(hours=12):
+            return schedule_status(leg, "This flight left more than 12 hours ago; the board is no longer checked.")
         start, end = board_window(dep)
         try:
             board, fetched_at = cached(

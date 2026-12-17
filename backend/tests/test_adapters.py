@@ -151,3 +151,26 @@ def test_pulse_polls_at_most_once_a_minute(
     assert len([r for r in transport.requests if r.url.host == "opendata.adsb.fi"]) == 1
     assert first.freshness == "live" and first.airport == "DEL"
     assert first.source.label.startswith("Aircraft positions: adsb.fi")
+
+
+def test_failures_are_cached_so_the_quota_is_not_drained(store: SqliteStore) -> None:
+    calls: list[httpx.Request] = []
+
+    def refuse(r: httpx.Request) -> httpx.Response:
+        calls.append(r)
+        return httpx.Response(422, json={"success": False, "error": {"code": "TRAIN_NOT_RUNNING"}})
+
+    rr = RailRadar(make_client(httpx.MockTransport(refuse)), store, "k")
+    now = datetime(2026, 8, 16, 1, 0, tzinfo=UTC)
+    for _ in range(5):
+        assert "TRAIN_NOT_RUNNING" in (rr.status(TRAIN, now).note or "")
+    assert len(calls) == 1 and rr.budget.spent() == 1
+
+
+@pytest.mark.parametrize("body", [b"<html>502 Bad Gateway</html>", b"[1, 2]"])
+def test_non_json_bodies_become_source_errors(store: SqliteStore, body: bytes) -> None:
+    t = httpx.MockTransport(lambda r: httpx.Response(502, content=body))
+    status = RailRadar(make_client(t), store, "k").status(TRAIN, datetime(2026, 8, 16, 1, 0, tzinfo=UTC))
+    assert status.freshness == "schedule" and "RailRadar answered 502" in (status.note or "")
+    flight = AeroDataBox(make_client(t), store, "k").status(FLIGHT, "VIDP", NOW)
+    assert flight.freshness == "schedule" and "AeroDataBox" in (flight.note or "")
