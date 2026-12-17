@@ -5,7 +5,7 @@ import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
 import { useNow } from "./lib/hooks";
 import { HOUR_MS, toMs, tripWindow } from "./lib/time";
-import { exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, type SavedTrip } from "./lib/trip";
+import { decodeTrip, exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, type SavedTrip } from "./lib/trip";
 import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, TrainIcon } from "./components/Icons";
 import { SourcesSheet } from "./components/SourcesSheet";
 import { Timeline, type Deadline } from "./components/Timeline";
@@ -28,7 +28,7 @@ function initialLang(): Lang {
   }
 }
 
-export function App() {
+export function App({ sharedCode }: { sharedCode?: string }) {
   // ---------- language and theme ----------
   const [lang, setLangState] = useState<Lang>(initialLang);
   const setLang = useCallback((l: Lang) => {
@@ -86,7 +86,8 @@ export function App() {
   const anyFixture = originList.some(([, o]) => o === "fixture");
 
   // ---------- trip ----------
-  const hashTrip = useMemo(() => tripFromHash(window.location.hash), []);
+  // A shared trip arrives in the path (/t/<code>); older links carried it in the fragment (#trip=<code>).
+  const hashTrip = useMemo(() => (sharedCode ? decodeTrip(sharedCode) : null) ?? tripFromHash(window.location.hash), [sharedCode]);
   const [readOnly, setReadOnly] = useState(!!hashTrip);
   const [trip, setTrip] = useState<SavedTrip | null>(() => hashTrip ?? loadSavedTrip());
   const [editing, setEditing] = useState(false);
@@ -169,7 +170,7 @@ export function App() {
 
   const startExample = (k: "train-flight" | "two-trains") => {
     setReadOnly(false);
-    history.replaceState(null, "", window.location.pathname);
+    history.replaceState(null, "", "/");
     setEditing(false);
     setTrip(exampleTrip(k));
     setTab("trip");
@@ -211,7 +212,7 @@ export function App() {
         </a>
         <div className="shell">
           <header className="topbar">
-            <a className="wordmark" href="./" onClick={(e) => { e.preventDefault(); setTab("trip"); }}>
+            <a className="wordmark" href="/" onClick={(e) => { e.preventDefault(); setTab("trip"); }}>
               <Mark />
               <span>
                 {t("appName")}
@@ -248,7 +249,7 @@ export function App() {
           {readOnly && trip && (
             <div className="banner" role="status">
               <span>{t("sharedBanner")}</span>
-              <button type="button" className="chip-btn" onClick={() => { setReadOnly(false); history.replaceState(null, "", window.location.pathname); saveTrip(trip); }}>
+              <button type="button" className="chip-btn" onClick={() => { setReadOnly(false); history.replaceState(null, "", "/"); saveTrip(trip); }}>
                 {t("makeCopy")}
               </button>
             </div>
@@ -314,7 +315,7 @@ export function App() {
                     onClear={() => {
                       setTrip(null);
                       setReadOnly(false);
-                      history.replaceState(null, "", window.location.pathname);
+                      history.replaceState(null, "", "/");
                     }}
                     onRemove={(id) => {
                       const legs = trip.legs.filter((l) => l.id !== id);

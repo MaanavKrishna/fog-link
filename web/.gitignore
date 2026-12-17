@@ -1,0 +1,4 @@
+public/fixtures/
+.next/
+next-env.d.ts
+*.tsbuildinfo

@@ -33,19 +33,27 @@ import {
 } from "../mocks/sample";
 import { SAMPLE_AIRPORTS } from "../mocks/places";
 
-const BASE = `${(import.meta.env.VITE_API_BASE as string | undefined) ?? ""}/api`;
+const BASE = `${process.env.NEXT_PUBLIC_API_BASE ?? ""}/api`;
 const TIMEOUT_MS = 12_000;
 
-// Saved responses the backend captured. Missing folder means an empty map.
-const fixtureLoaders = import.meta.glob("../../../backend/fixtures/*.json", { import: "default" });
-const fixtureNames = Object.keys(fixtureLoaders).map((p) => ({ path: p, name: p.split("/").pop()!.replace(/\.json$/, "") }));
+// Saved responses the backend captured, copied to public/fixtures by scripts/copy-fixtures.mjs.
+let manifest: Promise<string[]> | null = null;
+function fixtureNames(): Promise<string[]> {
+  manifest ??= fetch("/fixtures/manifest.json")
+    .then((r) => (r.ok ? (r.json() as Promise<string[]>) : []))
+    .catch(() => []);
+  return manifest;
+}
 
 async function loadFixture<T>(candidates: string[], accept?: (x: unknown) => boolean): Promise<T | null> {
+  const names = await fixtureNames();
   for (const c of candidates) {
-    const hits = fixtureNames.filter((f) => f.name === c || f.name.startsWith(`${c}-`) || f.name.startsWith(`${c}_`) || f.name.startsWith(c));
+    const hits = names.filter((n) => n === c || n.startsWith(c));
     for (const h of hits) {
       try {
-        const data = await fixtureLoaders[h.path]();
+        const res = await fetch(`/fixtures/${encodeURIComponent(h)}.json`);
+        if (!res.ok) continue;
+        const data: unknown = await res.json();
         if (!accept || accept(data)) return data as T;
       } catch {
         /* unreadable fixture: skip */

@@ -1,17 +1,17 @@
 # Fog Link web app
 
-Single-page app (Vite, React, TypeScript). One screen: a trip timeline with a fog band, with four stages
+Next.js 16 (App Router), React, TypeScript. One screen: a trip timeline with a fog band, with four stages
 (My trip, Plan, Airport now, If it breaks). Static build, intended for AWS Amplify Hosting.
 
 ## Run
 
 ```bash
 pnpm install
-pnpm dev          # http://localhost:5173, proxies /api to http://localhost:8787
+pnpm dev          # next dev on http://localhost:5173, rewrites /api to http://localhost:8787
 ```
 
 The backend does not have to be running. Each call tries the API first; if it does not answer (network error,
-404 or 5xx) the client serves a saved response from `../backend/fixtures/*.json` when one matches, otherwise
+404 or 5xx) the client serves a saved response from `public/fixtures/` (copied from `../backend/fixtures` by `scripts/copy-fixtures.mjs` before dev and build) when one matches, otherwise
 contract-shaped sample data from `src/mocks/`. Every fallback is labelled on screen ("Sample", dashed badges and a
 notice naming the parts affected). A 400 from the API is shown as an error, never replaced by sample data.
 When `/api/health` answers again the app drops the sample notice and reloads the trip.
@@ -19,13 +19,13 @@ When `/api/health` answers again the app drops the sample notice and reloads the
 ## Build, check, test
 
 ```bash
-pnpm build        # tsc -b && vite build, output in dist/
+pnpm build        # next build
 pnpm typecheck
 pnpm test         # vitest: time-to-pixel mapping, countdowns, fog runs, share link
 ```
 
-For production set `VITE_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
-`${VITE_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
+For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
+`${NEXT_PUBLIC_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
 
 ## Layout
 
@@ -49,3 +49,7 @@ For production set `VITE_API_BASE` to the API origin (for example the API Gatewa
 - Native `<input type="time">` cannot be filled by browser automation; tests set it through the value setter.
 - `POST /trip/assess` can take about 8 seconds live (fresh forecasts); the loading state says so.
 - Example trips use illustrative times; see `CONTRACT-REQUESTS.md`.
+- The interactive app renders in the browser only (`src/ClientApp.tsx`, `ssr: false`), so theme, language, saved
+  trip and clock never cause hydration mismatches. The server renders the frame and, for `/t/<code>` share links,
+  the page title and description (it asks the backend for the verdict with a 6 s timeout and omits it on failure).
+- Old `#trip=` links still open.

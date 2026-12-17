@@ -99,10 +99,9 @@ export function decodeTrip(s: string): SavedTrip | null {
   }
 }
 
-export function shareUrl(trip: SavedTrip, base = window.location.href): string {
-  const u = new URL(base);
-  u.hash = `trip=${encodeTrip(trip)}`;
-  return u.toString();
+/** Read-only link. The trip sits in the path so the server can describe it in the link preview. */
+export function shareUrl(trip: SavedTrip, origin = window.location.origin): string {
+  return `${origin}/t/${encodeTrip(trip)}`;
 }
 
 export function tripFromHash(hash: string): SavedTrip | null {
