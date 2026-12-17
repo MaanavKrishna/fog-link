@@ -7,9 +7,10 @@ import { formatIST, istDate, toMs } from "../lib/time";
 /** The watch feature is offered only when the API says it is configured (email sending set up). */
 export function watchEnabled(h: Health | null): boolean {
   if (!h) return false;
-  // Offered unless the API says it is off; if the endpoint is missing, the form hides itself on first use.
+  // The API reports features.watch (true only when it can send email). An older API without the flag gets the
+  // form, which hides itself if the endpoint answers 404/501/503.
   const x = h as Health & { features?: { watch?: boolean } };
-  return x.features?.watch !== false && h.liveSources?.watch !== false;
+  return x.features ? x.features.watch === true : true;
 }
 
 type State =
