@@ -653,7 +653,9 @@ function TripView({
           <Explain a={a} transferMinutes={trip.transferMinutes} />
         </div>
         <div className="stack">
-          {watch && <WatchTrip legs={trip.legs} transferMinutes={trip.transferMinutes} onUnavailable={onWatchUnavailable} />}
+          {/* Watching needs real train and flight numbers, so an example trip says why it cannot be watched. */}
+          {watch && !trip.illustrative?.length && <WatchTrip legs={trip.legs} transferMinutes={trip.transferMinutes} onUnavailable={onWatchUnavailable} />}
+          {watch && !!trip.illustrative?.length && <p className="panel small muted">{t("watchNeedsReal")}</p>}
           <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} illustrative={trip.illustrative} />
           {a.rights.length > 0 && (
             <section className="panel">

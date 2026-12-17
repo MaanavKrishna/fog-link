@@ -47,12 +47,14 @@ Requests only. `contracts/` is owned by the backend; the web app works around ea
    preview fetched by chat apps comes from one client address and shares one 20-per-minute budget. In
    development the `/api` rewrite also makes every browser look like one client. Request: exempt the web server's
    address (or a server-side key) from the per-client limit, or raise it for that client.
-8. **`POST /api/watch` (web side built, 18 Dec).** The web app sends
-   `{ email: string, trip: { legs: Leg[], transferMinutes?: number }, lang: Lang }` and expects
-   `200 { ok: true, stopUrl?: string }`; 400 for a bad address, 429 with retry-after, 404/501/503 when email sending
-   is not configured (the form then hides itself). The form is shown only when `GET /health` reports
-   `features.watch === true` (or `liveSources.watch === true`). The consent text promises only: email when the
-   verdict changes or a deadline is near; what is sent (email, numbers, stations, times); emails stop after the
-   last leg arrives or via the stop link. Please make the backend match that or tell me what to change.
+8. **Watch my trip (live, adopted 18 Dec).** Form posts `{ trip, email, lang }`, shows "check your email to
+   confirm" on 202 without echoing the address, and maps 400 `bad-address` / `trip-over` / other and 429
+   `watch-limit` to their own messages. Example trips with an illustrative train cannot be watched (the API refuses
+   them), so the form is replaced by a one-line reason there. Pages `/watch/confirm` and `/watch/stop` act only on a
+   button press (mail scanners that open links cannot confirm or stop), read the id and token once and strip them
+   from the address bar. **Request:** put the id and token in the fragment, `.../watch/confirm#id=..&token=..`,
+   so they never reach any server or CDN log; the pages already accept both forms. Also add
+   `features.watch: boolean` to `GET /health` so the form is hidden when email is not configured (today it shows
+   and hides itself after a 404/501/503).
 9. **Shortened explanation.** The web app renders a lead sentence plus three lines from `/explain`; if the API adds
    `lead?: string` and `lines?: string[]` to the response, they are used as-is instead of splitting `text`.

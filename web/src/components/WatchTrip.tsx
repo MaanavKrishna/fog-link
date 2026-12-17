@@ -3,20 +3,20 @@ import type { Health, Leg } from "../api/types";
 import { ApiError, api } from "../api/client";
 import { useI18n } from "../i18n/i18n";
 import { formatIST, istDate, toMs } from "../lib/time";
-import { SourceLink } from "./ui";
 
 /** The watch feature is offered only when the API says it is configured (email sending set up). */
 export function watchEnabled(h: Health | null): boolean {
   if (!h) return false;
+  // Offered unless the API says it is off; if the endpoint is missing, the form hides itself on first use.
   const x = h as Health & { features?: { watch?: boolean } };
-  return x.features?.watch === true || h.liveSources?.watch === true;
+  return x.features?.watch !== false && h.liveSources?.watch !== false;
 }
 
 type State =
   | { s: "idle" }
   | { s: "sending" }
-  | { s: "done"; email: string; stopUrl?: string }
-  | { s: "error"; kind: "busy" | "invalid" | "off" | "other" };
+  | { s: "done" }
+  | { s: "error"; kind: "busy" | "invalid" | "off" | "over" | "limit" | "rejected" | "other" };
 
 /**
  * "Watch my trip": the traveller leaves an email address to hear when the verdict changes or a deadline is near.
@@ -40,15 +40,16 @@ export function WatchTrip({ legs, transferMinutes, onUnavailable }: { legs: Leg[
     }
     setState({ s: "sending" });
     try {
-      const r = await api.watch({ email: email.trim(), trip: { legs, transferMinutes }, lang });
-      setState({ s: "done", email: email.trim(), stopUrl: r.stopUrl });
+      await api.watch({ email: email.trim(), trip: { legs, transferMinutes }, lang });
+      setState({ s: "done" });
       setEmail("");
     } catch (err) {
       if (err instanceof ApiError && (err.status === 404 || err.status === 501 || err.status === 503)) {
         setState({ s: "error", kind: "off" });
         onUnavailable();
-      } else if (err instanceof ApiError && err.status === 429) setState({ s: "error", kind: "busy" });
-      else if (err instanceof ApiError && err.status === 400) setState({ s: "error", kind: "invalid" });
+      } else if (err instanceof ApiError && err.status === 429) setState({ s: "error", kind: err.message === "watch-limit" ? "limit" : "busy" });
+      else if (err instanceof ApiError && err.status === 400)
+        setState({ s: "error", kind: err.detail === "trip-over" ? "over" : err.detail === "bad-address" ? "invalid" : "rejected" });
       else setState({ s: "error", kind: "other" });
     }
   };
@@ -58,13 +59,8 @@ export function WatchTrip({ legs, transferMinutes, onUnavailable }: { legs: Leg[
       <section className="panel" aria-labelledby={`${id}-h`}>
         <h2 id={`${id}-h`}>{t("watchTitle")}</h2>
         <p role="status" className="mt-2">
-          {t("watchDone", { email: state.email })}
+          {t("watchDone")}
         </p>
-        {state.stopUrl && (
-          <p className="small mt-2">
-            <SourceLink url={state.stopUrl}>{t("watchStop")}</SourceLink>
-          </p>
-        )}
       </section>
     );
   }
@@ -101,7 +97,21 @@ export function WatchTrip({ legs, transferMinutes, onUnavailable }: { legs: Leg[
         </div>
         <p role="status" className={state.s === "error" ? "err" : "small muted"}>
           {state.s === "error"
-            ? t(state.kind === "busy" ? "errorBusy" : state.kind === "invalid" ? "watchInvalid" : state.kind === "off" ? "watchOff" : "watchError")
+            ? t(
+                state.kind === "busy"
+                  ? "errorBusy"
+                  : state.kind === "invalid"
+                    ? "watchInvalid"
+                    : state.kind === "off"
+                      ? "watchOff"
+                      : state.kind === "over"
+                        ? "watchOver"
+                        : state.kind === "limit"
+                          ? "watchLimit"
+                          : state.kind === "rejected"
+                            ? "watchRejected"
+                            : "watchError",
+              )
             : ""}
         </p>
       </form>

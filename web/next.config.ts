@@ -49,6 +49,8 @@ const config: NextConfig = {
   // Do not write files for coding tools into the project, and never show the dev overlay badge.
   agentRules: false,
   devIndicators: false,
+  // Request URLs can carry watch tokens; do not write them to the server log.
+  logging: { incomingRequests: false },
   experimental: { agentUpgrade: false, agentFeedback: false },
   // The shared contract lives one folder up (../contracts); let the bundler resolve it.
   turbopack: { root: fileURLToPath(new URL("..", import.meta.url)) },

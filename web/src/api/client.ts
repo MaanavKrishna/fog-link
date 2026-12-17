@@ -6,6 +6,8 @@ import type {
   AirportFog,
   ExampleTrip,
   LookupResult,
+  WatchCreated,
+  WatchView,
   AssessRequest,
   ExplainResult,
   FogClimatology,
@@ -85,6 +87,8 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public status: number,
+    /** The API's machine-readable detail, e.g. "bad-address" or "address-daily-limit". */
+    public detail?: string,
   ) {
     super(message);
   }
@@ -109,21 +113,24 @@ function note(endpoint: string, origin: Origin) {
   listeners.forEach((l) => l());
 }
 
-async function http<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+async function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(`${BASE}${path}`, {
       method,
-      headers: body ? { "content-type": "application/json" } : undefined,
+      headers: { ...(body ? { "content-type": "application/json" } : {}), ...headers },
+      // Watch tokens travel in a header or body, never in a URL that could be logged or sent as a referrer.
+      referrerPolicy: "no-referrer",
       body: body ? JSON.stringify(body) : undefined,
       signal: ctl.signal,
     });
+    if (res.status === 204) return undefined as T;
     const ct = res.headers.get("content-type") ?? "";
     // A success that is not JSON means something other than the API answered (a proxy page): treat as down.
     if (!ct.includes("json")) throw new ApiError(`Not JSON from ${path}`, res.ok ? 503 : res.status);
     const json = await res.json();
-    if (!res.ok) throw new ApiError(json?.error ?? `HTTP ${res.status}`, res.status);
+    if (!res.ok) throw new ApiError(json?.error ?? `HTTP ${res.status}`, res.status, typeof json?.detail === "string" ? json.detail : undefined);
     return json as T;
   } finally {
     clearTimeout(timer);
@@ -260,11 +267,16 @@ export const api = {
 
   /** Ask to be emailed about this trip. Never falls back to sample data: a watch either exists or it does not. */
   watch: (body: { email: string; trip: { legs: Leg[]; transferMinutes?: number }; lang: Lang }) =>
-    http<{ ok: boolean; stopUrl?: string }>("POST", "/watch", {
+    http<WatchCreated>("POST", "/watch", {
       email: body.email,
       trip: { legs: body.trip.legs.map(contractLeg), ...(body.trip.transferMinutes !== undefined ? { transferMinutes: body.trip.transferMinutes } : {}) },
       lang: body.lang,
     }),
+
+  /** Double opt-in: the token from the confirmation email activates the watch. */
+  watchConfirm: (id: string, token: string) => http<WatchView>("POST", `/watch/${encodeURIComponent(id)}/confirm`, { token }),
+  watchStatus: (id: string, token: string) => http<WatchView>("GET", `/watch/${encodeURIComponent(id)}`, undefined, { "X-Watch-Token": token }),
+  watchStop: (id: string, token: string) => http<void>("DELETE", `/watch/${encodeURIComponent(id)}`, undefined, { "X-Watch-Token": token }),
 
   /** Fill a leg from the published schedule (flights) or timetable (trains) for that date. */
   lookup: (q: { mode: Leg["mode"]; number: string; date: string; from?: string; to?: string }, lang: Lang = "en") => {
