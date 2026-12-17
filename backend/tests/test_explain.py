@@ -42,9 +42,13 @@ def exposure(leg_id: str, band: FogBand | None) -> LegExposure:
     return LegExposure(leg_id, FogExposure(40, None, None, band, None, []))
 
 
-def rule(rule_id: str, mode: Mode, settled: bool, situation: str) -> Rule:
+def rule(
+    rule_id: str, mode: Mode, settled: bool, situation: str, action: str = "Action text.", trigger: Any = None
+) -> Rule:
     status: Literal["settled", "unsettled"] = "settled" if settled else "unsettled"
-    return Rule(rule_id, mode, situation, "entitlement text", "action text", Deadline("none"), status, "quote", SOURCE)
+    return Rule(
+        rule_id, mode, situation, "entitlement text", action, Deadline("none"), status, "quote", SOURCE, trigger=trigger
+    )
 
 
 def action(action_id: str, title: str, deadline: str | None) -> Action:
@@ -69,8 +73,21 @@ BASE = TripAssessment(
         action("a4", "A fourth action that is not shown", "2026-12-19T09:00:00+05:30"),
     ],
     rights=[
-        Right(rule("train-late-3h", "train", False, "Train runs more than 3 hours late."), "if-it-happens", None),
-        Right(rule("flight-cancel", "flight", True, "Airline cancels your flight."), "if-it-happens", None),
+        Right(
+            rule(
+                "train-late-3h", "train", False, "Train late.", "File the TDR before departure.", "train-late-over-3h"
+            ),
+            "if-it-happens",
+            None,
+        ),
+        Right(
+            rule("flight-cancel", "flight", True, "Airline cancels.", "Ask for a refund.", "flight-cancelled"),
+            "if-it-happens",
+            None,
+        ),
+        Right(
+            rule("cancel-own", "train", True, "You cancel.", "Cancel online.", "user-cancels"), "if-it-happens", None
+        ),
     ],
     alternatives=[],
     sources=[SOURCE],
@@ -100,68 +117,65 @@ class BrokenModel:
 # ---------------------------------------------------------------- template
 
 
-def test_english_template() -> None:
+def test_english_template_leads_with_verdict_and_one_thing_to_do() -> None:
     assert render_template(assessment(), "en") == "\n".join(
         [
             "Tight: 12004 can run only 30 min late before 6E 2135 is at risk.",
-            "Connections:",
-            "- 12004 to 6E 2135: tight, 30 min to spare.",
-            "Fog at departure:",
-            "- 12004 from LKO at 06:10: dense fog.",
-            "- 6E 2135 from DEL at 14:30: no forecast.",
-            "Do next:",
-            "1. Keep a backup for 6E 2135 (by 14:30).",
-            "2. Dense forecast at LKO around your departure (06:10 IST) (by 06:10).",
-            "3. Check live running status.",
-            "Rights to check:",
-            "- Train runs more than 3 hours late: not settled, confirm on IRCTC.",
+            "Do this: Keep a backup for 6E 2135 by 14:30.",
+            "12004: LKO 06:10 dense fog; DEL --:-- no forecast.",
+            "6E 2135: DEL 14:30 no forecast; DEL --:-- no forecast.",
+            "Your rights:",
+            "- File the TDR before departure.",
+            "Part of this is not settled in the official rules: confirm on IRCTC.",
         ]
     )
 
 
 def test_hindi_template() -> None:
-    text = render_template(assessment(), "hi")
-    assert text.splitlines()[:6] == [
-        "कुल मिलाकर: समय कम है।",
-        "कनेक्शन:",
-        "- 12004 से 6E 2135: समय कम है, 30 मिनट बचे हैं।",
-        "रवाना होते समय कोहरा:",
-        "- 12004 (LKO, 06:10): घना कोहरा।",
-        "- 6E 2135 (DEL, 14:30): पूर्वानुमान नहीं मिला।",
+    text = render_template(assessment(headline=Headline("tight", "समय कम: परीक्षण।")), "hi")
+    assert text.splitlines()[:3] == [
+        "समय कम: परीक्षण।",
+        "यह करें: Keep a backup for 6E 2135 (14:30 तक)।",
+        "12004: LKO 06:10 घना कोहरा; DEL --:-- पूर्वानुमान नहीं।",
     ]
-    assert "1. Keep a backup for 6E 2135 (14:30 तक)।" in text
-    assert "IRCTC पर पुष्टि करें" in text
-    assert "Airline cancels" not in text  # settled rights are not listed
+    assert text.count("IRCTC पर पुष्टि करें") == 1
 
 
-def test_risky_connection_shows_minutes_short_and_unknown_buffer() -> None:
-    connections = [
-        Connection("leg-1", "leg-2", "risky", 90, 120, []),
-        Connection("leg-1", "leg-2", "unknown", None, 120, []),
+def test_short_enough() -> None:
+    assert len(render_template(assessment(), "en").split()) <= 90
+
+
+def test_rights_now_first_then_one_step_away_never_own_cancellation() -> None:
+    now = Right(rule("meals", "flight", True, "Delay.", "Ask for meals.", "flight-delayed-2h"), "now", None)
+    text = render_template(assessment(rights=[*BASE.rights, now]), "en")
+    assert text.index("Ask for meals.") < text.index("File the TDR before departure.")
+    assert "Cancel online" not in text and "Ask for a refund" not in text  # not one step away from a delay
+
+
+def test_no_pressure_means_no_rights_listed() -> None:
+    calm = assessment(
+        connections=[Connection("leg-1", "leg-2", "safe", 300, 120, [])],
+        exposures=[exposure("leg-1", "clear"), exposure("leg-2", None)],
+    )
+    assert "Your rights" not in render_template(calm, "en")
+
+
+def test_unsettled_is_said_once_even_with_two_rules() -> None:
+    rights = [
+        Right(rule("a", "train", False, "A.", "Do A.", "train-late-over-3h"), "now", None),
+        Right(rule("b", "train", False, "B.", "Do B.", "train-missed-connection"), "now", None),
     ]
-    text = render_template(assessment(connections=connections), "en")
-    assert "- 12004 to 6E 2135: risky, 30 min short." in text
-    assert "- 12004 to 6E 2135: not known yet, spare time not known." in text
-    hindi = render_template(assessment(connections=connections), "hi")
-    assert "30 मिनट कम हैं" in hindi
-
-
-def test_empty_sections_are_left_out() -> None:
-    text = render_template(assessment(connections=[], actions=[], rights=[]), "en")
-    assert "Connections:" not in text
-    assert "Do next:" not in text
-    assert "Rights to check:" not in text
-
-
-def test_only_the_top_three_actions_are_listed() -> None:
-    assert "fourth" not in render_template(assessment(), "en")
+    assert render_template(assessment(rights=rights), "en").count("confirm on IRCTC") == 1
 
 
 def test_unsettled_flight_right_points_to_the_airline() -> None:
-    rights = [Right(rule("x", "flight", False, "A flight rule in dispute."), "now", None)]
-    assert "- A flight rule in dispute: not settled, confirm with the airline." in render_template(
-        assessment(rights=rights), "en"
-    )
+    rights = [Right(rule("x", "flight", False, "In dispute.", "Ask the airline.", "flight-delayed-2h"), "now", None)]
+    assert "confirm with the airline" in render_template(assessment(rights=rights), "en")
+
+
+def test_empty_sections_are_left_out() -> None:
+    text = render_template(assessment(actions=[], rights=[]), "en")
+    assert "Do this" not in text and "Your rights" not in text
 
 
 # ---------------------------------------------------------------- text model rephrasing
@@ -186,7 +200,7 @@ def test_faithful_rephrasing_is_used() -> None:
 
 def test_fact_lines_must_survive_word_for_word() -> None:
     template = render_template(assessment(), "hi")
-    model = FakeModel(template.replace("30 मिनट", "३० मिनट"))  # same number, but a fact line was rewritten
+    model = FakeModel(template.replace("06:10", "०६:१०"))  # same numbers, but a fact line was rewritten
     result = explain(assessment(), "hi", model)
     assert result.generatedBy == "template"
     assert "Devanagari" in model.system

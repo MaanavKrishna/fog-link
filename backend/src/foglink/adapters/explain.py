@@ -1,7 +1,8 @@
 """A short plain-language summary of a trip assessment, in English or Hindi.
 
 The summary is filled in from the assessment alone: no new facts, numbers or advice. A text model, when one is
-given, may only rephrase that text, and its answer is thrown away unless it keeps exactly the same numbers.
+given, may only rephrase that text, and its answer is thrown away unless every line that states a number survives
+word for word (see `is_faithful`).
 """
 
 from __future__ import annotations
@@ -12,10 +13,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from foglink.adapters.llm import TextModel
-from foglink.engine.contract import Connection, FogBand, Lang, Leg, Right, TripAssessment, Verdict
+from foglink.engine.contract import FogBand, Lang, Right, TripAssessment
 from foglink.engine.timeutil import ist_hhmm, parse_iso
 
-TOP_ACTIONS = 3
 MAX_GROWTH = 2  # a rephrased text may be at most this many times longer than the template
 NUMBER_RE = re.compile(r"\d+")  # str patterns match every Unicode digit, Devanagari included
 
@@ -31,68 +31,41 @@ class _Words:
     """Every phrase of the template, for one language. Codes, numbers and times stay as digits."""
 
     language: str
-    headline: str
-    connections: str
-    connection: str
-    spare: str
-    short: str
-    spare_unknown: str
-    fog: str
-    fog_line: str
-    time_unknown: str
-    actions: str
-    action: str
+    do_now: str
     by: str
+    leg: str
+    end: str
     rights: str
     right: str
-    confirm_train: str
-    confirm_flight: str
-    verdicts: Mapping[Verdict, str]
+    unsettled_train: str
+    unsettled_flight: str
     bands: Mapping[FogBand | None, str]
 
 
 ENGLISH = _Words(
     language="English",
-    headline="{text}",
-    connections="Connections:",
-    connection="- {before} to {after}: {verdict}, {spare}.",
-    spare="{minutes} min to spare",
-    short="{minutes} min short",
-    spare_unknown="spare time not known",
-    fog="Fog at departure:",
-    fog_line="- {number} from {place} at {time}: {band}.",
-    time_unknown="a time not known",
-    actions="Do next:",
-    action="{index}. {title}{by}.",
-    by=" (by {time})",
-    rights="Rights to check:",
-    right="- {situation}: not settled, {confirm}.",
-    confirm_train="confirm on IRCTC",
-    confirm_flight="confirm with the airline",
-    verdicts={"safe": "safe", "tight": "tight", "risky": "risky", "unknown": "not known yet"},
+    do_now="Do this: {title}{by}.",
+    by=" by {time}",
+    leg="{number}: {dep}; {arr}.",
+    end="{place} {time} {band}",
+    rights="Your rights:",
+    right="- {action}",
+    unsettled_train="Part of this is not settled in the official rules: confirm on IRCTC.",
+    unsettled_flight="Part of this is not settled in the official rules: confirm with the airline.",
     bands={"clear": "clear", "mist": "mist", "fog": "fog", "dense": "dense fog", None: "no forecast"},
 )
 
 HINDI = _Words(
     language="Hindi, in Devanagari script",
-    headline="कुल मिलाकर: {verdict}।",
-    connections="कनेक्शन:",
-    connection="- {before} से {after}: {verdict}, {spare}।",
-    spare="{minutes} मिनट बचे हैं",
-    short="{minutes} मिनट कम हैं",
-    spare_unknown="बचा हुआ समय पता नहीं",
-    fog="रवाना होते समय कोहरा:",
-    fog_line="- {number} ({place}, {time}): {band}।",
-    time_unknown="समय पता नहीं",
-    actions="अब क्या करें:",
-    action="{index}. {title}{by}।",
+    do_now="यह करें: {title}{by}।",
     by=" ({time} तक)",
-    rights="इन अधिकारों की जांच करें:",
-    right="- {situation}: यह नियम पक्का नहीं है, {confirm}।",
-    confirm_train="IRCTC पर पुष्टि करें",
-    confirm_flight="एयरलाइन से पुष्टि करें",
-    verdicts={"safe": "सुरक्षित", "tight": "समय कम है", "risky": "जोखिम भरा", "unknown": "अभी पता नहीं"},
-    bands={"clear": "साफ़", "mist": "हल्की धुंध", "fog": "कोहरा", "dense": "घना कोहरा", None: "पूर्वानुमान नहीं मिला"},
+    leg="{number}: {dep}; {arr}।",
+    end="{place} {time} {band}",
+    rights="आपके अधिकार:",
+    right="- {action}",
+    unsettled_train="इसका कुछ हिस्सा सरकारी नियमों में पक्का नहीं है: IRCTC पर पुष्टि करें।",
+    unsettled_flight="इसका कुछ हिस्सा सरकारी नियमों में पक्का नहीं है: एयरलाइन से पुष्टि करें।",
+    bands={"clear": "साफ़", "mist": "हल्की धुंध", "fog": "कोहरा", "dense": "घना कोहरा", None: "पूर्वानुमान नहीं"},
 )
 
 WORDS: dict[Lang, _Words] = {"en": ENGLISH, "hi": HINDI}
@@ -162,58 +135,59 @@ def _numbers(text: str) -> list[int]:
     return [int(digits) for digits in NUMBER_RE.findall(text)]  # int() reads Devanagari digits too
 
 
+# Rights "one step away": the ones a late train, a slow flight or a missed connection would bring into play.
+NEAR_TRIGGERS = frozenset(
+    {"train-late-over-3h", "train-missed-connection", "missed-onward-flight", "flight-delayed-2h"}
+)
+MAX_RIGHTS = 2
+
+
 def render_template(assessment: TripAssessment, lang: Lang) -> str:
+    """Verdict and the one thing to do; fog at each end of each leg, one line per leg; at most two rights that
+    apply now or are one step away; one line if any of them is unsettled. About 90 words for a two-leg trip."""
     words = WORDS[lang]
-    legs = {leg.id: leg for leg in assessment.legs}
-    headline = assessment.headline
-    lines = [words.headline.format(text=headline.text, verdict=words.verdicts[headline.verdict])]
-    if assessment.connections:
-        lines.append(words.connections)
-        lines += [_connection_line(c, legs, words) for c in assessment.connections]
-    if assessment.legs:
-        bands = {e.legId: e.exposure.forecastBandAtDep for e in assessment.exposures}
-        lines.append(words.fog)
-        lines += [_fog_line(leg, bands.get(leg.id), words) for leg in assessment.legs]
+    lines = [assessment.headline.text]
     if assessment.actions:
-        lines.append(words.actions)
-        for index, action in enumerate(assessment.actions[:TOP_ACTIONS], start=1):
-            by = words.by.format(time=_hhmm(action.deadline)) if action.deadline else ""
-            lines.append(words.action.format(index=index, title=action.title.rstrip(". "), by=by))
-    unsettled = [r for r in assessment.rights if r.rule.status == "unsettled"]
-    if unsettled:
+        top = assessment.actions[0]
+        by = words.by.format(time=_hhmm(top.deadline)) if top.deadline else ""
+        lines.append(words.do_now.format(title=top.title.rstrip(". "), by=by))
+    exposures = {e.legId: e.exposure for e in assessment.exposures}
+    for leg in assessment.legs:
+        exposure = exposures.get(leg.id)
+        dep_band = exposure.forecastBandAtDep if exposure else None
+        arr_band = exposure.forecastBandAtArr if exposure else None
+        dep = words.end.format(place=leg.from_, time=_hhmm(leg.scheduledDep), band=words.bands[dep_band])
+        arr = words.end.format(place=leg.to, time=_hhmm(leg.scheduledArr), band=words.bands[arr_band])
+        lines.append(words.leg.format(number=leg.number, dep=dep, arr=arr))
+    rights = relevant_rights(assessment)
+    if rights:
         lines.append(words.rights)
-        lines += [_right_line(r, words) for r in unsettled]
+        end = "." if lang == "en" else "।"
+        lines += [words.right.format(action=r.rule.action.rstrip(". ।") + end) for r in rights]
+        modes = {r.rule.mode for r in rights if r.rule.status == "unsettled"}
+        if "train" in modes:
+            lines.append(words.unsettled_train)
+        if "flight" in modes:
+            lines.append(words.unsettled_flight)
     return "\n".join(lines)
 
 
-def _connection_line(connection: Connection, legs: Mapping[str, Leg], words: _Words) -> str:
-    if connection.bufferMinutes is None:
-        spare = words.spare_unknown
-    else:
-        minutes = connection.bufferMinutes - connection.neededMinutes
-        spare = (words.spare if minutes >= 0 else words.short).format(minutes=abs(minutes))
-    return words.connection.format(
-        before=_number(connection.fromLegId, legs),
-        after=_number(connection.toLegId, legs),
-        verdict=words.verdicts[connection.verdict],
-        spare=spare,
+def relevant_rights(assessment: TripAssessment) -> list[Right]:
+    """Rights that apply now first; then, when the trip is Tight or Risky or fog is forecast, those one step away.
+    Never the traveller's own cancellation rules. At most MAX_RIGHTS, each rule once."""
+    now = [r for r in assessment.rights if r.applies == "now"]
+    pressured = any(c.verdict in ("tight", "risky") for c in assessment.connections) or any(
+        band in ("fog", "dense")
+        for e in assessment.exposures
+        for band in (e.exposure.forecastBandAtDep, e.exposure.forecastBandAtArr)
     )
-
-
-def _number(leg_id: str, legs: Mapping[str, Leg]) -> str:
-    leg = legs.get(leg_id)
-    return leg.number if leg is not None else leg_id
-
-
-def _fog_line(leg: Leg, band: FogBand | None, words: _Words) -> str:
-    when = _hhmm(leg.scheduledDep) if leg.scheduledDep else words.time_unknown
-    return words.fog_line.format(number=leg.number, place=leg.from_, time=when, band=words.bands[band])
-
-
-def _right_line(right: Right, words: _Words) -> str:
-    confirm = words.confirm_train if right.rule.mode == "train" else words.confirm_flight
-    return words.right.format(situation=right.rule.situation.rstrip(". "), confirm=confirm)
+    near = [r for r in assessment.rights if r.applies != "now" and r.rule.trigger in NEAR_TRIGGERS] if pressured else []
+    chosen: list[Right] = []
+    for right in [*now, *near]:
+        if right.rule.id not in {c.rule.id for c in chosen}:
+            chosen.append(right)
+    return chosen[:MAX_RIGHTS]
 
 
 def _hhmm(iso: str) -> str:
-    return ist_hhmm(parse_iso(iso))
+    return ist_hhmm(parse_iso(iso)) if iso else "--:--"
