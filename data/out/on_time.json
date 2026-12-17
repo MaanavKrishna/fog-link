@@ -97,42 +97,42 @@
     "airline": "ALL",
     "month": "2025-12",
     "onTimePct": 57.2,
-    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "DGCA combined figure for Alliance Air, Air India Group, Akasa Air, Indigo, and SpiceJet. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",
     "airline": "AI",
     "month": "2025-12",
     "onTimePct": 65.4,
-    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "Air India Group: Air India and Air India Express combined, as reported by DGCA. DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one. December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",
     "airline": "9I",
     "month": "2025-12",
     "onTimePct": 55.9,
-    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",
     "airline": "SG",
     "month": "2025-12",
     "onTimePct": 47.2,
-    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",
     "airline": "6E",
     "month": "2025-12",
     "onTimePct": 50.8,
-    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",
     "airline": "QP",
     "month": "2025-12",
     "onTimePct": 46.2,
-    "note": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+    "note": "December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), from disruption at that one airline."
   },
   {
     "airport": "DEL",

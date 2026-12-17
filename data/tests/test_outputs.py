@@ -218,7 +218,7 @@ def test_on_time_shape_and_figures():
     assert min(r["month"] for r in recs if r["airline"] == "ALL") == "2025-12"
     for r in recs:
         if r["month"] == "2025-12":
-            assert "operational crisis" in r.get("note", "")
+            assert "9.65%" in r.get("note", "")
 
 
 # ---------- rules ----------
@@ -300,3 +300,37 @@ def test_manifest_matches_outputs():
     assert not clim & nohist
     assert clim | nohist == {a["icao"] for a in load("airports.json")}
     assert all(e["reason"] for e in m["noFogHistory"])
+
+
+# ---------- regressions from the independent audit (17 Dec 2026) ----------
+def test_arrival_time_split_by_weekday(schedule):
+    """IX 2214 CJB-BOM 22:10: Monday departures land 00:30, other days 00:35 (Mumbai arrival rows)."""
+    rows = {(tuple(f["days"]), f["arrIST"]) for f in schedule
+            if f["flightNo"] == "IX 2214" and f["origin"] == "CJB" and f["depIST"] == "22:10"}
+    assert rows == {((1,), "00:30"), ((2, 3, 4, 5, 6, 7), "00:35")}
+    rows = {(tuple(f["days"]), f["arrIST"]) for f in schedule
+            if f["flightNo"] == "6E 6692" and f["origin"] == "AYJ" and f["destination"] == "HYD"}
+    assert rows == {((2,), "13:50"), ((3, 4, 6), "14:00")}
+
+
+def test_rules_not_overstated():
+    by = {r["id"]: r for r in load("rules.json")}
+    assert "zonal railway decides" in by["train-late-3h"]["entitlement"]
+    assert "at least the flat per-passenger charge" in by["train-cancel-confirmed-cutoff"]["entitlement"]
+    assert "when necessary" in by["flight-delay-hotel"]["entitlement"]
+    assert "not verified by this project" in by["train-missed-connection"]["caveat"]
+    assert "Applies in fog too" not in by["flight-cancel-refund"]["entitlement"]
+    assert "covers only compensation" in by["flight-cancel-refund"]["entitlement"]
+    for r in by.values():  # no rule promises cash compensation in weather
+        if r["mode"] == "flight" and "compensation" in r["entitlement"].lower():
+            assert "weather" in r["entitlement"] or "meteorological" in r["entitlement"]
+
+
+def test_december_2025_note_is_sourced():
+    for r in load("on_time.json"):
+        if r["month"] == "2025-12":
+            assert "9.65%" in r["note"] and "6.92%" in r["note"]
+
+
+def test_strands_url_current(sources):
+    assert next(s for s in sources if s["id"] == "strands")["url"] == "https://github.com/strands-agents/harness-sdk"

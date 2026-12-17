@@ -72,7 +72,9 @@ AIRLINE_HEADINGS = {
 MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
 
-NOTE_DEC_2025 = "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+NOTE_DEC_2025 = ("December 2025 is not a normal month: the DGCA report for it gives IndiGo a 9.65% "
+                 "cancellation rate against 6.92% for all airlines (IndiGo 1.25% in January 2026), "
+                 "from disruption at that one airline.")
 NOTE_AI = ("Air India Group: Air India and Air India Express combined, as reported by DGCA. "
            "DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one.")
 

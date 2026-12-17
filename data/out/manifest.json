@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-17T22:45:29+05:30",
+  "generatedAt": "2026-12-17T22:49:32+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
-      "builtAt": "2026-12-17T22:45:24+05:30",
+      "builtAt": "2026-12-17T22:49:27+05:30",
       "sha256": "38e3e3c76698b4bd3b37be2925bbb3b3b79092e85481d941a5e226caa42f281d",
       "sources": [
         {
@@ -96,9 +96,9 @@
       ]
     },
     "schedule.json": {
-      "rows": 6399,
-      "builtAt": "2026-12-17T22:45:29+05:30",
-      "sha256": "e1e30c1b20ec69ffb7f5ec0b8fa60c64c3e5aa02fd9869ed5624335f3ed7a8ea",
+      "rows": 6447,
+      "builtAt": "2026-12-17T22:49:32+05:30",
+      "sha256": "4cfd68ac9ed33b6090e4ae499451c2b80f8fdae7d4fec87a70f8d920d8f48433",
       "sources": [
         {
           "sourceId": "dgca-schedule",
@@ -167,8 +167,8 @@
     },
     "on_time.json": {
       "rows": 122,
-      "builtAt": "2026-12-17T22:42:59+05:30",
-      "sha256": "7fdbf4c098229910e7f9cd17dee440973220788b223e9bd79cf201cf2d129341",
+      "builtAt": "2026-12-17T22:49:32+05:30",
+      "sha256": "e2d747779cc8382e9301e41b3f47e79a6210321017a51ab69b0a5782e5cb7ab2",
       "sources": [
         {
           "sourceId": "dgca-traffic",
@@ -286,8 +286,8 @@
     },
     "rules.json": {
       "rows": 15,
-      "builtAt": "2026-12-17T18:45:04+05:30",
-      "sha256": "918b4477d691e5fec51b2348315c27ddb9ca6e806d391a3e14bb1902b96212d3",
+      "builtAt": "2026-12-17T22:49:27+05:30",
+      "sha256": "337ef0a5049df8c937b75c2affcfded480a4d3969ee4929e94a9c7251be93bda",
       "sources": [
         {
           "sourceId": "irctc-refund-rules",
@@ -317,8 +317,8 @@
     },
     "sources.json": {
       "rows": 15,
-      "builtAt": "2026-12-17T18:32:49+05:30",
-      "sha256": "2db0b485ce0b91ae33992530edff3dcd58d8fcbdec4872c6aa416a3ec02faf1f",
+      "builtAt": "2026-12-17T22:49:22+05:30",
+      "sha256": "d40853e84fcfbc5537f17cd3fc120280ba1d16a5f98c0458175a623d7ebc247f",
       "sources": []
     },
     "stations.json": {

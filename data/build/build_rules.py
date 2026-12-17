@@ -25,8 +25,9 @@ RULES = [
         "id": "train-late-3h", "mode": "train",
         "situation": ("Train runs more than 3 hours late against its scheduled departure from the "
                       "station where your journey starts, and you choose not to travel."),
-        "entitlement": ("Full refund, no cancellation charge or clerkage. Covers confirmed, RAC, "
-                        "waitlisted and Tatkal tickets."),
+        "entitlement": ("Full refund with no cancellation charge or clerkage, for confirmed, RAC, "
+                        "waitlisted and Tatkal tickets. The concerned zonal railway decides whether to "
+                        "accept the claim and how much to refund, not IRCTC."),
         "action": "File the online claim (TDR) for an e-ticket before the train actually departs.",
         "deadline": {"kind": "before", "anchor": "actualDeparture", "offsetMinutes": 0},
         "status": "unsettled", "caveat": TDR_CAVEAT,
@@ -53,7 +54,8 @@ RULES = [
         "deadline": {"kind": "within", "anchor": "firstLegActualArrival", "offsetMinutes": 180},
         "status": "unsettled",
         "caveat": ("Two open questions. (1) Claim: " + TDR_CAVEAT + " (2) Linking: the conditions "
-                   "come from 2019 press reports only. As reported, the second ticket is linked to "
+                   "come only from press reports of 2019 (not an official source, not verified by "
+                   "this project). As reported, the second ticket is linked to "
                    "the first PNR at the time of booking it; no source supports linking two existing "
                    "tickets later, and whether the option still exists on IRCTC is not confirmed."),
         "quote": ("PNRs should be linked PNRs and TDR shall be filed within Three Hours of actual "
@@ -82,7 +84,8 @@ RULES = [
         "situation": "You cancel a confirmed ticket close to departure.",
         "entitlement": ("25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours "
                         "under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 "
-                        "hours). No refund after the last cut-off."),
+                        "hours), in each case at least the flat per-passenger charge, plus GST on AC "
+                        "classes. No refund after the last cut-off."),
         "action": "Cancel, or file the claim, before the last cut-off to get any refund.",
         "deadline": {"kind": "before", "anchor": "scheduledDeparture", "offsetMinutes": 8 * 60},
         "status": "unsettled",
@@ -174,8 +177,8 @@ RULES = [
         "id": "flight-delay-hotel", "mode": "flight",
         "situation": ("Total delay more than 24 hours, or more than 6 hours for a flight scheduled to "
                       "depart between 20:00 and 03:00."),
-        "entitlement": ("Hotel accommodation with transfers, but not owed when the delay is due to "
-                        "meteorological conditions (fog)."),
+        "entitlement": ("Hotel accommodation when necessary (including transfers), but not owed when "
+                        "the delay is due to meteorological conditions (fog)."),
         "action": "Ask at the airline desk; in fog the airline may decline.",
         "deadline": {"kind": "none"},
         "status": "settled",
@@ -187,7 +190,9 @@ RULES = [
     {
         "id": "flight-cancel-refund", "mode": "flight",
         "situation": "Airline cancels your flight.",
-        "entitlement": "An alternate flight or a refund, as acceptable to you. Applies in fog too.",
+        "entitlement": ("An alternate flight or a refund, as acceptable to you. The weather exemption "
+                        "in Para 3.3.4 covers only compensation, so the text does not remove this "
+                        "choice in fog."),
         "action": "Choose the alternate flight or the refund.",
         "deadline": {"kind": "none"},
         "status": "settled",

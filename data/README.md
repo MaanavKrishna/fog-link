@@ -132,7 +132,34 @@ as "no fog" from too few reports; "no reports" means the archive has nothing for
 | Vijayawada | VGA | VOBZ | 6 hours under 60 reports |
 | Visakhapatnam | VTZ | VOVI | no reports in the archive for this window |
 
+## Independent audit (17 Dec 2026)
+
+A reviewer who did not write the pipeline checked the outputs against the primary sources with its own
+parsers:
+
+- **Schedule:** 40 random rows checked against the PDF text: 0 field errors. 10 extra overnight rows: 1 error
+  (IX 2214 lands 00:30 on Tuesdays, 00:35 on other days), now fixed. Arrival times are split by weekday
+  where the arrival rows differ (45 departure rows).
+- **On-time:** every Delhi and Lucknow record for Dec 2025, Jan 2026 and Oct 2026 (27): 0 errors.
+- **Fog:** Lucknow and Kolkata recomputed from scratch: every count and percentage identical.
+- **Rules:** quotes verbatim, deadlines correct. Three entitlements were tightened to match the source: the
+  zonal railway decides late-train refunds; the 25% and 50% charges have the flat charge as a floor;
+  hotels are owed "when necessary".
+- **Coordinates:** 29 of 30 within 2 km of Wikidata. Rewa (REW) has two Wikidata items; ours matches
+  the one with ICAO VA1G exactly, and the other is rounded to the arc-minute.
+- **URLs:** all resolve except adsb.fi (403 to automated requests) and the Overpass endpoint (an API, not a
+  page). The Strands repository moved, and its URL is updated.
+- **Lucknow** has only 695 reports in winter 2024-25, so its figures lean on the other two winters.
+
 ## Gotchas
+
+- **manifest.json** holds each file's row count, build time, SHA-256 and source documents (with dates and
+  hashes), plus `noFogHistory`. The tests fail if an output changes without rebuilding the manifest;
+  `build_all.py` runs `build_manifest.py` last.
+- **Delhi arrivals run 10 to 25 a day below departures** in `schedule.json` (494 against 503 on Mon 21 Dec).
+  Arrival rows at Delhi whose departure row cannot be paired are dropped in the same way.
+- **Mumbai shows 0% below 550 m at every hour.** Real, not a parse gap: the lowest visibility in its 9,000+
+  reports is 600 m.
 
 - **IEM rate limit.** One request at a time, 12 s apart, every response cached in `raw/iem/`. A full
   rebuild of 87 airports x 3 winters takes about an hour the first time.

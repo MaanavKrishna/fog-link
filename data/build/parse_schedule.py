@@ -201,6 +201,7 @@ def parse_all() -> dict:
     flights = []
     unmatched = []
     res_via = []
+    split_days = []
     for d in all_moves:
         if d.kind != "dep" or d.station not in codes:
             continue
@@ -213,8 +214,7 @@ def parse_all() -> dict:
             cands = [a for a in arrivals_from.get((d.flight, origin), [])
                      if overlaps(a, d) and codes[a.station] != origin]
             via = True
-        best = None
-        best_key = None
+        good = []  # (rank key, arrival row, departure weekdays this row covers)
         for a in cands:
             dur = (to_min(a.time) - to_min(d.time)) % 1440
             if not plausible(origin, codes[a.station], dur, coords):
@@ -224,25 +224,40 @@ def parse_all() -> dict:
             # arrival days are the departure days, shifted by one when the flight crosses midnight
             shift = 1 if to_min(a.time) < to_min(d.time) else 0
             exp_days = sorted(((x - 1 + shift) % 7) + 1 for x in d.days)
-            if not set(exp_days) & set(a.days):
+            covers = [x for x in d.days if ((x - 1 + shift) % 7) + 1 in a.days]
+            if not covers:
                 continue  # the arrival row runs on other weekdays: its time belongs to another flight
-            key = (a.days == exp_days, a.aircraft == d.aircraft, ov, -dur)
-            if best_key is None or key > best_key:
-                best, best_key = a, key
-        if best is None:
+            good.append(((a.days == exp_days, a.aircraft == d.aircraft, ov, -dur), a, covers))
+        if not good:
             unmatched.append(d)
             continue
-        name = {v[0]: v[1] for v in FILES.values()}[d.airline]
+        good.sort(key=lambda g: g[0], reverse=True)
+        best = good[0][1]
         dest = codes[best.station]
+        # The arrival time can differ by weekday (e.g. IX 2214 lands 00:30 on Tuesdays, 00:35 other
+        # days). Give each departure weekday the time of the best-ranked arrival row covering it.
+        time_for_day = {}
+        for _key, a, covers in good:
+            if codes[a.station] != dest:
+                continue
+            for x in covers:
+                time_for_day.setdefault(x, a.time)
+        by_time = defaultdict(list)
+        for x in d.days:
+            by_time[time_for_day.get(x, best.time)].append(x)
+        name = {v[0]: v[1] for v in FILES.values()}[d.airline]
         if via:
             res_via.append((d.flight, origin, d.other, dest))
-        flights.append({
-            "flightNo": d.flight, "airline": d.airline, "airlineName": name,
-            "origin": origin, "destination": dest, "depIST": d.time, "arrIST": best.time,
-            "days": d.days, "effectiveFrom": d.eff_from.isoformat(),
-            "effectiveTo": d.eff_to.isoformat(),
-            **({"aircraft": d.aircraft} if d.aircraft else {}),
-        })
+        if len(by_time) > 1:
+            split_days.append((d.flight, origin, dest, dict(by_time)))
+        for arr_time, days in by_time.items():
+            flights.append({
+                "flightNo": d.flight, "airline": d.airline, "airlineName": name,
+                "origin": origin, "destination": dest, "depIST": d.time, "arrIST": arr_time,
+                "days": sorted(days), "effectiveFrom": d.eff_from.isoformat(),
+                "effectiveTo": d.eff_to.isoformat(),
+                **({"aircraft": d.aircraft} if d.aircraft else {}),
+            })
     # de-duplicate identical rows
     seen = set()
     uniq = []
@@ -278,6 +293,7 @@ def parse_all() -> dict:
         "dupes_removed": len(flights) - len(uniq),
         "via": res_via,
         "implausible": implausible,
+        "split_days": split_days,
     }
 
 
@@ -297,6 +313,7 @@ if __name__ == "__main__":
     print("pairings rejected as implausible for the distance:", len(res["implausible"]))
     for dl, al in res["implausible"][:6]:
         print("  dep:", dl[:100], "\n  arr:", al[:100])
+    print("departure rows split by arrival time per weekday:", len(res["split_days"]), res["split_days"][:3])
     print("flights per airline:", Counter(f["airline"] for f in res["flights"]))
     for d in res["unmatched"][:8]:
         print("  unmatched", d.airline, d.station, d.line[:110])
