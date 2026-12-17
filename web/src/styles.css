@@ -1633,10 +1633,28 @@ footer.foot {
   outline-offset: 4px;
 }
 @media (max-width: 420px) {
-  .tab {
-    padding: 0 var(--space-3);
-  }
+  /* All four tabs fit at 390 px in both languages, so no stage is hidden off screen. */
   .tabs {
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+    gap: 0;
+    padding-left: var(--space-2);
+    padding-right: var(--space-2);
+    justify-content: space-between;
+  }
+  .tab {
+    padding: 0 var(--space-2);
+  }
+}
+@media (max-width: 420px) {
+  /* Keep "time between − time to change = spare" on one line on a phone. */
+  .conn-nums {
+    gap: var(--space-2);
+    flex-wrap: nowrap;
+  }
+  .conn-nums .bignum,
+  .conn-nums .op {
+    font-size: var(--step-2);
+  }
+  .conn-nums .numlabel {
+    font-size: var(--text-xs);
   }
 }
