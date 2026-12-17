@@ -161,6 +161,29 @@ downloadable without an account:
 The honest path for train legs is the traveller's own ticket: the scheduled departure and arrival on a
 pasted ticket are the traveller's data.
 
+## Fog probability model: trained, tested, not shipped
+
+A per-airport, per-hour fog probability model (visibility below 550 m and below 200 m, IST 00 to 11, issued
+the day before) was trained on 2015-16 to 2024-25 and scored once on the held-out winter 2025-26. It beat
+hour-of-day climatology and every persistence baseline overall, but failed the ship gate fixed before scoring:
+at Jaipur the bootstrap interval reaches below zero (only 10 fog dates that winter), and the below-200 m version
+also fails at Delhi, Patna and on reliability. So `out/fog_model.json` is not produced, and the backend keeps
+using `out/fog_climatology.json`. Full tables, baselines and the gate: `FOG_MODEL_RESULT.md`; raw metrics:
+`evaluation/fog_model_results.json`.
+
+Reproduce (about 1 h download at 12 s between requests, then about 12 min of training):
+
+```bash
+cd data/build
+uv run python fetch_iem_long.py                     # cached in raw/iem_long/
+ls ../raw/iem_long | sed 's/_.*//' | sort -u | xargs uv run python fogmodel_data.py
+uv run python -W ignore fogmodel_train.py          # scores the held-out winter; writes raw/fogmodel/
+uv run python fogmodel_report.py                    # FOG_MODEL_RESULT.md, evaluation/fog_model_results.json
+```
+
+`fogmodel_export.py` and `fog_model_reference.py` (a dependency-free implementation of the features and the
+model) exist and are tested, but the exporter writes nothing unless a configuration passed the gate.
+
 ## Independent audit (17 Dec 2026)
 
 A reviewer who did not write the pipeline checked the outputs against the primary sources with its own

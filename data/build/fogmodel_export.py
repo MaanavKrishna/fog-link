@@ -73,6 +73,15 @@ def raw_reports(icao: str, issue: datetime) -> list[tuple[str, str]]:
 
 def main() -> None:
     results = json.loads((RAW / "fogmodel" / "results.json").read_text())
+    passed = [k for k, r in results.items() if r["models"][r["chosenKind"]]["gate"]["passed"]]
+    if not passed:
+        print("no configuration passed the ship gate; nothing exported (see FOG_MODEL_RESULT.md)")
+        return
+    import __main__
+
+    import fogmodel_train
+
+    __main__.Design = fogmodel_train.Design  # fitted.pkl was written by fogmodel_train run as __main__
     keep = pickle.loads((RAW / "fogmodel" / "fitted.pkl").read_bytes())
     models, metrics, vectors = {}, {}, []
     airports = None

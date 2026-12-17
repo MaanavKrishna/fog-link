@@ -1,0 +1,3919 @@
+{
+ "18:y550": {
+  "issueHour": 18,
+  "label": "y550",
+  "trainRows": 298680,
+  "testRows": 31172,
+  "cv": {
+   "lr:0.01": 0.02753,
+   "lr:0.1": 0.0275,
+   "lr:1.0": 0.02749,
+   "gbt:0": 0.02564,
+   "gbt:1": 0.02581,
+   "gbt:2": 0.02613
+  },
+  "models": {
+   "lr": {
+    "config": 1.0,
+    "cvBrierUncalibrated": 0.02749,
+    "cvBrierCalibratedInSample": 0.02721,
+    "test": "not scored: not chosen by cross-validation"
+   },
+   "gbt": {
+    "config": {
+     "learning_rate": 0.05,
+     "max_iter": 200,
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 100
+    },
+    "cvBrierUncalibrated": 0.02564,
+    "cvBrierCalibratedInSample": 0.02553,
+    "test": {
+     "overall": {
+      "n": 31172,
+      "positives": 1474,
+      "baseRate": 0.0473,
+      "brier": 0.02479,
+      "logLoss": 0.08269,
+      "auprc": 0.6531,
+      "brier_climatology": 0.0381,
+      "logLoss_climatology": 0.13284,
+      "bss_vs_climatology": 0.3494,
+      "auprc_climatology": 0.2714,
+      "brier_seasonal_climatology": 0.0344,
+      "logLoss_seasonal_climatology": 0.12249,
+      "bss_vs_seasonal_climatology": 0.2794,
+      "auprc_seasonal_climatology": 0.3828,
+      "brier_persistence": 0.04344,
+      "bss_vs_persistence": 0.4293,
+      "auprc_persistence": 0.3126,
+      "brier_climatology_x_persistence": 0.03072,
+      "logLoss_climatology_x_persistence": 0.11283,
+      "bss_vs_climatology_x_persistence": 0.1932,
+      "auprc_climatology_x_persistence": 0.4911,
+      "brier_seasonal_climatology_x_persistence": 0.03176,
+      "logLoss_seasonal_climatology_x_persistence": 0.11626,
+      "bss_vs_seasonal_climatology_x_persistence": 0.2195,
+      "auprc_seasonal_climatology_x_persistence": 0.4827,
+      "bss_vs_climatology_ci95": [
+       0.2656,
+       0.4334
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1581,
+       0.2799
+      ]
+     },
+     "overallUncalibrated": {
+      "n": 31172,
+      "positives": 1474,
+      "baseRate": 0.0473,
+      "brier": 0.02481,
+      "logLoss": 0.08319,
+      "auprc": 0.6671,
+      "brier_climatology": 0.0381,
+      "logLoss_climatology": 0.13284,
+      "bss_vs_climatology": 0.3488,
+      "auprc_climatology": 0.2714,
+      "brier_seasonal_climatology": 0.0344,
+      "logLoss_seasonal_climatology": 0.12249,
+      "bss_vs_seasonal_climatology": 0.2788,
+      "auprc_seasonal_climatology": 0.3828,
+      "brier_persistence": 0.04344,
+      "bss_vs_persistence": 0.4288,
+      "auprc_persistence": 0.3126,
+      "brier_climatology_x_persistence": 0.03072,
+      "logLoss_climatology_x_persistence": 0.11283,
+      "bss_vs_climatology_x_persistence": 0.1925,
+      "auprc_climatology_x_persistence": 0.4911,
+      "brier_seasonal_climatology_x_persistence": 0.03176,
+      "logLoss_seasonal_climatology_x_persistence": 0.11626,
+      "bss_vs_seasonal_climatology_x_persistence": 0.2188,
+      "auprc_seasonal_climatology_x_persistence": 0.4827,
+      "bss_vs_climatology_ci95": [
+       0.2653,
+       0.4326
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1587,
+       0.2796
+      ]
+     },
+     "reliability": [
+      {
+       "bin": "0.0-0.1",
+       "n": 27756,
+       "meanPredicted": 0.0073,
+       "observedFrequency": 0.0053
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 1019,
+       "meanPredicted": 0.144,
+       "observedFrequency": 0.1521
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 782,
+       "meanPredicted": 0.2469,
+       "observedFrequency": 0.2685
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 417,
+       "meanPredicted": 0.3628,
+       "observedFrequency": 0.4005
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 261,
+       "meanPredicted": 0.4529,
+       "observedFrequency": 0.4981
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 269,
+       "meanPredicted": 0.5378,
+       "observedFrequency": 0.6171
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 306,
+       "meanPredicted": 0.6397,
+       "observedFrequency": 0.6176
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 70,
+       "meanPredicted": 0.7305,
+       "observedFrequency": 0.7571
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 286,
+       "meanPredicted": 0.8175,
+       "observedFrequency": 0.8776
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 6,
+       "meanPredicted": 1.0,
+       "observedFrequency": 1.0
+      }
+     ],
+     "byAirport": {
+      "VAAH": {
+       "n": 1428,
+       "positives": 6,
+       "baseRate": 0.0042,
+       "brier": 0.00426,
+       "logLoss": 0.02852,
+       "auprc": 0.0116,
+       "brier_climatology": 0.00419,
+       "logLoss_climatology": 0.03222,
+       "bss_vs_climatology": -0.0182,
+       "auprc_climatology": 0.0131,
+       "brier_seasonal_climatology": 0.0042,
+       "logLoss_seasonal_climatology": 0.05273,
+       "bss_vs_seasonal_climatology": -0.0159,
+       "auprc_seasonal_climatology": 0.0047,
+       "brier_persistence": 0.0084,
+       "bss_vs_persistence": 0.4925,
+       "auprc_persistence": 0.0042,
+       "brier_climatology_x_persistence": 0.00419,
+       "logLoss_climatology_x_persistence": 0.03216,
+       "bss_vs_climatology_x_persistence": -0.0183,
+       "auprc_climatology_x_persistence": 0.0132,
+       "brier_seasonal_climatology_x_persistence": 0.0042,
+       "logLoss_seasonal_climatology_x_persistence": 0.05274,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0158,
+       "auprc_seasonal_climatology_x_persistence": 0.0047,
+       "bss_vs_climatology_ci95": [
+        -41.1173,
+        -0.0048
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -12.4981,
+        -0.0023
+       ]
+      },
+      "VABB": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00019,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 7e-05,
+       "bss_vs_climatology": -7.3528,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 7e-05,
+       "bss_vs_seasonal_climatology": -0.0564,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 7e-05,
+       "bss_vs_climatology_x_persistence": -7.2967,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 7e-05,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0424,
+       "bss_vs_climatology_ci95": [
+        -17.5652,
+        -0.7644
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        0.8288
+       ]
+      },
+      "VANP": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00049,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00087,
+       "bss_vs_climatology": -0.5022,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00087,
+       "bss_vs_seasonal_climatology": 0.6472,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00089,
+       "bss_vs_climatology_x_persistence": -0.4441,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00089,
+       "bss_vs_seasonal_climatology_x_persistence": 0.6657,
+       "bss_vs_climatology_ci95": [
+        -2.2809,
+        0.6859
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0204,
+        0.9334
+       ]
+      },
+      "VEBS": {
+       "n": 1427,
+       "positives": 35,
+       "baseRate": 0.0245,
+       "brier": 0.02122,
+       "logLoss": 0.08571,
+       "auprc": 0.3212,
+       "brier_climatology": 0.02388,
+       "logLoss_climatology": 0.12544,
+       "bss_vs_climatology": 0.1117,
+       "auprc_climatology": 0.0425,
+       "brier_seasonal_climatology": 0.02484,
+       "logLoss_seasonal_climatology": 0.13664,
+       "bss_vs_seasonal_climatology": 0.1458,
+       "auprc_seasonal_climatology": 0.0339,
+       "brier_persistence": 0.03504,
+       "bss_vs_persistence": 0.3945,
+       "auprc_persistence": 0.0992,
+       "brier_climatology_x_persistence": 0.02282,
+       "logLoss_climatology_x_persistence": 0.11805,
+       "bss_vs_climatology_x_persistence": 0.0703,
+       "auprc_climatology_x_persistence": 0.0911,
+       "brier_seasonal_climatology_x_persistence": 0.02414,
+       "logLoss_seasonal_climatology_x_persistence": 0.13215,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1211,
+       "auprc_seasonal_climatology_x_persistence": 0.036,
+       "bss_vs_climatology_ci95": [
+        -0.2128,
+        0.2876
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.1808,
+        0.2898
+       ]
+      },
+      "VECC": {
+       "n": 1428,
+       "positives": 26,
+       "baseRate": 0.0182,
+       "brier": 0.01585,
+       "logLoss": 0.06481,
+       "auprc": 0.2705,
+       "brier_climatology": 0.01785,
+       "logLoss_climatology": 0.08884,
+       "bss_vs_climatology": 0.1121,
+       "auprc_climatology": 0.0346,
+       "brier_seasonal_climatology": 0.01799,
+       "logLoss_seasonal_climatology": 0.11161,
+       "bss_vs_seasonal_climatology": 0.1192,
+       "auprc_seasonal_climatology": 0.0545,
+       "brier_persistence": 0.03361,
+       "bss_vs_persistence": 0.5286,
+       "auprc_persistence": 0.0227,
+       "brier_climatology_x_persistence": 0.01776,
+       "logLoss_climatology_x_persistence": 0.08721,
+       "bss_vs_climatology_x_persistence": 0.1079,
+       "auprc_climatology_x_persistence": 0.0479,
+       "brier_seasonal_climatology_x_persistence": 0.0178,
+       "logLoss_seasonal_climatology_x_persistence": 0.10975,
+       "bss_vs_seasonal_climatology_x_persistence": 0.11,
+       "auprc_seasonal_climatology_x_persistence": 0.0516,
+       "bss_vs_climatology_ci95": [
+        -0.1021,
+        0.3192
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0938,
+        0.3117
+       ]
+      },
+      "VEGY": {
+       "n": 1417,
+       "positives": 230,
+       "baseRate": 0.1623,
+       "brier": 0.07726,
+       "logLoss": 0.23814,
+       "auprc": 0.6762,
+       "brier_climatology": 0.13665,
+       "logLoss_climatology": 0.44788,
+       "bss_vs_climatology": 0.4346,
+       "auprc_climatology": 0.2181,
+       "brier_seasonal_climatology": 0.12507,
+       "logLoss_seasonal_climatology": 0.40037,
+       "bss_vs_seasonal_climatology": 0.3822,
+       "auprc_seasonal_climatology": 0.3619,
+       "brier_persistence": 0.14255,
+       "bss_vs_persistence": 0.458,
+       "auprc_persistence": 0.3859,
+       "brier_climatology_x_persistence": 0.10634,
+       "logLoss_climatology_x_persistence": 0.35672,
+       "bss_vs_climatology_x_persistence": 0.2735,
+       "auprc_climatology_x_persistence": 0.4552,
+       "brier_seasonal_climatology_x_persistence": 0.12367,
+       "logLoss_seasonal_climatology_x_persistence": 0.39854,
+       "bss_vs_seasonal_climatology_x_persistence": 0.3752,
+       "auprc_seasonal_climatology_x_persistence": 0.4101,
+       "bss_vs_climatology_ci95": [
+        0.2628,
+        0.5517
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.146,
+        0.5318
+       ]
+      },
+      "VEPT": {
+       "n": 1426,
+       "positives": 93,
+       "baseRate": 0.0652,
+       "brier": 0.04654,
+       "logLoss": 0.15096,
+       "auprc": 0.413,
+       "brier_climatology": 0.0622,
+       "logLoss_climatology": 0.2436,
+       "bss_vs_climatology": 0.2518,
+       "auprc_climatology": 0.0941,
+       "brier_seasonal_climatology": 0.0595,
+       "logLoss_seasonal_climatology": 0.21074,
+       "bss_vs_seasonal_climatology": 0.2178,
+       "auprc_seasonal_climatology": 0.2035,
+       "brier_persistence": 0.09327,
+       "bss_vs_persistence": 0.501,
+       "auprc_persistence": 0.126,
+       "brier_climatology_x_persistence": 0.05969,
+       "logLoss_climatology_x_persistence": 0.22725,
+       "bss_vs_climatology_x_persistence": 0.2203,
+       "auprc_climatology_x_persistence": 0.1721,
+       "brier_seasonal_climatology_x_persistence": 0.05694,
+       "logLoss_seasonal_climatology_x_persistence": 0.20272,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1827,
+       "auprc_seasonal_climatology_x_persistence": 0.2233,
+       "bss_vs_climatology_ci95": [
+        0.0587,
+        0.4616
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.008,
+        0.3318
+       ]
+      },
+      "VERC": {
+       "n": 1422,
+       "positives": 21,
+       "baseRate": 0.0148,
+       "brier": 0.01325,
+       "logLoss": 0.04738,
+       "auprc": 0.2391,
+       "brier_climatology": 0.01454,
+       "logLoss_climatology": 0.07652,
+       "bss_vs_climatology": 0.0889,
+       "auprc_climatology": 0.0223,
+       "brier_seasonal_climatology": 0.01467,
+       "logLoss_seasonal_climatology": 0.08853,
+       "bss_vs_seasonal_climatology": 0.0972,
+       "auprc_seasonal_climatology": 0.0211,
+       "brier_persistence": 0.0225,
+       "bss_vs_persistence": 0.4113,
+       "auprc_persistence": 0.0679,
+       "brier_climatology_x_persistence": 0.01456,
+       "logLoss_climatology_x_persistence": 0.07716,
+       "bss_vs_climatology_x_persistence": 0.0901,
+       "auprc_climatology_x_persistence": 0.0196,
+       "brier_seasonal_climatology_x_persistence": 0.0146,
+       "logLoss_seasonal_climatology_x_persistence": 0.08745,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0929,
+       "auprc_seasonal_climatology_x_persistence": 0.0202,
+       "bss_vs_climatology_ci95": [
+        -1.6416,
+        0.1918
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.2273,
+        0.1956
+       ]
+      },
+      "VIAR": {
+       "n": 1400,
+       "positives": 498,
+       "baseRate": 0.3557,
+       "brier": 0.11867,
+       "logLoss": 0.36648,
+       "auprc": 0.8455,
+       "brier_climatology": 0.23227,
+       "logLoss_climatology": 0.65955,
+       "bss_vs_climatology": 0.4891,
+       "auprc_climatology": 0.4492,
+       "brier_seasonal_climatology": 0.19265,
+       "logLoss_seasonal_climatology": 0.56174,
+       "bss_vs_seasonal_climatology": 0.384,
+       "auprc_seasonal_climatology": 0.6697,
+       "brier_persistence": 0.18071,
+       "bss_vs_persistence": 0.3433,
+       "auprc_persistence": 0.6468,
+       "brier_climatology_x_persistence": 0.14811,
+       "logLoss_climatology_x_persistence": 0.46691,
+       "bss_vs_climatology_x_persistence": 0.1988,
+       "auprc_climatology_x_persistence": 0.6993,
+       "brier_seasonal_climatology_x_persistence": 0.1555,
+       "logLoss_seasonal_climatology_x_persistence": 0.4844,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2369,
+       "auprc_seasonal_climatology_x_persistence": 0.7565,
+       "bss_vs_climatology_ci95": [
+        0.2703,
+        0.6446
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1124,
+        0.3474
+       ]
+      },
+      "VIDP": {
+       "n": 1398,
+       "positives": 216,
+       "baseRate": 0.1545,
+       "brier": 0.0839,
+       "logLoss": 0.25937,
+       "auprc": 0.6156,
+       "brier_climatology": 0.13177,
+       "logLoss_climatology": 0.42931,
+       "bss_vs_climatology": 0.3632,
+       "auprc_climatology": 0.2021,
+       "brier_seasonal_climatology": 0.11621,
+       "logLoss_seasonal_climatology": 0.36786,
+       "bss_vs_seasonal_climatology": 0.278,
+       "auprc_seasonal_climatology": 0.3454,
+       "brier_persistence": 0.13662,
+       "bss_vs_persistence": 0.3859,
+       "auprc_persistence": 0.3772,
+       "brier_climatology_x_persistence": 0.10196,
+       "logLoss_climatology_x_persistence": 0.34962,
+       "bss_vs_climatology_x_persistence": 0.1771,
+       "auprc_climatology_x_persistence": 0.4641,
+       "brier_seasonal_climatology_x_persistence": 0.10211,
+       "logLoss_seasonal_climatology_x_persistence": 0.32985,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1783,
+       "auprc_seasonal_climatology_x_persistence": 0.4723,
+       "bss_vs_climatology_ci95": [
+        0.1468,
+        0.5635
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0514,
+        0.3071
+       ]
+      },
+      "VIJP": {
+       "n": 1388,
+       "positives": 49,
+       "baseRate": 0.0353,
+       "brier": 0.02349,
+       "logLoss": 0.07976,
+       "auprc": 0.4808,
+       "brier_climatology": 0.03384,
+       "logLoss_climatology": 0.14947,
+       "bss_vs_climatology": 0.3058,
+       "auprc_climatology": 0.0584,
+       "brier_seasonal_climatology": 0.031,
+       "logLoss_seasonal_climatology": 0.11268,
+       "bss_vs_seasonal_climatology": 0.2421,
+       "auprc_seasonal_climatology": 0.2083,
+       "brier_persistence": 0.04323,
+       "bss_vs_persistence": 0.4565,
+       "auprc_persistence": 0.172,
+       "brier_climatology_x_persistence": 0.03094,
+       "logLoss_climatology_x_persistence": 0.135,
+       "bss_vs_climatology_x_persistence": 0.2408,
+       "auprc_climatology_x_persistence": 0.157,
+       "brier_seasonal_climatology_x_persistence": 0.03144,
+       "logLoss_seasonal_climatology_x_persistence": 0.11615,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2528,
+       "auprc_seasonal_climatology_x_persistence": 0.3238,
+       "bss_vs_climatology_ci95": [
+        -0.1034,
+        0.4734
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.1489,
+        0.4168
+       ]
+      },
+      "VILK": {
+       "n": 1386,
+       "positives": 202,
+       "baseRate": 0.1457,
+       "brier": 0.08482,
+       "logLoss": 0.25669,
+       "auprc": 0.5331,
+       "brier_climatology": 0.12451,
+       "logLoss_climatology": 0.41099,
+       "bss_vs_climatology": 0.3188,
+       "auprc_climatology": 0.184,
+       "brier_seasonal_climatology": 0.11271,
+       "logLoss_seasonal_climatology": 0.3485,
+       "bss_vs_seasonal_climatology": 0.2474,
+       "auprc_seasonal_climatology": 0.3069,
+       "brier_persistence": 0.16739,
+       "bss_vs_persistence": 0.4933,
+       "auprc_persistence": 0.2616,
+       "brier_climatology_x_persistence": 0.11341,
+       "logLoss_climatology_x_persistence": 0.37612,
+       "bss_vs_climatology_x_persistence": 0.2521,
+       "auprc_climatology_x_persistence": 0.3232,
+       "brier_seasonal_climatology_x_persistence": 0.10983,
+       "logLoss_seasonal_climatology_x_persistence": 0.33952,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2277,
+       "auprc_seasonal_climatology_x_persistence": 0.3791,
+       "bss_vs_climatology_ci95": [
+        0.1542,
+        0.5109
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1365,
+        0.3288
+       ]
+      },
+      "VOBL": {
+       "n": 1428,
+       "positives": 69,
+       "baseRate": 0.0483,
+       "brier": 0.03913,
+       "logLoss": 0.14123,
+       "auprc": 0.2784,
+       "brier_climatology": 0.04282,
+       "logLoss_climatology": 0.15714,
+       "bss_vs_climatology": 0.0862,
+       "auprc_climatology": 0.1418,
+       "brier_seasonal_climatology": 0.04315,
+       "logLoss_seasonal_climatology": 0.15627,
+       "bss_vs_seasonal_climatology": 0.0932,
+       "auprc_seasonal_climatology": 0.1424,
+       "brier_persistence": 0.06583,
+       "bss_vs_persistence": 0.4055,
+       "auprc_persistence": 0.1346,
+       "brier_climatology_x_persistence": 0.04087,
+       "logLoss_climatology_x_persistence": 0.14949,
+       "bss_vs_climatology_x_persistence": 0.0426,
+       "auprc_climatology_x_persistence": 0.229,
+       "brier_seasonal_climatology_x_persistence": 0.043,
+       "logLoss_seasonal_climatology_x_persistence": 0.15653,
+       "bss_vs_seasonal_climatology_x_persistence": 0.09,
+       "auprc_seasonal_climatology_x_persistence": 0.1548,
+       "bss_vs_climatology_ci95": [
+        -0.0295,
+        0.1564
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0174,
+        0.1527
+       ]
+      },
+      "VOCB": {
+       "n": 1424,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.0013,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00071,
+       "bss_vs_climatology": -5.8762,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00071,
+       "bss_vs_seasonal_climatology": -1.0149,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00072,
+       "bss_vs_climatology_x_persistence": -5.6429,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00072,
+       "bss_vs_seasonal_climatology_x_persistence": -0.9349,
+       "bss_vs_climatology_ci95": [
+        -10.718,
+        -1.8079
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -3.5897,
+        0.1196
+       ]
+      },
+      "VOCI": {
+       "n": 1413,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.00143,
+       "logLoss": 0.00938,
+       "auprc": 0.0126,
+       "brier_climatology": 0.00141,
+       "logLoss_climatology": 0.0098,
+       "bss_vs_climatology": -0.0092,
+       "auprc_climatology": 0.0035,
+       "brier_seasonal_climatology": 0.0014,
+       "logLoss_seasonal_climatology": 0.00765,
+       "bss_vs_seasonal_climatology": -0.0146,
+       "auprc_seasonal_climatology": 0.0168,
+       "brier_persistence": 0.00283,
+       "bss_vs_persistence": 0.4965,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.00141,
+       "logLoss_climatology_x_persistence": 0.00979,
+       "bss_vs_climatology_x_persistence": -0.0092,
+       "auprc_climatology_x_persistence": 0.0035,
+       "brier_seasonal_climatology_x_persistence": 0.00141,
+       "logLoss_seasonal_climatology_x_persistence": 0.00765,
+       "bss_vs_seasonal_climatology_x_persistence": -0.014,
+       "auprc_seasonal_climatology_x_persistence": 0.017,
+       "bss_vs_climatology_ci95": [
+        -9.1644,
+        0.0014
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -5.0509,
+        0.6225
+       ]
+      },
+      "VOCL": {
+       "n": 1428,
+       "positives": 3,
+       "baseRate": 0.0021,
+       "brier": 0.00214,
+       "logLoss": 0.01395,
+       "auprc": 0.0078,
+       "brier_climatology": 0.00209,
+       "logLoss_climatology": 0.0134,
+       "bss_vs_climatology": -0.022,
+       "auprc_climatology": 0.0054,
+       "brier_seasonal_climatology": 0.00212,
+       "logLoss_seasonal_climatology": 0.02427,
+       "bss_vs_seasonal_climatology": -0.0098,
+       "auprc_seasonal_climatology": 0.0047,
+       "brier_persistence": 0.0042,
+       "bss_vs_persistence": 0.4913,
+       "auprc_persistence": 0.0021,
+       "brier_climatology_x_persistence": 0.00209,
+       "logLoss_climatology_x_persistence": 0.01352,
+       "bss_vs_climatology_x_persistence": -0.0217,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00211,
+       "logLoss_seasonal_climatology_x_persistence": 0.02423,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0109,
+       "auprc_seasonal_climatology_x_persistence": 0.0048,
+       "bss_vs_climatology_ci95": [
+        -8.1201,
+        0.0029
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.2138,
+        0.8337
+       ]
+      },
+      "VOHS": {
+       "n": 1412,
+       "positives": 17,
+       "baseRate": 0.012,
+       "brier": 0.01043,
+       "logLoss": 0.0418,
+       "auprc": 0.365,
+       "brier_climatology": 0.01182,
+       "logLoss_climatology": 0.06154,
+       "bss_vs_climatology": 0.1173,
+       "auprc_climatology": 0.0476,
+       "brier_seasonal_climatology": 0.01188,
+       "logLoss_seasonal_climatology": 0.09529,
+       "bss_vs_seasonal_climatology": 0.1222,
+       "auprc_seasonal_climatology": 0.0354,
+       "brier_persistence": 0.01629,
+       "bss_vs_persistence": 0.3596,
+       "auprc_persistence": 0.1004,
+       "brier_climatology_x_persistence": 0.01183,
+       "logLoss_climatology_x_persistence": 0.06242,
+       "bss_vs_climatology_x_persistence": 0.1182,
+       "auprc_climatology_x_persistence": 0.1133,
+       "brier_seasonal_climatology_x_persistence": 0.01186,
+       "logLoss_seasonal_climatology_x_persistence": 0.09487,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1204,
+       "auprc_seasonal_climatology_x_persistence": 0.0366,
+       "bss_vs_climatology_ci95": [
+        -0.0084,
+        0.1841
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0003,
+        0.1837
+       ]
+      },
+      "VOMD": {
+       "n": 1408,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00028,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00023,
+       "bss_vs_climatology": -0.9065,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00022,
+       "bss_vs_seasonal_climatology": 0.5776,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00023,
+       "bss_vs_climatology_x_persistence": -0.8382,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00023,
+       "bss_vs_seasonal_climatology_x_persistence": 0.6003,
+       "bss_vs_climatology_ci95": [
+        -3.0462,
+        0.3384
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.4121,
+        0.893
+       ]
+      },
+      "VOML": {
+       "n": 1425,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.00313,
+       "logLoss": 0.01989,
+       "auprc": 0.0093,
+       "brier_climatology": 0.0016,
+       "logLoss_climatology": 0.01547,
+       "bss_vs_climatology": -0.953,
+       "auprc_climatology": 0.0056,
+       "brier_seasonal_climatology": 0.00175,
+       "logLoss_seasonal_climatology": 0.01585,
+       "bss_vs_seasonal_climatology": -0.7926,
+       "auprc_seasonal_climatology": 0.0037,
+       "brier_persistence": 0.00281,
+       "bss_vs_persistence": -0.1163,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.00159,
+       "logLoss_climatology_x_persistence": 0.01521,
+       "bss_vs_climatology_x_persistence": -0.9656,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00174,
+       "logLoss_seasonal_climatology_x_persistence": 0.01563,
+       "bss_vs_seasonal_climatology_x_persistence": -0.798,
+       "auprc_seasonal_climatology_x_persistence": 0.004,
+       "bss_vs_climatology_ci95": [
+        -7.7684,
+        -0.2184
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -5.6651,
+        -0.1739
+       ]
+      },
+      "VOMM": {
+       "n": 1416,
+       "positives": 5,
+       "baseRate": 0.0035,
+       "brier": 0.00367,
+       "logLoss": 0.02284,
+       "auprc": 0.0125,
+       "brier_climatology": 0.00349,
+       "logLoss_climatology": 0.01945,
+       "bss_vs_climatology": -0.054,
+       "auprc_climatology": 0.015,
+       "brier_seasonal_climatology": 0.00344,
+       "logLoss_seasonal_climatology": 0.0177,
+       "bss_vs_seasonal_climatology": -0.0677,
+       "auprc_seasonal_climatology": 0.0497,
+       "brier_persistence": 0.00706,
+       "bss_vs_persistence": 0.4798,
+       "auprc_persistence": 0.0035,
+       "brier_climatology_x_persistence": 0.00348,
+       "logLoss_climatology_x_persistence": 0.01944,
+       "bss_vs_climatology_x_persistence": -0.0542,
+       "auprc_climatology_x_persistence": 0.015,
+       "brier_seasonal_climatology_x_persistence": 0.00344,
+       "logLoss_seasonal_climatology_x_persistence": 0.01769,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0683,
+       "auprc_seasonal_climatology_x_persistence": 0.0467,
+       "bss_vs_climatology_ci95": [
+        -1.039,
+        0.0423
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.6686,
+        0.4691
+       ]
+      },
+      "VOTR": {
+       "n": 1415,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00143,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00078,
+       "bss_vs_climatology": -3.5361,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00079,
+       "bss_vs_seasonal_climatology": -1.1955,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00079,
+       "bss_vs_climatology_x_persistence": -3.3806,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00081,
+       "bss_vs_seasonal_climatology_x_persistence": -1.1096,
+       "bss_vs_climatology_ci95": [
+        -6.1522,
+        -1.3156
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -3.2097,
+        0.0498
+       ]
+      },
+      "VOTV": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 9e-05,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.0,
+       "bss_vs_climatology": null,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.0,
+       "bss_vs_seasonal_climatology": null,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.0,
+       "bss_vs_climatology_x_persistence": null,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0,
+       "bss_vs_seasonal_climatology_x_persistence": null,
+       "bss_vs_climatology_ci95": [
+        NaN,
+        NaN
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        NaN
+       ]
+      }
+     }
+    },
+    "gate": {
+     "passed": false,
+     "checks": {
+      "overall_bss_vs_climatology": true,
+      "overall_bss_vs_seasonal_cxp": true,
+      "overall_bss_vs_seasonal_cxp_ci_low": true,
+      "VIDP_bss": true,
+      "VILK_bss": true,
+      "VIAR_bss": true,
+      "VIJP_bss": false,
+      "VEPT_bss": true,
+      "reliability": true
+     },
+     "maxReliabilityGap": 0.0793
+    }
+   }
+  },
+  "chosenKind": "gbt",
+  "cvPerWinter": {
+   "2015-16": {
+    "baseRate": 0.0444,
+    "bss_vs_climatology": 0.1723,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0795
+   },
+   "2016-17": {
+    "baseRate": 0.0616,
+    "bss_vs_climatology": 0.3385,
+    "bss_vs_seasonal_climatology_x_persistence": 0.3048
+   },
+   "2017-18": {
+    "baseRate": 0.0492,
+    "bss_vs_climatology": 0.4011,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2688
+   },
+   "2018-19": {
+    "baseRate": 0.0196,
+    "bss_vs_climatology": 0.2997,
+    "bss_vs_seasonal_climatology_x_persistence": 0.183
+   },
+   "2019-20": {
+    "baseRate": 0.0403,
+    "bss_vs_climatology": 0.1536,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0494
+   },
+   "2020-21": {
+    "baseRate": 0.0524,
+    "bss_vs_climatology": 0.3054,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2512
+   },
+   "2021-22": {
+    "baseRate": 0.0342,
+    "bss_vs_climatology": 0.2051,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1061
+   },
+   "2022-23": {
+    "baseRate": 0.0413,
+    "bss_vs_climatology": 0.3305,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1077
+   },
+   "2023-24": {
+    "baseRate": 0.0597,
+    "bss_vs_climatology": 0.2984,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1659
+   },
+   "2024-25": {
+    "baseRate": 0.0376,
+    "bss_vs_climatology": 0.3054,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2282
+   }
+  },
+  "baselinesOverall": {
+   "climatology": 0.0381,
+   "seasonal_climatology": 0.0344,
+   "persistence": 0.04344,
+   "climatology_x_persistence": 0.03072,
+   "seasonal_climatology_x_persistence": 0.03176
+  }
+ },
+ "18:y200": {
+  "issueHour": 18,
+  "label": "y200",
+  "trainRows": 298680,
+  "testRows": 31172,
+  "cv": {
+   "lr:0.01": 0.01655,
+   "lr:0.1": 0.01655,
+   "lr:1.0": 0.01655,
+   "gbt:0": 0.01599,
+   "gbt:1": 0.01611,
+   "gbt:2": 0.01686
+  },
+  "models": {
+   "lr": {
+    "config": 0.01,
+    "cvBrierUncalibrated": 0.01655,
+    "cvBrierCalibratedInSample": 0.01632,
+    "test": "not scored: not chosen by cross-validation"
+   },
+   "gbt": {
+    "config": {
+     "learning_rate": 0.05,
+     "max_iter": 200,
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 100
+    },
+    "cvBrierUncalibrated": 0.01599,
+    "cvBrierCalibratedInSample": 0.01581,
+    "test": {
+     "overall": {
+      "n": 31172,
+      "positives": 800,
+      "baseRate": 0.0257,
+      "brier": 0.01574,
+      "logLoss": 0.05354,
+      "auprc": 0.5663,
+      "brier_climatology": 0.02208,
+      "logLoss_climatology": 0.08352,
+      "bss_vs_climatology": 0.2871,
+      "auprc_climatology": 0.2096,
+      "brier_seasonal_climatology": 0.02036,
+      "logLoss_seasonal_climatology": 0.07872,
+      "bss_vs_seasonal_climatology": 0.2269,
+      "auprc_seasonal_climatology": 0.3365,
+      "brier_persistence": 0.02906,
+      "bss_vs_persistence": 0.4585,
+      "auprc_persistence": 0.2015,
+      "brier_climatology_x_persistence": 0.01921,
+      "logLoss_climatology_x_persistence": 0.07492,
+      "bss_vs_climatology_x_persistence": 0.1806,
+      "auprc_climatology_x_persistence": 0.3596,
+      "brier_seasonal_climatology_x_persistence": 0.01953,
+      "logLoss_seasonal_climatology_x_persistence": 0.07854,
+      "bss_vs_seasonal_climatology_x_persistence": 0.1943,
+      "auprc_seasonal_climatology_x_persistence": 0.3644,
+      "bss_vs_climatology_ci95": [
+       0.2078,
+       0.3691
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1429,
+       0.2463
+      ]
+     },
+     "overallUncalibrated": {
+      "n": 31172,
+      "positives": 800,
+      "baseRate": 0.0257,
+      "brier": 0.01541,
+      "logLoss": 0.05295,
+      "auprc": 0.5869,
+      "brier_climatology": 0.02208,
+      "logLoss_climatology": 0.08352,
+      "bss_vs_climatology": 0.3019,
+      "auprc_climatology": 0.2096,
+      "brier_seasonal_climatology": 0.02036,
+      "logLoss_seasonal_climatology": 0.07872,
+      "bss_vs_seasonal_climatology": 0.2429,
+      "auprc_seasonal_climatology": 0.3365,
+      "brier_persistence": 0.02906,
+      "bss_vs_persistence": 0.4697,
+      "auprc_persistence": 0.2015,
+      "brier_climatology_x_persistence": 0.01921,
+      "logLoss_climatology_x_persistence": 0.07492,
+      "bss_vs_climatology_x_persistence": 0.1976,
+      "auprc_climatology_x_persistence": 0.3596,
+      "brier_seasonal_climatology_x_persistence": 0.01953,
+      "logLoss_seasonal_climatology_x_persistence": 0.07854,
+      "bss_vs_seasonal_climatology_x_persistence": 0.211,
+      "auprc_seasonal_climatology_x_persistence": 0.3644,
+      "bss_vs_climatology_ci95": [
+       0.216,
+       0.3923
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1529,
+       0.2667
+      ]
+     },
+     "reliability": [
+      {
+       "bin": "0.0-0.1",
+       "n": 29136,
+       "meanPredicted": 0.0055,
+       "observedFrequency": 0.0043
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 602,
+       "meanPredicted": 0.1424,
+       "observedFrequency": 0.1429
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 592,
+       "meanPredicted": 0.25,
+       "observedFrequency": 0.2382
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 293,
+       "meanPredicted": 0.35,
+       "observedFrequency": 0.3652
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 261,
+       "meanPredicted": 0.4427,
+       "observedFrequency": 0.4598
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 171,
+       "meanPredicted": 0.5692,
+       "observedFrequency": 0.6784
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 110,
+       "meanPredicted": 0.6041,
+       "observedFrequency": 0.9091
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 7,
+       "meanPredicted": 0.7381,
+       "observedFrequency": 0.8571
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 0,
+       "meanPredicted": null,
+       "observedFrequency": null
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 0,
+       "meanPredicted": null,
+       "observedFrequency": null
+      }
+     ],
+     "byAirport": {
+      "VAAH": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00052,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 7e-05,
+       "bss_vs_climatology": -38.7692,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 7e-05,
+       "bss_vs_seasonal_climatology": -3.9898,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 7e-05,
+       "bss_vs_climatology_x_persistence": -37.4693,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 8e-05,
+       "bss_vs_seasonal_climatology_x_persistence": -3.7183,
+       "bss_vs_climatology_ci95": [
+        -79.3978,
+        -9.3584
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        -0.2532
+       ]
+      },
+      "VABB": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00016,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.0,
+       "bss_vs_climatology": null,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.0,
+       "bss_vs_seasonal_climatology": null,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.0,
+       "bss_vs_climatology_x_persistence": null,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0,
+       "bss_vs_seasonal_climatology_x_persistence": null,
+       "bss_vs_climatology_ci95": [
+        NaN,
+        NaN
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        NaN
+       ]
+      },
+      "VANP": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00026,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00029,
+       "bss_vs_climatology": -0.8017,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00029,
+       "bss_vs_seasonal_climatology": 0.775,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00029,
+       "bss_vs_climatology_x_persistence": -0.7405,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0003,
+       "bss_vs_seasonal_climatology_x_persistence": 0.7842,
+       "bss_vs_climatology_ci95": [
+        -3.2955,
+        0.702
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.7653,
+        0.968
+       ]
+      },
+      "VEBS": {
+       "n": 1427,
+       "positives": 16,
+       "baseRate": 0.0112,
+       "brier": 0.01405,
+       "logLoss": 0.06036,
+       "auprc": 0.0501,
+       "brier_climatology": 0.01119,
+       "logLoss_climatology": 0.06314,
+       "bss_vs_climatology": -0.2553,
+       "auprc_climatology": 0.0157,
+       "brier_seasonal_climatology": 0.01169,
+       "logLoss_seasonal_climatology": 0.06563,
+       "bss_vs_seasonal_climatology": -0.2016,
+       "auprc_seasonal_climatology": 0.0144,
+       "brier_persistence": 0.02242,
+       "bss_vs_persistence": 0.3734,
+       "auprc_persistence": 0.0112,
+       "brier_climatology_x_persistence": 0.0113,
+       "logLoss_climatology_x_persistence": 0.0624,
+       "bss_vs_climatology_x_persistence": -0.2438,
+       "auprc_climatology_x_persistence": 0.0156,
+       "brier_seasonal_climatology_x_persistence": 0.01136,
+       "logLoss_seasonal_climatology_x_persistence": 0.062,
+       "bss_vs_seasonal_climatology_x_persistence": -0.2374,
+       "auprc_seasonal_climatology_x_persistence": 0.0162,
+       "bss_vs_climatology_ci95": [
+        -0.5269,
+        -0.0662
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.4888,
+        -0.0403
+       ]
+      },
+      "VECC": {
+       "n": 1428,
+       "positives": 9,
+       "baseRate": 0.0063,
+       "brier": 0.00582,
+       "logLoss": 0.02834,
+       "auprc": 0.1647,
+       "brier_climatology": 0.00629,
+       "logLoss_climatology": 0.03838,
+       "bss_vs_climatology": 0.0752,
+       "auprc_climatology": 0.0099,
+       "brier_seasonal_climatology": 0.00636,
+       "logLoss_seasonal_climatology": 0.04897,
+       "bss_vs_seasonal_climatology": 0.0849,
+       "auprc_seasonal_climatology": 0.019,
+       "brier_persistence": 0.01261,
+       "bss_vs_persistence": 0.5384,
+       "auprc_persistence": 0.0063,
+       "brier_climatology_x_persistence": 0.00631,
+       "logLoss_climatology_x_persistence": 0.03787,
+       "bss_vs_climatology_x_persistence": 0.0773,
+       "auprc_climatology_x_persistence": 0.01,
+       "brier_seasonal_climatology_x_persistence": 0.00629,
+       "logLoss_seasonal_climatology_x_persistence": 0.04763,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0743,
+       "auprc_seasonal_climatology_x_persistence": 0.0216,
+       "bss_vs_climatology_ci95": [
+        -0.2514,
+        0.5831
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.2478,
+        0.5784
+       ]
+      },
+      "VEGY": {
+       "n": 1417,
+       "positives": 112,
+       "baseRate": 0.079,
+       "brier": 0.04949,
+       "logLoss": 0.16006,
+       "auprc": 0.5121,
+       "brier_climatology": 0.07261,
+       "logLoss_climatology": 0.27682,
+       "bss_vs_climatology": 0.3184,
+       "auprc_climatology": 0.1046,
+       "brier_seasonal_climatology": 0.07048,
+       "logLoss_seasonal_climatology": 0.26224,
+       "bss_vs_seasonal_climatology": 0.2977,
+       "auprc_seasonal_climatology": 0.1897,
+       "brier_persistence": 0.09739,
+       "bss_vs_persistence": 0.4918,
+       "auprc_persistence": 0.1961,
+       "brier_climatology_x_persistence": 0.06404,
+       "logLoss_climatology_x_persistence": 0.24181,
+       "bss_vs_climatology_x_persistence": 0.2272,
+       "auprc_climatology_x_persistence": 0.2697,
+       "brier_seasonal_climatology_x_persistence": 0.07033,
+       "logLoss_seasonal_climatology_x_persistence": 0.28474,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2963,
+       "auprc_seasonal_climatology_x_persistence": 0.2151,
+       "bss_vs_climatology_ci95": [
+        0.1467,
+        0.4406
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0581,
+        0.4485
+       ]
+      },
+      "VEPT": {
+       "n": 1426,
+       "positives": 32,
+       "baseRate": 0.0224,
+       "brier": 0.02118,
+       "logLoss": 0.08111,
+       "auprc": 0.125,
+       "brier_climatology": 0.02239,
+       "logLoss_climatology": 0.10948,
+       "bss_vs_climatology": 0.0543,
+       "auprc_climatology": 0.0332,
+       "brier_seasonal_climatology": 0.02267,
+       "logLoss_seasonal_climatology": 0.09845,
+       "bss_vs_seasonal_climatology": 0.0659,
+       "auprc_seasonal_climatology": 0.0709,
+       "brier_persistence": 0.03927,
+       "bss_vs_persistence": 0.4607,
+       "auprc_persistence": 0.0353,
+       "brier_climatology_x_persistence": 0.0221,
+       "logLoss_climatology_x_persistence": 0.10455,
+       "bss_vs_climatology_x_persistence": 0.0419,
+       "auprc_climatology_x_persistence": 0.0589,
+       "brier_seasonal_climatology_x_persistence": 0.02139,
+       "logLoss_seasonal_climatology_x_persistence": 0.09218,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0098,
+       "auprc_seasonal_climatology_x_persistence": 0.1032,
+       "bss_vs_climatology_ci95": [
+        -0.0923,
+        0.2291
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.156,
+        0.1671
+       ]
+      },
+      "VERC": {
+       "n": 1422,
+       "positives": 11,
+       "baseRate": 0.0077,
+       "brier": 0.00763,
+       "logLoss": 0.03183,
+       "auprc": 0.0972,
+       "brier_climatology": 0.00767,
+       "logLoss_climatology": 0.04529,
+       "bss_vs_climatology": 0.0051,
+       "auprc_climatology": 0.0125,
+       "brier_seasonal_climatology": 0.00778,
+       "logLoss_seasonal_climatology": 0.09822,
+       "bss_vs_seasonal_climatology": 0.0191,
+       "auprc_seasonal_climatology": 0.0073,
+       "brier_persistence": 0.01547,
+       "bss_vs_persistence": 0.5066,
+       "auprc_persistence": 0.0077,
+       "brier_climatology_x_persistence": 0.00768,
+       "logLoss_climatology_x_persistence": 0.0455,
+       "bss_vs_climatology_x_persistence": 0.0057,
+       "auprc_climatology_x_persistence": 0.0124,
+       "brier_seasonal_climatology_x_persistence": 0.00778,
+       "logLoss_seasonal_climatology_x_persistence": 0.09797,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0187,
+       "auprc_seasonal_climatology_x_persistence": 0.0074,
+       "bss_vs_climatology_ci95": [
+        -4.4948,
+        0.1458
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.4253,
+        0.689
+       ]
+      },
+      "VIAR": {
+       "n": 1400,
+       "positives": 341,
+       "baseRate": 0.2436,
+       "brier": 0.10122,
+       "logLoss": 0.3058,
+       "auprc": 0.8035,
+       "brier_climatology": 0.18644,
+       "logLoss_climatology": 0.56352,
+       "bss_vs_climatology": 0.4571,
+       "auprc_climatology": 0.297,
+       "brier_seasonal_climatology": 0.15484,
+       "logLoss_seasonal_climatology": 0.46105,
+       "bss_vs_seasonal_climatology": 0.3463,
+       "auprc_seasonal_climatology": 0.5728,
+       "brier_persistence": 0.17429,
+       "bss_vs_persistence": 0.4192,
+       "auprc_persistence": 0.4996,
+       "brier_climatology_x_persistence": 0.13516,
+       "logLoss_climatology_x_persistence": 0.43374,
+       "bss_vs_climatology_x_persistence": 0.2511,
+       "auprc_climatology_x_persistence": 0.5488,
+       "brier_seasonal_climatology_x_persistence": 0.13771,
+       "logLoss_seasonal_climatology_x_persistence": 0.44663,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2649,
+       "auprc_seasonal_climatology_x_persistence": 0.6129,
+       "bss_vs_climatology_ci95": [
+        0.3057,
+        0.5661
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1914,
+        0.3236
+       ]
+      },
+      "VIDP": {
+       "n": 1398,
+       "positives": 80,
+       "baseRate": 0.0572,
+       "brier": 0.04743,
+       "logLoss": 0.15546,
+       "auprc": 0.2807,
+       "brier_climatology": 0.05315,
+       "logLoss_climatology": 0.20988,
+       "bss_vs_climatology": 0.1076,
+       "auprc_climatology": 0.0933,
+       "brier_seasonal_climatology": 0.05302,
+       "logLoss_seasonal_climatology": 0.19674,
+       "bss_vs_seasonal_climatology": 0.1055,
+       "auprc_seasonal_climatology": 0.1267,
+       "brier_persistence": 0.09299,
+       "bss_vs_persistence": 0.49,
+       "auprc_persistence": 0.0817,
+       "brier_climatology_x_persistence": 0.05294,
+       "logLoss_climatology_x_persistence": 0.20621,
+       "bss_vs_climatology_x_persistence": 0.1042,
+       "auprc_climatology_x_persistence": 0.1229,
+       "brier_seasonal_climatology_x_persistence": 0.05389,
+       "logLoss_seasonal_climatology_x_persistence": 0.19857,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1199,
+       "auprc_seasonal_climatology_x_persistence": 0.1131,
+       "bss_vs_climatology_ci95": [
+        -0.0569,
+        0.2466
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0088,
+        0.2244
+       ]
+      },
+      "VIJP": {
+       "n": 1388,
+       "positives": 31,
+       "baseRate": 0.0223,
+       "brier": 0.01408,
+       "logLoss": 0.04891,
+       "auprc": 0.5068,
+       "brier_climatology": 0.0218,
+       "logLoss_climatology": 0.11244,
+       "bss_vs_climatology": 0.3544,
+       "auprc_climatology": 0.0358,
+       "brier_seasonal_climatology": 0.02058,
+       "logLoss_seasonal_climatology": 0.08694,
+       "bss_vs_seasonal_climatology": 0.316,
+       "auprc_seasonal_climatology": 0.161,
+       "brier_persistence": 0.02161,
+       "bss_vs_persistence": 0.3487,
+       "auprc_persistence": 0.2772,
+       "brier_climatology_x_persistence": 0.02178,
+       "logLoss_climatology_x_persistence": 0.112,
+       "bss_vs_climatology_x_persistence": 0.3538,
+       "auprc_climatology_x_persistence": 0.1917,
+       "brier_seasonal_climatology_x_persistence": 0.02067,
+       "logLoss_seasonal_climatology_x_persistence": 0.08822,
+       "bss_vs_seasonal_climatology_x_persistence": 0.3188,
+       "auprc_seasonal_climatology_x_persistence": 0.2901,
+       "bss_vs_climatology_ci95": [
+        -5.4798,
+        0.4799
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -4.2169,
+        0.4476
+       ]
+      },
+      "VILK": {
+       "n": 1386,
+       "positives": 131,
+       "baseRate": 0.0945,
+       "brier": 0.0644,
+       "logLoss": 0.20678,
+       "auprc": 0.4321,
+       "brier_climatology": 0.08406,
+       "logLoss_climatology": 0.30113,
+       "bss_vs_climatology": 0.2338,
+       "auprc_climatology": 0.1303,
+       "brier_seasonal_climatology": 0.07911,
+       "logLoss_seasonal_climatology": 0.26965,
+       "bss_vs_seasonal_climatology": 0.1859,
+       "auprc_seasonal_climatology": 0.2104,
+       "brier_persistence": 0.12338,
+       "bss_vs_persistence": 0.478,
+       "auprc_persistence": 0.1782,
+       "brier_climatology_x_persistence": 0.08057,
+       "logLoss_climatology_x_persistence": 0.28538,
+       "bss_vs_climatology_x_persistence": 0.2006,
+       "auprc_climatology_x_persistence": 0.2363,
+       "brier_seasonal_climatology_x_persistence": 0.07902,
+       "logLoss_seasonal_climatology_x_persistence": 0.26638,
+       "bss_vs_seasonal_climatology_x_persistence": 0.185,
+       "auprc_seasonal_climatology_x_persistence": 0.2447,
+       "bss_vs_climatology_ci95": [
+        0.1257,
+        0.3632
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1128,
+        0.2585
+       ]
+      },
+      "VOBL": {
+       "n": 1428,
+       "positives": 30,
+       "baseRate": 0.021,
+       "brier": 0.01888,
+       "logLoss": 0.07592,
+       "auprc": 0.1543,
+       "brier_climatology": 0.01989,
+       "logLoss_climatology": 0.08537,
+       "bss_vs_climatology": 0.0511,
+       "auprc_climatology": 0.0705,
+       "brier_seasonal_climatology": 0.02057,
+       "logLoss_seasonal_climatology": 0.09626,
+       "bss_vs_seasonal_climatology": 0.0824,
+       "auprc_seasonal_climatology": 0.0573,
+       "brier_persistence": 0.03782,
+       "bss_vs_persistence": 0.5009,
+       "auprc_persistence": 0.0289,
+       "brier_climatology_x_persistence": 0.01981,
+       "logLoss_climatology_x_persistence": 0.0851,
+       "bss_vs_climatology_x_persistence": 0.0472,
+       "auprc_climatology_x_persistence": 0.0854,
+       "brier_seasonal_climatology_x_persistence": 0.0204,
+       "logLoss_seasonal_climatology_x_persistence": 0.09584,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0747,
+       "auprc_seasonal_climatology_x_persistence": 0.0636,
+       "bss_vs_climatology_ci95": [
+        -0.0334,
+        0.1087
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0482,
+        0.1457
+       ]
+      },
+      "VOCB": {
+       "n": 1424,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00068,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00014,
+       "bss_vs_climatology": -106.9861,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00014,
+       "bss_vs_seasonal_climatology": -12.6369,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00014,
+       "bss_vs_climatology_x_persistence": -104.4261,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00015,
+       "bss_vs_seasonal_climatology_x_persistence": -12.1802,
+       "bss_vs_climatology_ci95": [
+        -297.1823,
+        -7.9948
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        0.2734
+       ]
+      },
+      "VOCI": {
+       "n": 1413,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00042,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00021,
+       "bss_vs_climatology": -5.9243,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00022,
+       "bss_vs_seasonal_climatology": 0.1518,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00022,
+       "bss_vs_climatology_x_persistence": -5.7093,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00022,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1902,
+       "bss_vs_climatology_ci95": [
+        -15.1975,
+        -0.3127
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -Infinity,
+        0.702
+       ]
+      },
+      "VOCL": {
+       "n": 1428,
+       "positives": 1,
+       "baseRate": 0.0007,
+       "brier": 0.0007,
+       "logLoss": 0.00664,
+       "auprc": 0.0008,
+       "brier_climatology": 0.0007,
+       "logLoss_climatology": 0.00502,
+       "bss_vs_climatology": -0.0048,
+       "auprc_climatology": 0.0084,
+       "brier_seasonal_climatology": 0.00069,
+       "logLoss_seasonal_climatology": 0.00356,
+       "bss_vs_seasonal_climatology": -0.0163,
+       "auprc_seasonal_climatology": 0.0667,
+       "brier_persistence": 0.0014,
+       "bss_vs_persistence": 0.4984,
+       "auprc_persistence": 0.0007,
+       "brier_climatology_x_persistence": 0.0007,
+       "logLoss_climatology_x_persistence": 0.00502,
+       "bss_vs_climatology_x_persistence": -0.0048,
+       "auprc_climatology_x_persistence": 0.0085,
+       "brier_seasonal_climatology_x_persistence": 0.00069,
+       "logLoss_seasonal_climatology_x_persistence": 0.00355,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0166,
+       "auprc_seasonal_climatology_x_persistence": 0.0714,
+       "bss_vs_climatology_ci95": [
+        -39.935,
+        -0.0016
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        0.7404
+       ]
+      },
+      "VOHS": {
+       "n": 1412,
+       "positives": 5,
+       "baseRate": 0.0035,
+       "brier": 0.0034,
+       "logLoss": 0.01506,
+       "auprc": 0.2178,
+       "brier_climatology": 0.00354,
+       "logLoss_climatology": 0.03472,
+       "bss_vs_climatology": 0.0398,
+       "auprc_climatology": 0.0107,
+       "brier_seasonal_climatology": 0.00354,
+       "logLoss_seasonal_climatology": 0.04915,
+       "bss_vs_seasonal_climatology": 0.0412,
+       "auprc_seasonal_climatology": 0.0035,
+       "brier_persistence": 0.00496,
+       "bss_vs_persistence": 0.3148,
+       "auprc_persistence": 0.0528,
+       "brier_climatology_x_persistence": 0.00354,
+       "logLoss_climatology_x_persistence": 0.03467,
+       "bss_vs_climatology_x_persistence": 0.0398,
+       "auprc_climatology_x_persistence": 0.0066,
+       "brier_seasonal_climatology_x_persistence": 0.00354,
+       "logLoss_seasonal_climatology_x_persistence": 0.04916,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0412,
+       "auprc_seasonal_climatology_x_persistence": 0.0035,
+       "bss_vs_climatology_ci95": [
+        -126.0191,
+        0.047
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -15.2749,
+        0.1779
+       ]
+      },
+      "VOMD": {
+       "n": 1408,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00029,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00015,
+       "bss_vs_climatology": -3.5297,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00014,
+       "bss_vs_seasonal_climatology": 0.3414,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00016,
+       "bss_vs_climatology_x_persistence": -3.3359,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00014,
+       "bss_vs_seasonal_climatology_x_persistence": 0.3864,
+       "bss_vs_climatology_ci95": [
+        -9.4111,
+        -0.0345
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.3486,
+        0.8704
+       ]
+      },
+      "VOML": {
+       "n": 1425,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00096,
+       "auprc": null,
+       "brier_climatology": 1e-05,
+       "logLoss_climatology": 0.00164,
+       "bss_vs_climatology": 0.2802,
+       "brier_seasonal_climatology": 2e-05,
+       "logLoss_seasonal_climatology": 0.00164,
+       "bss_vs_seasonal_climatology": 0.6321,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 1e-05,
+       "logLoss_climatology_x_persistence": 0.00166,
+       "bss_vs_climatology_x_persistence": 0.3044,
+       "brier_seasonal_climatology_x_persistence": 2e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00169,
+       "bss_vs_seasonal_climatology_x_persistence": 0.6536,
+       "bss_vs_climatology_ci95": [
+        -0.3589,
+        0.7451
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.2999,
+        0.8559
+       ]
+      },
+      "VOMM": {
+       "n": 1416,
+       "positives": 1,
+       "baseRate": 0.0007,
+       "brier": 0.00102,
+       "logLoss": 0.00673,
+       "auprc": 0.0065,
+       "brier_climatology": 0.00071,
+       "logLoss_climatology": 0.00552,
+       "bss_vs_climatology": -0.4403,
+       "auprc_climatology": 0.0042,
+       "brier_seasonal_climatology": 0.00072,
+       "logLoss_seasonal_climatology": 0.00538,
+       "bss_vs_seasonal_climatology": -0.4101,
+       "auprc_seasonal_climatology": 0.0068,
+       "brier_persistence": 0.00141,
+       "bss_vs_persistence": 0.2788,
+       "auprc_persistence": 0.0007,
+       "brier_climatology_x_persistence": 0.00071,
+       "logLoss_climatology_x_persistence": 0.00547,
+       "bss_vs_climatology_x_persistence": -0.4416,
+       "auprc_climatology_x_persistence": 0.0043,
+       "brier_seasonal_climatology_x_persistence": 0.00072,
+       "logLoss_seasonal_climatology_x_persistence": 0.00533,
+       "bss_vs_seasonal_climatology_x_persistence": -0.4135,
+       "auprc_seasonal_climatology_x_persistence": 0.0069,
+       "bss_vs_climatology_ci95": [
+        -32.59,
+        0.2669
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -12.6459,
+        0.6966
+       ]
+      },
+      "VOTR": {
+       "n": 1415,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00079,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00028,
+       "bss_vs_climatology": -12.4659,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00029,
+       "bss_vs_seasonal_climatology": -0.7018,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00029,
+       "bss_vs_climatology_x_persistence": -12.1795,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00029,
+       "bss_vs_seasonal_climatology_x_persistence": -0.6734,
+       "bss_vs_climatology_ci95": [
+        -22.433,
+        -5.0496
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -6.65,
+        0.4671
+       ]
+      },
+      "VOTV": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00013,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.0,
+       "bss_vs_climatology": null,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.0,
+       "bss_vs_seasonal_climatology": null,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.0,
+       "bss_vs_climatology_x_persistence": null,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0,
+       "bss_vs_seasonal_climatology_x_persistence": null,
+       "bss_vs_climatology_ci95": [
+        NaN,
+        NaN
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        NaN
+       ]
+      }
+     }
+    },
+    "gate": {
+     "passed": false,
+     "checks": {
+      "overall_bss_vs_climatology": true,
+      "overall_bss_vs_seasonal_cxp": true,
+      "overall_bss_vs_seasonal_cxp_ci_low": true,
+      "VIDP_bss": false,
+      "VILK_bss": true,
+      "VIAR_bss": true,
+      "VIJP_bss": false,
+      "VEPT_bss": false,
+      "reliability": false
+     },
+     "maxReliabilityGap": 0.305
+    }
+   }
+  },
+  "chosenKind": "gbt",
+  "cvPerWinter": {
+   "2015-16": {
+    "baseRate": 0.0148,
+    "bss_vs_climatology": 0.0721,
+    "bss_vs_seasonal_climatology_x_persistence": 0.051
+   },
+   "2016-17": {
+    "baseRate": 0.0339,
+    "bss_vs_climatology": 0.2161,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2239
+   },
+   "2017-18": {
+    "baseRate": 0.0283,
+    "bss_vs_climatology": 0.2852,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2188
+   },
+   "2018-19": {
+    "baseRate": 0.0085,
+    "bss_vs_climatology": 0.183,
+    "bss_vs_seasonal_climatology_x_persistence": 0.129
+   },
+   "2019-20": {
+    "baseRate": 0.0197,
+    "bss_vs_climatology": 0.0948,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0323
+   },
+   "2020-21": {
+    "baseRate": 0.0304,
+    "bss_vs_climatology": 0.2581,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2242
+   },
+   "2021-22": {
+    "baseRate": 0.0165,
+    "bss_vs_climatology": 0.1377,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0898
+   },
+   "2022-23": {
+    "baseRate": 0.021,
+    "bss_vs_climatology": 0.2253,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0878
+   },
+   "2023-24": {
+    "baseRate": 0.0318,
+    "bss_vs_climatology": 0.1839,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0881
+   },
+   "2024-25": {
+    "baseRate": 0.0196,
+    "bss_vs_climatology": 0.2615,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2285
+   }
+  },
+  "baselinesOverall": {
+   "climatology": 0.02208,
+   "seasonal_climatology": 0.02036,
+   "persistence": 0.02906,
+   "climatology_x_persistence": 0.01921,
+   "seasonal_climatology_x_persistence": 0.01953
+  }
+ },
+ "12:y550": {
+  "issueHour": 12,
+  "label": "y550",
+  "trainRows": 298814,
+  "testRows": 31312,
+  "cv": {
+   "lr:0.01": 0.02779,
+   "lr:0.1": 0.02782,
+   "lr:1.0": 0.02782,
+   "gbt:0": 0.02624,
+   "gbt:1": 0.0264,
+   "gbt:2": 0.02684
+  },
+  "models": {
+   "lr": {
+    "config": 0.01,
+    "cvBrierUncalibrated": 0.02779,
+    "cvBrierCalibratedInSample": 0.0276,
+    "test": "not scored: not chosen by cross-validation"
+   },
+   "gbt": {
+    "config": {
+     "learning_rate": 0.05,
+     "max_iter": 200,
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 100
+    },
+    "cvBrierUncalibrated": 0.02624,
+    "cvBrierCalibratedInSample": 0.02616,
+    "test": {
+     "overall": {
+      "n": 31312,
+      "positives": 1474,
+      "baseRate": 0.0471,
+      "brier": 0.02633,
+      "logLoss": 0.08802,
+      "auprc": 0.6058,
+      "brier_climatology": 0.03803,
+      "logLoss_climatology": 0.13273,
+      "bss_vs_climatology": 0.3076,
+      "auprc_climatology": 0.2681,
+      "brier_seasonal_climatology": 0.03427,
+      "logLoss_seasonal_climatology": 0.12211,
+      "bss_vs_seasonal_climatology": 0.2316,
+      "auprc_seasonal_climatology": 0.3822,
+      "brier_persistence": 0.04331,
+      "bss_vs_persistence": 0.392,
+      "auprc_persistence": 0.3121,
+      "brier_climatology_x_persistence": 0.03062,
+      "logLoss_climatology_x_persistence": 0.11258,
+      "bss_vs_climatology_x_persistence": 0.1401,
+      "auprc_climatology_x_persistence": 0.49,
+      "brier_seasonal_climatology_x_persistence": 0.0316,
+      "logLoss_seasonal_climatology_x_persistence": 0.1158,
+      "bss_vs_seasonal_climatology_x_persistence": 0.1667,
+      "auprc_seasonal_climatology_x_persistence": 0.4822,
+      "bss_vs_climatology_ci95": [
+       0.2277,
+       0.3875
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1134,
+       0.2222
+      ]
+     },
+     "overallUncalibrated": {
+      "n": 31312,
+      "positives": 1474,
+      "baseRate": 0.0471,
+      "brier": 0.02636,
+      "logLoss": 0.0883,
+      "auprc": 0.6165,
+      "brier_climatology": 0.03803,
+      "logLoss_climatology": 0.13273,
+      "bss_vs_climatology": 0.3067,
+      "auprc_climatology": 0.2681,
+      "brier_seasonal_climatology": 0.03427,
+      "logLoss_seasonal_climatology": 0.12211,
+      "bss_vs_seasonal_climatology": 0.2306,
+      "auprc_seasonal_climatology": 0.3822,
+      "brier_persistence": 0.04331,
+      "bss_vs_persistence": 0.3912,
+      "auprc_persistence": 0.3121,
+      "brier_climatology_x_persistence": 0.03062,
+      "logLoss_climatology_x_persistence": 0.11258,
+      "bss_vs_climatology_x_persistence": 0.1391,
+      "auprc_climatology_x_persistence": 0.49,
+      "brier_seasonal_climatology_x_persistence": 0.0316,
+      "logLoss_seasonal_climatology_x_persistence": 0.1158,
+      "bss_vs_seasonal_climatology_x_persistence": 0.1657,
+      "auprc_seasonal_climatology_x_persistence": 0.4822,
+      "bss_vs_climatology_ci95": [
+       0.2253,
+       0.3877
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.1114,
+       0.2231
+      ]
+     },
+     "reliability": [
+      {
+       "bin": "0.0-0.1",
+       "n": 27992,
+       "meanPredicted": 0.0076,
+       "observedFrequency": 0.0064
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 1109,
+       "meanPredicted": 0.1479,
+       "observedFrequency": 0.1812
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 536,
+       "meanPredicted": 0.2505,
+       "observedFrequency": 0.3078
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 476,
+       "meanPredicted": 0.3366,
+       "observedFrequency": 0.3992
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 196,
+       "meanPredicted": 0.4476,
+       "observedFrequency": 0.4388
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 446,
+       "meanPredicted": 0.5478,
+       "observedFrequency": 0.5202
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 198,
+       "meanPredicted": 0.6532,
+       "observedFrequency": 0.6364
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 239,
+       "meanPredicted": 0.7539,
+       "observedFrequency": 0.8033
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 120,
+       "meanPredicted": 0.8424,
+       "observedFrequency": 0.85
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 0,
+       "meanPredicted": null,
+       "observedFrequency": null
+      }
+     ],
+     "byAirport": {
+      "VAAH": {
+       "n": 1428,
+       "positives": 6,
+       "baseRate": 0.0042,
+       "brier": 0.0043,
+       "logLoss": 0.03304,
+       "auprc": 0.0065,
+       "brier_climatology": 0.00419,
+       "logLoss_climatology": 0.0322,
+       "bss_vs_climatology": -0.0261,
+       "auprc_climatology": 0.0131,
+       "brier_seasonal_climatology": 0.0042,
+       "logLoss_seasonal_climatology": 0.05274,
+       "bss_vs_seasonal_climatology": -0.0237,
+       "auprc_seasonal_climatology": 0.0046,
+       "brier_persistence": 0.0084,
+       "bss_vs_persistence": 0.4886,
+       "auprc_persistence": 0.0042,
+       "brier_climatology_x_persistence": 0.00419,
+       "logLoss_climatology_x_persistence": 0.03217,
+       "bss_vs_climatology_x_persistence": -0.0261,
+       "auprc_climatology_x_persistence": 0.0132,
+       "brier_seasonal_climatology_x_persistence": 0.0042,
+       "logLoss_seasonal_climatology_x_persistence": 0.05274,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0237,
+       "auprc_seasonal_climatology_x_persistence": 0.0051,
+       "bss_vs_climatology_ci95": [
+        -55.156,
+        -0.0127
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -16.52,
+        -0.0085
+       ]
+      },
+      "VABB": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00019,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 7e-05,
+       "bss_vs_climatology": -5.4065,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 7e-05,
+       "bss_vs_seasonal_climatology": 0.1925,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 7e-05,
+       "bss_vs_climatology_x_persistence": -5.3635,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 7e-05,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2032,
+       "bss_vs_climatology_ci95": [
+        -12.7869,
+        -0.3007
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        0.8718
+       ]
+      },
+      "VANP": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00056,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00086,
+       "bss_vs_climatology": -0.8542,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00086,
+       "bss_vs_seasonal_climatology": 0.5583,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00088,
+       "bss_vs_climatology_x_persistence": -0.7846,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00089,
+       "bss_vs_seasonal_climatology_x_persistence": 0.5812,
+       "bss_vs_climatology_ci95": [
+        -3.2291,
+        0.707
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.2907,
+        0.9281
+       ]
+      },
+      "VEBS": {
+       "n": 1427,
+       "positives": 35,
+       "baseRate": 0.0245,
+       "brier": 0.02001,
+       "logLoss": 0.07983,
+       "auprc": 0.3573,
+       "brier_climatology": 0.02389,
+       "logLoss_climatology": 0.12545,
+       "bss_vs_climatology": 0.1624,
+       "auprc_climatology": 0.0425,
+       "brier_seasonal_climatology": 0.02484,
+       "logLoss_seasonal_climatology": 0.13663,
+       "bss_vs_seasonal_climatology": 0.1945,
+       "auprc_seasonal_climatology": 0.0339,
+       "brier_persistence": 0.03504,
+       "bss_vs_persistence": 0.429,
+       "auprc_persistence": 0.0992,
+       "brier_climatology_x_persistence": 0.02282,
+       "logLoss_climatology_x_persistence": 0.11805,
+       "bss_vs_climatology_x_persistence": 0.1233,
+       "auprc_climatology_x_persistence": 0.0911,
+       "brier_seasonal_climatology_x_persistence": 0.02414,
+       "logLoss_seasonal_climatology_x_persistence": 0.13215,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1713,
+       "auprc_seasonal_climatology_x_persistence": 0.036,
+       "bss_vs_climatology_ci95": [
+        -0.0724,
+        0.3098
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0505,
+        0.3157
+       ]
+      },
+      "VECC": {
+       "n": 1428,
+       "positives": 26,
+       "baseRate": 0.0182,
+       "brier": 0.01591,
+       "logLoss": 0.06619,
+       "auprc": 0.3117,
+       "brier_climatology": 0.01785,
+       "logLoss_climatology": 0.08885,
+       "bss_vs_climatology": 0.1087,
+       "auprc_climatology": 0.0346,
+       "brier_seasonal_climatology": 0.01799,
+       "logLoss_seasonal_climatology": 0.11163,
+       "bss_vs_seasonal_climatology": 0.1158,
+       "auprc_seasonal_climatology": 0.0545,
+       "brier_persistence": 0.03361,
+       "bss_vs_persistence": 0.5267,
+       "auprc_persistence": 0.0227,
+       "brier_climatology_x_persistence": 0.01776,
+       "logLoss_climatology_x_persistence": 0.08721,
+       "bss_vs_climatology_x_persistence": 0.1045,
+       "auprc_climatology_x_persistence": 0.0479,
+       "brier_seasonal_climatology_x_persistence": 0.0178,
+       "logLoss_seasonal_climatology_x_persistence": 0.10975,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1065,
+       "auprc_seasonal_climatology_x_persistence": 0.0516,
+       "bss_vs_climatology_ci95": [
+        -0.0932,
+        0.3255
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0851,
+        0.3201
+       ]
+      },
+      "VEGY": {
+       "n": 1417,
+       "positives": 230,
+       "baseRate": 0.1623,
+       "brier": 0.08812,
+       "logLoss": 0.27332,
+       "auprc": 0.6046,
+       "brier_climatology": 0.13667,
+       "logLoss_climatology": 0.448,
+       "bss_vs_climatology": 0.3552,
+       "auprc_climatology": 0.2181,
+       "brier_seasonal_climatology": 0.1251,
+       "logLoss_seasonal_climatology": 0.40052,
+       "bss_vs_seasonal_climatology": 0.2956,
+       "auprc_seasonal_climatology": 0.3618,
+       "brier_persistence": 0.14255,
+       "bss_vs_persistence": 0.3819,
+       "auprc_persistence": 0.3859,
+       "brier_climatology_x_persistence": 0.10635,
+       "logLoss_climatology_x_persistence": 0.35677,
+       "bss_vs_climatology_x_persistence": 0.1714,
+       "auprc_climatology_x_persistence": 0.4552,
+       "brier_seasonal_climatology_x_persistence": 0.12369,
+       "logLoss_seasonal_climatology_x_persistence": 0.39869,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2876,
+       "auprc_seasonal_climatology_x_persistence": 0.4101,
+       "bss_vs_climatology_ci95": [
+        0.1842,
+        0.4925
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0574,
+        0.4544
+       ]
+      },
+      "VEPT": {
+       "n": 1426,
+       "positives": 93,
+       "baseRate": 0.0652,
+       "brier": 0.05334,
+       "logLoss": 0.17622,
+       "auprc": 0.3262,
+       "brier_climatology": 0.06222,
+       "logLoss_climatology": 0.24363,
+       "bss_vs_climatology": 0.1426,
+       "auprc_climatology": 0.0941,
+       "brier_seasonal_climatology": 0.0595,
+       "logLoss_seasonal_climatology": 0.21074,
+       "bss_vs_seasonal_climatology": 0.1035,
+       "auprc_seasonal_climatology": 0.2035,
+       "brier_persistence": 0.09327,
+       "bss_vs_persistence": 0.4281,
+       "auprc_persistence": 0.126,
+       "brier_climatology_x_persistence": 0.05968,
+       "logLoss_climatology_x_persistence": 0.22724,
+       "bss_vs_climatology_x_persistence": 0.1062,
+       "auprc_climatology_x_persistence": 0.1721,
+       "brier_seasonal_climatology_x_persistence": 0.05694,
+       "logLoss_seasonal_climatology_x_persistence": 0.20273,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0632,
+       "auprc_seasonal_climatology_x_persistence": 0.2233,
+       "bss_vs_climatology_ci95": [
+        -0.0401,
+        0.3487
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0911,
+        0.2154
+       ]
+      },
+      "VERC": {
+       "n": 1422,
+       "positives": 21,
+       "baseRate": 0.0148,
+       "brier": 0.01368,
+       "logLoss": 0.05085,
+       "auprc": 0.1913,
+       "brier_climatology": 0.01454,
+       "logLoss_climatology": 0.07651,
+       "bss_vs_climatology": 0.0593,
+       "auprc_climatology": 0.0223,
+       "brier_seasonal_climatology": 0.01467,
+       "logLoss_seasonal_climatology": 0.08829,
+       "bss_vs_seasonal_climatology": 0.0675,
+       "auprc_seasonal_climatology": 0.0217,
+       "brier_persistence": 0.0225,
+       "bss_vs_persistence": 0.3922,
+       "auprc_persistence": 0.0679,
+       "brier_climatology_x_persistence": 0.01456,
+       "logLoss_climatology_x_persistence": 0.07715,
+       "bss_vs_climatology_x_persistence": 0.0605,
+       "auprc_climatology_x_persistence": 0.0196,
+       "brier_seasonal_climatology_x_persistence": 0.0146,
+       "logLoss_seasonal_climatology_x_persistence": 0.08738,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0634,
+       "auprc_seasonal_climatology_x_persistence": 0.0202,
+       "bss_vs_climatology_ci95": [
+        -2.6574,
+        0.1338
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -2.4077,
+        0.1367
+       ]
+      },
+      "VIAR": {
+       "n": 1421,
+       "positives": 498,
+       "baseRate": 0.3505,
+       "brier": 0.12957,
+       "logLoss": 0.39469,
+       "auprc": 0.7992,
+       "brier_climatology": 0.23021,
+       "logLoss_climatology": 0.65514,
+       "bss_vs_climatology": 0.4371,
+       "auprc_climatology": 0.4418,
+       "brier_seasonal_climatology": 0.1908,
+       "logLoss_seasonal_climatology": 0.5576,
+       "bss_vs_seasonal_climatology": 0.3209,
+       "auprc_seasonal_climatology": 0.6677,
+       "brier_persistence": 0.17804,
+       "bss_vs_persistence": 0.2722,
+       "auprc_persistence": 0.6455,
+       "brier_climatology_x_persistence": 0.14613,
+       "logLoss_climatology_x_persistence": 0.46206,
+       "bss_vs_climatology_x_persistence": 0.1133,
+       "auprc_climatology_x_persistence": 0.6975,
+       "brier_seasonal_climatology_x_persistence": 0.15293,
+       "logLoss_seasonal_climatology_x_persistence": 0.47807,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1527,
+       "auprc_seasonal_climatology_x_persistence": 0.7554,
+       "bss_vs_climatology_ci95": [
+        0.2283,
+        0.594
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0606,
+        0.251
+       ]
+      },
+      "VIDP": {
+       "n": 1403,
+       "positives": 216,
+       "baseRate": 0.154,
+       "brier": 0.08616,
+       "logLoss": 0.27008,
+       "auprc": 0.6005,
+       "brier_climatology": 0.13156,
+       "logLoss_climatology": 0.42903,
+       "bss_vs_climatology": 0.3451,
+       "auprc_climatology": 0.2009,
+       "brier_seasonal_climatology": 0.11554,
+       "logLoss_seasonal_climatology": 0.36665,
+       "bss_vs_seasonal_climatology": 0.2542,
+       "auprc_seasonal_climatology": 0.3482,
+       "brier_persistence": 0.13756,
+       "bss_vs_persistence": 0.3736,
+       "auprc_persistence": 0.3741,
+       "brier_climatology_x_persistence": 0.10208,
+       "logLoss_climatology_x_persistence": 0.34986,
+       "bss_vs_climatology_x_persistence": 0.1559,
+       "auprc_climatology_x_persistence": 0.4599,
+       "brier_seasonal_climatology_x_persistence": 0.10166,
+       "logLoss_seasonal_climatology_x_persistence": 0.32891,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1524,
+       "auprc_seasonal_climatology_x_persistence": 0.4805,
+       "bss_vs_climatology_ci95": [
+        0.1512,
+        0.5499
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.02,
+        0.2816
+       ]
+      },
+      "VIJP": {
+       "n": 1421,
+       "positives": 49,
+       "baseRate": 0.0345,
+       "brier": 0.02311,
+       "logLoss": 0.08073,
+       "auprc": 0.5014,
+       "brier_climatology": 0.03307,
+       "logLoss_climatology": 0.14661,
+       "bss_vs_climatology": 0.3011,
+       "auprc_climatology": 0.0569,
+       "brier_seasonal_climatology": 0.03026,
+       "logLoss_seasonal_climatology": 0.11003,
+       "bss_vs_seasonal_climatology": 0.2362,
+       "auprc_seasonal_climatology": 0.2082,
+       "brier_persistence": 0.04222,
+       "bss_vs_persistence": 0.4526,
+       "auprc_persistence": 0.1715,
+       "brier_climatology_x_persistence": 0.03024,
+       "logLoss_climatology_x_persistence": 0.13233,
+       "bss_vs_climatology_x_persistence": 0.2357,
+       "auprc_climatology_x_persistence": 0.1557,
+       "brier_seasonal_climatology_x_persistence": 0.0307,
+       "logLoss_seasonal_climatology_x_persistence": 0.11342,
+       "bss_vs_seasonal_climatology_x_persistence": 0.247,
+       "auprc_seasonal_climatology_x_persistence": 0.3255,
+       "bss_vs_climatology_ci95": [
+        -0.1045,
+        0.4693
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.1534,
+        0.4126
+       ]
+      },
+      "VILK": {
+       "n": 1407,
+       "positives": 202,
+       "baseRate": 0.1436,
+       "brier": 0.08889,
+       "logLoss": 0.26698,
+       "auprc": 0.4987,
+       "brier_climatology": 0.12322,
+       "logLoss_climatology": 0.40795,
+       "bss_vs_climatology": 0.2786,
+       "auprc_climatology": 0.1809,
+       "brier_seasonal_climatology": 0.11074,
+       "logLoss_seasonal_climatology": 0.34299,
+       "bss_vs_seasonal_climatology": 0.1973,
+       "auprc_seasonal_climatology": 0.3105,
+       "brier_persistence": 0.16489,
+       "bss_vs_persistence": 0.4609,
+       "auprc_persistence": 0.2603,
+       "brier_climatology_x_persistence": 0.11182,
+       "logLoss_climatology_x_persistence": 0.37198,
+       "bss_vs_climatology_x_persistence": 0.2051,
+       "auprc_climatology_x_persistence": 0.3223,
+       "brier_seasonal_climatology_x_persistence": 0.10819,
+       "logLoss_seasonal_climatology_x_persistence": 0.33475,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1784,
+       "auprc_seasonal_climatology_x_persistence": 0.3781,
+       "bss_vs_climatology_ci95": [
+        0.0733,
+        0.4977
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0746,
+        0.3012
+       ]
+      },
+      "VOBL": {
+       "n": 1428,
+       "positives": 69,
+       "baseRate": 0.0483,
+       "brier": 0.03942,
+       "logLoss": 0.14384,
+       "auprc": 0.2712,
+       "brier_climatology": 0.04282,
+       "logLoss_climatology": 0.15715,
+       "bss_vs_climatology": 0.0793,
+       "auprc_climatology": 0.1418,
+       "brier_seasonal_climatology": 0.04315,
+       "logLoss_seasonal_climatology": 0.15625,
+       "bss_vs_seasonal_climatology": 0.0864,
+       "auprc_seasonal_climatology": 0.1424,
+       "brier_persistence": 0.06583,
+       "bss_vs_persistence": 0.4011,
+       "auprc_persistence": 0.1346,
+       "brier_climatology_x_persistence": 0.04087,
+       "logLoss_climatology_x_persistence": 0.14949,
+       "bss_vs_climatology_x_persistence": 0.0354,
+       "auprc_climatology_x_persistence": 0.229,
+       "brier_seasonal_climatology_x_persistence": 0.043,
+       "logLoss_seasonal_climatology_x_persistence": 0.15651,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0831,
+       "auprc_seasonal_climatology_x_persistence": 0.1548,
+       "bss_vs_climatology_ci95": [
+        0.005,
+        0.1387
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0044,
+        0.1397
+       ]
+      },
+      "VOCB": {
+       "n": 1424,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00122,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00071,
+       "bss_vs_climatology": -3.5794,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00071,
+       "bss_vs_seasonal_climatology": -0.3384,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00072,
+       "bss_vs_climatology_x_persistence": -3.4245,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00072,
+       "bss_vs_seasonal_climatology_x_persistence": -0.2853,
+       "bss_vs_climatology_ci95": [
+        -7.7603,
+        -0.7086
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.7079,
+        0.4343
+       ]
+      },
+      "VOCI": {
+       "n": 1425,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.00142,
+       "logLoss": 0.00978,
+       "auprc": 0.0095,
+       "brier_climatology": 0.0014,
+       "logLoss_climatology": 0.00972,
+       "bss_vs_climatology": -0.0108,
+       "auprc_climatology": 0.0035,
+       "brier_seasonal_climatology": 0.00139,
+       "logLoss_seasonal_climatology": 0.00759,
+       "bss_vs_seasonal_climatology": -0.0162,
+       "auprc_seasonal_climatology": 0.0168,
+       "brier_persistence": 0.00281,
+       "bss_vs_persistence": 0.4957,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.0014,
+       "logLoss_climatology_x_persistence": 0.00972,
+       "bss_vs_climatology_x_persistence": -0.0108,
+       "auprc_climatology_x_persistence": 0.0035,
+       "brier_seasonal_climatology_x_persistence": 0.00139,
+       "logLoss_seasonal_climatology_x_persistence": 0.00759,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0157,
+       "auprc_seasonal_climatology_x_persistence": 0.017,
+       "bss_vs_climatology_ci95": [
+        -5.348,
+        0.0781
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.9745,
+        0.8148
+       ]
+      },
+      "VOCL": {
+       "n": 1428,
+       "positives": 3,
+       "baseRate": 0.0021,
+       "brier": 0.00213,
+       "logLoss": 0.01418,
+       "auprc": 0.0076,
+       "brier_climatology": 0.00209,
+       "logLoss_climatology": 0.0134,
+       "bss_vs_climatology": -0.0204,
+       "auprc_climatology": 0.0054,
+       "brier_seasonal_climatology": 0.00212,
+       "logLoss_seasonal_climatology": 0.02427,
+       "bss_vs_seasonal_climatology": -0.0082,
+       "auprc_seasonal_climatology": 0.0047,
+       "brier_persistence": 0.0042,
+       "bss_vs_persistence": 0.4921,
+       "auprc_persistence": 0.0021,
+       "brier_climatology_x_persistence": 0.00209,
+       "logLoss_climatology_x_persistence": 0.01352,
+       "bss_vs_climatology_x_persistence": -0.0201,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00211,
+       "logLoss_seasonal_climatology_x_persistence": 0.02423,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0093,
+       "auprc_seasonal_climatology_x_persistence": 0.0048,
+       "bss_vs_climatology_ci95": [
+        -4.2345,
+        0.2309
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.3773,
+        0.8768
+       ]
+      },
+      "VOHS": {
+       "n": 1424,
+       "positives": 17,
+       "baseRate": 0.0119,
+       "brier": 0.01042,
+       "logLoss": 0.04236,
+       "auprc": 0.2249,
+       "brier_climatology": 0.01172,
+       "logLoss_climatology": 0.06111,
+       "bss_vs_climatology": 0.1106,
+       "auprc_climatology": 0.0472,
+       "brier_seasonal_climatology": 0.01178,
+       "logLoss_seasonal_climatology": 0.09457,
+       "bss_vs_seasonal_climatology": 0.1154,
+       "auprc_seasonal_climatology": 0.0365,
+       "brier_persistence": 0.01615,
+       "bss_vs_persistence": 0.3547,
+       "auprc_persistence": 0.1003,
+       "brier_climatology_x_persistence": 0.01173,
+       "logLoss_climatology_x_persistence": 0.06198,
+       "bss_vs_climatology_x_persistence": 0.1115,
+       "auprc_climatology_x_persistence": 0.113,
+       "brier_seasonal_climatology_x_persistence": 0.01176,
+       "logLoss_seasonal_climatology_x_persistence": 0.09415,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1137,
+       "auprc_seasonal_climatology_x_persistence": 0.0365,
+       "bss_vs_climatology_ci95": [
+        -0.0685,
+        0.1662
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0601,
+        0.1743
+       ]
+      },
+      "VOMD": {
+       "n": 1420,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00041,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00023,
+       "bss_vs_climatology": -1.506,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00022,
+       "bss_vs_seasonal_climatology": 0.4419,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00023,
+       "bss_vs_climatology_x_persistence": -1.425,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00022,
+       "bss_vs_seasonal_climatology_x_persistence": 0.4703,
+       "bss_vs_climatology_ci95": [
+        -3.4162,
+        -0.0587
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.7944,
+        0.8218
+       ]
+      },
+      "VOML": {
+       "n": 1425,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.00173,
+       "logLoss": 0.01469,
+       "auprc": 0.0048,
+       "brier_climatology": 0.00161,
+       "logLoss_climatology": 0.01551,
+       "bss_vs_climatology": -0.0717,
+       "auprc_climatology": 0.0056,
+       "brier_seasonal_climatology": 0.00174,
+       "logLoss_seasonal_climatology": 0.01565,
+       "bss_vs_seasonal_climatology": 0.0082,
+       "auprc_seasonal_climatology": 0.004,
+       "brier_persistence": 0.00281,
+       "bss_vs_persistence": 0.3849,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.0016,
+       "logLoss_climatology_x_persistence": 0.01532,
+       "bss_vs_climatology_x_persistence": -0.078,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00174,
+       "logLoss_seasonal_climatology_x_persistence": 0.01549,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0053,
+       "auprc_seasonal_climatology_x_persistence": 0.0044,
+       "bss_vs_climatology_ci95": [
+        -0.3476,
+        0.1016
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.1208,
+        0.2868
+       ]
+      },
+      "VOMM": {
+       "n": 1428,
+       "positives": 5,
+       "baseRate": 0.0035,
+       "brier": 0.00356,
+       "logLoss": 0.02309,
+       "auprc": 0.0084,
+       "brier_climatology": 0.00346,
+       "logLoss_climatology": 0.01933,
+       "bss_vs_climatology": -0.0288,
+       "auprc_climatology": 0.0148,
+       "brier_seasonal_climatology": 0.00342,
+       "logLoss_seasonal_climatology": 0.01771,
+       "bss_vs_seasonal_climatology": -0.0401,
+       "auprc_seasonal_climatology": 0.0471,
+       "brier_persistence": 0.007,
+       "bss_vs_persistence": 0.4922,
+       "auprc_persistence": 0.0035,
+       "brier_climatology_x_persistence": 0.00346,
+       "logLoss_climatology_x_persistence": 0.01932,
+       "bss_vs_climatology_x_persistence": -0.0291,
+       "auprc_climatology_x_persistence": 0.0148,
+       "brier_seasonal_climatology_x_persistence": 0.00342,
+       "logLoss_seasonal_climatology_x_persistence": 0.01769,
+       "bss_vs_seasonal_climatology_x_persistence": -0.041,
+       "auprc_seasonal_climatology_x_persistence": 0.0442,
+       "bss_vs_climatology_ci95": [
+        -0.244,
+        0.1393
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.1685,
+        0.5508
+       ]
+      },
+      "VOTR": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00137,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00078,
+       "bss_vs_climatology": -4.6664,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00078,
+       "bss_vs_seasonal_climatology": -1.7634,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00079,
+       "bss_vs_climatology_x_persistence": -4.4722,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.0008,
+       "bss_vs_seasonal_climatology_x_persistence": -1.6547,
+       "bss_vs_climatology_ci95": [
+        -12.0786,
+        -0.5841
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -5.1755,
+        0.2797
+       ]
+      },
+      "VOTV": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00012,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.0,
+       "bss_vs_climatology": null,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.0,
+       "bss_vs_seasonal_climatology": null,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.0,
+       "bss_vs_climatology_x_persistence": null,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0,
+       "bss_vs_seasonal_climatology_x_persistence": null,
+       "bss_vs_climatology_ci95": [
+        NaN,
+        NaN
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        NaN
+       ]
+      }
+     }
+    },
+    "gate": {
+     "passed": false,
+     "checks": {
+      "overall_bss_vs_climatology": true,
+      "overall_bss_vs_seasonal_cxp": true,
+      "overall_bss_vs_seasonal_cxp_ci_low": true,
+      "VIDP_bss": true,
+      "VILK_bss": true,
+      "VIAR_bss": true,
+      "VIJP_bss": false,
+      "VEPT_bss": false,
+      "reliability": true
+     },
+     "maxReliabilityGap": 0.0626
+    }
+   }
+  },
+  "chosenKind": "gbt",
+  "cvPerWinter": {
+   "2015-16": {
+    "baseRate": 0.0448,
+    "bss_vs_climatology": 0.1685,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0801
+   },
+   "2016-17": {
+    "baseRate": 0.0611,
+    "bss_vs_climatology": 0.2936,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2619
+   },
+   "2017-18": {
+    "baseRate": 0.0491,
+    "bss_vs_climatology": 0.3629,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2224
+   },
+   "2018-19": {
+    "baseRate": 0.0196,
+    "bss_vs_climatology": 0.292,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1739
+   },
+   "2019-20": {
+    "baseRate": 0.0399,
+    "bss_vs_climatology": 0.1672,
+    "bss_vs_seasonal_climatology_x_persistence": 0.0655
+   },
+   "2020-21": {
+    "baseRate": 0.0515,
+    "bss_vs_climatology": 0.2895,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2379
+   },
+   "2021-22": {
+    "baseRate": 0.0339,
+    "bss_vs_climatology": 0.162,
+    "bss_vs_seasonal_climatology_x_persistence": 0.057
+   },
+   "2022-23": {
+    "baseRate": 0.0413,
+    "bss_vs_climatology": 0.3317,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1084
+   },
+   "2023-24": {
+    "baseRate": 0.0598,
+    "bss_vs_climatology": 0.2815,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1449
+   },
+   "2024-25": {
+    "baseRate": 0.0383,
+    "bss_vs_climatology": 0.2992,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2129
+   }
+  },
+  "baselinesOverall": {
+   "climatology": 0.03803,
+   "seasonal_climatology": 0.03427,
+   "persistence": 0.04331,
+   "climatology_x_persistence": 0.03062,
+   "seasonal_climatology_x_persistence": 0.0316
+  }
+ },
+ "21:y550": {
+  "issueHour": 21,
+  "label": "y550",
+  "trainRows": 298420,
+  "testRows": 31244,
+  "cv": {
+   "lr:0.01": 0.02572,
+   "lr:0.1": 0.02574,
+   "lr:1.0": 0.02574,
+   "gbt:0": 0.02374,
+   "gbt:1": 0.02385,
+   "gbt:2": 0.02434
+  },
+  "models": {
+   "lr": {
+    "config": 0.01,
+    "cvBrierUncalibrated": 0.02572,
+    "cvBrierCalibratedInSample": 0.02556,
+    "test": "not scored: not chosen by cross-validation"
+   },
+   "gbt": {
+    "config": {
+     "learning_rate": 0.05,
+     "max_iter": 200,
+     "max_leaf_nodes": 15,
+     "min_samples_leaf": 100
+    },
+    "cvBrierUncalibrated": 0.02374,
+    "cvBrierCalibratedInSample": 0.02366,
+    "test": {
+     "overall": {
+      "n": 31244,
+      "positives": 1474,
+      "baseRate": 0.0472,
+      "brier": 0.02316,
+      "logLoss": 0.079,
+      "auprc": 0.6886,
+      "brier_climatology": 0.03801,
+      "logLoss_climatology": 0.13257,
+      "bss_vs_climatology": 0.3907,
+      "auprc_climatology": 0.273,
+      "brier_seasonal_climatology": 0.03434,
+      "logLoss_seasonal_climatology": 0.12219,
+      "bss_vs_seasonal_climatology": 0.3255,
+      "auprc_seasonal_climatology": 0.3786,
+      "brier_persistence": 0.04334,
+      "bss_vs_persistence": 0.4656,
+      "auprc_persistence": 0.3125,
+      "brier_climatology_x_persistence": 0.03065,
+      "logLoss_climatology_x_persistence": 0.11259,
+      "bss_vs_climatology_x_persistence": 0.2445,
+      "auprc_climatology_x_persistence": 0.4915,
+      "brier_seasonal_climatology_x_persistence": 0.03169,
+      "logLoss_seasonal_climatology_x_persistence": 0.11599,
+      "bss_vs_seasonal_climatology_x_persistence": 0.2693,
+      "auprc_seasonal_climatology_x_persistence": 0.4822,
+      "bss_vs_climatology_ci95": [
+       0.3147,
+       0.4586
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.2137,
+       0.3202
+      ]
+     },
+     "overallUncalibrated": {
+      "n": 31244,
+      "positives": 1474,
+      "baseRate": 0.0472,
+      "brier": 0.02314,
+      "logLoss": 0.07905,
+      "auprc": 0.6992,
+      "brier_climatology": 0.03801,
+      "logLoss_climatology": 0.13257,
+      "bss_vs_climatology": 0.3913,
+      "auprc_climatology": 0.273,
+      "brier_seasonal_climatology": 0.03434,
+      "logLoss_seasonal_climatology": 0.12219,
+      "bss_vs_seasonal_climatology": 0.3262,
+      "auprc_seasonal_climatology": 0.3786,
+      "brier_persistence": 0.04334,
+      "bss_vs_persistence": 0.4661,
+      "auprc_persistence": 0.3125,
+      "brier_climatology_x_persistence": 0.03065,
+      "logLoss_climatology_x_persistence": 0.11259,
+      "bss_vs_climatology_x_persistence": 0.2452,
+      "auprc_climatology_x_persistence": 0.4915,
+      "brier_seasonal_climatology_x_persistence": 0.03169,
+      "logLoss_seasonal_climatology_x_persistence": 0.11599,
+      "bss_vs_seasonal_climatology_x_persistence": 0.27,
+      "auprc_seasonal_climatology_x_persistence": 0.4822,
+      "bss_vs_climatology_ci95": [
+       0.3149,
+       0.4601
+      ],
+      "bss_vs_seasonal_climatology_x_persistence_ci95": [
+       0.2137,
+       0.3221
+      ]
+     },
+     "reliability": [
+      {
+       "bin": "0.0-0.1",
+       "n": 27899,
+       "meanPredicted": 0.0074,
+       "observedFrequency": 0.0055
+      },
+      {
+       "bin": "0.1-0.2",
+       "n": 1194,
+       "meanPredicted": 0.1453,
+       "observedFrequency": 0.1499
+      },
+      {
+       "bin": "0.2-0.3",
+       "n": 526,
+       "meanPredicted": 0.2487,
+       "observedFrequency": 0.2681
+      },
+      {
+       "bin": "0.3-0.4",
+       "n": 365,
+       "meanPredicted": 0.3374,
+       "observedFrequency": 0.3699
+      },
+      {
+       "bin": "0.4-0.5",
+       "n": 235,
+       "meanPredicted": 0.4318,
+       "observedFrequency": 0.4128
+      },
+      {
+       "bin": "0.5-0.6",
+       "n": 272,
+       "meanPredicted": 0.5422,
+       "observedFrequency": 0.5846
+      },
+      {
+       "bin": "0.6-0.7",
+       "n": 186,
+       "meanPredicted": 0.6488,
+       "observedFrequency": 0.6989
+      },
+      {
+       "bin": "0.7-0.8",
+       "n": 192,
+       "meanPredicted": 0.7402,
+       "observedFrequency": 0.7604
+      },
+      {
+       "bin": "0.8-0.9",
+       "n": 165,
+       "meanPredicted": 0.8219,
+       "observedFrequency": 0.903
+      },
+      {
+       "bin": "0.9-1.0",
+       "n": 210,
+       "meanPredicted": 0.9619,
+       "observedFrequency": 0.881
+      }
+     ],
+     "byAirport": {
+      "VAAH": {
+       "n": 1428,
+       "positives": 6,
+       "baseRate": 0.0042,
+       "brier": 0.00424,
+       "logLoss": 0.0244,
+       "auprc": 0.0238,
+       "brier_climatology": 0.00419,
+       "logLoss_climatology": 0.03221,
+       "bss_vs_climatology": -0.0127,
+       "auprc_climatology": 0.0131,
+       "brier_seasonal_climatology": 0.0042,
+       "logLoss_seasonal_climatology": 0.05273,
+       "bss_vs_seasonal_climatology": -0.0104,
+       "auprc_seasonal_climatology": 0.0054,
+       "brier_persistence": 0.0084,
+       "bss_vs_persistence": 0.4953,
+       "auprc_persistence": 0.0042,
+       "brier_climatology_x_persistence": 0.00419,
+       "logLoss_climatology_x_persistence": 0.03215,
+       "bss_vs_climatology_x_persistence": -0.0127,
+       "auprc_climatology_x_persistence": 0.0132,
+       "brier_seasonal_climatology_x_persistence": 0.0042,
+       "logLoss_seasonal_climatology_x_persistence": 0.05273,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0103,
+       "auprc_seasonal_climatology_x_persistence": 0.0051,
+       "bss_vs_climatology_ci95": [
+        -32.9886,
+        0.0018
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -10.6909,
+        0.0051
+       ]
+      },
+      "VABB": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00017,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 7e-05,
+       "bss_vs_climatology": -4.8194,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 7e-05,
+       "bss_vs_seasonal_climatology": 0.2615,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 7e-05,
+       "bss_vs_climatology_x_persistence": -4.7802,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 7e-05,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2713,
+       "bss_vs_climatology_ci95": [
+        -9.9695,
+        -0.6879
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        0.8592
+       ]
+      },
+      "VANP": {
+       "n": 1428,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 3e-05,
+       "logLoss": 0.00108,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00087,
+       "bss_vs_climatology": -17.0348,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00086,
+       "bss_vs_seasonal_climatology": -3.3354,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00088,
+       "bss_vs_climatology_x_persistence": -16.3863,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00088,
+       "bss_vs_seasonal_climatology_x_persistence": -3.1107,
+       "bss_vs_climatology_ci95": [
+        -50.5722,
+        0.6285
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -17.0973,
+        0.9126
+       ]
+      },
+      "VEBS": {
+       "n": 1427,
+       "positives": 35,
+       "baseRate": 0.0245,
+       "brier": 0.02093,
+       "logLoss": 0.08241,
+       "auprc": 0.2878,
+       "brier_climatology": 0.02389,
+       "logLoss_climatology": 0.12545,
+       "bss_vs_climatology": 0.1237,
+       "auprc_climatology": 0.0425,
+       "brier_seasonal_climatology": 0.02484,
+       "logLoss_seasonal_climatology": 0.13663,
+       "bss_vs_seasonal_climatology": 0.1573,
+       "auprc_seasonal_climatology": 0.0339,
+       "brier_persistence": 0.03504,
+       "bss_vs_persistence": 0.4027,
+       "auprc_persistence": 0.0992,
+       "brier_climatology_x_persistence": 0.02282,
+       "logLoss_climatology_x_persistence": 0.11806,
+       "bss_vs_climatology_x_persistence": 0.0829,
+       "auprc_climatology_x_persistence": 0.0911,
+       "brier_seasonal_climatology_x_persistence": 0.02414,
+       "logLoss_seasonal_climatology_x_persistence": 0.13213,
+       "bss_vs_seasonal_climatology_x_persistence": 0.133,
+       "auprc_seasonal_climatology_x_persistence": 0.0361,
+       "bss_vs_climatology_ci95": [
+        -0.0904,
+        0.2346
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0765,
+        0.2424
+       ]
+      },
+      "VECC": {
+       "n": 1428,
+       "positives": 26,
+       "baseRate": 0.0182,
+       "brier": 0.01514,
+       "logLoss": 0.06392,
+       "auprc": 0.326,
+       "brier_climatology": 0.01785,
+       "logLoss_climatology": 0.08884,
+       "bss_vs_climatology": 0.1518,
+       "auprc_climatology": 0.0346,
+       "brier_seasonal_climatology": 0.01799,
+       "logLoss_seasonal_climatology": 0.11161,
+       "bss_vs_seasonal_climatology": 0.1585,
+       "auprc_seasonal_climatology": 0.0545,
+       "brier_persistence": 0.03361,
+       "bss_vs_persistence": 0.5496,
+       "auprc_persistence": 0.0227,
+       "brier_climatology_x_persistence": 0.01776,
+       "logLoss_climatology_x_persistence": 0.08721,
+       "bss_vs_climatology_x_persistence": 0.1478,
+       "auprc_climatology_x_persistence": 0.0479,
+       "brier_seasonal_climatology_x_persistence": 0.0178,
+       "logLoss_seasonal_climatology_x_persistence": 0.10975,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1497,
+       "auprc_seasonal_climatology_x_persistence": 0.0516,
+       "bss_vs_climatology_ci95": [
+        -0.0738,
+        0.4219
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0693,
+        0.4157
+       ]
+      },
+      "VEGY": {
+       "n": 1417,
+       "positives": 230,
+       "baseRate": 0.1623,
+       "brier": 0.0715,
+       "logLoss": 0.22751,
+       "auprc": 0.7004,
+       "brier_climatology": 0.13668,
+       "logLoss_climatology": 0.44828,
+       "bss_vs_climatology": 0.4768,
+       "auprc_climatology": 0.2181,
+       "brier_seasonal_climatology": 0.12492,
+       "logLoss_seasonal_climatology": 0.3989,
+       "bss_vs_seasonal_climatology": 0.4276,
+       "auprc_seasonal_climatology": 0.3618,
+       "brier_persistence": 0.14255,
+       "bss_vs_persistence": 0.4984,
+       "auprc_persistence": 0.3859,
+       "brier_climatology_x_persistence": 0.10639,
+       "logLoss_climatology_x_persistence": 0.35698,
+       "bss_vs_climatology_x_persistence": 0.3279,
+       "auprc_climatology_x_persistence": 0.4552,
+       "brier_seasonal_climatology_x_persistence": 0.12362,
+       "logLoss_seasonal_climatology_x_persistence": 0.39761,
+       "bss_vs_seasonal_climatology_x_persistence": 0.4216,
+       "auprc_seasonal_climatology_x_persistence": 0.4094,
+       "bss_vs_climatology_ci95": [
+        0.3219,
+        0.5964
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.2286,
+        0.55
+       ]
+      },
+      "VEPT": {
+       "n": 1426,
+       "positives": 93,
+       "baseRate": 0.0652,
+       "brier": 0.04549,
+       "logLoss": 0.14825,
+       "auprc": 0.4423,
+       "brier_climatology": 0.06223,
+       "logLoss_climatology": 0.24367,
+       "bss_vs_climatology": 0.2689,
+       "auprc_climatology": 0.0941,
+       "brier_seasonal_climatology": 0.0595,
+       "logLoss_seasonal_climatology": 0.21072,
+       "bss_vs_seasonal_climatology": 0.2354,
+       "auprc_seasonal_climatology": 0.2035,
+       "brier_persistence": 0.09327,
+       "bss_vs_persistence": 0.5122,
+       "auprc_persistence": 0.126,
+       "brier_climatology_x_persistence": 0.05969,
+       "logLoss_climatology_x_persistence": 0.22725,
+       "bss_vs_climatology_x_persistence": 0.2378,
+       "auprc_climatology_x_persistence": 0.1721,
+       "brier_seasonal_climatology_x_persistence": 0.05693,
+       "logLoss_seasonal_climatology_x_persistence": 0.20268,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2009,
+       "auprc_seasonal_climatology_x_persistence": 0.2234,
+       "bss_vs_climatology_ci95": [
+        0.1515,
+        0.4662
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1055,
+        0.3257
+       ]
+      },
+      "VERC": {
+       "n": 1422,
+       "positives": 21,
+       "baseRate": 0.0148,
+       "brier": 0.01228,
+       "logLoss": 0.04433,
+       "auprc": 0.4457,
+       "brier_climatology": 0.01454,
+       "logLoss_climatology": 0.07651,
+       "bss_vs_climatology": 0.1557,
+       "auprc_climatology": 0.0223,
+       "brier_seasonal_climatology": 0.01467,
+       "logLoss_seasonal_climatology": 0.08841,
+       "bss_vs_seasonal_climatology": 0.1633,
+       "auprc_seasonal_climatology": 0.0216,
+       "brier_persistence": 0.0225,
+       "bss_vs_persistence": 0.4545,
+       "auprc_persistence": 0.0679,
+       "brier_climatology_x_persistence": 0.01456,
+       "logLoss_climatology_x_persistence": 0.07716,
+       "bss_vs_climatology_x_persistence": 0.1568,
+       "auprc_climatology_x_persistence": 0.0196,
+       "brier_seasonal_climatology_x_persistence": 0.0146,
+       "logLoss_seasonal_climatology_x_persistence": 0.08742,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1594,
+       "auprc_seasonal_climatology_x_persistence": 0.0202,
+       "bss_vs_climatology_ci95": [
+        -3.0887,
+        0.2552
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -2.2821,
+        0.2583
+       ]
+      },
+      "VIAR": {
+       "n": 1400,
+       "positives": 498,
+       "baseRate": 0.3557,
+       "brier": 0.09945,
+       "logLoss": 0.32002,
+       "auprc": 0.8785,
+       "brier_climatology": 0.23221,
+       "logLoss_climatology": 0.65944,
+       "bss_vs_climatology": 0.5717,
+       "auprc_climatology": 0.4492,
+       "brier_seasonal_climatology": 0.19312,
+       "logLoss_seasonal_climatology": 0.56313,
+       "bss_vs_seasonal_climatology": 0.485,
+       "auprc_seasonal_climatology": 0.6678,
+       "brier_persistence": 0.18071,
+       "bss_vs_persistence": 0.4497,
+       "auprc_persistence": 0.6468,
+       "brier_climatology_x_persistence": 0.14803,
+       "logLoss_climatology_x_persistence": 0.46679,
+       "bss_vs_climatology_x_persistence": 0.3282,
+       "auprc_climatology_x_persistence": 0.6992,
+       "brier_seasonal_climatology_x_persistence": 0.15559,
+       "logLoss_seasonal_climatology_x_persistence": 0.4851,
+       "bss_vs_seasonal_climatology_x_persistence": 0.3608,
+       "auprc_seasonal_climatology_x_persistence": 0.7555,
+       "bss_vs_climatology_ci95": [
+        0.3503,
+        0.7374
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.2366,
+        0.4846
+       ]
+      },
+      "VIDP": {
+       "n": 1398,
+       "positives": 216,
+       "baseRate": 0.1545,
+       "brier": 0.07452,
+       "logLoss": 0.2405,
+       "auprc": 0.7067,
+       "brier_climatology": 0.13176,
+       "logLoss_climatology": 0.42932,
+       "bss_vs_climatology": 0.4344,
+       "auprc_climatology": 0.2021,
+       "brier_seasonal_climatology": 0.11598,
+       "logLoss_seasonal_climatology": 0.36724,
+       "bss_vs_seasonal_climatology": 0.3575,
+       "auprc_seasonal_climatology": 0.3469,
+       "brier_persistence": 0.13662,
+       "bss_vs_persistence": 0.4546,
+       "auprc_persistence": 0.3772,
+       "brier_climatology_x_persistence": 0.102,
+       "logLoss_climatology_x_persistence": 0.34973,
+       "bss_vs_climatology_x_persistence": 0.2694,
+       "auprc_climatology_x_persistence": 0.4661,
+       "brier_seasonal_climatology_x_persistence": 0.10208,
+       "logLoss_seasonal_climatology_x_persistence": 0.32966,
+       "bss_vs_seasonal_climatology_x_persistence": 0.27,
+       "auprc_seasonal_climatology_x_persistence": 0.4786,
+       "bss_vs_climatology_ci95": [
+        0.2225,
+        0.6344
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.1065,
+        0.4276
+       ]
+      },
+      "VIJP": {
+       "n": 1400,
+       "positives": 49,
+       "baseRate": 0.035,
+       "brier": 0.02292,
+       "logLoss": 0.08246,
+       "auprc": 0.5683,
+       "brier_climatology": 0.03356,
+       "logLoss_climatology": 0.1484,
+       "bss_vs_climatology": 0.3169,
+       "auprc_climatology": 0.0579,
+       "brier_seasonal_climatology": 0.03073,
+       "logLoss_seasonal_climatology": 0.11174,
+       "bss_vs_seasonal_climatology": 0.2541,
+       "auprc_seasonal_climatology": 0.2082,
+       "brier_persistence": 0.04286,
+       "bss_vs_persistence": 0.4651,
+       "auprc_persistence": 0.1718,
+       "brier_climatology_x_persistence": 0.03068,
+       "logLoss_climatology_x_persistence": 0.13401,
+       "bss_vs_climatology_x_persistence": 0.2529,
+       "auprc_climatology_x_persistence": 0.1565,
+       "brier_seasonal_climatology_x_persistence": 0.03117,
+       "logLoss_seasonal_climatology_x_persistence": 0.11518,
+       "bss_vs_seasonal_climatology_x_persistence": 0.2646,
+       "auprc_seasonal_climatology_x_persistence": 0.3255,
+       "bss_vs_climatology_ci95": [
+        -0.1906,
+        0.5211
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.2491,
+        0.4704
+       ]
+      },
+      "VILK": {
+       "n": 1386,
+       "positives": 202,
+       "baseRate": 0.1457,
+       "brier": 0.08851,
+       "logLoss": 0.27198,
+       "auprc": 0.5034,
+       "brier_climatology": 0.1245,
+       "logLoss_climatology": 0.41099,
+       "bss_vs_climatology": 0.2891,
+       "auprc_climatology": 0.184,
+       "brier_seasonal_climatology": 0.11299,
+       "logLoss_seasonal_climatology": 0.34898,
+       "bss_vs_seasonal_climatology": 0.2166,
+       "auprc_seasonal_climatology": 0.3052,
+       "brier_persistence": 0.16739,
+       "bss_vs_persistence": 0.4712,
+       "auprc_persistence": 0.2616,
+       "brier_climatology_x_persistence": 0.11338,
+       "logLoss_climatology_x_persistence": 0.37608,
+       "bss_vs_climatology_x_persistence": 0.2193,
+       "auprc_climatology_x_persistence": 0.3232,
+       "brier_seasonal_climatology_x_persistence": 0.11006,
+       "logLoss_seasonal_climatology_x_persistence": 0.34007,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1958,
+       "auprc_seasonal_climatology_x_persistence": 0.3761,
+       "bss_vs_climatology_ci95": [
+        0.1397,
+        0.4904
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.117,
+        0.3136
+       ]
+      },
+      "VOBL": {
+       "n": 1428,
+       "positives": 69,
+       "baseRate": 0.0483,
+       "brier": 0.0391,
+       "logLoss": 0.1402,
+       "auprc": 0.2726,
+       "brier_climatology": 0.04282,
+       "logLoss_climatology": 0.15715,
+       "bss_vs_climatology": 0.087,
+       "auprc_climatology": 0.1418,
+       "brier_seasonal_climatology": 0.04315,
+       "logLoss_seasonal_climatology": 0.15625,
+       "bss_vs_seasonal_climatology": 0.094,
+       "auprc_seasonal_climatology": 0.1424,
+       "brier_persistence": 0.06583,
+       "bss_vs_persistence": 0.4061,
+       "auprc_persistence": 0.1346,
+       "brier_climatology_x_persistence": 0.04087,
+       "logLoss_climatology_x_persistence": 0.14949,
+       "bss_vs_climatology_x_persistence": 0.0434,
+       "auprc_climatology_x_persistence": 0.229,
+       "brier_seasonal_climatology_x_persistence": 0.043,
+       "logLoss_seasonal_climatology_x_persistence": 0.15651,
+       "bss_vs_seasonal_climatology_x_persistence": 0.0907,
+       "auprc_seasonal_climatology_x_persistence": 0.1548,
+       "bss_vs_climatology_ci95": [
+        0.0007,
+        0.1488
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        0.0049,
+        0.1501
+       ]
+      },
+      "VOCB": {
+       "n": 1424,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 1e-05,
+       "logLoss": 0.00101,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00071,
+       "bss_vs_climatology": -4.0045,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00071,
+       "bss_vs_seasonal_climatology": -0.4615,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00072,
+       "bss_vs_climatology_x_persistence": -3.8349,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.00072,
+       "bss_vs_seasonal_climatology_x_persistence": -0.4034,
+       "bss_vs_climatology_ci95": [
+        -9.1681,
+        -0.7034
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -3.2151,
+        0.4771
+       ]
+      },
+      "VOCI": {
+       "n": 1425,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.00142,
+       "logLoss": 0.01051,
+       "auprc": 0.0051,
+       "brier_climatology": 0.0014,
+       "logLoss_climatology": 0.00972,
+       "bss_vs_climatology": -0.0173,
+       "auprc_climatology": 0.0035,
+       "brier_seasonal_climatology": 0.00139,
+       "logLoss_seasonal_climatology": 0.00759,
+       "bss_vs_seasonal_climatology": -0.0228,
+       "auprc_seasonal_climatology": 0.0168,
+       "brier_persistence": 0.00281,
+       "bss_vs_persistence": 0.4925,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.0014,
+       "logLoss_climatology_x_persistence": 0.00972,
+       "bss_vs_climatology_x_persistence": -0.0173,
+       "auprc_climatology_x_persistence": 0.0035,
+       "brier_seasonal_climatology_x_persistence": 0.00139,
+       "logLoss_seasonal_climatology_x_persistence": 0.00759,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0222,
+       "auprc_seasonal_climatology_x_persistence": 0.017,
+       "bss_vs_climatology_ci95": [
+        -7.7684,
+        -0.0062
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -3.8572,
+        0.6537
+       ]
+      },
+      "VOCL": {
+       "n": 1428,
+       "positives": 3,
+       "baseRate": 0.0021,
+       "brier": 0.00216,
+       "logLoss": 0.01446,
+       "auprc": 0.0103,
+       "brier_climatology": 0.00209,
+       "logLoss_climatology": 0.0134,
+       "bss_vs_climatology": -0.0315,
+       "auprc_climatology": 0.0054,
+       "brier_seasonal_climatology": 0.00212,
+       "logLoss_seasonal_climatology": 0.02427,
+       "bss_vs_seasonal_climatology": -0.0192,
+       "auprc_seasonal_climatology": 0.0047,
+       "brier_persistence": 0.0042,
+       "bss_vs_persistence": 0.4866,
+       "auprc_persistence": 0.0021,
+       "brier_climatology_x_persistence": 0.00209,
+       "logLoss_climatology_x_persistence": 0.01352,
+       "bss_vs_climatology_x_persistence": -0.0312,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00211,
+       "logLoss_seasonal_climatology_x_persistence": 0.02423,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0202,
+       "auprc_seasonal_climatology_x_persistence": 0.0048,
+       "bss_vs_climatology_ci95": [
+        -11.0444,
+        0.179
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.3371,
+        0.8591
+       ]
+      },
+      "VOHS": {
+       "n": 1424,
+       "positives": 17,
+       "baseRate": 0.0119,
+       "brier": 0.01029,
+       "logLoss": 0.03998,
+       "auprc": 0.3057,
+       "brier_climatology": 0.01172,
+       "logLoss_climatology": 0.06105,
+       "bss_vs_climatology": 0.1222,
+       "auprc_climatology": 0.0472,
+       "brier_seasonal_climatology": 0.01178,
+       "logLoss_seasonal_climatology": 0.0945,
+       "bss_vs_seasonal_climatology": 0.127,
+       "auprc_seasonal_climatology": 0.0382,
+       "brier_persistence": 0.01615,
+       "bss_vs_persistence": 0.3632,
+       "auprc_persistence": 0.1003,
+       "brier_climatology_x_persistence": 0.01173,
+       "logLoss_climatology_x_persistence": 0.06192,
+       "bss_vs_climatology_x_persistence": 0.1232,
+       "auprc_climatology_x_persistence": 0.1132,
+       "brier_seasonal_climatology_x_persistence": 0.01176,
+       "logLoss_seasonal_climatology_x_persistence": 0.09409,
+       "bss_vs_seasonal_climatology_x_persistence": 0.1253,
+       "auprc_seasonal_climatology_x_persistence": 0.0373,
+       "bss_vs_climatology_ci95": [
+        -0.0234,
+        0.1758
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.0147,
+        0.1787
+       ]
+      },
+      "VOMD": {
+       "n": 1420,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 0.00033,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00023,
+       "bss_vs_climatology": -1.2219,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.00022,
+       "bss_vs_seasonal_climatology": 0.5032,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00023,
+       "bss_vs_climatology_x_persistence": -1.1422,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.00022,
+       "bss_vs_seasonal_climatology_x_persistence": 0.5273,
+       "bss_vs_climatology_ci95": [
+        -3.3415,
+        0.3586
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.7411,
+        0.8894
+       ]
+      },
+      "VOML": {
+       "n": 1425,
+       "positives": 2,
+       "baseRate": 0.0014,
+       "brier": 0.0024,
+       "logLoss": 0.01727,
+       "auprc": 0.0067,
+       "brier_climatology": 0.00161,
+       "logLoss_climatology": 0.01559,
+       "bss_vs_climatology": -0.4857,
+       "auprc_climatology": 0.0056,
+       "brier_seasonal_climatology": 0.00174,
+       "logLoss_seasonal_climatology": 0.01572,
+       "bss_vs_seasonal_climatology": -0.3746,
+       "auprc_seasonal_climatology": 0.0039,
+       "brier_persistence": 0.00281,
+       "bss_vs_persistence": 0.1467,
+       "auprc_persistence": 0.0014,
+       "brier_climatology_x_persistence": 0.0016,
+       "logLoss_climatology_x_persistence": 0.01533,
+       "bss_vs_climatology_x_persistence": -0.495,
+       "auprc_climatology_x_persistence": 0.0056,
+       "brier_seasonal_climatology_x_persistence": 0.00174,
+       "logLoss_seasonal_climatology_x_persistence": 0.0155,
+       "bss_vs_seasonal_climatology_x_persistence": -0.3789,
+       "auprc_seasonal_climatology_x_persistence": 0.0044,
+       "bss_vs_climatology_ci95": [
+        -2.5112,
+        -0.1911
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -1.7973,
+        -0.1402
+       ]
+      },
+      "VOMM": {
+       "n": 1428,
+       "positives": 5,
+       "baseRate": 0.0035,
+       "brier": 0.00357,
+       "logLoss": 0.01892,
+       "auprc": 0.0431,
+       "brier_climatology": 0.00346,
+       "logLoss_climatology": 0.01933,
+       "bss_vs_climatology": -0.0316,
+       "auprc_climatology": 0.0148,
+       "brier_seasonal_climatology": 0.00342,
+       "logLoss_seasonal_climatology": 0.0177,
+       "bss_vs_seasonal_climatology": -0.0429,
+       "auprc_seasonal_climatology": 0.0471,
+       "brier_persistence": 0.007,
+       "bss_vs_persistence": 0.4908,
+       "auprc_persistence": 0.0035,
+       "brier_climatology_x_persistence": 0.00346,
+       "logLoss_climatology_x_persistence": 0.01932,
+       "bss_vs_climatology_x_persistence": -0.0318,
+       "auprc_climatology_x_persistence": 0.0148,
+       "brier_seasonal_climatology_x_persistence": 0.00342,
+       "logLoss_seasonal_climatology_x_persistence": 0.01768,
+       "bss_vs_seasonal_climatology_x_persistence": -0.0439,
+       "auprc_seasonal_climatology_x_persistence": 0.0442,
+       "bss_vs_climatology_ci95": [
+        -1.106,
+        0.1213
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -0.9477,
+        0.4828
+       ]
+      },
+      "VOTR": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 4e-05,
+       "logLoss": 0.00208,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.00078,
+       "bss_vs_climatology": -14.0815,
+       "brier_seasonal_climatology": 1e-05,
+       "logLoss_seasonal_climatology": 0.00078,
+       "bss_vs_seasonal_climatology": -6.374,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.00079,
+       "bss_vs_climatology_x_persistence": -13.564,
+       "brier_seasonal_climatology_x_persistence": 1e-05,
+       "logLoss_seasonal_climatology_x_persistence": 0.0008,
+       "bss_vs_seasonal_climatology_x_persistence": -6.0854,
+       "bss_vs_climatology_ci95": [
+        -29.2817,
+        -3.5109
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        -15.58,
+        -0.8538
+       ]
+      },
+      "VOTV": {
+       "n": 1427,
+       "positives": 0,
+       "baseRate": 0.0,
+       "brier": 0.0,
+       "logLoss": 8e-05,
+       "auprc": null,
+       "brier_climatology": 0.0,
+       "logLoss_climatology": 0.0,
+       "bss_vs_climatology": null,
+       "brier_seasonal_climatology": 0.0,
+       "logLoss_seasonal_climatology": 0.0,
+       "bss_vs_seasonal_climatology": null,
+       "brier_persistence": 0.0,
+       "bss_vs_persistence": null,
+       "brier_climatology_x_persistence": 0.0,
+       "logLoss_climatology_x_persistence": 0.0,
+       "bss_vs_climatology_x_persistence": null,
+       "brier_seasonal_climatology_x_persistence": 0.0,
+       "logLoss_seasonal_climatology_x_persistence": 0.0,
+       "bss_vs_seasonal_climatology_x_persistence": null,
+       "bss_vs_climatology_ci95": [
+        NaN,
+        NaN
+       ],
+       "bss_vs_seasonal_climatology_x_persistence_ci95": [
+        NaN,
+        NaN
+       ]
+      }
+     }
+    },
+    "gate": {
+     "passed": false,
+     "checks": {
+      "overall_bss_vs_climatology": true,
+      "overall_bss_vs_seasonal_cxp": true,
+      "overall_bss_vs_seasonal_cxp_ci_low": true,
+      "VIDP_bss": true,
+      "VILK_bss": true,
+      "VIAR_bss": true,
+      "VIJP_bss": false,
+      "VEPT_bss": true,
+      "reliability": true
+     },
+     "maxReliabilityGap": 0.0811
+    }
+   }
+  },
+  "chosenKind": "gbt",
+  "cvPerWinter": {
+   "2015-16": {
+    "baseRate": 0.0443,
+    "bss_vs_climatology": 0.2315,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1445
+   },
+   "2016-17": {
+    "baseRate": 0.0613,
+    "bss_vs_climatology": 0.4238,
+    "bss_vs_seasonal_climatology_x_persistence": 0.3938
+   },
+   "2017-18": {
+    "baseRate": 0.0492,
+    "bss_vs_climatology": 0.4484,
+    "bss_vs_seasonal_climatology_x_persistence": 0.326
+   },
+   "2018-19": {
+    "baseRate": 0.0196,
+    "bss_vs_climatology": 0.3396,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2281
+   },
+   "2019-20": {
+    "baseRate": 0.0403,
+    "bss_vs_climatology": 0.2218,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1253
+   },
+   "2020-21": {
+    "baseRate": 0.0527,
+    "bss_vs_climatology": 0.3591,
+    "bss_vs_seasonal_climatology_x_persistence": 0.3078
+   },
+   "2021-22": {
+    "baseRate": 0.0342,
+    "bss_vs_climatology": 0.2382,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1423
+   },
+   "2022-23": {
+    "baseRate": 0.0413,
+    "bss_vs_climatology": 0.3767,
+    "bss_vs_seasonal_climatology_x_persistence": 0.1687
+   },
+   "2023-24": {
+    "baseRate": 0.0597,
+    "bss_vs_climatology": 0.3572,
+    "bss_vs_seasonal_climatology_x_persistence": 0.235
+   },
+   "2024-25": {
+    "baseRate": 0.038,
+    "bss_vs_climatology": 0.3254,
+    "bss_vs_seasonal_climatology_x_persistence": 0.2408
+   }
+  },
+  "baselinesOverall": {
+   "climatology": 0.03801,
+   "seasonal_climatology": 0.03434,
+   "persistence": 0.04334,
+   "climatology_x_persistence": 0.03065,
+   "seasonal_climatology_x_persistence": 0.03169
+  }
+ }
+}
