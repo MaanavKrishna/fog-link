@@ -1,0 +1,37 @@
+import { App } from "aws-cdk-lib";
+import { type FogLinkConfig, FogLinkStack } from "../lib/foglink-stack";
+
+const app = new App();
+
+/** Context values come from cdk.json or `-c key=value`; command-line values are strings. */
+function ctx(key: string): string | undefined {
+  const value: unknown = app.node.tryGetContext(key);
+  if (value === undefined || value === null || value === "") return undefined;
+  return String(value);
+}
+
+function flag(key: string, fallback: boolean): boolean {
+  const value = ctx(key);
+  return value === undefined ? fallback : value === "true";
+}
+
+const config: FogLinkConfig = {
+  corsOrigins: (ctx("corsOrigins") ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean),
+  weatherAirports: ctx("weatherAirports") ?? "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR",
+  pulseAirports: ctx("pulseAirports") ?? "DEL",
+  pulseEnabled: flag("pulseEnabled", true),
+  ssmPrefix: ctx("ssmPrefix") ?? "/foglink",
+  ssmKmsKeyArn: ctx("ssmKmsKeyArn"),
+  bedrockModelId: ctx("bedrockModelId"),
+  bundleStrands: flag("bundleStrands", false),
+  budgetUsd: Number(ctx("budgetUsd") ?? 20),
+  alertEmail: ctx("alertEmail"),
+};
+
+new FogLinkStack(app, "FogLink", config, {
+  description: "Fog Link: API, scheduled jobs and cache",
+  env: {
+    account: process.env.CDK_DEFAULT_ACCOUNT,
+    region: ctx("region") ?? process.env.CDK_DEFAULT_REGION ?? "ap-south-1",
+  },
+});

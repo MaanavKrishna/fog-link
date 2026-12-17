@@ -1,0 +1,293 @@
+import { Annotations, CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from "aws-cdk-lib";
+import * as apigw from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
+import * as budgets from "aws-cdk-lib/aws-budgets";
+import * as cloudwatch from "aws-cdk-lib/aws-cloudwatch";
+import * as cwActions from "aws-cdk-lib/aws-cloudwatch-actions";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import * as iam from "aws-cdk-lib/aws-iam";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as logs from "aws-cdk-lib/aws-logs";
+import * as scheduler from "aws-cdk-lib/aws-scheduler";
+import * as sns from "aws-cdk-lib/aws-sns";
+import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
+import type { Construct } from "constructs";
+import { textModelStatements } from "./bedrock";
+import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
+
+export interface FogLinkConfig {
+  /** Browser origins allowed to call the API, no wildcard. */
+  readonly corsOrigins: string[];
+  readonly weatherAirports: string;
+  readonly pulseAirports: string;
+  /** adsb.fi snapshot schedule on or off (their terms: personal, non-commercial; a public demo needs their OK). */
+  readonly pulseEnabled: boolean;
+  /** SSM path prefix of the two SecureString keys. */
+  readonly ssmPrefix: string;
+  /** Customer managed KMS key of the SSM parameters, if they do not use the default aws/ssm key. */
+  readonly ssmKmsKeyArn?: string;
+  /** Text model or inference profile id. Unset: no text model, and no Bedrock permission. */
+  readonly bedrockModelId?: string;
+  /** Bundle the optional `aws` extra (Strands Agents). Without it the plain Bedrock Converse client is used. */
+  readonly bundleStrands: boolean;
+  /** Monthly budget in USD. */
+  readonly budgetUsd: number;
+  /** Address for the budget and error alarm emails. Unset: no budget and no alarm emails. */
+  readonly alertEmail?: string;
+}
+
+/** HTTP API default-route throttle. See README "Limits" for why these numbers. */
+export const API_THROTTLE = { rateLimit: 10, burstLimit: 20 };
+
+export class FogLinkStack extends Stack {
+  constructor(scope: Construct, id: string, config: FogLinkConfig, props?: StackProps) {
+    super(scope, id, props);
+
+    if (config.corsOrigins.length === 0 || config.corsOrigins.some((o) => o.includes("*"))) {
+      throw new Error("corsOrigins must list explicit origins, with no wildcard");
+    }
+
+    // ---------- cache table ----------
+    // Caches, monthly API budgets and pulse history. Everything in it can be rebuilt, so: on-demand, no
+    // point-in-time recovery, and DESTROY on stack delete (a hackathon stack). Encrypted with the DynamoDB-owned key.
+    const table = new dynamodb.TableV2(this, "Cache", {
+      partitionKey: { name: "pk", type: dynamodb.AttributeType.STRING },
+      billing: dynamodb.Billing.onDemand(),
+      encryption: dynamodb.TableEncryptionV2.dynamoOwnedKey(),
+      timeToLiveAttribute: "expires_at",
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: false },
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
+    // ---------- functions ----------
+    const code = backendCode({ withStrands: config.bundleStrands });
+    const baseEnv: Record<string, string> = {
+      FOGLINK_STORE: "dynamodb",
+      FOGLINK_TABLE: table.tableName,
+      FOGLINK_DATA_DIR: DATA_DIR_IN_BUNDLE,
+    };
+
+    const makeFunction = (
+      name: string,
+      handler: string,
+      opts: { memoryMB: number; timeout: Duration; env: Record<string, string>; description: string },
+    ): lambda.Function => {
+      const logGroup = new logs.LogGroup(this, `${name}Logs`, {
+        retention: logs.RetentionDays.TWO_WEEKS,
+        removalPolicy: RemovalPolicy.DESTROY,
+      });
+      // Own role instead of the AWSLambdaBasicExecutionRole managed policy (logs on every resource):
+      // this function may write to its own log group only.
+      const role = new iam.Role(this, `${name}Role`, {
+        description: `${opts.description}: execution role`,
+        assumedBy: new iam.ServicePrincipal("lambda.amazonaws.com"),
+      });
+      logGroup.grantWrite(role);
+      return new lambda.Function(this, name, {
+        role,
+        description: opts.description,
+        runtime: lambda.Runtime.PYTHON_3_12,
+        architecture: lambda.Architecture.ARM_64,
+        code,
+        handler,
+        memorySize: opts.memoryMB,
+        timeout: opts.timeout,
+        environment: { ...baseEnv, ...opts.env },
+        logGroup,
+        loggingFormat: lambda.LoggingFormat.JSON,
+        applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
+        systemLogLevelV2: lambda.SystemLogLevel.WARN,
+      });
+    };
+
+    const apiEnv: Record<string, string> = {
+      FOGLINK_SSM_PREFIX: config.ssmPrefix,
+      FOGLINK_CORS_ORIGINS: config.corsOrigins.join(","),
+    };
+    if (config.bedrockModelId) apiEnv.BEDROCK_MODEL_ID = config.bedrockModelId;
+
+    // One outside call can take up to 12 s (backend http timeout) and a live trip assessment about 8 s, so 25 s:
+    // long enough for that, still under the HTTP API's 30 s integration limit.
+    const apiFn = makeFunction("ApiFunction", "foglink.api.lambda_handler.handler", {
+      memoryMB: 512,
+      timeout: Duration.seconds(25),
+      env: apiEnv,
+      description: "Fog Link API (FastAPI via Mangum)",
+    });
+    // Refreshes reports and forecasts for the airport set: two outside calls at most, 12 s each.
+    const weatherFn = makeFunction("WeatherJob", "foglink.jobs.weather_handler", {
+      memoryMB: 256,
+      timeout: Duration.seconds(60),
+      env: { FOGLINK_WEATHER_AIRPORTS: config.weatherAirports },
+      description: "Fog Link job: refresh airport weather every 5 minutes",
+    });
+    // One adsb.fi call per airport, at most one a second.
+    const pulseFn = makeFunction("PulseJob", "foglink.jobs.pulse_handler", {
+      memoryMB: 256,
+      timeout: Duration.seconds(30),
+      env: { FOGLINK_PULSE_AIRPORTS: config.pulseAirports },
+      description: "Fog Link job: one adsb.fi snapshot a minute",
+    });
+
+    // Jobs run again on the next tick, so Lambda's own async retries are off.
+    for (const fn of [weatherFn, pulseFn]) {
+      fn.configureAsyncInvoke({ retryAttempts: 0, maxEventAge: Duration.minutes(2) });
+    }
+
+    // ---------- least-privilege permissions ----------
+    // The store uses GetItem, PutItem and UpdateItem only (backend/src/foglink/store/dynamo.py).
+    for (const fn of [apiFn, weatherFn, pulseFn]) {
+      table.grant(fn, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem");
+    }
+
+    // Only the API reads the two keys (backend/src/foglink/secrets.py). Parameters are created out of band.
+    const prefix = config.ssmPrefix.replace(/\/+$/, "");
+    const parameterArns = ["railradar-api-key", "aerodatabox-rapidapi-key"].map(
+      (name) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${prefix}/${name}`,
+    );
+    apiFn.addToRolePolicy(
+      new iam.PolicyStatement({ sid: "ReadApiKeys", actions: ["ssm:GetParameters"], resources: parameterArns }),
+    );
+    // The default aws/ssm key needs no IAM grant (its key policy allows use through SSM in the account).
+    // A customer managed key does: decrypt only through SSM in this region.
+    if (config.ssmKmsKeyArn) {
+      apiFn.addToRolePolicy(
+        new iam.PolicyStatement({
+          sid: "DecryptApiKeys",
+          actions: ["kms:Decrypt"],
+          resources: [config.ssmKmsKeyArn],
+          conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
+        }),
+      );
+    }
+
+    // Only the API may call the text model, and only that one model.
+    if (config.bedrockModelId) {
+      for (const statement of textModelStatements(this, config.bedrockModelId)) {
+        apiFn.addToRolePolicy(statement);
+      }
+    }
+
+    // ---------- HTTP API ----------
+    const api = new apigw.HttpApi(this, "HttpApi", {
+      description: "Fog Link API",
+      createDefaultStage: false,
+      corsPreflight: {
+        allowOrigins: config.corsOrigins,
+        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
+        allowHeaders: ["content-type"],
+        maxAge: Duration.hours(1),
+      },
+    });
+    new apigw.HttpStage(this, "DefaultStage", {
+      httpApi: api,
+      stageName: "$default",
+      autoDeploy: true,
+      throttle: API_THROTTLE,
+    });
+    api.addRoutes({
+      path: "/api/{proxy+}",
+      methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST],
+      integration: new HttpLambdaIntegration("ApiIntegration", apiFn),
+    });
+
+    // ---------- schedules (EventBridge Scheduler) ----------
+    const schedule = (
+      name: string,
+      fn: lambda.Function,
+      rate: string,
+      retry: { attempts: number; maxAgeSeconds: number },
+      enabled: boolean,
+    ): void => {
+      const scheduleName = `${this.stackName}-${name}`;
+      const role = new iam.Role(this, `${name}ScheduleRole`, {
+        description: `EventBridge Scheduler: invoke the ${name} job only`,
+        assumedBy: new iam.ServicePrincipal("scheduler.amazonaws.com", {
+          conditions: {
+            StringEquals: {
+              "aws:SourceAccount": this.account,
+              "aws:SourceArn": `arn:${this.partition}:scheduler:${this.region}:${this.account}:schedule/default/${scheduleName}`,
+            },
+          },
+        }),
+      });
+      role.addToPolicy(
+        new iam.PolicyStatement({ actions: ["lambda:InvokeFunction"], resources: [fn.functionArn] }),
+      );
+      new scheduler.CfnSchedule(this, `${name}Schedule`, {
+        name: scheduleName,
+        description: `Fog Link ${name} job`,
+        scheduleExpression: rate,
+        flexibleTimeWindow: { mode: "OFF" },
+        state: enabled ? "ENABLED" : "DISABLED",
+        target: {
+          arn: fn.functionArn,
+          roleArn: role.roleArn,
+          retryPolicy: { maximumRetryAttempts: retry.attempts, maximumEventAgeInSeconds: retry.maxAgeSeconds },
+        },
+      });
+    };
+    // A missed pulse snapshot is replaced by the next one a minute later: no retry.
+    schedule("pulse", pulseFn, "rate(1 minute)", { attempts: 0, maxAgeSeconds: 60 }, config.pulseEnabled);
+    schedule("weather", weatherFn, "rate(5 minutes)", { attempts: 2, maxAgeSeconds: 240 }, true);
+
+    // ---------- cost and error alarms ----------
+    if (config.alertEmail) {
+      new budgets.CfnBudget(this, "MonthlyBudget", {
+        budget: {
+          budgetName: `${this.stackName}-monthly`,
+          budgetType: "COST",
+          timeUnit: "MONTHLY",
+          budgetLimit: { amount: config.budgetUsd, unit: "USD" },
+        },
+        notificationsWithSubscribers: [
+          {
+            notification: {
+              notificationType: "ACTUAL",
+              comparisonOperator: "GREATER_THAN",
+              threshold: 80,
+              thresholdType: "PERCENTAGE",
+            },
+            subscribers: [{ subscriptionType: "EMAIL", address: config.alertEmail }],
+          },
+          {
+            notification: {
+              notificationType: "FORECASTED",
+              comparisonOperator: "GREATER_THAN",
+              threshold: 100,
+              thresholdType: "PERCENTAGE",
+            },
+            subscribers: [{ subscriptionType: "EMAIL", address: config.alertEmail }],
+          },
+        ],
+      });
+
+      const topic = new sns.Topic(this, "Alarms", { enforceSSL: true });
+      topic.addSubscription(new subs.EmailSubscription(config.alertEmail));
+      for (const [name, fn] of [["Api", apiFn], ["Weather", weatherFn], ["Pulse", pulseFn]] as const) {
+        const alarm = new cloudwatch.Alarm(this, `${name}Errors`, {
+          alarmDescription: `${name} function errors (unhandled exceptions or timeouts) in 15 minutes`,
+          metric: fn.metricErrors({ period: Duration.minutes(15), statistic: "Sum" }),
+          threshold: 3,
+          evaluationPeriods: 1,
+          comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+          treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+        });
+        alarm.addAlarmAction(new cwActions.SnsAction(topic));
+      }
+    } else {
+      Annotations.of(this).addWarningV2(
+        "foglink:no-alert-email",
+        "No alertEmail context value: the monthly budget and error alarm emails are not created.",
+      );
+    }
+
+    // ---------- outputs ----------
+    new CfnOutput(this, "ApiUrl", { value: api.apiEndpoint, description: "Set NEXT_PUBLIC_API_BASE to this" });
+    new CfnOutput(this, "TableName", { value: table.tableName });
+    for (const [name, fn] of [["Api", apiFn], ["WeatherJob", weatherFn], ["PulseJob", pulseFn]] as const) {
+      new CfnOutput(this, `${name}FunctionName`, { value: fn.functionName });
+      new CfnOutput(this, `${name}LogGroup`, { value: fn.logGroup.logGroupName });
+    }
+  }
+}
