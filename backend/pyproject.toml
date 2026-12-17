@@ -1,0 +1,58 @@
+[project]
+name = "foglink"
+version = "0.1.0"
+description = "Fog Link backend: fog exposure engine, rules engine and API"
+authors = [
+    { name = "Maanav Krishna", email = "67054795+MaanavKrishna@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "httpx>=0.28",
+    "mangum>=0.19",
+]
+
+[project.scripts]
+foglink = "foglink.api.main:run"
+
+[project.optional-dependencies]
+# Only needed on AWS or when a text model is configured.
+aws = [
+    "boto3>=1.35",
+    "strands-agents>=1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.17,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+# Field names mirror contracts/types.ts (camelCase) on purpose.
+ignore = ["N815", "RUF009", "SIM108"]  # RUF009: opt() returns dataclasses.field
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src/foglink"]
+
+[[tool.mypy.overrides]]
+# Optional AWS extras, imported lazily.
+module = ["boto3", "boto3.*", "strands", "strands.*"]
+ignore_missing_imports = true

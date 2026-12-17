@@ -1,0 +1,20 @@
+{
+ "ok": true,
+ "store": "local-sqlite",
+ "liveSources": {
+  "aviationweather": true,
+  "railradar": false,
+  "aerodatabox": false,
+  "adsbfi": true,
+  "textModel": false
+ },
+ "dataFiles": {
+  "airports": "data/out",
+  "fog_climatology": "data/out",
+  "schedule": "data/out",
+  "on_time": "data/out",
+  "rules": "data/out",
+  "sources": "data/out",
+  "stations": "data/out"
+ }
+}

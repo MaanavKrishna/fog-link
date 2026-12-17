@@ -1,0 +1,91 @@
+"""Static data files (contracts/README.md, "Static data files").
+
+Each file is read from FOGLINK_DATA_DIR (default: the repository's data/out). A file not there yet falls back to the
+small stand-in of the same name under backend/tests/data, whose sources say freshness "sample". /api/health
+reports which was used for each file.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass
+from functools import cached_property
+from pathlib import Path
+from typing import Any, Literal
+
+from foglink.engine.contract import (
+    Airport,
+    FogClimatology,
+    OnTimeRecord,
+    Rule,
+    ScheduledFlight,
+    SourceRef,
+    Station,
+)
+from foglink.engine.decode import from_json
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DATA_DIR = BACKEND_DIR.parent / "data" / "out"
+STAND_IN_DIR = BACKEND_DIR / "tests" / "data"
+
+FILES = ("airports", "fog_climatology", "schedule", "on_time", "rules", "sources", "stations")
+Origin = Literal["data/out", "stand-in"]
+
+
+@dataclass
+class DataSet:
+    data_dir: Path
+    stand_in_dir: Path
+
+    def _path(self, name: str) -> tuple[Path, Origin]:
+        real = self.data_dir / f"{name}.json"
+        if real.exists():
+            return real, "data/out"
+        return self.stand_in_dir / f"{name}.json", "stand-in"
+
+    def _load(self, name: str) -> Any:
+        path, _ = self._path(name)
+        with path.open(encoding="utf-8") as fh:
+            return json.load(fh)
+
+    def origins(self) -> dict[str, Origin]:
+        return {name: self._path(name)[1] for name in FILES}
+
+    @cached_property
+    def airports(self) -> dict[str, Airport]:
+        return {a.iata: a for a in from_json(list[Airport], self._load("airports"))}
+
+    @cached_property
+    def climatology(self) -> dict[str, FogClimatology]:
+        return from_json(dict[str, FogClimatology], self._load("fog_climatology"))
+
+    @cached_property
+    def schedule(self) -> list[ScheduledFlight]:
+        return from_json(list[ScheduledFlight], self._load("schedule"))
+
+    @cached_property
+    def on_time(self) -> list[OnTimeRecord]:
+        return from_json(list[OnTimeRecord], self._load("on_time"))
+
+    @cached_property
+    def rules(self) -> list[Rule]:
+        return from_json(list[Rule], self._load("rules"))
+
+    @cached_property
+    def sources(self) -> list[SourceRef]:
+        return from_json(list[SourceRef], self._load("sources"))
+
+    @cached_property
+    def stations(self) -> dict[str, Station]:
+        return {s.code: s for s in from_json(list[Station], self._load("stations"))}
+
+    def airport_by_icao(self, icao: str) -> Airport | None:
+        return next((a for a in self.airports.values() if a.icao == icao.upper()), None)
+
+    def source(self, source_id: str) -> SourceRef | None:
+        return next((s for s in self.sources if s.id == source_id), None)
+
+
+def dataset_from_env() -> DataSet:
+    return DataSet(Path(os.environ.get("FOGLINK_DATA_DIR", str(DEFAULT_DATA_DIR))), STAND_IN_DIR)

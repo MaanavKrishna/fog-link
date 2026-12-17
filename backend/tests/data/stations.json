@@ -1,0 +1,58 @@
+[
+ {
+  "code": "NDLS",
+  "name": "New Delhi",
+  "lat": 28.64348,
+  "lon": 77.22274,
+  "nearestAirportIata": "DEL"
+ },
+ {
+  "code": "DLI",
+  "name": "Delhi Junction",
+  "lat": 28.66093,
+  "lon": 77.22765,
+  "nearestAirportIata": "DEL"
+ },
+ {
+  "code": "NZM",
+  "name": "Hazrat Nizamuddin Junction",
+  "lat": 28.58896,
+  "lon": 77.25352,
+  "nearestAirportIata": "DEL"
+ },
+ {
+  "code": "ANVT",
+  "name": "Anand Vihar Terminal",
+  "lat": 28.64885,
+  "lon": 77.3155,
+  "nearestAirportIata": "DEL"
+ },
+ {
+  "code": "LKO",
+  "name": "Lucknow Charbagh",
+  "lat": 26.83116,
+  "lon": 80.92436,
+  "nearestAirportIata": "LKO"
+ },
+ {
+  "code": "LJN",
+  "name": "Lucknow Junction",
+  "lat": 26.83151,
+  "lon": 80.9223,
+  "nearestAirportIata": "LKO"
+ },
+ {
+  "code": "PNBE",
+  "name": "Patna Junction",
+  "lat": 25.60321,
+  "lon": 85.13769,
+  "nearestAirportIata": "PAT"
+ },
+ {
+  "code": "JP",
+  "name": "Jaipur Junction",
+  "lat": 26.92079,
+  "lon": 75.78665,
+  "nearestAirportIata": "JAI"
+ }
+]

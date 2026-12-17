@@ -1,0 +1,226 @@
+"""Wires data files, adapters and the pure engine together. The API layer calls only this."""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
+from typing import Any
+
+from foglink.adapters.aerodatabox import AeroDataBox
+from foglink.adapters.aviationweather import AviationWeather, RawWeather
+from foglink.adapters.http import SourceUnavailable, make_client
+from foglink.adapters.railradar import RailRadar
+from foglink.data import DataSet, dataset_from_env
+from foglink.engine.assess import TripInputs, assess_trip, end_fog, resolve_place
+from foglink.engine.bands import band_for
+from foglink.engine.contract import (
+    Airport,
+    AirportFog,
+    FogClimatology,
+    FogExposure,
+    Leg,
+    LegStatus,
+    PlanOption,
+    Rule,
+    ScheduledFlight,
+    SourceRef,
+    TripAssessment,
+)
+from foglink.engine.exposure import leg_exposure
+from foglink.engine.planner import plan_flights
+from foglink.engine.timeutil import IST, parse_iso, to_ist_iso, utc_now
+from foglink.engine.weather import (
+    Forecast,
+    Observation,
+    WeatherParseError,
+    build_timeline,
+    forecast_at,
+    parse_metar,
+    parse_taf,
+)
+from foglink.store.base import Store
+from foglink.store.factory import store_from_env
+
+AWC_SOURCE_ID = "noaa-awc"
+ALTERNATIVES_PER_FLIGHT = 3
+PLAN_SOURCE_IDS = ("dgca-schedule", "dgca-traffic")
+
+
+class NotFound(LookupError):
+    """A requested airport, station or record does not exist. The message is safe to show."""
+
+
+@dataclass
+class Services:
+    data: DataSet
+    store: Store
+    weather: AviationWeather
+    trains: RailRadar
+    flights: AeroDataBox
+    clock: Callable[[], datetime] = utc_now
+
+    # ---------- reference data ----------
+
+    def airport(self, code: str) -> Airport:
+        key = code.upper()
+        found = self.data.airports.get(key) or self.data.airport_by_icao(key)
+        if found is None:
+            raise NotFound(f"Unknown airport {code!r}")
+        return found
+
+    def climatology(self, icao: str) -> FogClimatology:
+        clim = self.data.climatology.get(icao.upper())
+        if clim is None:
+            raise NotFound(f"No fog history for {icao!r}; available: {', '.join(sorted(self.data.climatology))}")
+        return clim
+
+    def rules(self) -> list[Rule]:
+        return self.data.rules
+
+    def sources(self) -> list[SourceRef]:
+        return self.data.sources
+
+    def health(self) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "store": self.store.name,
+            "liveSources": {
+                "aviationweather": True,
+                "railradar": self.trains.configured,
+                "aerodatabox": self.flights.configured,
+                "adsbfi": True,
+                "textModel": bool(os.environ.get("BEDROCK_MODEL_ID")),
+            },
+            "dataFiles": self.data.origins(),
+        }
+
+    # ---------- fog ----------
+
+    def _awc_source(self, fetched_at: str) -> SourceRef:
+        known = self.data.source(AWC_SOURCE_ID)
+        label = known.label if known else "Weather observations: NOAA/NWS Aviation Weather Center"
+        url = known.url if known else "https://aviationweather.gov"
+        return SourceRef(AWC_SOURCE_ID, label, url, "live", asOf=fetched_at)
+
+    def fog(self, airports: Sequence[Airport]) -> list[AirportFog]:
+        if not airports:
+            return []
+        raw = self.weather.fetch([a.icao for a in airports])
+        now = self.clock()
+        return [self._airport_fog(a, raw, now) for a in airports]
+
+    def _airport_fog(self, airport: Airport, raw: RawWeather, now: datetime) -> AirportFog:
+        reference = parse_iso(raw.fetchedAt)
+        obs_text, fc_text = raw.observations.get(airport.icao), raw.forecasts.get(airport.icao)
+        obs: Observation | None = None
+        fc: Forecast | None = None
+        try:
+            obs = parse_metar(obs_text, reference) if obs_text else None
+        except WeatherParseError:
+            obs = None
+        try:
+            fc = parse_taf(fc_text, reference) if fc_text else None
+        except WeatherParseError:
+            fc = None
+        timeline = build_timeline(obs, fc, now)
+        visibility = obs.visibilityM if obs else None
+        if visibility is None and fc is not None:
+            visibility = forecast_at(fc, now).visibilityM
+        return AirportFog(
+            airport=airport,
+            observedAt=to_ist_iso(obs.time) if obs else None,
+            visibilityM=visibility,
+            band=band_for(visibility) if visibility is not None else (timeline[0].band if timeline else "clear"),
+            runwayVisualRange=obs.runwayVisualRange if obs else [],
+            rawObservation=obs_text,
+            rawForecast=fc_text,
+            timeline=timeline,
+            source=self._awc_source(raw.fetchedAt),
+        )
+
+    def fog_by_iata(self, iatas: Sequence[str]) -> dict[str, AirportFog]:
+        try:
+            return {f.airport.iata: f for f in self.fog([self.airport(i) for i in sorted(set(iatas))])}
+        except SourceUnavailable:
+            return {}  # history still scores the trip; the response then carries no forecast
+
+    # ---------- planner ----------
+
+    def _flight_exposure(
+        self, fog: dict[str, AirportFog]
+    ) -> Callable[[ScheduledFlight, datetime, datetime], FogExposure]:
+        airports, stations, clim = self.data.airports, self.data.stations, self.data.climatology
+
+        def exposure(f: ScheduledFlight, dep: datetime, arr: datetime) -> FogExposure:
+            o, d = resolve_place(f.origin, airports, stations), resolve_place(f.destination, airports, stations)
+            return leg_exposure("flight", dep, arr, end_fog(o, dep, fog, clim), end_fog(d, arr, fog, clim))
+
+        return exposure
+
+    def plan(self, origin: str, destination: str, day: date) -> list[PlanOption]:
+        o, d = self.airport(origin), self.airport(destination)
+        fog = self.fog_by_iata([o.iata, d.iata])
+        return plan_flights(self.data.schedule, o.iata, d.iata, day, self._flight_exposure(fog), self.data.on_time)
+
+    # ---------- trip ----------
+
+    def status(self, leg: Leg, now: datetime) -> LegStatus:
+        if leg.mode == "train":
+            return self.trains.status(leg, now)
+        origin = self.data.airports.get(leg.from_.upper())
+        return self.flights.status(leg, origin.icao if origin else None, now)
+
+    def assess(self, legs: Sequence[Leg], transfer_minutes: int | None) -> TripAssessment:
+        now = self.clock()
+        places = [
+            resolve_place(code, self.data.airports, self.data.stations) for leg in legs for code in (leg.from_, leg.to)
+        ]
+        fog = self.fog_by_iata([p.airport.iata for p in places if p.airport is not None])
+        statuses = {leg.id: self.status(leg, now) for leg in legs}
+        exposure = self._flight_exposure(fog)
+
+        def alternatives(leg: Leg) -> list[PlanOption]:
+            day = parse_iso(leg.scheduledDep).astimezone(IST).date()
+            if leg.from_.upper() not in self.data.airports or leg.to.upper() not in self.data.airports:
+                return []
+            options = plan_flights(
+                self.data.schedule, leg.from_.upper(), leg.to.upper(), day, exposure, self.data.on_time
+            )
+            booked = "".join(leg.number.upper().split())
+            later = [
+                o
+                for o in options
+                if "".join(o.flight.flightNo.split()) != booked
+                and parse_iso(f"{o.date}T{o.flight.depIST}:00+05:30") > parse_iso(leg.scheduledDep)
+            ]
+            return later[:ALTERNATIVES_PER_FLIGHT]
+
+        return assess_trip(
+            TripInputs(
+                legs=legs,
+                statuses=statuses,
+                airports=self.data.airports,
+                stations=self.data.stations,
+                climatology=self.data.climatology,
+                fog=fog,
+                rules=self.data.rules,
+                alternatives_for=alternatives,
+                transfer_minutes=transfer_minutes,
+                now=now,
+                alternative_sources=[s for s in (self.data.source(i) for i in PLAN_SOURCE_IDS) if s is not None],
+            )
+        )
+
+
+def services_from_env() -> Services:
+    store = store_from_env()
+    client = make_client()
+    return Services(
+        data=dataset_from_env(),
+        store=store,
+        weather=AviationWeather(client, store),
+        trains=RailRadar(client, store, os.environ.get("RAILRADAR_API_KEY")),
+        flights=AeroDataBox(client, store, os.environ.get("AERODATABOX_RAPIDAPI_KEY")),
+    )

@@ -1,0 +1,87 @@
+[
+ {
+  "iata": "DEL",
+  "icao": "VIDP",
+  "name": "Indira Gandhi International Airport",
+  "city": "Delhi",
+  "lat": 28.55563,
+  "lon": 77.09519,
+  "cat3": true,
+  "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "asOf": "2024-02-08",
+   "freshness": "history"
+  }
+ },
+ {
+  "iata": "LKO",
+  "icao": "VILK",
+  "name": "Chaudhary Charan Singh International Airport",
+  "city": "Lucknow",
+  "lat": 26.7606,
+  "lon": 80.8893,
+  "cat3": true,
+  "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "asOf": "2024-02-08",
+   "freshness": "history"
+  }
+ },
+ {
+  "iata": "JAI",
+  "icao": "VIJP",
+  "name": "Jaipur International Airport",
+  "city": "Jaipur",
+  "lat": 26.8242,
+  "lon": 75.8122,
+  "cat3": true,
+  "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "asOf": "2024-02-08",
+   "freshness": "history"
+  }
+ },
+ {
+  "iata": "PAT",
+  "icao": "VEPT",
+  "name": "Jay Prakash Narayan Airport",
+  "city": "Patna",
+  "lat": 25.5913,
+  "lon": 85.088,
+  "cat3": false,
+  "capabilityNote": "Not on the official CAT III list (Ministry of Civil Aviation, 8 Feb 2024); exact landing category not confirmed.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "asOf": "2024-02-08",
+   "freshness": "history"
+  }
+ },
+ {
+  "iata": "BLR",
+  "icao": "VOBL",
+  "name": "Kempegowda International Airport Bengaluru",
+  "city": "Bengaluru",
+  "lat": 13.1979,
+  "lon": 77.7063,
+  "cat3": true,
+  "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+  "capabilitySource": {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "asOf": "2024-02-08",
+   "freshness": "history"
+  }
+ }
+]

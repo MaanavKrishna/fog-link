@@ -88,7 +88,30 @@ export interface Rule {
   caveat?: string;
   quote: string; // short exact wording from the source
   source: SourceRef;
+  /** v1.1: which situation, detected by code from leg statuses, makes this rule apply. See RuleTrigger. */
+  trigger?: RuleTrigger;
 }
+/**
+ * v1.1. A rule without a trigger is shown for its mode as "if-it-happens".
+ * - train-late-over-3h: train delay at boarding station over 180 min
+ * - train-cancelled / flight-cancelled: leg state "cancelled"
+ * - train-missed-connection: next leg is a train with linkedToPrevious, and the connection is risky
+ * - user-cancels: the traveller chooses to cancel; always "if-it-happens", deadline still computed
+ * - flight-delayed-2h: flight delay of 120 min or more
+ * - flight-delayed-over-6h: flight delay over 360 min
+ * - flight-delayed-hotel: delay over 24 h, or over 6 h for a departure scheduled 20:00 to 03:00 IST
+ * - missed-onward-flight: flight leg preceded by another leg; "now" when that connection is risky
+ */
+export type RuleTrigger =
+  | "train-late-over-3h"
+  | "train-cancelled"
+  | "train-missed-connection"
+  | "user-cancels"
+  | "flight-delayed-2h"
+  | "flight-delayed-over-6h"
+  | "flight-delayed-hotel"
+  | "flight-cancelled"
+  | "missed-onward-flight";
 export type DeadlineAnchor =
   | "scheduledDeparture"
   | "actualDeparture"
@@ -116,10 +139,12 @@ export interface Leg {
 }
 
 export interface FogPoint {
-  time: string;
+  time: string; // start of the hour (forecast hours follow the TAF, so they start at :30 IST)
   visibilityM: number | null;
   band: FogBand;
   freshness: Freshness; // "live" for observations, "forecast" for TAF
+  /** v1.1: a TEMPO or PROB group in this hour that is worse than the prevailing forecast. */
+  variation?: { kind: string; visibilityM: number; band: FogBand };
 }
 
 export interface AirportFog {
@@ -127,7 +152,8 @@ export interface AirportFog {
   observedAt: string | null;
   visibilityM: number | null;
   band: FogBand;
-  runwayVisualRange: { runway: string; metres: number; orMore: boolean }[];
+  /** orLess (v1.1): reported as "M" (below the lowest value measured). trend (v1.1): U up, D down, N no change. */
+  runwayVisualRange: { runway: string; metres: number; orMore: boolean; orLess: boolean; trend?: "U" | "D" | "N" }[];
   rawObservation: string | null;
   rawForecast: string | null;
   timeline: FogPoint[]; // hourly, now to +30 h
@@ -185,7 +211,8 @@ export interface TripAssessment {
   connections: Connection[];
   headline: { verdict: Verdict; text: string };
   actions: Action[];
-  rights: { rule: Rule; applies: "now" | "if-it-happens"; deadline: string | null }[];
+  /** legId (v1.1): the leg this right belongs to; the same rule can appear once per leg. */
+  rights: { rule: Rule; applies: "now" | "if-it-happens"; deadline: string | null; legId?: string }[];
   alternatives: PlanOption[];
   sources: SourceRef[];
 }
@@ -197,6 +224,9 @@ export interface PlanOption {
   airlineOnTimePct: number | null;
   rank: number;
   tag?: "fog-safest" | "earliest" | "avoid";
+  /** v1.1: the month airlineOnTimePct belongs to ("2025-12") and the source note for that record. */
+  airlineOnTimeMonth?: string;
+  airlineOnTimeNote?: string;
 }
 
 export interface Pulse {
@@ -215,13 +245,16 @@ export interface ApiError {
 }
 
 // Endpoints (all JSON, prefix /api):
-//   GET  /health                               -> { ok: true, store: string, liveSources: Record<string, boolean> }
+//   GET  /health                               -> { ok: true, store: string, liveSources: Record<string, boolean>,
+//                                                   dataFiles: Record<string, "data/out" | "stand-in"> }  (dataFiles v1.1)
 //   GET  /airports                             -> Airport[]
 //   GET  /fog?airports=DEL,LKO                 -> AirportFog[]
 //   GET  /climatology/:icao                    -> FogClimatology
 //   GET  /plan?from=DEL&to=BLR&date=YYYY-MM-DD -> PlanOption[]
 //   POST /trip/assess   { legs: Leg[], transferMinutes?: number }   -> TripAssessment
-//   POST /ticket/parse  { text: string }       -> { legs: Leg[], confidence: "high"|"low", notes: string[] }
+//   POST /ticket/parse  { text: string }       -> { legs: Leg[], confidence: "high"|"low", notes: string[],
+//                                                   missing: { legId: string; fields: string[] }[] }  (missing v1.1;
+//                                                   a missing time is sent as "" and listed here for the user to fill)
 //   POST /explain       { assessment: TripAssessment, lang: Lang }  -> { text: string, generatedBy: "model"|"template" }
 //   GET  /pulse?airport=DEL                    -> Pulse
 //   GET  /rules                                -> Rule[]

@@ -1,0 +1,1335 @@
+{
+ "generatedAt": "2026-12-17T18:42:00+05:30",
+ "legs": [
+  {
+   "id": "leg-1",
+   "mode": "train",
+   "number": "12230",
+   "from": "LKO",
+   "to": "NDLS",
+   "scheduledDep": "2026-12-17T22:00:00+05:30",
+   "scheduledArr": "2026-12-18T06:30:00+05:30",
+   "name": "Sample overnight train (example input)",
+   "classOrFare": "3A"
+  },
+  {
+   "id": "leg-2",
+   "mode": "flight",
+   "number": "6E 826",
+   "from": "DEL",
+   "to": "BLR",
+   "scheduledDep": "2026-12-18T09:30:00+05:30",
+   "scheduledArr": "2026-12-18T12:25:00+05:30"
+  }
+ ],
+ "statuses": [
+  {
+   "legId": "leg-1",
+   "freshness": "schedule",
+   "state": "unknown",
+   "delayMinutes": null,
+   "expectedDep": "2026-12-17T22:00:00+05:30",
+   "expectedArr": "2026-12-18T06:30:00+05:30",
+   "source": null,
+   "note": "No live train key configured; showing the timetable only."
+  },
+  {
+   "legId": "leg-2",
+   "freshness": "schedule",
+   "state": "unknown",
+   "delayMinutes": null,
+   "expectedDep": "2026-12-18T09:30:00+05:30",
+   "expectedArr": "2026-12-18T12:25:00+05:30",
+   "source": null,
+   "note": "No live flight key configured; showing the schedule only."
+  }
+ ],
+ "exposures": [
+  {
+   "legId": "leg-1",
+   "exposure": {
+    "score": 54,
+    "depHourPctBelow550": 9.7,
+    "arrHourPctBelow550": 37.7,
+    "forecastBandAtDep": "clear",
+    "forecastBandAtArr": "fog",
+    "reasons": [
+     "Departs LKO 22:00 IST: 9.7% of past reports at 22:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 268 reports).",
+     "Forecast for LKO then: 1500 m, clear band, scored 0.",
+     "LKO: average of history and forecast, (9.7 + 0) / 2 = 4.8.",
+     "New Delhi (NDLS) uses fog data from the nearest airport, Delhi (DEL).",
+     "Arrives NDLS (via DEL) 06:30 IST: 37.7% of past reports at 06:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 374 reports).",
+     "Forecast for NDLS (via DEL) then: 300 m, fog band, scored 70.",
+     "NDLS (via DEL): average of history and forecast, (37.7 + 70) / 2 = 53.9.",
+     "Exposure is the worse end: 54 of 100."
+    ]
+   }
+  },
+  {
+   "legId": "leg-2",
+   "exposure": {
+    "score": 41,
+    "depHourPctBelow550": 32.7,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": "fog",
+    "forecastBandAtArr": "clear",
+    "reasons": [
+     "Departs DEL 09:30 IST: 32.7% of past reports at 09:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 376 reports).",
+     "Forecast for DEL then: 300 m, fog band, scored 70.",
+     "DEL: average of history and forecast, (32.7 + 70) / 2 = 51.4.",
+     "DEL is certified for CAT III landings: 51.4 x 0.8 = 41.1.",
+     "Arrives BLR 12:25 IST: 0% of past reports at 12:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "Forecast for BLR then: 6000 m, clear band, scored 0.",
+     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 41 of 100."
+    ]
+   }
+  }
+ ],
+ "fog": [
+  {
+   "airport": {
+    "iata": "BLR",
+    "icao": "VOBL",
+    "name": "Kempegowda International Airport Bengaluru",
+    "city": "Bengaluru",
+    "lat": 13.1979,
+    "lon": 77.7063,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+     "id": "pib-cat3-2024-02-08",
+     "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+     "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+     "freshness": "history",
+     "asOf": "2024-02-08"
+    }
+   },
+   "observedAt": "2026-12-17T18:30:00+05:30",
+   "visibilityM": 8000,
+   "band": "clear",
+   "runwayVisualRange": [],
+   "rawObservation": "METAR VOBL 171300Z 04008KT 8000 NSC 25/09 Q1016 NOSIG",
+   "rawForecast": "TAF VOBL 171100Z 1712/1818 09008KT 6000 FEW012 BECMG 1721/1722 3000 BR FEW008 TEMPO 1800/1803 0800 FG BKN005 SCT012 BECMG 1804/1806 6000 FEW012",
+   "timeline": [
+    {
+     "time": "2026-12-17T18:30:00+05:30",
+     "visibilityM": 8000,
+     "band": "clear",
+     "freshness": "live"
+    },
+    {
+     "time": "2026-12-17T19:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T20:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T21:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T22:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T23:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T00:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T01:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T02:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T03:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T04:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T05:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast",
+     "variation": {
+      "kind": "TEMPO",
+      "visibilityM": 800,
+      "band": "mist"
+     }
+    },
+    {
+     "time": "2026-12-18T06:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast",
+     "variation": {
+      "kind": "TEMPO",
+      "visibilityM": 800,
+      "band": "mist"
+     }
+    },
+    {
+     "time": "2026-12-18T07:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast",
+     "variation": {
+      "kind": "TEMPO",
+      "visibilityM": 800,
+      "band": "mist"
+     }
+    },
+    {
+     "time": "2026-12-18T08:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T09:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T10:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T11:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T12:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T13:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T14:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T15:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T16:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T17:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T18:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T19:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T20:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T21:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T22:30:00+05:30",
+     "visibilityM": 6000,
+     "band": "clear",
+     "freshness": "forecast"
+    }
+   ],
+   "source": {
+    "id": "noaa-awc",
+    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+    "url": "https://aviationweather.gov",
+    "freshness": "live",
+    "asOf": "2026-12-17T13:11:14+00:00"
+   }
+  },
+  {
+   "airport": {
+    "iata": "DEL",
+    "icao": "VIDP",
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi",
+    "lat": 28.55563,
+    "lon": 77.09519,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+     "id": "pib-cat3-2024-02-08",
+     "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+     "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+     "freshness": "history",
+     "asOf": "2024-02-08"
+    }
+   },
+   "observedAt": "2026-12-17T18:30:00+05:30",
+   "visibilityM": 2700,
+   "band": "clear",
+   "runwayVisualRange": [],
+   "rawObservation": "METAR VIDP 171300Z 27005KT 2700 HZ NSC 16/06 Q1016 NOSIG",
+   "rawForecast": "TAF VIDP 171100Z 1712/1818 29005KT 2500 HZ BR NSC BECMG 1718/1720 1500 BR BECMG 1800/1802 0300 FG BECMG 1804/1806 0800 MIFG BECMG 1807/1809 27008KT 1500 HZ BECMG 1810/1812 3000 HZ BECMG 1815/1817 27005KT 1500 HZ BR",
+   "timeline": [
+    {
+     "time": "2026-12-17T18:30:00+05:30",
+     "visibilityM": 2700,
+     "band": "clear",
+     "freshness": "live"
+    },
+    {
+     "time": "2026-12-17T19:30:00+05:30",
+     "visibilityM": 2500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T20:30:00+05:30",
+     "visibilityM": 2500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T21:30:00+05:30",
+     "visibilityM": 2500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T22:30:00+05:30",
+     "visibilityM": 2500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T23:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T00:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T01:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T02:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T03:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T04:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T05:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T06:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T07:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T08:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T09:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T10:30:00+05:30",
+     "visibilityM": 300,
+     "band": "fog",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T11:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T12:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T13:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T14:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T15:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T16:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T17:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T18:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T19:30:00+05:30",
+     "visibilityM": 3000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T20:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T21:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T22:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    }
+   ],
+   "source": {
+    "id": "noaa-awc",
+    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+    "url": "https://aviationweather.gov",
+    "freshness": "live",
+    "asOf": "2026-12-17T13:11:14+00:00"
+   }
+  },
+  {
+   "airport": {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow",
+    "lat": 26.7606,
+    "lon": 80.8893,
+    "cat3": true,
+    "capabilityNote": "Runway certified for CAT III (low visibility) operations, per the Ministry of Civil Aviation statement of 8 Feb 2024.",
+    "capabilitySource": {
+     "id": "pib-cat3-2024-02-08",
+     "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+     "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+     "freshness": "history",
+     "asOf": "2024-02-08"
+    }
+   },
+   "observedAt": "2026-12-17T18:30:00+05:30",
+   "visibilityM": 2000,
+   "band": "clear",
+   "runwayVisualRange": [],
+   "rawObservation": "METAR VILK 171300Z 30006KT 2000 BR NSC 14/12 Q1015 NOSIG",
+   "rawForecast": "TAF VILK 171100Z 1712/1818 28005KT 2000 HZ NSC BECMG 1716/1718 1500 BR BECMG 1721/1723 26005KT 0800 MIFG BECMG 1801/1803 0050 FG VV/// BECMG 1805/1807 27006KT 0800 MIFG BECMG 1809/1811 2000 HZ BECMG 1816/1818 29004KT 1500 BR",
+   "timeline": [
+    {
+     "time": "2026-12-17T18:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "live"
+    },
+    {
+     "time": "2026-12-17T19:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T20:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T21:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T22:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-17T23:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T00:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T01:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T02:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T03:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T04:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T05:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T06:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T07:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T08:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T09:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T10:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T11:30:00+05:30",
+     "visibilityM": 50,
+     "band": "dense",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T12:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T13:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T14:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T15:30:00+05:30",
+     "visibilityM": 800,
+     "band": "mist",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T16:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T17:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T18:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T19:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T20:30:00+05:30",
+     "visibilityM": 2000,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T21:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    },
+    {
+     "time": "2026-12-18T22:30:00+05:30",
+     "visibilityM": 1500,
+     "band": "clear",
+     "freshness": "forecast"
+    }
+   ],
+   "source": {
+    "id": "noaa-awc",
+    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+    "url": "https://aviationweather.gov",
+    "freshness": "live",
+    "asOf": "2026-12-17T13:11:14+00:00"
+   }
+  }
+ ],
+ "connections": [
+  {
+   "fromLegId": "leg-1",
+   "toLegId": "leg-2",
+   "verdict": "tight",
+   "bufferMinutes": 180,
+   "neededMinutes": 150,
+   "arithmetic": [
+    "Train 12230 expected at NDLS 06:30 IST (scheduled; no live status).",
+    "Flight 6E 826 departs DEL 09:30 IST (scheduled).",
+    "Buffer: 09:30 - 06:30 = 180 min.",
+    "Needed: 150 min (default allowance for train to flight: reach the airport, check in and clear security; change it if yours differs).",
+    "180 - 150 = 30 min spare, under the 45 min margin. Tight.",
+    "Train 12230 can run up to 30 min later than this before the connection breaks."
+   ]
+  }
+ ],
+ "headline": {
+  "verdict": "tight",
+  "text": "Tight: 12230 can run only 30 min late before 6E 826 is at risk."
+ },
+ "actions": [
+  {
+   "id": "fog:leg-1:arrival",
+   "title": "Fog forecast at NDLS (via DEL) around your arrival (06:30 IST)",
+   "detail": "The airport forecast puts visibility in the fog band at that hour. Check live running status before you set out.",
+   "deadline": "2026-12-18T06:30:00+05:30",
+   "urgency": "soon"
+  },
+  {
+   "id": "connection:leg-1:leg-2",
+   "title": "Keep a backup for 6E 826",
+   "detail": "180 - 150 = 30 min spare, under the 45 min margin. Tight. Train 12230 can run up to 30 min later than this before the connection breaks.",
+   "deadline": "2026-12-18T09:30:00+05:30",
+   "urgency": "soon"
+  },
+  {
+   "id": "fog:leg-2:departure",
+   "title": "Fog forecast at DEL around your departure (09:30 IST)",
+   "detail": "The airport forecast puts visibility in the fog band at that hour. Check your flight with the airline before you set out.",
+   "deadline": "2026-12-18T09:30:00+05:30",
+   "urgency": "soon"
+  }
+ ],
+ "rights": [
+  {
+   "rule": {
+    "id": "train-late-3h",
+    "mode": "train",
+    "situation": "Train runs more than 3 hours late against its scheduled departure from the station where your journey starts, and you choose not to travel.",
+    "entitlement": "Full refund, no cancellation charge or clerkage. Covers confirmed, RAC, waitlisted and Tatkal tickets.",
+    "action": "File the online claim (TDR) for an e-ticket before the train actually departs.",
+    "deadline": {
+     "kind": "before",
+     "anchor": "actualDeparture",
+     "offsetMinutes": 0
+    },
+    "status": "unsettled",
+    "quote": "the TDR is filed online before the actual departure of the train for availing full refund",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "caveat": "The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC.",
+    "trigger": "train-late-over-3h"
+   },
+   "applies": "if-it-happens",
+   "deadline": "2026-12-17T22:00:00+05:30",
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-cancelled",
+    "mode": "train",
+    "situation": "Railways cancel the train.",
+    "entitlement": "Full refund, processed automatically for e-tickets.",
+    "action": "Nothing to file for an e-ticket.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "Refund will be processed automatically w.e.f. 01/07/2015",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "trigger": "train-cancelled"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-cancel-confirmed-flat",
+    "mode": "train",
+    "situation": "You cancel a confirmed ticket well ahead of departure.",
+    "entitlement": "Refund minus a flat charge per passenger: AC First/Executive Rs 240, First Class/AC 2 Tier Rs 200, AC Chair Car/AC 3 Tier/AC 3 Economy Rs 180 (GST added on AC classes), Sleeper Rs 120, Second Rs 60.",
+    "action": "Cancel before the flat-charge window closes.",
+    "deadline": {
+     "kind": "before",
+     "anchor": "scheduledDeparture",
+     "offsetMinutes": 4320
+    },
+    "status": "unsettled",
+    "quote": "If the ticket is presented for cancellation more than forty eight hours in advance of the scheduled departure of the train",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "caveat": "IRCTC rules say the flat charge applies more than 48 hours before departure. A Ministry of Railways release of 24 Mar 2026 says the 48, 12 and 4 hour windows \"have been revised to 72, 24, and 8 hours\". The stricter 72 hours is used here. Confirm on IRCTC.",
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": "2026-12-14T22:00:00+05:30",
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-cancel-confirmed-cutoff",
+    "mode": "train",
+    "situation": "You cancel a confirmed ticket close to departure.",
+    "entitlement": "25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 hours). No refund after the last cut-off.",
+    "action": "Cancel, or file the claim, before the last cut-off to get any refund.",
+    "deadline": {
+     "kind": "before",
+     "anchor": "scheduledDeparture",
+     "offsetMinutes": 480
+    },
+    "status": "unsettled",
+    "quote": "No refund of fare shall be admissible on the ticket having confirmed reservation in case ticket is not cancelled or TDR not filed online upto four hours before the scheduled departure of the train.",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "caveat": "IRCTC rules give a last cut-off of 4 hours before scheduled departure. A Ministry of Railways release of 24 Mar 2026 says it is now 8 hours (windows 72, 24, 8). The stricter 8 hours is used here. Confirm on IRCTC.",
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": "2026-12-17T14:00:00+05:30",
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-cancel-rac-waitlist",
+    "mode": "train",
+    "situation": "You cancel an RAC or waitlisted ticket.",
+    "entitlement": "Refund minus Rs 60 clerkage per passenger (plus GST). Nothing after the cut-off.",
+    "action": "Cancel at least 30 minutes before scheduled departure.",
+    "deadline": {
+     "kind": "before",
+     "anchor": "scheduledDeparture",
+     "offsetMinutes": 30
+    },
+    "status": "settled",
+    "quote": "shall be made after deducting the clerkage if the ticket is present for cancellation upto thirty minutes before the scheduled departure of the train",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": "2026-12-17T21:30:00+05:30",
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-tatkal-confirmed",
+    "mode": "train",
+    "situation": "You cancel a confirmed Tatkal ticket yourself.",
+    "entitlement": "No refund. (A train more than 3 hours late still follows the late-train rule.)",
+    "action": "None.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "No refund of fare shall be admissible on confirmed Tatkal Tickets.",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-eticket-after-chart",
+    "mode": "train",
+    "situation": "You want to cancel an e-ticket after the reservation chart is prepared.",
+    "entitlement": "Online cancellation is possible only until chart preparation; after that, by claim only.",
+    "action": "Cancel before the chart is prepared; after that, file a claim (TDR).",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "unsettled",
+    "quote": "E-Ticket can be cancelled online till preparation of charts",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "caveat": "Chart time is not a fixed hour: the 24 Mar 2026 release says charts are now prepared \"9-18 hours before departure\" (a 10-hour figure is press only). The same release says the TDR requirement for e-tickets has been removed; the IRCTC document is not updated. Confirm on IRCTC.",
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "train-vande-bharat-sleeper",
+    "mode": "train",
+    "situation": "You cancel a confirmed Vande Bharat Sleeper or Amrit Bharat II ticket.",
+    "entitlement": "25% of fare deducted more than 72 hours ahead, 50% from 72 to 8 hours, no refund inside 8 hours.",
+    "action": "Cancel at least 8 hours before scheduled departure to get any refund.",
+    "deadline": {
+     "kind": "before",
+     "anchor": "scheduledDeparture",
+     "offsetMinutes": 480
+    },
+    "status": "settled",
+    "quote": "if the ticket is presented for cancellation in less than eight hours of the scheduled departure of the train, no refund shall be granted.",
+    "source": {
+     "id": "irctc-refund-rules",
+     "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+     "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+     "freshness": "history",
+     "asOf": "2026-01-19"
+    },
+    "trigger": "user-cancels"
+   },
+   "applies": "if-it-happens",
+   "deadline": "2026-12-17T14:00:00+05:30",
+   "legId": "leg-1"
+  },
+  {
+   "rule": {
+    "id": "flight-delay-6h",
+    "mode": "flight",
+    "situation": "Domestic flight expected to be delayed more than 6 hours from its scheduled time.",
+    "entitlement": "Choice of an alternate flight within 6 hours, or a full refund.",
+    "action": "Ask the airline for the alternate flight or the refund.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "airlines shall offer an option of either an alternate flight within a period of 6 hours or full refund of ticket to the passenger.",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "caveat": "Para 3.4.4 exempts airlines from the meals and hotel facilities (Para 3.8) in weather; its text does not exempt this alternate-or-refund option.",
+    "trigger": "flight-delayed-over-6h"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  },
+  {
+   "rule": {
+    "id": "flight-delay-meals",
+    "mode": "flight",
+    "situation": "Flight expected to be delayed 2 hours or more (block time up to 2.5 h), 3 hours or more (2.5 to 5 h), or 4 hours or more (longer), and you checked in on time.",
+    "entitlement": "Meals and refreshments, but not owed when the delay is due to extraordinary circumstances such as meteorological conditions (fog).",
+    "action": "Ask at the airline desk; in fog the airline may decline.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "if the passenger has checked in on time, and if the airline expects a delay",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "caveat": "Para 3.4.4 with Para 1.5: the airline \"shall not be obliged to adhere to Para 3.8\" when the delay is caused by extraordinary circumstances, which include meteorological conditions.",
+    "trigger": "flight-delayed-2h"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  },
+  {
+   "rule": {
+    "id": "flight-delay-hotel",
+    "mode": "flight",
+    "situation": "Total delay more than 24 hours, or more than 6 hours for a flight scheduled to depart between 20:00 and 03:00.",
+    "entitlement": "Hotel accommodation with transfers, but not owed when the delay is due to meteorological conditions (fog).",
+    "action": "Ask at the airline desk; in fog the airline may decline.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "more than 6 hrs for flights scheduled to depart between 2000 and 0300 hrs",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "caveat": "Para 3.4.4 with Para 1.5 exempt airlines from Para 3.8 facilities in extraordinary circumstances, including meteorological conditions.",
+    "trigger": "flight-delayed-hotel"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  },
+  {
+   "rule": {
+    "id": "flight-cancel-refund",
+    "mode": "flight",
+    "situation": "Airline cancels your flight.",
+    "entitlement": "An alternate flight or a refund, as acceptable to you. Applies in fog too.",
+    "action": "Choose the alternate flight or the refund.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "the airline shall offer an alternate flight or refund the ticket, as acceptable to the passenger.",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "trigger": "flight-cancelled"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  },
+  {
+   "rule": {
+    "id": "flight-cancel-compensation",
+    "mode": "flight",
+    "situation": "Airline cancels your flight and told you less than 24 hours before departure.",
+    "entitlement": "Compensation on top of the refund: Rs 5,000 (block time up to 1 h), Rs 7,500 (1 to 2 h), Rs 10,000 (over 2 h), or the one-way basic fare plus fuel charge if less. Not payable when the cancellation is due to weather or other extraordinary circumstances (Para 3.3.4).",
+    "action": "Ask the airline; expect a refusal when fog caused the cancellation.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "INR 10,000 or booked one-way basic fare plus airline fuel charge, whichever is less",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "trigger": "flight-cancelled"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  },
+  {
+   "rule": {
+    "id": "flight-separate-tickets",
+    "mode": "flight",
+    "situation": "You miss an onward flight booked on a separate ticket, or a flight after a late train.",
+    "entitlement": "Nothing in the rules. Only a connecting flight on the same ticket number is covered; train-to-flight connections have no rule in either regime.",
+    "action": "Contact the onward airline early; any rebooking is at its discretion.",
+    "deadline": {
+     "kind": "none"
+    },
+    "status": "settled",
+    "quote": "missed the connecting flight booked on the same ticket number of an airline",
+    "source": {
+     "id": "dgca-car-m4",
+     "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+     "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+     "freshness": "history",
+     "asOf": "2023-01-25"
+    },
+    "trigger": "missed-onward-flight"
+   },
+   "applies": "if-it-happens",
+   "deadline": null,
+   "legId": "leg-2"
+  }
+ ],
+ "alternatives": [
+  {
+   "flight": {
+    "flightNo": "AI 2819",
+    "airline": "AI",
+    "airlineName": "Air India",
+    "origin": "DEL",
+    "destination": "BLR",
+    "depIST": "15:00",
+    "arrIST": "17:45",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "effectiveFrom": "2026-10-25",
+    "effectiveTo": "2027-03-27",
+    "aircraft": "A 320"
+   },
+   "date": "2026-12-18",
+   "exposure": {
+    "score": 0,
+    "depHourPctBelow550": 0.5,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": "clear",
+    "forecastBandAtArr": "clear",
+    "reasons": [
+     "Departs DEL 15:00 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
+     "Forecast for DEL then: 1500 m, clear band, scored 0.",
+     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
+     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "Arrives BLR 17:45 IST: 0% of past reports at 17:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "Forecast for BLR then: 6000 m, clear band, scored 0.",
+     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 0 of 100."
+    ]
+   },
+   "airlineOnTimePct": 65.4,
+   "rank": 1,
+   "tag": "fog-safest",
+   "airlineOnTimeMonth": "2025-12",
+   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+   "flight": {
+    "flightNo": "AI 1743",
+    "airline": "AI",
+    "airlineName": "Air India",
+    "origin": "DEL",
+    "destination": "BLR",
+    "depIST": "15:25",
+    "arrIST": "18:45",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "effectiveFrom": "2026-10-25",
+    "effectiveTo": "2027-03-27",
+    "aircraft": "A 321"
+   },
+   "date": "2026-12-18",
+   "exposure": {
+    "score": 0,
+    "depHourPctBelow550": 0.5,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": "clear",
+    "forecastBandAtArr": "clear",
+    "reasons": [
+     "Departs DEL 15:25 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
+     "Forecast for DEL then: 1500 m, clear band, scored 0.",
+     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
+     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "Arrives BLR 18:45 IST: 0% of past reports at 18:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "Forecast for BLR then: 6000 m, clear band, scored 0.",
+     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 0 of 100."
+    ]
+   },
+   "airlineOnTimePct": 65.4,
+   "rank": 2,
+   "airlineOnTimeMonth": "2025-12",
+   "airlineOnTimeNote": "Air India Group: Air India and Air India Express combined, as reported by DGCA. December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  },
+  {
+   "flight": {
+    "flightNo": "6E 880",
+    "airline": "6E",
+    "airlineName": "IndiGo",
+    "origin": "DEL",
+    "destination": "BLR",
+    "depIST": "15:45",
+    "arrIST": "18:40",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "effectiveFrom": "2026-10-25",
+    "effectiveTo": "2027-03-27",
+    "aircraft": "A 321"
+   },
+   "date": "2026-12-18",
+   "exposure": {
+    "score": 0,
+    "depHourPctBelow550": 0.5,
+    "arrHourPctBelow550": 0.0,
+    "forecastBandAtDep": "clear",
+    "forecastBandAtArr": "clear",
+    "reasons": [
+     "Departs DEL 15:45 IST: 0.5% of past reports at 15:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 378 reports).",
+     "Forecast for DEL then: 1500 m, clear band, scored 0.",
+     "DEL: average of history and forecast, (0.5 + 0) / 2 = 0.2.",
+     "DEL is certified for CAT III landings: 0.2 x 0.8 = 0.2.",
+     "Arrives BLR 18:40 IST: 0% of past reports at 18:00 IST were below 550 m (10 Dec to 10 Feb, winters 2023-24, 2024-25, 2025-26, 377 reports).",
+     "Forecast for BLR then: 6000 m, clear band, scored 0.",
+     "BLR: average of history and forecast, (0 + 0) / 2 = 0.",
+     "BLR is certified for CAT III landings: 0 x 0.8 = 0.",
+     "Exposure is the worse end: 0 of 100."
+    ]
+   },
+   "airlineOnTimePct": 50.8,
+   "rank": 3,
+   "airlineOnTimeMonth": "2025-12",
+   "airlineOnTimeNote": "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
+  }
+ ],
+ "sources": [
+  {
+   "id": "noaa-awc",
+   "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+   "url": "https://aviationweather.gov",
+   "freshness": "live",
+   "asOf": "2026-12-17T13:11:14+00:00"
+  },
+  {
+   "id": "iem",
+   "label": "Iowa Environmental Mesonet of Iowa State University",
+   "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+   "freshness": "history",
+   "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+  },
+  {
+   "id": "pib-cat3-2024-02-08",
+   "label": "Press Information Bureau, Ministry of Civil Aviation release of 8 Feb 2024: six airports certified for CAT III",
+   "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+   "freshness": "history",
+   "asOf": "2024-02-08"
+  },
+  {
+   "id": "dgca-schedule",
+   "label": "Schedule: Directorate General of Civil Aviation, Approved Winter Schedule 2026 (Domestic), published 22/10/2026. Approved seasonal plan, not daily operations.",
+   "url": "https://www.dgca.gov.in",
+   "freshness": "schedule",
+   "asOf": "2026-10-22"
+  },
+  {
+   "id": "dgca-traffic",
+   "label": "On-time performance: Directorate General of Civil Aviation, monthly domestic traffic reports",
+   "url": "https://www.dgca.gov.in",
+   "freshness": "history"
+  },
+  {
+   "id": "irctc-refund-rules",
+   "label": "Train rules: IRCTC, Refund Rules and TDR Filing (file dated 19 Jan 2026)",
+   "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+   "freshness": "history",
+   "asOf": "2026-01-19"
+  },
+  {
+   "id": "dgca-car-m4",
+   "label": "Flight rules: DGCA Civil Aviation Requirements Section 3 Series M Part IV, Rev. 4 dated 25 Jan 2023",
+   "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+   "freshness": "history",
+   "asOf": "2023-01-25"
+  }
+ ]
+}
