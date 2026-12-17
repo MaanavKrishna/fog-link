@@ -131,6 +131,12 @@ export const en = {
 
   // add trip
   addTitle: "Add your trip",
+  numberTab: "Find by number",
+  findLeg: "Find",
+  finding: "Finding...",
+  lookupNone: "Not found in the schedule for that date.",
+  lookupError: "Could not look that up. Check your internet and try again, or type the times in.",
+  enterTimesMyself: "Enter the times myself",
   pasteTab: "Paste ticket message",
   formTab: "Type it in",
   pasteLabel: "Paste the SMS or email from IRCTC or your airline",
@@ -394,6 +400,12 @@ export const hi: Record<StringKey, string> = {
   explainUnavailable: "आसान शब्दों वाला सार अभी उपलब्ध नहीं। ऊपर का नतीजा और आँकड़े सही हैं।",
 
   addTitle: "अपनी यात्रा जोड़ें",
+  numberTab: "नंबर से खोजें",
+  findLeg: "खोजें",
+  finding: "खोज रहे हैं...",
+  lookupNone: "उस तारीख़ की समय-सारणी में नहीं मिली।",
+  lookupError: "खोज नहीं पाए। इंटरनेट देखकर फिर कोशिश करें, या समय ख़ुद भरें।",
+  enterTimesMyself: "समय ख़ुद भरें",
   pasteTab: "टिकट का मैसेज चिपकाएँ",
   formTab: "ख़ुद भरें",
   pasteLabel: "IRCTC या एयरलाइन का SMS या ईमेल यहाँ चिपकाएँ",

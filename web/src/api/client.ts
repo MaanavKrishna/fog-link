@@ -5,6 +5,7 @@ import type {
   Airport,
   AirportFog,
   ExampleTrip,
+  LookupResult,
   AssessRequest,
   ExplainResult,
   FogClimatology,
@@ -256,6 +257,19 @@ export const api = {
 
   rules: (lang: Lang = "en") =>
     withFallback<Rule[]>("rules", () => http("GET", `/rules?lang=${lang}`), () => loadFixture(["rules"], isArray), () => SAMPLE_RULES),
+
+  /** Fill a leg from the published schedule (flights) or timetable (trains) for that date. */
+  lookup: (q: { mode: Leg["mode"]; number: string; date: string; from?: string; to?: string }, lang: Lang = "en") => {
+    const p = new URLSearchParams({ mode: q.mode, number: q.number, date: q.date, lang });
+    if (q.from) p.set("from", q.from);
+    if (q.to) p.set("to", q.to);
+    return withFallback<LookupResult>(
+      "lookup",
+      () => http("GET", `/lookup?${p.toString()}`),
+      async () => null,
+      () => ({ found: false, legs: [], source: null, note: "Lookup is not available offline; enter the times yourself." }),
+    );
+  },
 
   /** Example trips with real scheduled flights; train legs flagged as illustrative. */
   examples: (lang: Lang = "en") =>

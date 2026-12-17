@@ -1,11 +1,12 @@
 import { useId, useState } from "react";
-import type { Leg, Origin } from "../api/types";
-import { api } from "../api/client";
+import type { Leg, Origin, SourceRef } from "../api/types";
+import { ApiError, api } from "../api/client";
 import { useI18n } from "../i18n/i18n";
 import { placeName } from "../mocks/places";
 import { redactTicket } from "../lib/privacy";
 import { addDays, formatIST, istDate, istIso } from "../lib/time";
 import { ModeIcon } from "./Icons";
+import { FreshnessBadge } from "./ui";
 
 interface Props {
   initial: Leg[];
@@ -18,7 +19,7 @@ interface Props {
 export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) {
   const { t } = useI18n();
   const [legs, setLegs] = useState<Leg[]>(initial);
-  const [tab, setTab] = useState<"paste" | "form">("paste");
+  const [tab, setTab] = useState<"number" | "paste" | "form">("number");
   const [transfer, setTransfer] = useState<string>(transferMinutes ? String(transferMinutes) : "");
   const [prefill, setPrefill] = useState<Leg | null>(null);
   const id = useId();
@@ -43,6 +44,9 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
       <div className="panel-head">
         <h2 id={`${id}-h`}>{t("addTitle")}</h2>
         <div className="seg" role="group" aria-label={t("addTitle")}>
+          <button type="button" aria-pressed={tab === "number"} onClick={() => setTab("number")}>
+            {t("numberTab")}
+          </button>
           <button type="button" aria-pressed={tab === "paste"} onClick={() => setTab("paste")}>
             {t("pasteTab")}
           </button>
@@ -52,7 +56,15 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
         </div>
       </div>
 
-      {tab === "paste" ? (
+      {tab === "number" ? (
+        <FindByNumber
+          onLeg={(l) => add([l])}
+          onManual={(l) => {
+            setPrefill(l);
+            setTab("form");
+          }}
+        />
+      ) : tab === "paste" ? (
         <PasteTicket onLegs={fromTicket} />
       ) : (
         <>
@@ -106,6 +118,131 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
         </>
       )}
     </section>
+  );
+}
+
+/** Type a flight or train number and a date; the leg fills itself from the schedule. */
+function FindByNumber({ onLeg, onManual }: { onLeg: (l: Leg) => void; onManual: (l: Leg) => void }) {
+  const { t, lang } = useI18n();
+  const id = useId();
+  const [mode, setMode] = useState<Leg["mode"]>("flight");
+  const [number, setNumber] = useState("");
+  const [date, setDate] = useState(() => istDate(Date.now() + 86_400_000));
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ legs: Leg[]; note?: string; source: SourceRef | null; origin: Origin } | "error" | "busy" | null>(null);
+  const [added, setAdded] = useState<Set<string>>(new Set());
+
+  const find = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!number.trim() || !date) return;
+    setBusy(true);
+    setRes(null);
+    try {
+      const r = await api.lookup({ mode, number: number.trim().toUpperCase(), date, from: from.trim().toUpperCase() || undefined, to: to.trim().toUpperCase() || undefined }, lang);
+      setRes({ legs: r.data.legs, note: r.data.note, source: r.data.source, origin: r.origin });
+    } catch (err) {
+      setRes(err instanceof ApiError && err.status === 429 ? "busy" : "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const manualSeed = (): Leg => ({
+    id: `m-${number.replace(/\W/g, "")}`,
+    mode,
+    number: number.trim().toUpperCase(),
+    from: from.trim().toUpperCase(),
+    to: to.trim().toUpperCase(),
+    scheduledDep: "",
+    scheduledArr: "",
+  });
+
+  return (
+    <form onSubmit={find} noValidate className="stack-s">
+      <div className="seg" role="group" aria-label={t("mode")}>
+        <button type="button" aria-pressed={mode === "flight"} onClick={() => setMode("flight")}>
+          {t("flight")}
+        </button>
+        <button type="button" aria-pressed={mode === "train"} onClick={() => setMode("train")}>
+          {t("train")}
+        </button>
+      </div>
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor={`${id}-n`}>{t("number")}</label>
+          <input id={`${id}-n`} value={number} onChange={(e) => setNumber(e.target.value)} autoComplete="off" placeholder={mode === "train" ? "12230" : "AI 2803"} />
+        </div>
+        <div className="field">
+          <label htmlFor={`${id}-d`}>{t("date")}</label>
+          <input id={`${id}-d`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        {mode === "train" && (
+          <>
+            <div className="field">
+              <label htmlFor={`${id}-f`}>{t("fromCode")}</label>
+              <input id={`${id}-f`} value={from} onChange={(e) => setFrom(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder="LKO" />
+            </div>
+            <div className="field">
+              <label htmlFor={`${id}-t`}>{t("toCode")}</label>
+              <input id={`${id}-t`} value={to} onChange={(e) => setTo(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder="NDLS" />
+            </div>
+          </>
+        )}
+      </div>
+      <div className="row">
+        <button type="submit" className="btn btn-ghost" disabled={busy || !number.trim()}>
+          {busy ? t("finding") : t("findLeg")}
+        </button>
+      </div>
+      <div role="status" className="stack-xs">
+        {res === "busy" && <p className="err">{t("errorBusy")}</p>}
+        {res === "error" && <p className="err">{t("lookupError")}</p>}
+        {res && typeof res === "object" && res.legs.length === 0 && (
+          <>
+            <p>{res.note ?? t("lookupNone")}</p>
+            <div className="row">
+              <button type="button" className="btn btn-ghost btn-compact" onClick={() => onManual(manualSeed())}>
+                {t("enterTimesMyself")}
+              </button>
+            </div>
+          </>
+        )}
+        {res && typeof res === "object" && res.legs.length > 0 && (
+          <>
+            <ul className="legs">
+              {res.legs.map((l) => (
+                <li key={`${l.number}-${l.scheduledDep}`} className="leg">
+                  <div className="leg-top">
+                    <ModeIcon mode={l.mode} />
+                    <strong className="num">{l.number}</strong>
+                    {l.name && <span className="muted small">{l.name}</span>}
+                    <span className="num">
+                      {l.from} {formatIST(l.scheduledDep)} → {l.to} {formatIST(l.scheduledArr)}
+                    </span>
+                    <FreshnessBadge freshness={res.source?.freshness ?? "schedule"} source={res.source} origin={res.origin} />
+                  </div>
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-compact"
+                      disabled={added.has(l.scheduledDep + l.number)}
+                      onClick={() => {
+                        onLeg({ ...l, fromName: placeName(l.from), toName: placeName(l.to) });
+                        setAdded((s) => new Set(s).add(l.scheduledDep + l.number));
+                      }}
+                    >
+                      {added.has(l.scheduledDep + l.number) ? t("added") : t("addLeg")}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {res.note && <p className="small muted">{res.note}</p>}
+          </>
+        )}
+      </div>
+    </form>
   );
 }
 
