@@ -41,3 +41,16 @@ export function bandAt(points: FogPoint[], t: number): FogBand | null {
   const r = fogRuns(points).find((x) => t >= x.start && t < x.end);
   return r ? r.band : null;
 }
+
+/** Hours where a TEMPO or PROB group is worse than the prevailing forecast. */
+export function variations(points: FogPoint[]) {
+  const sorted = [...points].sort((a, b) => toMs(a.time) - toMs(b.time));
+  return sorted.flatMap((p, i) => {
+    const v = p.variation;
+    if (!v || BAND_HEIGHT[v.band] <= BAND_HEIGHT[p.band]) return [];
+    const start = toMs(p.time);
+    const end = i + 1 < sorted.length ? toMs(sorted[i + 1].time) : start + HOUR_MS;
+    return [{ start, end, band: v.band, kind: v.kind }];
+  });
+}
+

@@ -1480,3 +1480,14 @@ footer.foot {
 .rule > details {
   max-width: 78ch;
 }
+
+.fog-var rect {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+.legend .sw i.sw-var {
+  background: transparent;
+  border: 1.5px dashed var(--ink);
+}

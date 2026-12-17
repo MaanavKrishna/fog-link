@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FogPoint } from "../api/types";
-import { bandAt, fogRuns, observedUntil } from "./fog";
+import { bandAt, fogRuns, observedUntil, variations } from "./fog";
 
 const T = Date.parse("2026-12-18T00:00:00+05:30");
 const p = (h: number, band: FogPoint["band"], freshness: FogPoint["freshness"] = "forecast"): FogPoint => ({
@@ -32,5 +32,18 @@ describe("fog runs", () => {
   it("reads the band at an instant", () => {
     expect(bandAt(pts, T + 4.5 * 3600_000)).toBe("dense");
     expect(bandAt(pts, T + 9 * 3600_000)).toBeNull();
+  });
+});
+
+describe("forecast variations", () => {
+  it("keeps only groups worse than the prevailing band, for that hour", () => {
+    const pts: FogPoint[] = [
+      { ...p(0, "mist"), variation: { kind: "TEMPO", visibilityM: 300, band: "fog" } },
+      { ...p(1, "fog"), variation: { kind: "PROB30", visibilityM: 800, band: "mist" } },
+      p(2, "fog"),
+    ];
+    const v = variations(pts);
+    expect(v).toHaveLength(1);
+    expect(v[0]).toMatchObject({ band: "fog", kind: "TEMPO", start: T, end: T + 3600_000 });
   });
 });

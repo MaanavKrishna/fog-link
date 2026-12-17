@@ -4,7 +4,7 @@ import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import type { AirportFog, Connection, FogPoint, Leg, LegStatus, Origin, Verdict } from "../api/types";
 import { dayLabel, place, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
-import { BAND_HEIGHT, fogRuns, observedUntil } from "../lib/fog";
+import { BAND_HEIGHT, fogRuns, observedUntil, variations } from "../lib/fog";
 import { useElementWidth, useReducedMotion } from "../lib/hooks";
 import {
   HOUR_MS,
@@ -276,6 +276,21 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
               );
             })}
         </g>
+        {/* A TEMPO or PROB group: the forecast says it may briefly get worse in this hour. Drawn as a dashed
+            outline at the worse band's height over the prevailing band, so it reads as "possible", not "expected". */}
+        {origin === "api" &&
+          variations(f.timeline).map((v) => {
+            const xs = Math.max(0, scale.x(v.start));
+            const xe = Math.min(scale.width, scale.x(v.end));
+            if (xe <= xs) return null;
+            const top = FOG_H - BAND_HEIGHT[v.band] * FOG_H;
+            return (
+              <g key={`v${v.start}`} className="fog-var">
+                <rect x={xs + 1} y={top} width={xe - xs - 2} height={FOG_H - top} />
+                <title>{t("variationTitle", { band: t(`band_${v.band}` as StringKey), kind: v.kind })}</title>
+              </g>
+            );
+          })}
         {(() => {
           // Say where the data stops, so an empty stretch is not read as clear weather.
           const last = runs[runs.length - 1];
@@ -452,6 +467,10 @@ function Legend() {
   return (
     <div className="legend">
       <span>{t("legendHeight")}</span>
+      <span className="sw">
+        <i className="sw-var" style={{ height: 14 }} />
+        {t("variationLegend")}
+      </span>
       {bands.map((b) => (
         <span className="sw" key={b}>
           <i style={{ height: Math.round(BAND_HEIGHT[b] * 16) + 2 }} />
@@ -474,6 +493,8 @@ function Summary({ id, fog, origin, legs, connections, deadlines }: { id: string
               .filter((r) => r.band !== "clear")
               .map((r) => `${t(`band_${r.band}` as StringKey)} ${formatIST(r.start)}–${formatIST(r.end)} (${t(`fresh_${shownFreshness(r.freshness, origin)}` as StringKey)})`)
               .join("; ") || t("band_clear")}
+            {origin === "api" &&
+              variations(f.timeline).map((v) => ` ${formatIST(v.start)}: ${t("variationTitle", { band: t(`band_${v.band}` as StringKey), kind: v.kind })}.`)}
           </li>
         ))}
         {legs.map((l) => (
