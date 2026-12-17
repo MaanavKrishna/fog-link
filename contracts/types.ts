@@ -311,6 +311,23 @@ export interface Pulse {
   source: SourceRef;
 }
 
+/** v1.3: Watch my trip. The address is never returned. */
+export interface WatchCreated {
+  id: string;
+  status: "pending";
+}
+export interface WatchView {
+  id: string;
+  status: "pending" | "active";
+  lang: Lang;
+  legs: Leg[];
+  transferMinutes: number | null;
+  lastVerdict: Verdict | null;
+  lastCheckedAt: string | null;
+  nextCheckAt: string | null;
+  endsAt: string;
+}
+
 export interface ApiError {
   error: string;
   detail?: string;
@@ -343,3 +360,8 @@ export interface ApiError {
 //   GET  /pulse?airport=DEL                    -> Pulse
 //   GET  /rules                                -> Rule[]
 //   GET  /sources                              -> SourceRef[]
+//   POST /watch  { trip: { legs, transferMinutes? }, email: string, lang? }  -> 202 WatchCreated   (v1.3)
+//   POST /watch/:id/confirm  { token }          -> WatchView
+//   GET  /watch/:id      header X-Watch-Token   -> WatchView
+//   DELETE /watch/:id    header X-Watch-Token   -> 204
+//   Errors: 404 not-found (unknown id or wrong token), 400 bad-request, 429 watch-limit (detail = cap code).

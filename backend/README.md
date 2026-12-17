@@ -49,6 +49,11 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_WEATHER_AIRPORTS` | nine North India airports | Airports the scheduled weather job keeps warm. |
 | `FOGLINK_RATE_LIMITS` | `1` | `0` turns off per-client rate limits (local load tests only). |
 | `FOGLINK_DOCS` | `1` | `0` hides `/api/docs` and the OpenAPI file. |
+| `FOGLINK_PREVIEW_SECRET` | empty | Server-side secret the web server sends as `x-foglink-preview` for link previews (own rate bucket). |
+| `FOGLINK_WATCH_KEY`, `FOGLINK_WATCH_HMAC_KEY` | generated locally | Watch: AES key (base64, 32 bytes) and HMAC key. From SSM on AWS. |
+| `FOGLINK_MAIL_MODE`, `FOGLINK_MAIL_SENDER`, `FOGLINK_OUTBOX_DIR` | `outbox` | Watch email: file outbox locally, `ses` on AWS. |
+| `FOGLINK_WATCH_SCHEDULER` and `FOGLINK_WATCH_*` | `local` | Watch checks: local scheduler, or EventBridge Scheduler on AWS. |
+| `FOGLINK_PUBLIC_BASE_URL` | `http://localhost:3000` | Host of the confirm and stop links in emails. |
 | `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` | Comma-separated origins allowed to call the API. |
 
 ## How the numbers are made
@@ -90,6 +95,23 @@ train or an onward flight. Deadlines: `before` = anchor minus offset, `within` =
 anchors use the live time and fall back to the scheduled time, and the action says when it did. Unsettled rules carry their caveat into the action.
 Urgency: now within 3 h, soon within 24 h, later beyond, info when undated or passed.
 
+**What-if and slider thresholds.** `assumeDelayMinutes` makes a leg arrive that many minutes after its schedule for
+the connection out of it. Each connection also carries `delayThresholds`: with s minutes to spare on schedule, a delay
+d leaves s - d, so it turns Tight at d = s - 44 and Risky at d = s + 1 (0 when already so). The interface can move a
+slider with no request per step.
+
+**Alternatives.** Only for a Tight or Risky connection: later flights the same day and the next morning (to 12:00) on
+the onward route that would be Safe given the current expected arrival (at least the 45-minute margin to spare),
+ranked by fog exposure then time, each with its spare minutes. Trains the same way when a timetable is present; no
+current, licensed timetable exists (see data/README.md), so in practice train legs come from the traveller's ticket.
+
+**Lookup.** `GET /api/lookup` fills a flight leg from the DGCA schedule rows for that number and date (one leg per
+sector). Train lookups answer `found: false` with a note while no licensed timetable is available.
+
+**On-time figure.** The fog-season figure: the mean of the January and February 2026 DGCA figures for that airline at
+the origin airport, with both inputs in `reasons`; December 2025 is shown as a note only, because DGCA's report for
+it shows disruption at one airline. Air India Express uses the Air India Group figure and says so.
+
 **Planner.** Scheduled flights on that route and weekday, ranked by exposure then departure time. `fog-safest` is
 the lowest score when strictly lower than the next and based on history or forecast; `avoid` is a score of 40 or more and at least 20 above the safest; `earliest` is the earliest
 departure if untagged. The on-time figure is DGCA's monthly figure for the origin airport, same calendar month in the
@@ -101,6 +123,30 @@ ground to airborne, or newly seen low and climbing within 8 nm. Holding: 4,000 t
 Counted per 15-minute IST quarter. Aircraft addresses are replaced by a salted hash before storage; no callsign,
 registration or address is stored or returned. The pulse fills as `/api/pulse` is called (the web app polls it);
 on AWS a scheduled call would keep it filled.
+
+## Watch my trip
+
+`POST /api/watch` `{ trip: { legs, transferMinutes? }, email, lang? }` stores the trip and emails a confirmation link;
+nothing else is sent until the address owner confirms (`POST /api/watch/{id}/confirm` `{ token }`). The trip is then
+re-assessed on a cadence that tightens as departure approaches (every 6 h while more than 24 h away, hourly within
+24 h, every 15 min within 6 h or while a leg is under way) and an email goes out when the headline verdict changes, an
+action's deadline comes within its warning window, or fog or dense fog appears at a leg's departure or arrival. Every
+email has a stop link; `GET` and `DELETE /api/watch/{id}` take the token in the `X-Watch-Token` header. The watch ends
+2 h after the last scheduled arrival.
+
+Privacy and abuse controls: the address is encrypted with AES-GCM (key `FOGLINK_WATCH_KEY`, the watch id as associated
+data) and capped by an HMAC of the lowercased address (key `FOGLINK_WATCH_HMAC_KEY`); it is never logged, never in a
+key, schedule name or response. Only legs are stored (no names or fares), with a TTL a day after the trip (24 h for an
+unconfirmed watch). Tokens are random 32-byte values stored as SHA-256 hashes. Caps, counted before sending and
+failing closed: 3 live watches and 3 confirmation emails a day per address, 5 watches a day per client, 10 alerts a
+day per watch, 50 confirmation emails and 300 emails a day in total.
+
+Locally it runs with no AWS: emails are written to `backend/.local/outbox/*.json`, checks are run with
+`uv run python -m foglink.watch run-due`, and keys are generated once into `backend/.local/watch-keys.json`. On AWS:
+SES (`FOGLINK_MAIL_MODE=ses`, `FOGLINK_MAIL_SENDER`), one EventBridge Scheduler `at()` schedule per watch
+(`FOGLINK_WATCH_SCHEDULER=eventbridge`, `FOGLINK_WATCH_SCHEDULE_GROUP`, `FOGLINK_WATCH_TARGET_ARN`,
+`FOGLINK_WATCH_ROLE_ARN`), its own table (`FOGLINK_WATCH_TABLE`) and keys from SSM. Links point at
+`FOGLINK_PUBLIC_BASE_URL` (default `http://localhost:3000`), whose `/watch/confirm` and `/watch/stop` pages call the API.
 
 ## Outside sources and limits
 
