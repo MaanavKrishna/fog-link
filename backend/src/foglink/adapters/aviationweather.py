@@ -18,6 +18,12 @@ from foglink.store.base import Store
 BASE_URL = "https://aviationweather.gov/api/data"
 CACHE_SECONDS = 300
 NAMESPACE = "awc"
+# Rolling history of reports per airport, kept for the fog probability features (latest report and the 24 hours
+# before it). Refreshed by the scheduled weather job at most once an hour, one call for the whole set of airports.
+HISTORY_NAMESPACE = "awc-history"
+HISTORY_KEEP_HOURS = 30
+HISTORY_FETCH_HOURS = 26
+HISTORY_REFRESH_SECONDS = 3600
 
 
 @dataclass(frozen=True)
@@ -90,6 +96,54 @@ class AviationWeather:
             self._store.put(NAMESPACE, icao, entry, CACHE_SECONDS)
             out[icao] = entry
         return out
+
+
+@dataclass(frozen=True)
+class ReportHistory:
+    """Reports for one airport, oldest first: (observation time as unix seconds, raw text)."""
+
+    icao: str
+    reports: list[tuple[int, str]]
+    refreshedAt: str | None
+
+
+def _merge(old: list[list[Any]], new: list[tuple[int, str]], now_s: int) -> list[tuple[int, str]]:
+    keep_after = now_s - HISTORY_KEEP_HOURS * 3600
+    merged: dict[int, str] = {}
+    for t, raw in [(int(r[0]), str(r[1])) for r in old] + new:
+        if t >= keep_after:
+            merged[t] = raw  # the newer fetch wins for the same time (a corrected report)
+    return sorted(merged.items())
+
+
+def record_history(weather: AviationWeather, icaos: list[str], now: datetime, force: bool = False) -> list[str]:
+    """Fetch the last HISTORY_FETCH_HOURS of reports for the airports and merge them into the stored history.
+    Skipped when the last refresh was under an hour ago, unless forced. Returns the airports refreshed."""
+    store = weather._store
+    if not force and store.get(HISTORY_NAMESPACE, "_refreshed") is not None:
+        return []
+    wanted = sorted({i.upper() for i in icaos})
+    rows = weather._get("metar", {"ids": ",".join(wanted), "format": "json", "hours": str(HISTORY_FETCH_HOURS)})
+    by_station: dict[str, list[tuple[int, str]]] = {i: [] for i in wanted}
+    for row in rows:
+        station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime")
+        if station in by_station and isinstance(raw, str) and raw and isinstance(obs, int) and not isinstance(obs, bool):
+            by_station[station].append((obs, raw))
+    now_s = int(now.timestamp())
+    stamp = now.astimezone(UTC).isoformat(timespec="seconds")
+    for icao, fresh in by_station.items():
+        old = store.get(HISTORY_NAMESPACE, icao) or {}
+        reports = _merge(old.get("reports", []), fresh, now_s)
+        store.put(HISTORY_NAMESPACE, icao, {"reports": reports, "refreshedAt": stamp}, HISTORY_KEEP_HOURS * 3600)
+    store.put(HISTORY_NAMESPACE, "_refreshed", stamp, HISTORY_REFRESH_SECONDS - 60)
+    return wanted
+
+
+def read_history(store: Store, icao: str) -> ReportHistory:
+    entry = store.get(HISTORY_NAMESPACE, icao.upper()) or {}
+    return ReportHistory(
+        icao.upper(), [(int(t), str(raw)) for t, raw in entry.get("reports", [])], entry.get("refreshedAt")
+    )
 
 
 def _now_iso() -> str:
