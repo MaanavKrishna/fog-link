@@ -35,11 +35,12 @@ const pairs = [
   ["tight", "bg", 3.0, "Tight shape and large type"],
   ["miss", "bg", 4.5, "Likely-miss words"],
   ["on-board", "board", 4.5, "text on the Board-yellow action"],
-  // Text over the scene sits where the scene has faded to the page colour; these are the worst cases
-  // where the top of the answer overlaps the lightest (day) or darkest (night) part of the ground.
-  ["ink", "ground-near", 4.5, "text over the near ground of the scene"],
-  ["ink", "sky-low", 4.5, "text over the horizon (top bar)"],
-  ["ink", "sky-top", 4.5, "text over the sky (top bar)"],
+  // The caption and the top bar sit on the scene itself. Worst cases are the scene's own colours there.
+  ["ink", "sc-sky-top", 4.5, "top bar over the sky"],
+  ["ink", "sc-sky-low", 4.5, "text near the horizon"],
+  ["ink", "sc-platform", 4.5, "caption over the platform floor"],
+  ["ink", "sc-fog", 4.5, "caption over thick fog"],
+  ["sc-sign-ink", "sc-sign", 4.5, "lettering on the station board"],
 ];
 
 let fail = false;

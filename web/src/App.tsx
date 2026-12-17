@@ -45,10 +45,10 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     document.title = t("appName");
   }, [lang, t]);
 
-  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "light" ? "light" : "dark"));
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0E1530" : "#E8ECEF");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0A0E26" : "#E8ECEF");
   }, [theme]);
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";

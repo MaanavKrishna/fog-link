@@ -141,32 +141,34 @@ export function Landing({
 
   return (
     <div className="landing">
-      <Lamps visibilityM={sceneVis} variant="airport" className="landing-scene" />
-      <main id="main" className="landing-body" tabIndex={-1}>
-        <section className="live" aria-live="polite" aria-busy={delhi === null}>
-          {delhi === null && <p className="live-meta">{t("liveLoading")}</p>}
-          {(delhi === "error" || (delhi && !live)) && <p className="live-meta">{t("liveMissing")}</p>}
+      <div className="stage-wrap">
+        <Lamps visibilityM={sceneVis} variant="station" board={{ hi: "नई दिल्ली", en: "New Delhi" }} className="stage" />
+        <section className="caption caption-live" aria-live="polite" aria-busy={delhi === null} aria-label={t("liveLabel")}>
+          {delhi === null && <span className="cap-meta">{t("liveLoading")}</span>}
+          {(delhi === "error" || (delhi && !live)) && <span className="cap-meta">{t("liveMissing")}</span>}
           {live && (
             <>
-              <p className="live-where">{t("liveWhere", { day: t(live.day), time: formatIST(live.target) })}</p>
-              {live.at?.point.visibilityM != null ? (
-                <p className="live-vis">
-                  {t("liveVis", { vis: vis(live.at.point.visibilityM, lang) })} <span className="sr-only">{bandWord(live.at.point.band, lang)}</span>
-                </p>
-              ) : null}
-              <p className="live-meta">
+              <span className="cap-place">
+                {t("liveWhere", { day: t(live.day), time: formatIST(live.target) })}
+              </span>
+              {live.at?.point.visibilityM != null && (
+                <span className="cap-big">{t("liveVis", { vis: vis(live.at.point.visibilityM, lang), band: bandWord(live.at.point.band, lang) })}</span>
+              )}
+              <span className="cap-meta">
                 {live.del.visibilityM != null && live.del.observedAt ? `${t("liveNow", { vis: vis(live.del.visibilityM, lang), time: formatIST(live.del.observedAt) })} ` : ""}
                 <button type="button" className="textbtn" onClick={() => setSources(true)}>
                   {t("liveForecastFrom")}
                 </button>
-              </p>
-              {delhi && delhi !== "error" && delhi.origin !== "api" && <p className="notice">{delhi.origin === "sample" ? t("sampleData") : t("fixtureData")}</p>}
+              </span>
+              {delhi && delhi !== "error" && delhi.origin !== "api" && <span className="cap-meta cap-flag">{delhi.origin === "sample" ? t("sampleData") : t("fixtureData")}</span>}
             </>
           )}
         </section>
-
+      </div>
+      <main id="main" className="landing-body" tabIndex={-1}>
         <section style={{ display: "grid", gap: "var(--s-5)" }}>
           <h1 className="hero-title">{t("heroTitle")}</h1>
+          <p className="hero-sub">{t("heroSub")}</p>
           {missing ? (
             <form className="ask" onSubmit={fillTimes}>
               {missing.legs
@@ -195,23 +197,28 @@ export function Landing({
               <label htmlFor={`${id}-q`} className="sr-only">
                 {t("inputLabel")}
               </label>
+              <div className="ask-row">
               <textarea
-                id={`${id}-q`}
-                className="ask-field"
-                rows={1}
-                value={text}
-                placeholder={t("inputPlaceholder")}
-                autoComplete="off"
-                spellCheck={false}
-                aria-describedby={`${id}-p ${id}-s`}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey && !text.includes("\n")) {
-                    e.preventDefault();
-                    e.currentTarget.form?.requestSubmit();
-                  }
-                }}
-              />
+                  id={`${id}-q`}
+                  className="ask-field"
+                  rows={1}
+                  value={text}
+                  placeholder={t("inputPlaceholder")}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-describedby={`${id}-p ${id}-s`}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey && !text.includes("\n")) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                />
+                <button type="submit" className="board" disabled={!!busy}>
+                {busy ? t(busy.key, busy.key === "lookingUp" ? { number: busy.number } : undefined) : t("submit")}
+              </button>
+              </div>
               {flight && (
                 <div className="days" role="group" aria-label={t("whichDay")}>
                   <span aria-hidden="true">{t("whichDay")}</span>
@@ -222,9 +229,6 @@ export function Landing({
                   ))}
                 </div>
               )}
-              <button type="submit" className="board" disabled={!!busy}>
-                {busy ? t(busy.key, busy.key === "lookingUp" ? { number: busy.number } : undefined) : t("submit")}
-              </button>
               <p id={`${id}-s`} role="status" className={problem ? "err" : "sr-only"}>
                 {problem ? t(problem.key, problem.key === "notFound" ? { number: problem.number, date: problem.date } : undefined) : ""}
               </p>
@@ -242,6 +246,7 @@ export function Landing({
             <button key={ex.id} type="button" className="example" onClick={() => onTrip({ legs: ex.legs, example: ex.id, illustrative: ex.illustrativeLegIds })}>
               <span className="route">{t(exampleKind(ex.legs))}</span>
               <span className="how">{route(ex.legs, lang)}</span>
+              <span className="go" aria-hidden="true">{t("exampleGo")}</span>
             </button>
           ))}
         </section>

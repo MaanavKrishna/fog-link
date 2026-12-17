@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LAMP_DISTANCES_M, fogDensity, lampOpacity, lampRow, project, visibleLampCount } from "./lamps";
+import { LAMP_DISTANCES_M, fogDensity, fogLayer, lampOpacity, lampRow, project, transmission, visibleLampCount } from "./lamps";
 
 describe("metres to lamps", () => {
   it("shows the whole line at 5,000 m, three lamps at 300 m and one at 50 m", () => {
@@ -55,5 +55,22 @@ describe("metres to lamps", () => {
     expect(a.s).toBeCloseTo(1);
     expect(b.s).toBeLessThan(0.05);
     expect(b.y).toBeLessThan(a.y);
+  });
+});
+
+describe("layered fog", () => {
+  it("adds up: layers over a path hide as much as one layer over the whole path", () => {
+    const v = 400;
+    const whole = fogLayer(600, 0, v);
+    const a = fogLayer(600, 240, v);
+    const b = fogLayer(240, 0, v);
+    expect(1 - (1 - a) * (1 - b)).toBeCloseTo(whole, 10);
+  });
+
+  it("hides far things in thick fog and barely touches them in clear air", () => {
+    expect(fogLayer(600, 0, 100)).toBeGreaterThan(0.99);
+    expect(fogLayer(600, 0, 10000)).toBeLessThan(0.15);
+    expect(transmission(0, 50)).toBe(1);
+    expect(transmission(300, 300)).toBeCloseTo(Math.exp(-2.4), 6);
   });
 });

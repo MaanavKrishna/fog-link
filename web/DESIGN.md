@@ -1,8 +1,9 @@
 # Fog Link design system
 
-Fog is visibility, so the interface shows it literally: a line of lamps receding into the distance, with fog
-swallowing them from the far end. Everything else stays quiet so that one image is remembered. The product is one
-screen, the trip; the landing screen exists to get you there.
+Fog is visibility, so the interface shows it literally: a foggy Indian railway platform at night (or a runway, when
+you arrive by air), its sodium lamps receding into the distance and the fog swallowing them from the far end. The
+scene fills the screen; the words sit on it. Everything else stays quiet so that one image is remembered. The product
+is one screen, the trip; the landing screen exists to get you there.
 
 Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app.css`.
 
@@ -29,7 +30,9 @@ Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app
 | Fog white | `#FFFFFF`-ish at varying opacity | fog layers (`--veil`) |
 
 Roles per theme (`--bg`, `--bg-raised`, `--ink`, `--ink-2`, `--rule`, `--clear`, `--tight`, `--tight-text`,
-`--miss`, scene colours). Day is the default (dawn haze); night is deep indigo with the lamps glowing.
+`--miss`, and the scene's `--sc-*` colours). **Night is the default** (page `#0A0E26`): sodium lamps glowing in fog
+is the product's image, and the traveller's moments (10 pm the night before, 5 am on the platform) are dark. Day is
+dawn haze with a peach horizon and the lamps still on.
 
 - Tight `#B4540F` measures 4.19:1 on Haze, so it is used only for the shape and large type. Small Tight text uses
   `--tight-text` `#A64B0B` (4.87:1).
@@ -39,26 +42,38 @@ Roles per theme (`--bg`, `--bg-raised`, `--ink`, `--ink-2`, `--rule`, `--clear`,
 
 | Theme | Pair | Use | Ratio | Target |
 |---|---|---|---|---|
-| day | ink on bg | text on the page | 13.53 | 4.5 |
-| day | ink-2 `#4A536B` on bg | secondary text | 6.45 | 4.5 |
-| day | ink on bg-raised `#F6F8F9` | sheets and fields | 15.09 | 4.5 |
-| day | ink-2 on bg-raised | secondary text in sheets | 7.19 | 4.5 |
-| day | clear on bg | Safe words | 4.73 | 4.5 |
-| day | tight-text on bg | Tight words | 4.87 | 4.5 |
-| day | tight on bg | Tight shape, large type | 4.19 | 3 |
-| day | miss on bg | Likely-miss words | 5.47 | 4.5 |
-| both | ink on Board yellow | primary action | 11.09 | 4.5 |
-| day | ink on scene near ground `#AAB3BF` | text over the scene, worst case | 7.59 | 4.5 |
-| day | ink on scene sky `#CFD7DF` | top bar over the sky | 11.05 | 4.5 |
-| night | ink `#E8ECEF` on bg | text on the page | 15.13 | 4.5 |
-| night | ink-2 `#A7B0C6` on bg | secondary text | 8.27 | 4.5 |
-| night | ink on bg-raised `#18203F` | sheets and fields | 13.42 | 4.5 |
-| night | clear / tight / miss on bg | verdict words | 8.11 / 8.64 / 7.14 | 4.5 |
-| night | ink on scene near ground `#060A1A` | text over the scene | 16.58 | 4.5 |
-| night | ink on scene sky `#060A1D` / `#1C2450` | top bar | 16.54 / 12.47 | 4.5 |
+| day | ink #17203b on bg #e8ecef | text on the page | 13.53 | 4.5 |
+| day | ink-2 #4a536b on bg #e8ecef | secondary text on the page | 6.45 | 4.5 |
+| day | ink #17203b on bg-raised #f6f8f9 | text on a sheet or field | 15.09 | 4.5 |
+| day | ink-2 #4a536b on bg-raised #f6f8f9 | secondary text on a sheet or field | 7.19 | 4.5 |
+| day | clear #17764f on bg #e8ecef | Safe words and spare time | 4.73 | 4.5 |
+| day | tight-text #a64b0b on bg #e8ecef | Tight words (small text) | 4.87 | 4.5 |
+| day | tight #b4540f on bg #e8ecef | Tight shape and large type | 4.19 | 3 |
+| day | miss #b3262e on bg #e8ecef | Likely-miss words | 5.47 | 4.5 |
+| day | on-board #17203b on board #ffd21f | text on the Board-yellow action | 11.09 | 4.5 |
+| day | ink #17203b on sc-sky-top #9fadc1 | top bar over the sky | 7.06 | 4.5 |
+| day | ink #17203b on sc-sky-low #e4e2df | text near the horizon | 12.44 | 4.5 |
+| day | ink #17203b on sc-platform #aeb6c1 | caption over the platform floor | 7.86 | 4.5 |
+| day | ink #17203b on sc-fog #e8ebee | caption over thick fog | 13.44 | 4.5 |
+| day | sc-sign-ink #111522 on sc-sign #f6c90e | lettering on the station board | 11.51 | 4.5 |
+| night | ink #e8ecef on bg #0a0e26 | text on the page | 16.01 | 4.5 |
+| night | ink-2 #a7b0c6 on bg #0a0e26 | secondary text on the page | 8.76 | 4.5 |
+| night | ink #e8ecef on bg-raised #141a38 | text on a sheet or field | 14.32 | 4.5 |
+| night | ink-2 #a7b0c6 on bg-raised #141a38 | secondary text on a sheet or field | 7.83 | 4.5 |
+| night | clear #4cc38a on bg #0a0e26 | Safe words and spare time | 8.59 | 4.5 |
+| night | tight-text #f2a25c on bg #0a0e26 | Tight words (small text) | 9.15 | 4.5 |
+| night | tight #f2a25c on bg #0a0e26 | Tight shape and large type | 9.15 | 3 |
+| night | miss #ff7a80 on bg #0a0e26 | Likely-miss words | 7.56 | 4.5 |
+| night | on-board #17203b on board #ffd21f | text on the Board-yellow action | 11.09 | 4.5 |
+| night | ink #e8ecef on sc-sky-top #03061a | top bar over the sky | 16.92 | 4.5 |
+| night | ink #e8ecef on sc-sky-low #111839 | text near the horizon | 14.57 | 4.5 |
+| night | ink #e8ecef on sc-platform #141936 | caption over the platform floor | 14.46 | 4.5 |
+| night | ink #e8ecef on sc-fog #1d1e38 | caption over thick fog | 13.65 | 4.5 |
+| night | sc-sign-ink #0d1020 on sc-sign #e9bd0d | lettering on the station board | 10.57 | 4.5 |
 
-Text over the scene is placed where the scene has faded into the page colour (`.scene-fade`, deeper behind the
-answer on wide screens), so a lamp's halo is never behind text.
+Text over the scene sits where the scene has faded into the page colour (the stage's gradient scrim: left side on wide
+screens, bottom on phones). The caption is the one text placed on the scene itself, so it uses full ink and is
+measured against the scene's own colours above.
 
 ## Type
 
@@ -70,9 +85,9 @@ Width carries the role:
 
 | Role | Width | Weight | Size |
 |---|---|---|---|
-| The answer | 122 % (`--w-widest`) | 780 | `--t-answer` clamp 2.6 to 4.6 rem |
-| Landing question | 122 % | 760 | `--t-hero` clamp 2.5 to 4.9 rem |
-| Section titles, live figure | 114 % (`--w-wide`) | 680 to 700 | 20 px, `--t-32` |
+| The answer | 106 % (`--w-semiwide`) | 680 | `--t-answer` clamp 2.6 to 4.4 rem, tracking -0.03em |
+| Landing question | 100 % | 640 | `--t-hero` clamp 2.4 to 4.2 rem, tracking -0.03em |
+| Caption figure | 112 % (`--w-wide`) | 650 | 17 px phone, 24 px wide |
 | Reading | 100 % | 420 | 17 px body, 20 px answer detail |
 | Times, countdowns, board text | 76 % (`--w-condensed`), 88 % for the action | 600 to 680 | as context |
 
@@ -85,7 +100,8 @@ bar and the slider's stretch names.
 ## Space, shape, motion
 
 - Space: 4-point steps `--s-1` 4 px to `--s-9` 96 px. Gutter 20 px (phone), 32 px (640 px+), 56 px (1024 px+).
-- Shape: `--r-sign` 3 px for fields and buttons (squared like a sign), `--r-sheet` 22 px for sheets only.
+- Shape: `--r-sign` 6 px for the Board-yellow action, `--r-field` 10 px for fields and small buttons, `--r-sheet`
+  22 px for sheets.
 - Motion tokens: `--ease-out` (0.23, 1, 0.32, 1), `--ease-drawer` (0.32, 0.72, 0, 1); press 120 ms, state 280 ms,
   sheet 420 ms, lamp warm-up 1100 ms with 130 ms between lamps, fog drift 90 s. Transform and opacity only.
 - One orchestrated moment: on load the lamps light one by one from near to far, with the short flicker of a sodium
@@ -93,35 +109,37 @@ bar and the slider's stretch names.
   opacity fade). Sheets slide up (phone) or in from the right (wide). Reduced motion: no lamp sequence, no drift,
   sheets appear without sliding.
 
-## The lamps (`src/components/Lamps.tsx`, `src/lib/lamps.ts`)
+## The scene (`src/components/Lamps.tsx`, `src/lib/lamps.ts`)
 
-- Twelve lamps at 30, 120, 240, 400, 600, 850, 1150, 1500, 2000, 2600, 3400 and 4500 m, projected in perspective
-  to a horizon. A lamp is counted as visible when it is no further than the visibility: 5,000 m shows all twelve,
-  300 m shows three, 50 m shows one (unit-tested).
-- Each lamp fades with distance as exp(-2.4 d / visibility), never below 0.28 within the visibility, and to nothing
-  within a further quarter of it. Fog density (0 at 5,000 m, 1 at 50 m, log scale) drives the veil, the drifting
-  fog banks, the halo size and whether the skyline shows.
-- Structure (posts, bulbs, ground) is drawn under the fog veil; the glow is drawn above it, because light scatters
-  in fog: a lamp half lost in fog still glows.
-- Variants: `station` (platform lamps on posts, platform edge, rails) and `airport` (two rows of runway edge
-  lights, centreline). The trip uses the variant of the change point (airport when a flight is involved).
-- Decorative for assistive technology (`aria-hidden`); the visibility is always stated in text, and the trip screen
-  has a screen-reader sentence describing the scene.
-- SVG plus CSS only. No canvas, no libraries, no filters (soft halos are radial gradients).
+- A world in metres: the camera stands on the platform (or runway) one unit up, looking down the line of lamps. Twelve
+  lamps at 30, 120, 240, 400, 600, 850, 1150, 1500, 2000, 2600, 3400 and 4500 m. 5,000 m shows all twelve, 300 m
+  three, 50 m one (unit-tested, `visibleLampCount`).
+- **Layered fog.** Everything is drawn far to near in about 50 slices of distance. After each slice a fog layer with
+  opacity `1 - exp(-2.4 x slice length / visibility)` is laid over everything behind it, so the fog thickens with
+  distance exactly as the visibility says, and the layers add up to one layer over the whole path (unit-tested,
+  `fogLayer`). Glow (halos, light beams, bulbs) is drawn last, dimmed by `transmission`, because light scatters in
+  fog: a lamp half lost in fog still glows.
+- **Station:** platform floor with the yellow edge stripe, canopy and pillars, hanging sodium lamps with light beams
+  and wet reflections on the floor, two rails and sleepers, poles beyond the platform end, and the yellow name board
+  with the station's name in Hindi above English, as on Indian Railways boards, from the trip's change station.
+- **Airport:** runway with threshold bars and centreline, two rows of edge lights, a control tower and terminal off
+  in the fog.
+- The trip shows the place you arrive at, at the time you get there: a platform when a train brings you in, a runway
+  when a flight does. The caption on the scene states the place, time and visibility (or, with no forecast yet, how
+  often it was foggy at that hour in past winters, from the API's own figures).
+- Decorative for assistive technology (`aria-hidden`); a screen-reader sentence states what it shows.
+- SVG and CSS only; no filters, no libraries. Load: lamps light one by one with a sodium flicker. Fog banks drift.
+  Reduced motion: still.
 
-## Screens (phase 1)
+## Layout
 
-**Landing.** The lamps showing Delhi airport at 07:00 from the live forecast; "Delhi airport, today at 07:00. You'll
-see about 600 m." with the current observation and a link to the source. The question, one input (paste a ticket,
-or type a flight number, with Today/Tomorrow for a number), two example trips as plain links, three lines on how
-it works. Wide screens: words on the left, the lamps filling the right.
-
-**Trip.** Scene at the change point, at the time you get there. A shape and the place ("Your change at New
-Delhi"), the answer very large, one sentence of detail, the trust line. Then the journey line (stops, times, the fog
-at each stop when you are there, as five small lamps and words), the "If the train runs late" slider (the track is
-coloured by the API's thresholds), safer options with "Use this" when the answer is not Safe, and links to the Why,
-Your rights and Sources sheets. Fixed action bar: the Board-yellow action with its countdown, Watch and Share.
-Wide screens: scene, answer and action fixed on the left; the journey scrolls on the right.
+- **Wide screens:** the scene fills the window (fixed), shifted right; a gradient scrim makes the left 40 % the page
+  colour, where the words sit. The caption sits bottom right on the scene. Landing: question, one line of what it
+  does, the input joined to its button, two example rows. Trip, first view: where (shape and place), the answer, one
+  sentence, the trust line, the "train runs late" slider, the one safer option with "Use this", and the action row.
+  The journey, more options and links scroll up over the scene on a solid panel.
+- **Phones:** the scene is the top half of the screen and fades into the page; the caption sits top right on it.
+  Content follows in one column. The action bar is fixed at the bottom.
 
 ## Voice
 

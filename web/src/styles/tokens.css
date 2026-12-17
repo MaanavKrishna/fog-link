@@ -16,7 +16,8 @@
   --w-condensed: 76%;
   --w-semi: 88%;
   --w-normal: 100%;
-  --w-wide: 114%;
+  --w-semiwide: 106%;
+  --w-wide: 112%;
   --w-widest: 122%;
 
   /* Type scale (base 17px on phones). The top two steps are fluid. */
@@ -26,8 +27,8 @@
   --t-20: 1.25rem;
   --t-24: 1.5rem;
   --t-32: clamp(1.75rem, 1.35rem + 1.6vw, 2.25rem);
-  --t-answer: clamp(2.6rem, 1.55rem + 4.6vw, 4.6rem);
-  --t-hero: clamp(2.5rem, 1.3rem + 5vw, 4.9rem);
+  --t-answer: clamp(2.6rem, 1.7rem + 3.6vw, 4.4rem);
+  --t-hero: clamp(2.4rem, 1.5rem + 3.4vw, 4.2rem);
 
   /* Space: 4-point steps */
   --s-1: 4px;
@@ -43,7 +44,8 @@
   --measure: 34rem;
 
   /* Shape: squared like a station sign; only sheets are rounded. */
-  --r-sign: 3px;
+  --r-sign: 6px;
+  --r-field: 10px;
   --r-sheet: 22px;
 
   /* Motion: transform and opacity only. */
@@ -77,33 +79,43 @@
   --backdrop: rgba(23, 32, 59, 0.32);
   --shadow-sheet: 0 -10px 50px rgba(23, 32, 59, 0.2);
   --bar-bg: rgba(232, 236, 239, 0.86);
+  --field: rgba(255, 255, 255, 0.72);
+  --scrim-shadow: rgba(232, 236, 239, 0.9);
 
-  /* Scene */
-  --sky-top: #cfd7df;
-  --sky-low: #f3f5f7;
-  --ground-far: #e2e6ea;
-  --ground-near: #aab3bf;
-  --veil: #f5f7f9;
-  --halo: #f4a63a;
-  --bulb: #ffe0a0;
-  --post: #2a3350;
-  --platform: #c3cad3;
-  --platform-edge: #e2bb16;
-  --rail: #4f586e;
-  --runway: #b5bdc8;
-  --centreline: #f5f7f9;
-  --skyline: #98a3b2;
-  --veil-base: 0.04;
-  --veil-gain: 1.25;
-  --halo-base: 0.85;
-  --halo-gain: 0.15;
-  --pool: 0.35;
+  /* Scene, day: dawn haze with the lamps still on */
+  --sc-sky-top: #9fadc1;
+  --sc-sky-low: #e4e2df;
+  --sc-sky-glow: #f2d7bd;
+  --sc-skyline: #7f8ca0;
+  --sc-ground: #b9c0c9;
+  --sc-fog: #e8ebee;
+  --sc-halo: #f4a63a;
+  --sc-bulb: #fff1d2;
+  --sc-post: #2f3753;
+  --sc-pillar: #4f5873;
+  --sc-platform: #aeb6c1;
+  --sc-stripe: #e2bb16;
+  --sc-face: #7a8396;
+  --sc-roof: #59627c;
+  --sc-fascia: #6c7590;
+  --sc-bed: #7f8899;
+  --sc-rail: #3e465c;
+  --sc-sleeper: #6b7487;
+  --sc-verge: #9ea8b4;
+  --sc-runway: #808a9b;
+  --sc-marking: #f1f3f5;
+  --sc-structure: #616c82;
+  --sc-sign: #f6c90e;
+  --sc-sign-ink: #111522;
+  --sc-pool: 0.45;
+  --sc-glow: 0.95;
+  --sc-blend: normal;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1530;
-  --bg-raised: #18203f;
+  --bg: #0a0e26;
+  --bg-raised: #141a38;
   --ink: #e8ecef;
   --ink-2: #a7b0c6;
   --rule: rgba(232, 236, 239, 0.13);
@@ -116,25 +128,35 @@
   --focus: #ffd21f;
   --backdrop: rgba(4, 7, 20, 0.6);
   --shadow-sheet: 0 -10px 60px rgba(0, 0, 0, 0.55);
-  --bar-bg: rgba(14, 21, 48, 0.86);
+  --bar-bg: rgba(10, 14, 34, 0.82);
+  --field: rgba(255, 255, 255, 0.06);
+  --scrim-shadow: rgba(4, 6, 20, 0.85);
 
-  --sky-top: #060a1d;
-  --sky-low: #1c2450;
-  --ground-far: #141b3c;
-  --ground-near: #060a1a;
-  --veil: #39416c;
-  --halo: #f4a63a;
-  --bulb: #ffe7b5;
-  --post: #03061a;
-  --platform: #1a2144;
-  --platform-edge: #7d6c22;
-  --rail: #353e62;
-  --runway: #101634;
-  --centreline: #4c5480;
-  --skyline: #0a0f2c;
-  --veil-base: 0.03;
-  --veil-gain: 1.05;
-  --halo-base: 0.95;
-  --halo-gain: 0.05;
-  --pool: 0.7;
+  --sc-sky-top: #03061a;
+  --sc-sky-low: #111839;
+  --sc-sky-glow: #2b2440;
+  --sc-skyline: #080c24;
+  --sc-ground: #090d24;
+  --sc-fog: #1d1e38;
+  --sc-halo: #f6a43c;
+  --sc-bulb: #fff1d0;
+  --sc-post: #04071a;
+  --sc-pillar: #0c112e;
+  --sc-platform: #141936;
+  --sc-stripe: #b8941a;
+  --sc-face: #080b20;
+  --sc-roof: #05081a;
+  --sc-fascia: #0f1435;
+  --sc-bed: #090c20;
+  --sc-rail: #4f5679;
+  --sc-sleeper: #161a33;
+  --sc-verge: #080b20;
+  --sc-runway: #12172f;
+  --sc-marking: #6c7398;
+  --sc-structure: #05081c;
+  --sc-sign: #e9bd0d;
+  --sc-sign-ink: #0d1020;
+  --sc-pool: 0.8;
+  --sc-glow: 1;
+  --sc-blend: screen;
 }

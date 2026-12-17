@@ -159,8 +159,8 @@ function TripView({
 
   // Primary action and its countdown.
   const focusSafer = () => {
-    const el = document.getElementById("safer");
-    el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+    const el = document.getElementById("safer-top");
+    el?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     el?.focus({ preventScroll: true });
   };
   const onward = nextLeg ? departureOf(nextLeg) : null;
@@ -169,6 +169,8 @@ function TripView({
   const count = (deadline: number | null, key: "actLeft" | "actLeaves") => {
     if (deadline === null) return "";
     const mins = Math.floor((deadline - now) / 60_000);
+    // A countdown helps only within a day; further out the day and time in the label say it better.
+    if (mins > 24 * 60) return key === "actLeaves" ? t("actLeavesOn", { when: when(deadline, now, lang) }) : "";
     return mins <= 0 ? t("actPast") : t(key, { dur: dur(mins, lang, true) });
   };
   let primary: { label: string; count: string; onClick: () => void; kind: "safer" | "watch" };
@@ -189,32 +191,63 @@ function TripView({
     ? t("sceneAt", { place: ans.focus.name, time: formatIST(ans.focus.at), vis: vis(fp.visibilityM, lang), band: bandWord(fp.band, lang) })
     : t("sceneNone", { place: ans.focus.name, time: formatIST(ans.focus.at) });
   const fresh = fp?.freshness === "live" ? "trustLive" : fp?.freshness === "forecast" ? "trustForecast" : fp?.freshness === "sample" ? "trustSample" : "trustOther";
+  const boardName =
+    ans.focus.variant === "station" ? { hi: stopName(ans.focus.code, undefined, "hi"), en: stopName(ans.focus.code, undefined, "en") } : undefined;
+  const history = historyAt(a, ans.focus.code, ans.focus.at);
+  const top = safer.options[0];
 
   return (
     <div className="trip">
-      <div className="trip-side">
-        <Lamps visibilityM={fp?.visibilityM ?? null} variant={ans.focus.variant} className="trip-scene" />
-        <section className="answer" aria-labelledby="answer-title" aria-busy={refreshing}>
-          <p className="verdict" data-v={ans.verdict}>
-            <VerdictMark v={ans.verdict} />
-            <span className="sr-only">{t(VERDICT_WORD[ans.verdict])}: </span>
-            <span>{t(main ? "focusChange" : "focusLeave", { place: ans.focus.name })}</span>
-          </p>
-          <h1 id="answer-title" className="answer-title" tabIndex={-1}>
-            {ans.title}
-          </h1>
-          {ans.detail && <p className="answer-detail">{ans.detail}</p>}
-          <p className="sr-only">{sceneText}</p>
-          <div className="trust">
-            <span className="dot" aria-hidden="true" />
-            <button type="button" className="textbtn" onClick={() => setSheet("sources")}>
-              {fp ? t(fresh, { time: formatIST(a.generatedAt) }) : t("trustNone")}
-            </button>
-            {trip.example && <span className="flag">{t("exampleTrip")}</span>}
+      <div className="stage-wrap">
+        <Lamps visibilityM={fp?.visibilityM ?? null} variant={ans.focus.variant} board={boardName} className="stage" />
+        <p className="caption" aria-hidden="true">
+          <span className="cap-place">
+            {ans.focus.name}, <span className="time">{when(ans.focus.at, now, lang)}</span>
+          </span>
+          <span className="cap-vis">
+            {fp && fp.visibilityM !== null
+              ? t("capVis", { vis: vis(fp.visibilityM, lang), band: bandWord(fp.band, lang) })
+              : history !== null && history > 0
+                ? t("capHistory", { n: history })
+                : t("noForecast")}
+          </span>
+          {!(fp && fp.visibilityM !== null) && history !== null && history > 0 && <span className="cap-meta">{t("capNoForecast")}</span>}
+        </p>
+      </div>
+
+      <section className="hero" aria-labelledby="answer-title" aria-busy={refreshing}>
+        <p className="verdict" data-v={ans.verdict}>
+          <VerdictMark v={ans.verdict} />
+          <span className="sr-only">{t(VERDICT_WORD[ans.verdict])}: </span>
+          <span>{t(main ? "focusChange" : "focusLeave", { place: ans.focus.name })}</span>
+        </p>
+        <h1 id="answer-title" className="answer-title" tabIndex={-1}>
+          {ans.title}
+        </h1>
+        {ans.detail && <p className="answer-detail">{ans.detail}</p>}
+        <p className="sr-only">{sceneText}</p>
+        <div className="trust">
+          <span className="dot" aria-hidden="true" />
+          <button type="button" className="textbtn" onClick={() => setSheet("sources")}>
+            {fp ? t(fresh, { time: formatIST(a.generatedAt) }) : history !== null ? t("trustHistory") : t("trustNone")}
+          </button>
+          {trip.example && <span className="flag">{t("exampleTrip")}</span>}
+        </div>
+        {origin === "sample" && <p className="notice">{t("sampleData")}</p>}
+        {origin === "fixture" && <p className="notice">{t("fixtureData")}</p>}
+
+        {main && main.bufferMinutes !== null && !readOnly && <WhatIf c={main} delay={delay} setDelay={setDelay} first={firstWord} />}
+
+        {showSafer && (
+          <div id="safer-top" className="safer-top" tabIndex={-1} aria-live="polite" aria-busy={safer.loading}>
+            {top ? (
+              <SaferItem o={top} lead={t("saferOne", { next: nextWord })} onSwap={onSwap} />
+            ) : (
+              <p className="note">{safer.loading ? t("saferLoading") : safer.failed ? t("saferFailed") : t("saferNone", { next: nextWord })}</p>
+            )}
           </div>
-          {origin === "sample" && <p className="notice">{t("sampleData")}</p>}
-          {origin === "fixture" && <p className="notice">{t("fixtureData")}</p>}
-        </section>
+        )}
+
         <div className="actionbar">
           <button type="button" className="board" onClick={primary.onClick}>
             <span className="label">{primary.label}</span>
@@ -231,10 +264,10 @@ function TripView({
             {t("share")}
           </button>
         </div>
-      </div>
+      </section>
 
-      <main className="trip-main" id="main">
-        <section aria-labelledby="journey-title">
+      <main className="more" id="main">
+        <section aria-labelledby="journey-title" className="more-journey">
           <h2 id="journey-title" className="section-title">
             {t("journey")}
           </h2>
@@ -242,9 +275,6 @@ function TripView({
             {legs.map((l, i) => {
               const c = connections.find((x) => x.fromLegId === l.id);
               const next = legs[i + 1];
-              const dep = departureOf(l);
-              const arr = arrivalOf(l);
-              const schedArr = toMs(l.scheduledArr);
               const late = c === connections[0] && delay > 0;
               return (
                 <JourneyLeg
@@ -252,10 +282,11 @@ function TripView({
                   leg={l}
                   first={i === 0}
                   last={i === legs.length - 1}
-                  dep={dep}
-                  arr={arr}
-                  lateFrom={late ? schedArr : null}
+                  dep={departureOf(l)}
+                  arr={arrivalOf(l)}
+                  lateFrom={late ? toMs(l.scheduledArr) : null}
                   a={a}
+                  now={now}
                   illustrative={illustrative.has(l.id)}
                   change={c && next ? c : undefined}
                 />
@@ -264,64 +295,39 @@ function TripView({
           </ol>
         </section>
 
-        {main && main.bufferMinutes !== null && !readOnly && (
-          <WhatIf c={main} delay={delay} setDelay={setDelay} first={firstWord} />
-        )}
-
-        {showSafer && (
-          <section id="safer" tabIndex={-1} aria-labelledby="safer-title" aria-busy={safer.loading}>
-            <h2 id="safer-title" className="section-title">
-              {t("saferTitle", { next: nextWord })}
-            </h2>
-            {safer.options.length > 0 ? (
-              <>
-                <ul className="safer-list">
-                  {safer.options.slice(0, 3).map((o) => (
-                    <li key={o.key} className="safer-item">
-                      <span className="time">{formatIST(o.leg.scheduledDep)}</span>
-                      <span>
-                        <span className="who">
-                          {o.leg.name ? `${o.leg.name} ` : ""}
-                          <span className="nowrap">{o.leg.number}</span>
-                        </span>
-                        <span className="spare">{t("saferSpare", { spare: dur(o.spare, lang, true) })}</span>
-                      </span>
-                      <button
-                        type="button"
-                        className="outline"
-                        aria-label={t("saferUseLabel", { number: o.leg.number, time: formatIST(o.leg.scheduledDep) })}
-                        onClick={() => onSwap(o.replacesLegId, o.leg)}
-                      >
-                        {t("saferUse")}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                <p className="note" style={{ marginTop: "var(--s-3)" }}>
-                  {t(nextLeg?.mode === "train" ? "saferNoteTrain" : "saferNote")}
-                </p>
-              </>
-            ) : (
-              <p className="note">{safer.loading ? t("saferLoading") : safer.failed ? t("saferFailed") : t("saferNone", { next: nextWord })}</p>
-            )}
-          </section>
-        )}
-
-        <nav className="links" aria-label={t("more")}>
-          <button type="button" className="textbtn" onClick={() => setSheet("why")}>
-            {t("why")}
-          </button>
-          <button type="button" className="textbtn" onClick={() => setSheet("rights")}>
-            {t("rights")}
-          </button>
-          <button type="button" className="textbtn" onClick={() => setSheet("sources")}>
-            {t("sources")}
-          </button>
-        </nav>
-
-        <footer className="foot">
-          <p>{t("disclaimer")}</p>
-        </footer>
+        <div className="more-side">
+          {showSafer && safer.options.length > 1 && (
+            <section id="safer" aria-labelledby="safer-title">
+              <h2 id="safer-title" className="section-title">
+                {t("saferMore", { next: nextWord })}
+              </h2>
+              <ul className="safer-list">
+                {safer.options.slice(1, 4).map((o) => (
+                  <li key={o.key}>
+                    <SaferItem o={o} onSwap={onSwap} />
+                  </li>
+                ))}
+              </ul>
+              <p className="note" style={{ marginTop: "var(--s-3)" }}>
+                {t(nextLeg?.mode === "train" ? "saferNoteTrain" : "saferNote")}
+              </p>
+            </section>
+          )}
+          <nav className="links" aria-label={t("more")}>
+            <button type="button" className="textbtn" onClick={() => setSheet("why")}>
+              {t("why")}
+            </button>
+            <button type="button" className="textbtn" onClick={() => setSheet("rights")}>
+              {t("rights")}
+            </button>
+            <button type="button" className="textbtn" onClick={() => setSheet("sources")}>
+              {t("sources")}
+            </button>
+          </nav>
+          <footer className="foot">
+            <p>{t("disclaimer")}</p>
+          </footer>
+        </div>
       </main>
 
       {shareMsg && (
@@ -346,9 +352,50 @@ function TripView({
   );
 }
 
+function SaferItem({ o, lead, onSwap }: { o: SaferOption; lead?: string; onSwap: (replacesLegId: string, leg: Leg) => void }) {
+  const { t, lang } = useI18n();
+  return (
+    <div className="safer-item">
+      <span className="time">{formatIST(o.leg.scheduledDep)}</span>
+      <span className="safer-what">
+        {lead && <span className="safer-lead">{lead}</span>}
+        <span className="who">
+          {o.leg.name ? `${o.leg.name} ` : ""}
+          <span className="nowrap">{o.leg.number}</span>
+        </span>
+        <span className="spare">{t("saferSpare", { spare: dur(o.spare, lang, true) })}</span>
+      </span>
+      <button
+        type="button"
+        className="outline"
+        aria-label={t("saferUseLabel", { number: o.leg.number, time: formatIST(o.leg.scheduledDep) })}
+        onClick={() => onSwap(o.replacesLegId, o.leg)}
+      >
+        {t("saferUse")}
+      </button>
+    </div>
+  );
+}
+
+/** In past winters, how many times in ten this place was foggy (below 550 m) in the hour of `at`, from the API's
+ *  own per-leg figures; null when the API gave none for this place and time. */
+function historyAt(a: TripAssessment, code: string, at: number): number | null {
+  for (const l of a.legs) {
+    const e = a.exposures.find((x) => x.legId === l.id)?.exposure;
+    if (!e) continue;
+    if (l.to === code && Math.abs(toMs(l.scheduledArr) - at) < 3 * 3600_000 && e.arrHourPctBelow550 !== null) return tenths(e.arrHourPctBelow550);
+    if (l.from === code && Math.abs(toMs(l.scheduledDep) - at) < 3 * 3600_000 && e.depHourPctBelow550 !== null) return tenths(e.depHourPctBelow550);
+  }
+  return null;
+}
+/** A percentage as "times in ten", the way people say it; 0 means under 1 in 20. */
+export function tenths(pct: number): number {
+  return pct < 5 ? 0 : Math.max(1, Math.round(pct / 10));
+}
+
 // ---------- journey line ----------
 
-function FogAtStop({ a, code, at }: { a: TripAssessment; code: string; at: number }) {
+function FogAtStop({ a, code, at, pct }: { a: TripAssessment; code: string; at: number; pct: number | null }) {
   const { t, lang } = useI18n();
   const f = fogAt(a.fog, code, at);
   const v = f?.point.visibilityM ?? null;
@@ -363,6 +410,8 @@ function FogAtStop({ a, code, at }: { a: TripAssessment; code: string; at: numbe
         <span>
           <b>{bandWord(f.point.band, lang)}</b> {vis(v, lang)}
         </span>
+      ) : pct !== null ? (
+        <span>{tenths(pct) === 0 ? t("stopHistoryRare") : t("stopHistory", { n: tenths(pct) })}</span>
       ) : (
         <span>{t("noForecast")}</span>
       )}
@@ -378,6 +427,7 @@ function JourneyLeg({
   arr,
   lateFrom,
   a,
+  now,
   illustrative,
   change,
 }: {
@@ -388,10 +438,16 @@ function JourneyLeg({
   arr: number;
   lateFrom: number | null;
   a: TripAssessment;
+  now: number;
   illustrative: boolean;
   change?: Connection;
 }) {
   const { t, lang } = useI18n();
+  const e = a.exposures.find((x) => x.legId === leg.id)?.exposure;
+  const day = (ms: number) => {
+    const w = when(ms, now, lang);
+    return w.length > 5 ? w.slice(0, -6) : null;
+  };
   return (
     <>
       <li className={`stop ${first ? "first end" : ""}`}>
@@ -400,8 +456,11 @@ function JourneyLeg({
           <span className="j-node" />
         </span>
         <div className="j-body">
-          <p className="j-place">{stopName(leg.from, leg.fromName, lang)}</p>
-          <FogAtStop a={a} code={leg.from} at={dep} />
+          <p className="j-place">
+            {stopName(leg.from, leg.fromName, lang)}
+            {first && day(dep) && <span className="j-day"> {day(dep)}</span>}
+          </p>
+          <FogAtStop a={a} code={leg.from} at={dep} pct={e?.depHourPctBelow550 ?? null} />
         </div>
       </li>
       <li className="ride">
@@ -432,7 +491,7 @@ function JourneyLeg({
         <div className="j-body">
           <p className="j-place">{stopName(leg.to, leg.toName, lang)}</p>
           {lateFrom !== null && <p className="meta">{t("late", { min: Math.round((arr - lateFrom) / 60_000) })}</p>}
-          <FogAtStop a={a} code={leg.to} at={arr} />
+          <FogAtStop a={a} code={leg.to} at={arr} pct={lateFrom === null ? (e?.arrHourPctBelow550 ?? null) : null} />
         </div>
       </li>
       {change && (
@@ -465,7 +524,7 @@ function WhatIf({ c, delay, setDelay, first }: { c: Connection; delay: number; s
   const value = delay === 0 ? t("whatIfOnTime") : t("whatIfValue", { min: delay });
   const verdictAt = (d: number): Verdict => (!th ? c.verdict : d >= th.riskyAtMinutes ? "risky" : d >= th.tightAtMinutes ? "tight" : "safe");
   return (
-    <section aria-labelledby="whatif-label">
+    <section className="whatif" aria-labelledby="whatif-label">
       <div className="whatif-head">
         <label id="whatif-label" htmlFor="whatif">
           {t("whatIfLabel", { first })}

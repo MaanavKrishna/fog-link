@@ -164,7 +164,8 @@ export function composeAnswer(a: TripAssessment, delay: number, lang: Lang): Ans
     name,
     at: arrAt,
     fog: fogAt(a.fog, code, arrAt),
-    variant: to?.mode === "flight" || from?.mode === "flight" ? "airport" : "station",
+    // The scene is the place you arrive at: a platform when the train brings you in, a runway when a flight does.
+    variant: from?.mode === "train" ? "station" : "airport",
   };
   const isMain = c === connections[0];
   const th = isMain ? a.connections[0].delayThresholds : c.delayThresholds;

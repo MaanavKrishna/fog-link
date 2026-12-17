@@ -13,16 +13,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#E8ECEF",
+  themeColor: "#0A0E26",
 };
 
 // Set theme and language before first paint, from the device's saved choice, to avoid a flash.
-const boot = `try{var t=localStorage.getItem("foglink.theme");if(t!=="dark")t="light";document.documentElement.dataset.theme=t;if(localStorage.getItem("foglink.lang")==="hi")document.documentElement.lang="hi"}catch(e){}`;
+const boot = `try{var t=localStorage.getItem("foglink.theme");if(t!=="light")t="dark";document.documentElement.dataset.theme=t;if(localStorage.getItem("foglink.lang")==="hi")document.documentElement.lang="hi"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The boot script changes data-theme and lang before React loads; that difference is expected.
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>

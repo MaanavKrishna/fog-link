@@ -68,3 +68,21 @@ export function lampRow(visibilityM: number | null, lateral: number): LampPoint[
     return { d, ...p, opacity: lampOpacity(d, visibilityM) };
   });
 }
+
+// ---------- layered fog (scene v2) ----------
+
+/** Extinction used for drawing: light that crosses `metres` of air with this visibility keeps exp(-2.4 m / v). */
+const K = 2.4;
+
+/** Opacity of the fog layer laid over everything farther than `near`, for the air between `far` and `near`. */
+export function fogLayer(far: number, near: number, visibilityM: number | null): number {
+  const v = visibilityM === null || !Number.isFinite(visibilityM) ? 1000 : Math.max(1, visibilityM);
+  const metres = Math.max(0, far - Math.max(0, near));
+  return 1 - Math.exp((-K * metres) / v);
+}
+
+/** Share of a lamp's light that reaches you through the fog. */
+export function transmission(d: number, visibilityM: number | null): number {
+  const v = visibilityM === null || !Number.isFinite(visibilityM) ? 1000 : Math.max(1, visibilityM);
+  return Math.exp((-K * Math.max(0, d)) / v);
+}
