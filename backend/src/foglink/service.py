@@ -17,6 +17,7 @@ from foglink.adapters.llm import TextModel, text_model_from_env
 from foglink.adapters.railradar import RailRadar
 from foglink.adapters.ticket import TicketParse, parse_ticket_with_model
 from foglink.data import DataSet, dataset_from_env
+from foglink.engine.alternatives import Need, flight_alternatives, train_alternatives
 from foglink.engine.assess import TripInputs, assess_trip, end_fog, resolve_place
 from foglink.engine.contract import (
     Airport,
@@ -33,6 +34,7 @@ from foglink.engine.contract import (
     Rule,
     ScheduledFlight,
     SourceRef,
+    TrainOption,
     TripAssessment,
 )
 from foglink.engine.examples import ExampleTrip, build_examples
@@ -62,7 +64,6 @@ MODEL_PER_CLIENT_DAILY = 20
 MAX_MODEL_OUTPUT_CHARS = 4000  # model output is plain text, cut to this length before any check
 ADSBFI_SOURCE_ID = "adsbfi"
 PULSE_WINDOW_MINUTES = 120
-ALTERNATIVES_PER_FLIGHT = 3
 PLAN_SOURCE_IDS = ("dgca-schedule", "dgca-traffic")
 
 
@@ -283,21 +284,18 @@ class Services:
         statuses = {leg.id: self.status(leg, now, lang, client) for leg in legs}
         exposure = self._flight_exposure(fog, lang)
 
-        def alternatives(leg: Leg) -> list[PlanOption]:
-            day = parse_iso(leg.scheduledDep).astimezone(IST).date()
-            if leg.from_.upper() not in self.data.airports or leg.to.upper() not in self.data.airports:
-                return []
-            options = plan_flights(
-                self.data.schedule, leg.from_.upper(), leg.to.upper(), day, exposure, self.data.on_time, lang
-            )
-            booked = "".join(leg.number.upper().split())
-            later = [
-                o
-                for o in options
-                if "".join(o.flight.flightNo.split()) != booked
-                and parse_iso(f"{o.date}T{o.flight.depIST}:00+05:30") > parse_iso(leg.scheduledDep)
-            ]
-            return later[:ALTERNATIVES_PER_FLIGHT]
+        def flights_for(need: Need) -> list[PlanOption]:
+            return flight_alternatives(self.data.schedule, need, exposure, self.data.on_time, lang)
+
+        def trains_for(need: Need) -> list[TrainOption]:
+            def train_exposure(leg: Leg) -> FogExposure:
+                dep, arr = parse_iso(leg.scheduledDep), parse_iso(leg.scheduledArr)
+                o = resolve_place(leg.from_, self.data.airports, self.data.stations, lang)
+                d = resolve_place(leg.to, self.data.airports, self.data.stations, lang)
+                clim = self.data.climatology
+                return leg_exposure("train", dep, arr, end_fog(o, dep, fog, clim), end_fog(d, arr, fog, clim), lang)
+
+            return train_alternatives(self.data.trains, need, train_exposure, lang)
 
         return assess_trip(
             TripInputs(
@@ -308,7 +306,8 @@ class Services:
                 climatology=self.data.climatology,
                 fog=fog,
                 rules=self.data.rules,
-                alternatives_for=alternatives,
+                flight_alternatives_for=flights_for,
+                train_alternatives_for=trains_for,
                 transfer_minutes=transfer_minutes,
                 now=now,
                 lang=lang,

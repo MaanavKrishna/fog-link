@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import pairwise
 
+from foglink.engine.alternatives import Need
 from foglink.engine.bands import BAND_ORDER
 from foglink.engine.connection import TIGHT_MARGIN_MINUTES, assess_connection, default_transfer
 from foglink.engine.contract import (
@@ -30,6 +31,7 @@ from foglink.engine.contract import (
     Rule,
     SourceRef,
     Station,
+    TrainOption,
     TripAssessment,
     Verdict,
 )
@@ -60,7 +62,8 @@ class TripInputs:
     climatology: Mapping[str, FogClimatology]  # by ICAO
     fog: Mapping[str, AirportFog]  # by IATA
     rules: Sequence[Rule]
-    alternatives_for: Callable[[Leg], list[PlanOption]]
+    flight_alternatives_for: Callable[[Need], list[PlanOption]]
+    train_alternatives_for: Callable[[Need], list[TrainOption]]
     transfer_minutes: int | None
     now: datetime
     lang: Lang = "en"
@@ -230,6 +233,17 @@ def _collect_sources(*groups: Sequence[SourceRef | None]) -> list[SourceRef]:
     return list(seen.values())
 
 
+def replacement_needs(connections: Sequence[Connection], legs_by_id: Mapping[str, Leg]) -> list[Need]:
+    """A Tight or Risky connection asks for later onward options; a broken first leg (no buffer) does not."""
+    needs = []
+    for c in connections:
+        if c.verdict in ("tight", "risky") and c.bufferMinutes is not None:
+            onward = legs_by_id[c.toLegId]
+            arrival = parse_iso(onward.scheduledDep) - timedelta(minutes=c.bufferMinutes)
+            needs.append(Need(onward, arrival, c.neededMinutes))
+    return needs
+
+
 def assumptions(legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang) -> list[Assumption]:
     """The numbers this app assumes rather than knows, so the interface can show them next to the verdict."""
     out = [Assumption("tight-margin", TIGHT_MARGIN_MINUTES, t(lang, "assume.margin", minutes=TIGHT_MARGIN_MINUTES))]
@@ -295,9 +309,12 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
     )
 
     alternatives: list[PlanOption] = []
-    for leg in legs:
-        if leg.mode == "flight":
-            alternatives.extend(inputs.alternatives_for(leg))
+    train_alternatives: list[TrainOption] = []
+    for need in replacement_needs(connections, legs_by_id):
+        if need.onward.mode == "flight":
+            alternatives.extend(inputs.flight_alternatives_for(need))
+        else:
+            train_alternatives.extend(inputs.train_alternatives_for(need))
 
     touched = {p.airport.iata for pair in places.values() for p in pair if p.airport is not None}
     fog = [inputs.fog[i] for i in sorted(touched) if i in inputs.fog]
@@ -334,5 +351,6 @@ def assess_trip(inputs: TripInputs) -> TripAssessment:
         actions=actions,
         rights=rules_result.rights,
         alternatives=alternatives,
+        trainAlternatives=train_alternatives,
         sources=sources,
     )

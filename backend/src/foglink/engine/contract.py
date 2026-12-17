@@ -361,6 +361,19 @@ class PlanOption:
     tag: Literal["fog-safest", "earliest", "avoid"] | None = opt()
     airlineOnTimeMonth: str | None = opt()
     airlineOnTimeNote: str | None = opt()
+    spareMinutes: int | None = opt()
+    replacesLegId: str | None = opt()
+
+
+@dataclass(frozen=True)
+class TrainOption:
+    """A later train that would make a Tight or Risky connection Safe (contract v1.3)."""
+
+    leg: Leg
+    exposure: FogExposure
+    spareMinutes: int
+    rank: int
+    replacesLegId: str
 
 
 @dataclass(frozen=True)
@@ -386,6 +399,7 @@ class TripAssessment:
     alternatives: list[PlanOption]
     sources: list[SourceRef]
     assumptions: list[Assumption] = field(default_factory=list)
+    trainAlternatives: list[TrainOption] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

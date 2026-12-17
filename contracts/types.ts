@@ -266,6 +266,10 @@ export interface TripAssessment {
   alternatives: PlanOption[];
   sources: SourceRef[];
   assumptions: Assumption[]; // v1.2
+  /** v1.3: `alternatives` (flights) and `trainAlternatives` are filled only for a Tight or Risky connection:
+   *  later same-day and next-morning (to 12:00) options on the onward leg's route that would be Safe, ranked by
+   *  fog exposure. Empty otherwise. */
+  trainAlternatives: TrainOption[];
 }
 
 export interface PlanOption {
@@ -278,6 +282,19 @@ export interface PlanOption {
   /** v1.1: the month airlineOnTimePct belongs to ("2025-12") and the source note for that record. */
   airlineOnTimeMonth?: string;
   airlineOnTimeNote?: string;
+  /** v1.3, alternatives only: minutes to spare given the first leg's current expected arrival (always >= the
+   *  Tight margin, so every listed option would be Safe), and the leg it would replace. */
+  spareMinutes?: number;
+  replacesLegId?: string;
+}
+
+/** v1.3: a later train that would make a Tight or Risky connection Safe. Needs trains.json. */
+export interface TrainOption {
+  leg: Leg;
+  exposure: FogExposure;
+  spareMinutes: number;
+  rank: number;
+  replacesLegId: string;
 }
 
 export interface Pulse {
