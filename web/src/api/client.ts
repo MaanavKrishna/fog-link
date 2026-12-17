@@ -6,7 +6,6 @@ import type {
   AirportFog,
   ExampleTrip,
   AssessRequest,
-  ExplainRequest,
   ExplainResult,
   FogClimatology,
   Health,
@@ -71,6 +70,14 @@ async function loadFixture<T>(candidates: string[], accept?: (x: unknown) => boo
     }
   }
   return null;
+}
+
+/** The API refuses unknown fields, so legs are sent with contract fields only. */
+const LEG_KEYS = ["id", "mode", "number", "name", "from", "to", "fromName", "toName", "scheduledDep", "scheduledArr", "classOrFare", "farePaid", "linkedToPrevious"] as const;
+export function contractLeg(l: Leg): Leg {
+  const out: Record<string, unknown> = {};
+  for (const k of LEG_KEYS) if (l[k] !== undefined) out[k] = l[k];
+  return out as unknown as Leg;
 }
 
 export class ApiError extends Error {
@@ -202,7 +209,7 @@ export const api = {
   assess: (req: AssessRequest, lang: Lang = "en") =>
     withFallback<TripAssessment>(
       "assess",
-      () => http("POST", "/trip/assess", { ...req, lang }),
+      () => http("POST", "/trip/assess", { legs: req.legs.map(contractLeg), ...(req.transferMinutes !== undefined ? { transferMinutes: req.transferMinutes } : {}), lang }),
       async () => {
         const f = await loadFixture<TripAssessment>(
           ["trip-assess", "trip_assess", "assess"],
@@ -226,10 +233,15 @@ export const api = {
       () => sampleParseTicket(text, Date.now()),
     ),
 
-  explain: (assessment: TripAssessment, lang: Lang) =>
+  /** The server assesses the trip itself before explaining it; the local assessment only feeds the offline sample. */
+  explain: (trip: { legs: Leg[]; transferMinutes?: number }, assessment: TripAssessment, lang: Lang) =>
     withFallback<ExplainResult>(
       "explain",
-      () => http("POST", "/explain", { assessment, lang } satisfies ExplainRequest),
+      () =>
+        http("POST", "/explain", {
+          trip: { legs: trip.legs.map(contractLeg), ...(trip.transferMinutes !== undefined ? { transferMinutes: trip.transferMinutes } : {}) },
+          lang,
+        }),
       async () => null,
       () => sampleExplain(assessment, lang),
     ),

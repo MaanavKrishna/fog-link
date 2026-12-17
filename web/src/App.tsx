@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AirportFog, ExampleTrip, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
-import { api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
+import { ApiError, api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
 import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
 import { useNow } from "./lib/hooks";
@@ -16,7 +16,7 @@ import { PlanStage, PulseStage, RightsStage } from "./stages/OtherStages";
 
 type Tab = "trip" | "plan" | "pulse" | "rights";
 type Shown = { a: TripAssessment; origin: Origin; key: string };
-type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown } | ({ s: "ok" } & Shown) | { s: "error" };
+type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown } | ({ s: "ok" } & Shown) | { s: "error"; busy?: boolean };
 /** Identity of a trip's legs, so a refresh can keep showing the last result but a new trip cannot. */
 const tripKey = (tr: SavedTrip) => tr.legs.map((l) => `${l.id}@${l.scheduledDep}`).join("|");
 
@@ -122,8 +122,9 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     try {
       const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes }, langRef.current);
       if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin, key });
-    } catch {
-      if (id === reqId.current) setAssess({ s: "error" });
+    } catch (e) {
+      // 429: the service asks clients to wait a minute; say so rather than a generic failure.
+      if (id === reqId.current) setAssess({ s: "error", busy: e instanceof ApiError && e.status === 429 });
     }
   }, []);
 
@@ -508,7 +509,7 @@ function TripView({
   if (state.s === "error" && !shown) {
     return (
       <div className="panel" role="alert">
-        <p>{t("errorGeneric")}</p>
+        <p>{state.busy ? t("errorBusy") : t("errorGeneric")}</p>
         <div className="row mt-3">
           <button type="button" className="btn btn-primary" onClick={onRetry}>
             {t("retry")}
@@ -590,7 +591,7 @@ function TripView({
           ))}
           {a.connections.length === 0 && <p className="panel muted">{t("noConnection")}</p>}
           <ActionsList actions={a.actions} now={now} />
-          <Explain a={a} />
+          <Explain a={a} transferMinutes={trip.transferMinutes} />
         </div>
         <div className="stack">
           <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} illustrative={trip.illustrative} />

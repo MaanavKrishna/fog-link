@@ -243,6 +243,7 @@ export const en = {
   partMissing: "{part} is not available right now. The rest still works.",
   retry: "Try again",
   loading: "Loading",
+  errorBusy: "Too many checks in a short time. Wait a minute, then try again.",
   checkingLong: "Checking the latest airport visibility and schedules. This can take a few seconds.",
   errorGeneric: "Could not check your trip. Check your internet and try again.",
 
@@ -498,6 +499,7 @@ export const hi: Record<StringKey, string> = {
   partMissing: "{part} अभी उपलब्ध नहीं। बाकी सब काम कर रहा है।",
   retry: "फिर कोशिश करें",
   loading: "लोड हो रहा है",
+  errorBusy: "थोड़े समय में बहुत ज़्यादा जाँच हो गईं। एक मिनट रुककर फिर कोशिश करें।",
   checkingLong: "एयरपोर्ट की ताज़ा दृश्यता और समय-सारणी देख रहे हैं। इसमें कुछ सेकंड लग सकते हैं।",
   errorGeneric: "आपकी यात्रा जाँच नहीं पाए। इंटरनेट देखें और फिर कोशिश करें।",
 

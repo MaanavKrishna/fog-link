@@ -38,3 +38,12 @@ Requests only. `contracts/` is owned by the backend; the web app works around ea
    keep illustrative times and are marked "Example time" on the card and the timeline.
 5. All endpoints answered live by 17 Dec, 19:00 IST. A ticket without times comes back with blank times and
    `missing`; the web app opens the form pre-filled so the traveller types the times.
+
+6. **v1.2.1 adopted (17 Dec, 23:40 IST).** Legs are sent with contract fields only (`contractLeg` in
+   `src/api/client.ts`); `/explain` is called with `{ trip, lang }`; a 429 shows "Too many checks in a short time.
+   Wait a minute, then try again." Verified live: no 400s, explain 200 in both languages, 429 after 10 quick
+   assess calls through the dev proxy.
+7. **Rate limit and share previews (risk).** The `/t/<code>` page asks `/trip/assess` from the web server, so every
+   preview fetched by chat apps comes from one client address and shares one 20-per-minute budget. In
+   development the `/api` rewrite also makes every browser look like one client. Request: exempt the web server's
+   address (or a server-side key) from the per-client limit, or raise it for that client.

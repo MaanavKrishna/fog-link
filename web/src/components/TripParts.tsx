@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Action, Assumption, Connection, Leg, LegStatus, Origin, TripAssessment } from "../api/types";
 import type { ExplainResult } from "../api/types";
-import { api } from "../api/client";
+import { ApiError, api } from "../api/client";
 import { place, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { formatIST, toMs } from "../lib/time";
@@ -297,25 +297,27 @@ function LegCard({
   );
 }
 
-export function Explain({ a }: { a: TripAssessment }) {
+export function Explain({ a, transferMinutes }: { a: TripAssessment; transferMinutes?: number }) {
   const { t, lang } = useI18n();
-  const [res, setRes] = useState<{ r: ExplainResult; origin: Origin } | null | "error">(null);
+  const [res, setRes] = useState<{ r: ExplainResult; origin: Origin } | null | "error" | "busy">(null);
   useEffect(() => {
     let live = true;
     setRes(null);
     api
-      .explain(a, lang)
+      .explain({ legs: a.legs, transferMinutes }, a, lang)
       .then((x) => live && setRes({ r: x.data, origin: x.origin }))
-      .catch(() => live && setRes("error"));
+      .catch((e) => live && setRes(e instanceof ApiError && e.status === 429 ? "busy" : "error"));
     return () => {
       live = false;
     };
-  }, [a, lang]);
+    // Re-explain only when the trip or language changes, not on every refresh of the same assessment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.legs.map((l) => `${l.number}@${l.scheduledDep}`).join("|"), transferMinutes, lang]);
   return (
     <section className="panel" aria-labelledby="explain-h" aria-busy={res === null}>
       <div className="panel-head">
         <h2 id="explain-h">{t("explainTitle")}</h2>
-        {res && res !== "error" && res.origin !== "api" && <FreshnessBadge freshness="sample" origin={res.origin} />}
+        {res && res !== "error" && res !== "busy" && res.origin !== "api" && <FreshnessBadge freshness="sample" origin={res.origin} />}
       </div>
       {res === null && (
         <div className="stack-xs">
@@ -324,7 +326,8 @@ export function Explain({ a }: { a: TripAssessment }) {
         </div>
       )}
       {res === "error" && <p className="muted">{t("explainUnavailable")}</p>}
-      {res && res !== "error" && (
+      {res === "busy" && <p className="muted">{t("errorBusy")}</p>}
+      {res && res !== "error" && res !== "busy" && (
         <>
           <p lang={lang} className="pre-line">
             {res.r.text}
