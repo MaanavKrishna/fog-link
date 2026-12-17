@@ -15,7 +15,8 @@ import httpx
 from foglink.store.base import Store
 
 USER_AGENT = "foglink-student-project"
-TIMEOUT_SECONDS = 12.0
+# Bounded: no retries, a short connect timeout, and a read timeout well inside the API's own limit.
+TIMEOUT = httpx.Timeout(8.0, connect=3.0)
 
 
 class SourceUnavailable(RuntimeError):
@@ -25,7 +26,7 @@ class SourceUnavailable(RuntimeError):
 def make_client(transport: httpx.BaseTransport | None = None, headers: dict[str, str] | None = None) -> httpx.Client:
     return httpx.Client(
         headers={"User-Agent": USER_AGENT, **(headers or {})},
-        timeout=TIMEOUT_SECONDS,
+        timeout=TIMEOUT,
         transport=transport,
         follow_redirects=True,
     )
@@ -63,22 +64,35 @@ def json_object(response: httpx.Response, source: str) -> dict[str, Any]:
     return body
 
 
-class MonthlyBudget:
-    """Counts units spent per calendar month (UTC) and refuses calls that would exceed the limit."""
+class Budget:
+    """Units a capped source may spend per calendar month and per day (UTC). Fails closed.
 
-    def __init__(self, store: Store, name: str, limit: int) -> None:
-        self._store, self._name, self.limit = store, name, limit
+    The counters are incremented before the call and the call is refused when either total passes its limit, so
+    two instances racing can never both slip under the cap; a refused attempt still counts, which only errs on the
+    side of spending less.
+    """
 
-    def _key(self) -> str:
-        return f"{self._name}:{datetime.now(UTC):%Y-%m}"
+    def __init__(self, store: Store, name: str, monthly: int, daily: int) -> None:
+        self._store, self._name, self.monthly, self.daily = store, name, monthly, daily
+
+    def _keys(self) -> tuple[str, str]:
+        now = datetime.now(UTC)
+        return f"{self._name}:{now:%Y-%m}", f"{self._name}:{now:%Y-%m-%d}"
 
     def spent(self) -> int:
-        return int(self._store.get("budget", self._key()) or 0)
+        """Units counted this month."""
+        return int(self._store.get("budget", self._keys()[0]) or 0)
 
     def spend(self, units: int) -> None:
-        if self.spent() + units > self.limit:
-            raise SourceUnavailable(f"{self._name} monthly budget of {self.limit} units is used up")
-        self._store.incr("budget", self._key(), units, ttl_seconds=40 * 24 * 3600)
+        month_key, day_key = self._keys()
+        month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
+        day = self._store.incr("budget", day_key, units, ttl_seconds=2 * 24 * 3600)
+        if month > self.monthly or day > self.daily:
+            raise BudgetExhausted(f"{self._name} allowance is used up")
+
+
+class BudgetExhausted(SourceUnavailable):
+    """A capped source's daily or monthly allowance is spent; callers fall back to schedule data."""
 
 
 class MinInterval:

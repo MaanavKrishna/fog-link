@@ -44,7 +44,12 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_LOCAL_DB` | `backend/.local/foglink.db` | SQLite path. |
 | `FOGLINK_DATA_DIR` | `../data/out` | Static data files. |
 | `PORT` | `8787` | Local port. |
-| `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated origins allowed to call the API. |
+| `FOGLINK_SSM_PREFIX` | empty | On AWS: read the two API keys from SSM Parameter Store under this prefix. |
+| `FOGLINK_PULSE_AIRPORTS` | `DEL` | Airports whose pulse is polled and served. |
+| `FOGLINK_WEATHER_AIRPORTS` | nine North India airports | Airports the scheduled weather job keeps warm. |
+| `FOGLINK_RATE_LIMITS` | `1` | `0` turns off per-client rate limits (local load tests only). |
+| `FOGLINK_DOCS` | `1` | `0` hides `/api/docs` and the OpenAPI file. |
+| `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` | Comma-separated origins allowed to call the API. |
 
 ## How the numbers are made
 
@@ -108,6 +113,54 @@ on AWS a scheduled call would keep it filled.
 
 Every call sends the user agent `foglink-student-project`. Hashed aircraft keys are pseudonymous: the salt lives in
 the store and expires with the 3-hour history. Budgets are counted in the store per calendar month (UTC).
+
+## Security and privacy
+
+**Input.** Every request body is decoded strictly against the contract types: unknown fields are refused, and each
+field is checked by `api/requests.py` (station and airport codes `^[A-Z0-9]{2,5}$`, leg ids, train and flight numbers,
+text lengths, fares, times in order, a leg at most 96 h, dates from 3 days ago to 400 days ahead, at most 6 legs,
+ticket text at most 5,000 characters). Bodies over 64 KB (512 KB for `/explain`) are refused before parsing. Errors
+name the field and echo at most 40 characters; unexpected errors are logged by type and path only and answered with
+a fixed message.
+
+**Outside calls.** Only validated values reach a URL: a train number must be five digits before RailRadar is asked;
+AeroDataBox is asked only for the Delhi, Mumbai and Bengaluru boards (the only live feeds in India) and only for a
+well-formed flight number; adsb.fi is polled only for the airports in `FOGLINK_PULSE_AIRPORTS`; weather only for
+airports in the data file. Every call has a 3 s connect and 8 s read timeout and no retries, and sends the user agent
+`foglink-student-project`.
+
+**Quota and cost.** Each capped source has a daily and a monthly allowance counted in the shared store (RailRadar
+40/day and 450/month of its 500; AeroDataBox 40 units/day and 400/month; the text model 200 calls/day and
+2,000/month). The counter is increased before the call, so concurrent instances cannot overshoot, and when an
+allowance is used up the app answers with schedule data and says so. Cache keys are built from validated codes, so a
+caller cannot vary them to force new calls. Per client, the endpoints that can reach a capped source allow 20
+requests a minute and the rest 120 (counted in the store under a salted, daily-rotated hash of the address). API
+Gateway adds a stage-wide throttle on AWS.
+
+**Text model.** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data: before it is sent, PNRs, phone numbers,
+emails and passenger lines are removed; the model's answer is cut to 4,000 characters and parsed as JSON; it may only
+fill fields the parser left empty, only with values that are written in the message, and the result is always
+marked for the traveller to check. For explanations the model may only rephrase the template: an answer with
+different numbers, numbers in another order, or a verdict word the template does not use (safe, tight, risky,
+cancelled, guaranteed and their Hindi forms) is thrown away. Nothing the model returns reaches a rule, score, verdict
+or deadline; `tests/test_security.py` shows an injected instruction failing to change any of them.
+
+**Privacy.** A pasted ticket is processed in memory and never stored, cached or logged; the response carries journey
+facts only (codes, numbers, times, class). The only place it can leave the process is the optional text-model call,
+after the redaction above. Logs carry no request bodies, addresses or ticket text. Aircraft are stored under salted
+hashes that expire with the 3-hour history.
+
+**Responses.** CORS allows only the origins in `FOGLINK_CORS_ORIGINS` (a `*` is refused at start-up). Every response
+carries `nosniff`, `no-referrer`, `DENY` framing, a `default-src 'none'` content security policy, HSTS and
+`no-store`. `FOGLINK_DOCS=0` turns off `/api/docs`.
+
+**Licences in code.** The AeroDataBox board is cached for 20 minutes (their terms allow up to 7 days) and only mapped
+fields (times, status, gate) are returned, never the raw payload. RailRadar data is shown with its credit line and
+"not affiliated with Indian Railways". adsb.fi is cited with a link.
+
+**Dependencies.** `uv.lock` pins every version. Audit with
+`uv export --frozen --no-dev --no-emit-project --no-hashes > /tmp/req.txt && uvx pip-audit -r /tmp/req.txt --no-deps`;
+on 17 Dec 2026 it reported "No known vulnerabilities found" for the 57 locked runtime packages.
 
 ## Gotchas
 

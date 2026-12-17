@@ -7,20 +7,23 @@ schedule with a note.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 
-from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
+from foglink.adapters.http import Budget, BudgetExhausted, SourceUnavailable, cached, json_object
 from foglink.engine.contract import Lang, Leg, LegState, LegStatus, SourceRef
 from foglink.engine.text import t
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
 from foglink.store.base import Store
 
 BASE_URL = "https://api.railradar.in/v1"
+TRAIN_NUMBER_RE = re.compile(r"^\d{5}$")  # only this ever reaches the request path
 CACHE_SECONDS = 600
 MONTHLY_LIMIT = 450
+DAILY_LIMIT = 40  # spread the month: one busy demo day cannot spend the whole allowance
 # A train this many minutes behind schedule or more is shown as "delayed".
 DELAYED_FROM_MINUTES = 15
 
@@ -119,7 +122,7 @@ def journey_start_date(leg: Leg) -> str:
 class RailRadar:
     def __init__(self, client: httpx.Client, store: Store, api_key: str | None) -> None:
         self._client, self._store, self._key = client, store, api_key or None
-        self.budget = MonthlyBudget(store, "railradar", MONTHLY_LIMIT)
+        self.budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT)
 
     @property
     def configured(self) -> bool:
@@ -145,6 +148,8 @@ class RailRadar:
     def status(self, leg: Leg, now: datetime, lang: Lang = "en") -> LegStatus:
         if not self.configured:
             return schedule_status(leg, t(lang, "status.no_train_key"))
+        if not TRAIN_NUMBER_RE.match(leg.number):
+            return schedule_status(leg, t(lang, "status.not_a_train_number", number=leg.number))
         if minutes_between(now, parse_iso(leg.scheduledDep)) > 2 * 24 * 60:
             return schedule_status(leg, t(lang, "status.train_too_early"))
         start = journey_start_date(leg)
@@ -156,6 +161,8 @@ class RailRadar:
                 CACHE_SECONDS,
                 lambda: self._fetch(leg.number, start),
             )
+        except BudgetExhausted:
+            return schedule_status(leg, t(lang, "status.budget", source="RailRadar"))
         except SourceUnavailable as e:
             return schedule_status(leg, t(lang, "status.source_error_train", detail=e))
         return status_from_live(leg, data, fetched_at, lang)

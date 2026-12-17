@@ -7,7 +7,7 @@ from conftest import RECORDED_AT, leg
 
 from foglink.adapters.aerodatabox import AeroDataBox, board_window, normalise_flight_number
 from foglink.adapters.aviationweather import AviationWeather
-from foglink.adapters.http import USER_AGENT, MonthlyBudget, RecordedTransport, SourceUnavailable, make_client
+from foglink.adapters.http import USER_AGENT, Budget, RecordedTransport, SourceUnavailable, make_client
 from foglink.adapters.railradar import MONTHLY_LIMIT, RailRadar, status_from_live
 from foglink.service import Services
 from foglink.store.local import SqliteStore
@@ -32,12 +32,16 @@ def test_weather_failure_is_a_source_error(store: SqliteStore) -> None:
         AviationWeather(make_client(down), store).fetch(["VIDP"])
 
 
-def test_budget_refuses_past_the_limit(store: SqliteStore) -> None:
-    budget = MonthlyBudget(store, "x", 3)
+def test_budget_fails_closed_on_month_and_day(store: SqliteStore) -> None:
+    budget = Budget(store, "x", 3, 3)
     budget.spend(2)
-    with pytest.raises(SourceUnavailable, match="budget"):
+    with pytest.raises(SourceUnavailable, match="allowance"):
         budget.spend(2)
-    assert budget.spent() == 2
+    assert budget.spent() == 4  # the refused attempt is counted: errs on the side of spending less
+    daily = Budget(store, "y", 100, 1)
+    daily.spend(1)
+    with pytest.raises(SourceUnavailable):
+        daily.spend(1)
 
 
 # ---------- RailRadar ----------
@@ -69,7 +73,7 @@ def test_railradar_budget_is_kept(store: SqliteStore, transport: RecordedTranspo
     rr = RailRadar(make_client(transport), store, "k")
     store.incr("budget", f"railradar:{datetime.now(UTC):%Y-%m}", MONTHLY_LIMIT)
     status = rr.status(TRAIN, datetime(2026, 8, 16, 1, 0, tzinfo=UTC))
-    assert transport.requests == [] and "budget" in (status.note or "")
+    assert transport.requests == [] and "allowance" in (status.note or "")
 
 
 def test_railradar_error_envelope(store: SqliteStore) -> None:

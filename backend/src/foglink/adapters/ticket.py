@@ -473,7 +473,13 @@ def _ask_model(model: TextModel, text: str, today: date, drafts: Sequence[_Draft
     return _json_legs(answer)
 
 
+MAX_MODEL_ANSWER_CHARS = 4000
+
+
 def _json_legs(answer: str) -> list[dict[str, Any]] | None:
+    """The legs in a model's answer, treated as untrusted data: size-capped, then validated field by field later."""
+    if len(answer) > MAX_MODEL_ANSWER_CHARS:
+        return None
     start, end = answer.find("{"), answer.rfind("}")
     if start == -1 or end <= start:
         return None

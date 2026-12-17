@@ -118,9 +118,32 @@ def explain(assessment: TripAssessment, lang: Lang, model: TextModel | None) -> 
     return Explanation(template, "template")
 
 
+# Words that carry a verdict or a state. A rephrasing may not use one the template does not use, so a text model
+# cannot turn "Tight" into "Safe" or call a flight cancelled.
+VERDICT_WORDS = (
+    "safe",
+    "tight",
+    "risky",
+    "cancel",
+    "divert",
+    "on time",
+    "on-time",
+    "guarantee",
+    "सुरक्षित",
+    "समय कम",
+    "जोखिम",
+    "रद्द",
+    "समय पर",
+    "पक्का",
+)
+
+
 def is_faithful(candidate: str, template: str) -> bool:
-    """Non-empty, at most MAX_GROWTH times longer, and carrying exactly the template's numbers."""
+    """Non-empty, at most MAX_GROWTH times longer, the template's numbers in order, and no new verdict words."""
     if not candidate.strip() or len(candidate) > MAX_GROWTH * len(template):
+        return False
+    lower_c, lower_t = candidate.lower(), template.lower()
+    if any(word in lower_c and word not in lower_t for word in VERDICT_WORDS):
         return False
     return _numbers(candidate) == _numbers(template)
 

@@ -16,10 +16,9 @@ import sys
 from typing import Any
 
 from foglink.adapters.http import SourceUnavailable
-from foglink.service import Services, services_from_env
+from foglink.service import Services, pulse_airports, services_from_env
 
 DEFAULT_WEATHER_AIRPORTS = "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR"
-DEFAULT_PULSE_AIRPORTS = "DEL"
 
 log = logging.getLogger("foglink.jobs")
 _services: Services | None = None
@@ -47,7 +46,7 @@ def refresh_weather(services: Services) -> dict[str, Any]:
 
 def poll_pulse(services: Services) -> dict[str, Any]:
     done, failed = [], []
-    for code in _airports("FOGLINK_PULSE_AIRPORTS", DEFAULT_PULSE_AIRPORTS):
+    for code in pulse_airports():
         try:
             services.aircraft.poll(services.airport(code), services.clock())
             done.append(code)

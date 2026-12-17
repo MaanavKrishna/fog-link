@@ -8,12 +8,13 @@ board carries schedule data, which is labelled as such.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 
-from foglink.adapters.http import MonthlyBudget, SourceUnavailable, cached, json_object
+from foglink.adapters.http import Budget, BudgetExhausted, SourceUnavailable, cached, json_object
 from foglink.adapters.railradar import DELAYED_FROM_MINUTES, schedule_status
 from foglink.engine.contract import Lang, Leg, LegState, LegStatus, SourceRef
 from foglink.engine.text import t
@@ -24,6 +25,11 @@ HOST = "aerodatabox.p.rapidapi.com"
 BOARD_CACHE_SECONDS = 20 * 60
 UNITS_PER_BOARD = 2
 MONTHLY_UNITS = 400
+DAILY_UNITS = 40
+# AeroDataBox has live feeds in India only at Delhi, Mumbai and Bengaluru (its coverage map, Feb 2026). Other boards
+# would cost units for schedule data the app already has, so they are never requested.
+LIVE_BOARD_AIRPORTS = frozenset({"VIDP", "VABB", "VOBL"})
+FLIGHT_NUMBER_RE = re.compile(r"^[A-Z0-9]{2}\d{1,4}[A-Z]?$")
 WINDOW_HOURS = 12
 
 SOURCE = SourceRef(
@@ -88,7 +94,7 @@ def status_from_board(leg: Leg, flight: dict[str, Any], fetched_at: str, lang: L
 class AeroDataBox:
     def __init__(self, client: httpx.Client, store: Store, api_key: str | None) -> None:
         self._client, self._store, self._key = client, store, api_key or None
-        self.budget = MonthlyBudget(store, "aerodatabox", MONTHLY_UNITS)
+        self.budget = Budget(store, "aerodatabox", MONTHLY_UNITS, DAILY_UNITS)
 
     @property
     def configured(self) -> bool:
@@ -123,6 +129,10 @@ class AeroDataBox:
             return schedule_status(leg, t(lang, "status.no_flight_key"))
         if origin_icao is None:
             return schedule_status(leg, t(lang, "status.unknown_airport", code=leg.from_))
+        if origin_icao not in LIVE_BOARD_AIRPORTS:
+            return schedule_status(leg, t(lang, "status.no_live_board", airport=leg.from_))
+        if not FLIGHT_NUMBER_RE.match(normalise_flight_number(leg.number)):
+            return schedule_status(leg, t(lang, "status.not_on_board", number=leg.number, airport=leg.from_))
         dep = parse_iso(leg.scheduledDep)
         if dep - now > timedelta(hours=24):
             return schedule_status(leg, t(lang, "status.flight_too_early"))
@@ -137,6 +147,8 @@ class AeroDataBox:
                 BOARD_CACHE_SECONDS,
                 lambda: self._board(origin_icao, start, end),
             )
+        except BudgetExhausted:
+            return schedule_status(leg, t(lang, "status.budget", source="AeroDataBox"))
         except SourceUnavailable as e:
             return schedule_status(leg, t(lang, "status.source_error_flight", detail=e))
         wanted = normalise_flight_number(leg.number)

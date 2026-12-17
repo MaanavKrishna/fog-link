@@ -128,9 +128,9 @@ def test_dynamo_store_with_fake_table() -> None:
 
 
 def test_budget_counter_reads_back_on_dynamodb() -> None:
-    from foglink.adapters.http import MonthlyBudget
+    from foglink.adapters.http import Budget
 
-    budget = MonthlyBudget(DynamoStore("t", table=FakeTable()), "railradar", 5)
+    budget = Budget(DynamoStore("t", table=FakeTable()), "railradar", 5, 5)
     budget.spend(1)
     budget.spend(1)
     assert budget.spent() == 2

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -11,7 +12,7 @@ from foglink.adapters.adsbfi import AdsbFi
 from foglink.adapters.aerodatabox import AeroDataBox
 from foglink.adapters.aviationweather import AviationWeather, RawWeather
 from foglink.adapters.explain import Explanation, explain
-from foglink.adapters.http import SourceUnavailable, make_client
+from foglink.adapters.http import Budget, SourceUnavailable, make_client
 from foglink.adapters.llm import TextModel, text_model_from_env
 from foglink.adapters.railradar import RailRadar
 from foglink.adapters.ticket import TicketParse, parse_ticket_with_model
@@ -50,11 +51,32 @@ from foglink.secrets import load_keys
 from foglink.store.base import Store
 from foglink.store.factory import store_from_env
 
+DEFAULT_PULSE_AIRPORTS = "DEL"
 AWC_SOURCE_ID = "noaa-awc"
+MODEL_MONTHLY_CALLS = 2000
+MODEL_DAILY_CALLS = 200
+MAX_MODEL_OUTPUT_CHARS = 4000  # model output is plain text, cut to this length before any check
 ADSBFI_SOURCE_ID = "adsbfi"
 PULSE_WINDOW_MINUTES = 120
 ALTERNATIVES_PER_FLIGHT = 3
 PLAN_SOURCE_IDS = ("dgca-schedule", "dgca-traffic")
+
+
+def pulse_airports() -> list[str]:
+    raw = os.environ.get("FOGLINK_PULSE_AIRPORTS", DEFAULT_PULSE_AIRPORTS)
+    return [c.strip().upper() for c in raw.split(",") if c.strip()]
+
+
+@dataclass(frozen=True)
+class BudgetedTextModel:
+    """A text model behind a daily and monthly call budget; over budget, the call fails and callers use templates."""
+
+    model: TextModel
+    budget: Budget
+
+    def complete(self, system: str, prompt: str) -> str:
+        self.budget.spend(1)
+        return self.model.complete(system, prompt)[:MAX_MODEL_OUTPUT_CHARS]
 
 
 class NotFound(LookupError):
@@ -195,6 +217,9 @@ class Services:
 
     def pulse(self, code: str, lang: Lang = "en") -> Pulse:
         airport = self.airport(code)
+        if airport.iata not in pulse_airports():
+            # Only tracked airports are polled, so a caller cannot make the app poll adsb.fi for every airport.
+            raise NotFound(f"The airport pulse is tracked for {', '.join(pulse_airports())} only")
         now = self.clock()
         try:
             snapshots = self.aircraft.poll(airport, now)
@@ -273,5 +298,11 @@ def services_from_env() -> Services:
         trains=RailRadar(client, store, keys["RAILRADAR_API_KEY"]),
         flights=AeroDataBox(client, store, keys["AERODATABOX_RAPIDAPI_KEY"]),
         aircraft=AdsbFi(client, store),
-        text_model=text_model_from_env(),
+        text_model=_budgeted(text_model_from_env(), store),
     )
+
+
+def _budgeted(model: TextModel | None, store: Store) -> TextModel | None:
+    if model is None:
+        return None
+    return BudgetedTextModel(model, Budget(store, "text-model", MODEL_MONTHLY_CALLS, MODEL_DAILY_CALLS))

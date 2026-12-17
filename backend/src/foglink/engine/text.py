@@ -276,9 +276,17 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "The airport board has schedule data only for this flight, not live updates.",
         "hi": "हवाई अड्डे के बोर्ड पर इस फ़्लाइट की सिर्फ़ समय-सारणी है, लाइव जानकारी नहीं।",
     },
+    "status.not_a_train_number": {
+        "en": "{number} is not a five-digit train number, so live status was not looked up.",
+        "hi": "{number} पाँच अंकों का ट्रेन नंबर नहीं है, इसलिए लाइव स्थिति नहीं देखी गई।",
+    },
+    "status.no_live_board": {
+        "en": "Live flight status is available only at Delhi, Mumbai and Bengaluru; {airport} shows the schedule.",
+        "hi": "लाइव फ़्लाइट स्थिति सिर्फ़ दिल्ली, मुंबई और बेंगलुरु में मिलती है; {airport} की समय-सारणी दिखाई गई है।",
+    },
     "status.budget": {
-        "en": "The monthly allowance for live {source} data is used up; showing the schedule only.",
-        "hi": "लाइव {source} जानकारी की इस महीने की सीमा पूरी हो गई है; सिर्फ़ समय-सारणी दिखाई गई है।",
+        "en": "Today's or this month's allowance for live {source} data is used up; showing the schedule only.",
+        "hi": "लाइव {source} जानकारी की आज या इस महीने की सीमा पूरी हो गई है; सिर्फ़ समय-सारणी दिखाई गई है।",
     },
     # ---- pulse
     "pulse.estimate": {
