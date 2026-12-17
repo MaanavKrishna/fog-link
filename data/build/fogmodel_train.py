@@ -259,8 +259,14 @@ if __name__ == "__main__":
     airports = coverage_ok(df)
     print("airports with coverage:", airports)
     out = {}
+    import pickle
+    keep = {}
     for ih, y in [(18, "y550"), (18, "y200"), (12, "y550"), (21, "y550")]:
         res, fitted, design, train, test = run(ih, y, df, airports)
+        # the model kind is chosen by cross-validated Brier on training winters, never by the test winter
+        res["chosenKind"] = min(("lr", "gbt"), key=lambda k: res["models"][k]["cvBrierUncalibrated"])
+        keep[f"{ih}:{y}"] = {"fitted": {k: (v[0], v[1], v[2]) for k, v in fitted.items()}, "design": design,
+                             "airports": airports, "test": test}
         for kind in ("lr", "gbt"):
             res["models"][kind]["gate"] = gate(res["models"][kind], [a for a in MAIN if a in airports])
         out[f"{ih}:{y}"] = res
@@ -269,5 +275,8 @@ if __name__ == "__main__":
         for k in ("lr", "gbt"):
             print(f"   {k}: brier {o[k]['brier']} bss_clim {o[k]['bss_vs_climatology']} {o[k]['bss_vs_climatology_ci95']}"
                   f" bss_cxp {o[k]['bss_vs_climatology_x_persistence']} auprc {o[k]['auprc']} gate {res['models'][k]['gate']['passed']}")
+        print("   chosen by CV:", res["chosenKind"])
     (RAW / "fogmodel" / "results.json").write_text(json.dumps(out, indent=1, default=str))
+    with open(RAW / "fogmodel" / "fitted.pkl", "wb") as fh:
+        pickle.dump(keep, fh)
     print("wrote", RAW / "fogmodel" / "results.json")
