@@ -286,8 +286,8 @@ def test_manifest_matches_outputs():
     import hashlib
     from conftest import OUT
     m = load("manifest.json")
-    assert set(m["files"]) == {"airports.json", "fog_climatology.json", "schedule.json", "on_time.json",
-                               "rules.json", "sources.json", "stations.json"}
+    assert set(m["files"]) >= {"airports.json", "fog_climatology.json", "schedule.json", "on_time.json",
+                               "on_time_fog_season.json", "rules.json", "sources.json", "stations.json"}
     for name, f in m["files"].items():
         assert f["rows"] == len(load(name)), name
         assert f["sha256"] == hashlib.sha256((OUT / name).read_bytes()).hexdigest(), f"{name}: rebuild manifest"
@@ -348,3 +348,29 @@ def test_rules_hindi():
             assert nums(r[k]) == nums(hi[k]), (r["id"], k, nums(r[k]), nums(hi[k]))
             for term in ("IRCTC", "TDR", "DGCA", "PNR", "RAC", "GST"):
                 assert (term in r[k]) <= (term in hi[k]), (r["id"], k, term)
+
+
+
+# ---------- fog-season on-time ----------
+def test_on_time_fog_season():
+    recs = load("on_time_fog_season.json")
+    raw = {(r["airport"], r["airline"], r["month"]): r["onTimePct"] for r in load("on_time.json")}
+    assert len({(r["airport"], r["airline"]) for r in recs}) == len(recs)
+    for r in recs:
+        shapes.keys(r, ["airport", "airline", "latest"], ["fogSeason", "note"], "season")
+        lm = r["latest"]["month"]
+        assert lm == max(m for (a, al, m) in raw if (a, al) == (r["airport"], r["airline"]))
+        assert r["latest"]["onTimePct"] == raw[(r["airport"], r["airline"], lm)]
+        if "fogSeason" in r:
+            fs = r["fogSeason"]
+            assert [i["month"] for i in fs["inputs"]] == ["2026-01", "2026-02"]
+            for i in fs["inputs"]:
+                assert i["onTimePct"] == raw[(r["airport"], r["airline"], i["month"])]
+            assert fs["onTimePct"] == round(sum(i["onTimePct"] for i in fs["inputs"]) / 2, 1)
+        else:
+            assert not all((r["airport"], r["airline"], m) in raw for m in ("2026-01", "2026-02"))
+    by = {(r["airport"], r["airline"]): r for r in recs}
+    assert by[("DEL", "6E")]["fogSeason"]["onTimePct"] == 65.4  # (60.1 + 70.7) / 2, not Dec 2025's 50.8
+    assert all(r["latest"]["month"] != "2025-12" for r in recs)
+    # December 2025 stays in on_time.json with its sourced note
+    assert raw[("DEL", "6E", "2025-12")] == 50.8

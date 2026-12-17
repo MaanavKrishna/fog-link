@@ -68,6 +68,7 @@ def main() -> None:
             doc(RAW / "rules" / "pib_2244597.html", BY_ID["pib-railways-2026-03-24"]["url"], "2026-03-24",
                 "pib-railways-2026-03-24"),
         ],
+        "on_time_fog_season.json": traffic_docs(),
         "sources.json": [],
         "stations.json": [doc(RAW / "osm" / "stations_overpass_v2.json", "https://overpass-api.de/api/interpreter",
                               None, "osm")],

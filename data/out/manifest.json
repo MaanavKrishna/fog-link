@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T22:51:05+05:30",
+  "generatedAt": "2026-12-17T23:19:17+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
@@ -312,6 +312,125 @@
           "fetchedAt": "2026-12-17T18:31:02+05:30",
           "sha256": "cd7d024eb8caebeb9faa92d0eceb34bc6d65d7150f2e9bfdc7384a258cc7a869",
           "documentDate": "2026-03-24"
+        }
+      ]
+    },
+    "on_time_fog_season.json": {
+      "rows": 11,
+      "builtAt": "2026-12-17T23:19:06+05:30",
+      "sha256": "fa5397db5ce032178c43a247a02cf1aedbf480c74cd38e3b2ebbbfc394b8aa20",
+      "sources": [
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/Traffic%20Data%20Report%20December%2024.pdf",
+          "localFile": "raw/dgca_traffic/2024-12.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "4dca14ad4b9f83298aa1e179afdf3cb8db1eed8bd64cf0ab1c8b6c9264ef142c",
+          "documentDate": "report for 2024-12"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20report%20January%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-01.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "0676bf6d2ddb10ffc4e3fe4861b6fe75b85ee2756d960cfda2fc1c902ac3a244",
+          "documentDate": "report for 2025-01"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20February%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-02.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "5bc9a8bb170c4d1579573c117824a20481b77e3262b646d7d1d7f40af9cefd7d",
+          "documentDate": "report for 2025-02"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Dec%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-12.pdf",
+          "fetchedAt": "2026-12-17T18:29:31+05:30",
+          "sha256": "4c14e6ffb9b46e7b48fece8887f1bfb24d8c25bd9cc2931a470531a4ad306af3",
+          "documentDate": "report for 2025-12"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Jan%2026_260227_201115.pdf",
+          "localFile": "raw/dgca_traffic/2026-01.pdf",
+          "fetchedAt": "2026-12-17T18:29:31+05:30",
+          "sha256": "0d2ffecd06e1eecce7835ddaab267307a8cbeacd42b68459a72a8a7cdf6406aa",
+          "documentDate": "report for 2026-01"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/Traffic%20Data%20Feb%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-02.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "b714fd0a0ef978d3a774065d8ed225a54de62e899b5c57a1ec191eaf8283980f",
+          "documentDate": "report for 2026-02"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/TrafficDataMar26.pdf",
+          "localFile": "raw/dgca_traffic/2026-03.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "22e727531d9fa95fb17a36e2df63c815d13173068fe3d29c8e2668ec007a3e04",
+          "documentDate": "report for 2026-03"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/TrafficReportApril2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-04.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "bfd4451ecca949364768e8603a13309de7112836ba33dd34557490b11deeea19",
+          "documentDate": "report for 2026-04"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20May%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-05.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "6d12ef53888e21739d92a7ed3ed0f2c789990e8c310f6c74f19788d13aed5c72",
+          "documentDate": "report for 2026-05"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20June%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-06.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "bf933e21257d81814136b0ba74dbcbfec74d462c5906b81b807778b0f3f9f5bb",
+          "documentDate": "report for 2026-06"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20July%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-07.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "8b946b05f5f9a07033ad71736b24c3f7c97a271d4d8d68cee77acb6583560c42",
+          "documentDate": "report for 2026-07"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20August%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-08.pdf",
+          "fetchedAt": "2026-12-17T18:29:34+05:30",
+          "sha256": "67c985b5e8ee921e590ac744146396547035d0ec74bc2d64db41a24f0993f62f",
+          "documentDate": "report for 2026-08"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Sep%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-09.pdf",
+          "fetchedAt": "2026-12-17T18:29:34+05:30",
+          "sha256": "1b1e12558aceb533a0047682d9643dfccc044126b4dbb3e1329abdb68916a366",
+          "documentDate": "report for 2026-09"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Oct%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-10.pdf",
+          "fetchedAt": "2026-12-17T18:29:35+05:30",
+          "sha256": "b8010ed48e768ebb7d90dd4a2b31e041f8fe182425233b70a7f5f51894c7160b",
+          "documentDate": "report for 2026-10"
         }
       ]
     },

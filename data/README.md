@@ -21,6 +21,7 @@ Needs `pdftotext` (poppler) on the PATH. All outside requests send the user agen
 | `out/fog_climatology.json` | `fetch_iem.py`, `build_climatology.py` | `Record<icao, FogClimatology>` |
 | `out/schedule.json` | `parse_schedule.py`, `build_schedule.py` | `ScheduledFlight[]` |
 | `out/on_time.json` | `build_on_time.py` | `OnTimeRecord[]` |
+| `out/on_time_fog_season.json` | `build_on_time_season.py` | `{ airport, airline, fogSeason?, latest, note? }[]` (see below) |
 | `out/rules.json` | `build_rules.py` | `Rule[]` |
 | `out/sources.json` | `sources.py` | `SourceRef[]` |
 | `out/stations.json` | `build_stations.py` | `{ code, name, lat, lon, nearestAirportIata }[]` |
@@ -59,6 +60,10 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **schedule.json**: one row per flight leg (origin to next stop). Approved seasonal plan, not daily
   operations; never show it as live.
 - **on_time.json**: monthly, all-day, airline-reported. Not a fog-morning probability.
+- **on_time_fog_season.json**: for the flight picker, so December 2025 (one airline's disruption) is never
+  shown alone. Per airport and airline: `fogSeason.onTimePct` is the simple mean of the January 2026 and
+  February 2026 DGCA figures, with both inputs in `fogSeason.inputs` (only when both months exist);
+  `latest` is the newest month as printed. Delhi IndiGo: 65.4 = (60.1 + 70.7) / 2.
 - **rules.json**: 15 rules. Each has `hi` (Hindi, Devanagari) for situation, entitlement, action and caveat;
   `quote` stays in English. A test checks every number and the terms IRCTC, TDR, DGCA, PNR, RAC, GST survive
   translation. The Hindi has not been reviewed by a native speaker. Quotes are checked word for word against the source documents by the tests.
