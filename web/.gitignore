@@ -2,3 +2,6 @@ public/fixtures/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+AGENTS.md
+CLAUDE.md
+dist/

@@ -46,6 +46,10 @@ const securityHeaders = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Do not write files for coding tools into the project, and never show the dev overlay badge.
+  agentRules: false,
+  devIndicators: false,
+  experimental: { agentUpgrade: false, agentFeedback: false },
   // The shared contract lives one folder up (../contracts); let the bundler resolve it.
   turbopack: { root: fileURLToPath(new URL("..", import.meta.url)) },
   outputFileTracingRoot: fileURLToPath(new URL("..", import.meta.url)),
