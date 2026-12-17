@@ -5,6 +5,9 @@ import re
 FRESHNESS = {"live", "forecast", "history", "schedule", "sample"}
 ANCHORS = {"scheduledDeparture", "actualDeparture", "scheduledArrival", "actualArrival",
            "firstLegActualArrival"}
+TRIGGERS = {"train-late-over-3h", "train-cancelled", "train-missed-connection", "user-cancels",
+            "flight-delayed-2h", "flight-delayed-over-6h", "flight-delayed-hotel", "flight-cancelled",
+            "missed-onward-flight"}
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 YMD = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -82,7 +85,9 @@ def on_time(r, where):
 
 def rule(r, where):
     keys(r, ["id", "mode", "situation", "entitlement", "action", "deadline", "status", "quote",
-             "source"], ["caveat"], where)
+             "source"], ["caveat", "trigger"], where)
+    if "trigger" in r:
+        assert r["trigger"] in TRIGGERS, where
     assert r["mode"] in ("train", "flight"), where
     for k in ("id", "situation", "entitlement", "action", "quote"):
         assert isinstance(r[k], str) and r[k], f"{where}.{k}"

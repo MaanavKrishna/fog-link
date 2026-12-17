@@ -222,6 +222,28 @@ RULES = [
 ]
 
 
+# Contract v1.1: the situation, detected by code from leg statuses, that makes a rule apply.
+TRIGGERS = {
+    "train-late-3h": "train-late-over-3h",
+    "train-cancelled": "train-cancelled",
+    "train-missed-connection": "train-missed-connection",
+    "train-cancel-confirmed-flat": "user-cancels",
+    "train-cancel-confirmed-cutoff": "user-cancels",
+    "train-cancel-rac-waitlist": "user-cancels",
+    "train-tatkal-confirmed": "user-cancels",
+    "train-eticket-after-chart": "user-cancels",
+    "train-vande-bharat-sleeper": "user-cancels",
+    "flight-delay-meals": "flight-delayed-2h",
+    "flight-delay-6h": "flight-delayed-over-6h",
+    "flight-delay-hotel": "flight-delayed-hotel",
+    "flight-cancel-refund": "flight-cancelled",
+    "flight-cancel-compensation": "flight-cancelled",
+    "flight-separate-tickets": "missed-onward-flight",
+}
+for _r in RULES:
+    _r["trigger"] = TRIGGERS[_r["id"]]
+
+
 def fetch_documents() -> None:
     """Cache the source documents so tests/test_outputs.py can re-check every quote."""
     fetch(BY_ID[IRCTC]["url"], RAW / "rules" / "irctc_refund.pdf")

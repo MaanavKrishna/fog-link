@@ -203,6 +203,7 @@ def test_rules_shape():
     for i, r in enumerate(rules):
         shapes.rule(r, f"rules[{i}]")
     assert len({r["id"] for r in rules}) == len(rules)
+    assert all("trigger" in r for r in rules)
 
 
 def test_unsettled_rules_marked():

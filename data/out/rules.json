@@ -19,7 +19,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "train-late-over-3h"
   },
   {
     "id": "train-cancelled",
@@ -38,7 +39,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "train-cancelled"
   },
   {
     "id": "train-missed-connection",
@@ -60,7 +62,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "train-missed-connection"
   },
   {
     "id": "train-cancel-confirmed-flat",
@@ -82,7 +85,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "train-cancel-confirmed-cutoff",
@@ -104,7 +108,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "train-cancel-rac-waitlist",
@@ -125,7 +130,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "train-tatkal-confirmed",
@@ -144,7 +150,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "train-eticket-after-chart",
@@ -164,7 +171,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "train-vande-bharat-sleeper",
@@ -185,7 +193,8 @@
       "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
       "asOf": "2026-01-19",
       "freshness": "history"
-    }
+    },
+    "trigger": "user-cancels"
   },
   {
     "id": "flight-delay-6h",
@@ -205,7 +214,8 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "flight-delayed-over-6h"
   },
   {
     "id": "flight-delay-meals",
@@ -225,7 +235,8 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "flight-delayed-2h"
   },
   {
     "id": "flight-delay-hotel",
@@ -245,7 +256,8 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "flight-delayed-hotel"
   },
   {
     "id": "flight-cancel-refund",
@@ -264,7 +276,8 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "flight-cancelled"
   },
   {
     "id": "flight-cancel-compensation",
@@ -283,7 +296,8 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "flight-cancelled"
   },
   {
     "id": "flight-separate-tickets",
@@ -302,6 +316,7 @@
       "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
       "asOf": "2023-01-25",
       "freshness": "history"
-    }
+    },
+    "trigger": "missed-onward-flight"
   }
 ]
