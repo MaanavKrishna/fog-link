@@ -62,9 +62,17 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
     if (scrolledFor.current === key) return;
     scrolledFor.current = key;
     const firstLeg = legs.length ? Math.min(...legs.map((l) => toMs(l.scheduledDep))) : now;
+    const gap = connections[0];
+    const gapLeg = gap ? legs.find((l) => l.id === gap.fromLegId) : undefined;
+    if (gapLeg) {
+      // The connection is where fog matters most: open with it a little left of centre.
+      const st = statuses.find((x) => x.legId === gapLeg.id);
+      el.scrollLeft = Math.max(0, scale.x(st?.expectedArr ?? gapLeg.scheduledArr) - container * 0.4);
+      return;
+    }
     const focus = now > win.start && now < win.end && now < firstLeg + 2 * HOUR_MS ? now : firstLeg;
     el.scrollLeft = Math.max(0, scale.x(focus) - container * 0.12);
-  }, [scale, width, container, win.start, legs, now]);
+  }, [scale, width, container, win.start, legs, now, connections, statuses]);
 
   const statusOf = (id: string) => statuses.find((s) => s.legId === id);
   const nowX = scale ? scale.x(now) : -1;
@@ -304,7 +312,7 @@ function LegBlock({ leg, status, scale }: { leg: Leg; status?: LegStatus; scale:
   const cls = status?.state === "cancelled" ? "cancelled" : status?.state === "delayed" || (status?.delayMinutes ?? 0) > 0 ? "delayed" : "";
   const w = Math.max(4, eArr - eDep);
   const label = `${leg.number}`;
-  const route = `${leg.from} ${formatIST(status?.expectedDep ?? leg.scheduledDep)} to ${leg.to} ${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
+  const route = `${leg.from} ${formatIST(status?.expectedDep ?? leg.scheduledDep)} → ${leg.to} ${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   const routeShort = `${formatIST(status?.expectedDep ?? leg.scheduledDep)}–${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   return (
     <g className={`leg-block ${cls}`}>

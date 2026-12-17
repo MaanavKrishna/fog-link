@@ -508,7 +508,7 @@ function TripView({
       </div>
 
       <Timeline
-        title={t("legsRow")}
+        title={t("timelineTitle")}
         window={win}
         now={now}
         fog={orderFog(a.fog, a.legs)}
