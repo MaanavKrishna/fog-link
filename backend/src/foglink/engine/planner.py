@@ -5,7 +5,8 @@ Sort by exposure score, then departure time. Tags:
 - avoid: score at least AVOID_MIN_SCORE and at least AVOID_GAP above the safest option.
 - earliest: the earliest departure, if it carries no other tag.
 The airline's on-time figure is the DGCA monthly figure for the origin airport, from the same calendar month as
-the trip in the latest year available, otherwise the latest month. It is all-day and airline-reported.
+the trip in the latest year available, otherwise the latest month (Air India Express uses the Air India Group
+figure). It is all-day and airline-reported.
 """
 
 from __future__ import annotations
@@ -16,6 +17,8 @@ from datetime import date, datetime, time, timedelta
 from foglink.engine.contract import FogExposure, OnTimeRecord, PlanOption, ScheduledFlight
 from foglink.engine.timeutil import IST
 
+# DGCA reports Air India Express inside the Air India Group figure (data/out/on_time.json notes "AI" as the group).
+ON_TIME_GROUP = {"IX": "AI"}
 AVOID_MIN_SCORE = 40
 AVOID_GAP = 20
 
@@ -36,7 +39,10 @@ def operates_on(flight: ScheduledFlight, day: date) -> bool:
 
 
 def on_time_for(records: Sequence[OnTimeRecord], airport: str, airline: str, day: date) -> OnTimeRecord | None:
+    group = ON_TIME_GROUP.get(airline, airline)
     mine = [r for r in records if r.airport == airport and r.airline == airline]
+    if not mine and group != airline:
+        mine = [r for r in records if r.airport == airport and r.airline == group]
     if not mine:
         return None
     same_month = [r for r in mine if r.month.endswith(f"-{day.month:02d}")]

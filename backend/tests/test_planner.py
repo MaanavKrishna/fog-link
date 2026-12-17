@@ -73,6 +73,7 @@ def test_on_time_prefers_same_month_latest_year() -> None:
     assert on_time_for(records, "DEL", "6E", MONDAY).month == "2025-12"  # type: ignore[union-attr]
     assert on_time_for(records, "DEL", "6E", date(2027, 3, 1)).month == "2026-10"  # type: ignore[union-attr]
     assert on_time_for(records, "DEL", "QP", MONDAY) is None
+    assert on_time_for(records, "DEL", "IX", MONDAY).airline == "AI"  # type: ignore[union-attr]
 
 
 def test_real_schedule_slice(dataset: DataSet) -> None:
