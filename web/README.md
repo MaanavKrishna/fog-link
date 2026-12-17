@@ -21,7 +21,9 @@ When `/api/health` answers again the app drops the sample notice and reloads the
 ```bash
 pnpm build        # next build
 pnpm typecheck
-pnpm test         # vitest: time-to-pixel mapping, countdowns, fog runs, share link
+pnpm test         # vitest: time scale, countdowns, fog runs and variations, share-code validation, redaction
+pnpm start        # serve the production build on 5173
+node scripts/contrast.mjs   # WCAG contrast table for the tokens (also in DESIGN.md)
 ```
 
 For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
@@ -53,3 +55,27 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
   trip and clock never cause hydration mismatches. The server renders the frame and, for `/t/<code>` share links,
   the page title and description (it asks the backend for the verdict with a 6 s timeout and omits it on failure).
 - Old `#trip=` links still open.
+
+## Security and privacy
+
+- `/t/<code>` share codes are treated as hostile: at most 1500 characters, base64url only, every field checked
+  against a strict shape (`decodeTrip` in `src/lib/trip.ts`); anything else gets a plain "link does not work"
+  page that echoes nothing back.
+- Headers from `next.config.ts`: Content-Security-Policy (`script-src 'self' 'unsafe-inline'` because Next's
+  hand-over scripts and the theme boot script are inline; no `unsafe-eval` in production; `connect-src` is
+  `'self'` plus the `NEXT_PUBLIC_API_BASE` origin; `frame-ancestors 'none'`), `X-Content-Type-Options`,
+  `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; `X-Powered-By` off.
+- The only `dangerouslySetInnerHTML` is the static theme boot script in `app/layout.tsx`.
+- A pasted ticket has PNR, booking references, phone numbers and email addresses removed on the device
+  (`src/lib/privacy.ts`) before the parse request. Share links and local storage hold only mode, number,
+  station or airport codes and times. The interface says so under the paste box.
+- External links go through `SourceLink`: http(s) only, `rel="noopener noreferrer"`.
+- `NEXT_PUBLIC_API_BASE` is the only public variable and holds no secret. `pnpm audit --prod`: no known
+  vulnerabilities (17 Dec 2026).
+
+## Shared-link previews
+
+`/t/<code>` asks the backend for the verdict to write the page title and description, with a 6 s limit. The
+backend fetches weather for airports not in its cache (measured 5.6 s for two cold airports, 6 ms warm), so a
+cold trip touching three airports could miss the limit. The Share button therefore opens the link once in the
+background while the cache is warm; Next keeps the result for five minutes.
