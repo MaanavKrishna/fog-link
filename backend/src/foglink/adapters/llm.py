@@ -14,7 +14,14 @@ from dataclasses import dataclass
 from typing import Protocol
 
 DEFAULT_REGION = "ap-south-1"
-MAX_TOKENS = 800
+MAX_TOKENS = 800  # always explicit: an unset limit reserves the model's maximum against the quota
+# Adaptive retries for throttling; short timeouts so a slow model never holds a request (the template is the fallback).
+CLIENT_CONFIG = {"retries": {"max_attempts": 3, "mode": "adaptive"}, "connect_timeout": 5, "read_timeout": 20}
+
+
+def _client_config() -> object:
+    botocore_config = importlib.import_module("botocore.config")
+    return botocore_config.Config(**CLIENT_CONFIG)
 
 
 class TextModel(Protocol):
@@ -30,7 +37,7 @@ class BedrockTextModel:
 
     def complete(self, system: str, prompt: str) -> str:
         boto3 = importlib.import_module("boto3")
-        client = boto3.client("bedrock-runtime", region_name=self.region)
+        client = boto3.client("bedrock-runtime", region_name=self.region, config=_client_config())
         response = client.converse(
             modelId=self.model_id,
             system=[{"text": system}],
@@ -52,7 +59,11 @@ class StrandsTextModel:
         strands = importlib.import_module("strands")
         strands_models = importlib.import_module("strands.models")
         model = strands_models.BedrockModel(
-            model_id=self.model_id, region_name=self.region, temperature=0, max_tokens=MAX_TOKENS
+            model_id=self.model_id,
+            region_name=self.region,
+            boto_client_config=_client_config(),
+            temperature=0,
+            max_tokens=MAX_TOKENS,
         )
         # A fresh agent per call, so no earlier conversation leaks into this answer.
         agent = strands.Agent(model=model, system_prompt=system, tools=[], callback_handler=None)
