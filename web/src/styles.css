@@ -1591,3 +1591,9 @@ footer.foot {
   stroke-width: 2;
   stroke-dasharray: 6 4;
 }
+
+/* <main> takes focus programmatically after an example is chosen, so the next Tab starts there; it is not a
+   control, so it shows no ring. */
+#main:focus {
+  outline: none;
+}
