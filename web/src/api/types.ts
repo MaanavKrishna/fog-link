@@ -12,6 +12,8 @@ export interface TicketParseResult {
   legs: Leg[];
   confidence: "high" | "low";
   notes: string[];
+  /** v1.1: fields the message did not contain; a missing time arrives as "". */
+  missing?: { legId: string; fields: string[] }[];
 }
 
 export interface ExplainResult {

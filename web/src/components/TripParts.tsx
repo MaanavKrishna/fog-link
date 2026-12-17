@@ -12,7 +12,7 @@ import { STATION_AIRPORT } from "../mocks/places";
 export function orderFog<T extends { airport: { iata: string } }>(fog: T[], legs: Leg[]): T[] {
   const seq: string[] = [];
   for (const l of legs) for (const c of [l.from, l.to]) {
-    const ap = fog.some((f) => f.airport.iata === c) ? c : STATION_AIRPORT[c];
+    const ap = fog.some((f) => f.airport.iata === c) ? c : Object.hasOwn(STATION_AIRPORT, c) ? STATION_AIRPORT[c] : undefined;
     if (ap && !seq.includes(ap)) seq.push(ap);
   }
   const rank = (i: string) => (seq.includes(i) ? seq.indexOf(i) : 99);
@@ -21,7 +21,7 @@ export function orderFog<T extends { airport: { iata: string } }>(fog: T[], legs
 
 /** Join a sentence that may or may not end in a full stop. */
 export const sentence = (s: string) => (/[.!?।]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
-import { Countdown, FreshnessBadge, Signal, Skeleton } from "./ui";
+import { Countdown, FreshnessBadge, Signal, Skeleton, safeUrl } from "./ui";
 
 export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin: Origin; example?: boolean }) {
   const { t } = useI18n();
@@ -124,9 +124,9 @@ export function ActionsList({ actions, now }: { actions: Action[]; now: number }
               <span className="urg">{t(`urgency_${a.urgency}` as StringKey)}</span>
               <h3>{a.title}</h3>
               {a.detail && <p>{a.detail}</p>}
-              {a.link && (
+              {a.link && safeUrl(a.link.url) && (
                 <p>
-                  <a href={a.link.url} target="_blank" rel="noreferrer">
+                  <a href={safeUrl(a.link.url)!} target="_blank" rel="noreferrer">
                     {a.link.label}
                   </a>
                 </p>
@@ -275,7 +275,7 @@ export function Explain({ a }: { a: TripAssessment }) {
       {res === "error" && <p className="muted">{t("explainUnavailable")}</p>}
       {res && res !== "error" && (
         <>
-          <p lang={lang} style={{ fontSize: "var(--step-1)", lineHeight: 1.5 }}>
+          <p lang={lang} style={{ fontSize: "var(--step-1)", lineHeight: 1.5, whiteSpace: "pre-line" }}>
             {res.r.text}
           </p>
           <p className="small muted" style={{ marginTop: 8 }}>

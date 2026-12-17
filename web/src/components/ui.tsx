@@ -4,6 +4,11 @@ import { useI18n } from "../i18n/i18n";
 import { countdown, crossedThreshold, formatCountdown, formatIST } from "../lib/time";
 import type { StringKey } from "../i18n/strings";
 
+/** Only plain web links from data are rendered as links. */
+export function safeUrl(u: string | undefined | null): string | null {
+  return u && /^https?:\/\//i.test(u) ? u : null;
+}
+
 // ---------- shared UI context ----------
 
 interface Ui {
@@ -65,7 +70,9 @@ export function Countdown({ deadline, now, title }: { deadline: string; now: num
       setHit(true);
       announce(t("announceOver", { title }));
     } else {
-      announce(t("announceLeft", { title, left: formatCountdown(countdown(deadline, Date.now()), units) }));
+      // Say the mark that was crossed ("30m"), not the live remainder ("29m 59s").
+      const left = m >= 60 ? `${m / 60}${units.h}` : `${m}${units.m}`;
+      announce(t("announceLeft", { title, left }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [c.totalMs]);

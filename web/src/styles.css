@@ -1473,3 +1473,10 @@ footer.foot {
   height: 20px;
   flex: none;
 }
+
+.rule > h3,
+.rule > p,
+.rule > blockquote,
+.rule > details {
+  max-width: 78ch;
+}

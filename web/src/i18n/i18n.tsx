@@ -61,5 +61,5 @@ const HI_PLACES: Record<string, string> = {
 /** Place name in the active language when a Hindi name is known; otherwise as given. */
 export function place(name: string | undefined, lang: Lang): string {
   if (!name) return "";
-  return lang === "hi" ? HI_PLACES[name] ?? name : name;
+  return lang === "hi" && Object.hasOwn(HI_PLACES, name) ? HI_PLACES[name] : name;
 }

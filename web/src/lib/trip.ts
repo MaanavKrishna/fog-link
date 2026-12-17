@@ -1,6 +1,6 @@
 import type { Leg } from "../api/types";
 import { HOUR_MS, addDays, istDate, istHour, istIso } from "./time";
-import { PLACE_NAMES } from "../mocks/places";
+import { PLACE_NAMES, placeName } from "../mocks/places";
 
 export interface SavedTrip {
   legs: Leg[];
@@ -77,14 +77,16 @@ export function decodeTrip(s: string): SavedTrip | null {
     const legs: Leg[] = (o.l as Packed).map(([mode, number, from, to, dep, arr, linked], i) => {
       if ((mode !== "train" && mode !== "flight") || [number, from, to, dep, arr].some((x) => typeof x !== "string")) throw new Error("bad leg");
       if (Number.isNaN(Date.parse(dep)) || Number.isNaN(Date.parse(arr))) throw new Error("bad time");
+      const f = from.slice(0, 5).toUpperCase();
+      const tt = to.slice(0, 5).toUpperCase();
       return {
         id: `s${i + 1}-${number.replace(/\W/g, "")}`,
         mode,
         number: number.slice(0, 12),
-        from: from.slice(0, 5).toUpperCase(),
-        to: to.slice(0, 5).toUpperCase(),
-        fromName: PLACE_NAMES[from],
-        toName: PLACE_NAMES[to],
+        from: f,
+        to: tt,
+        fromName: placeName(f),
+        toName: placeName(tt),
         scheduledDep: dep,
         scheduledArr: arr,
         linkedToPrevious: linked === 1 || undefined,

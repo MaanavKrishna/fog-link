@@ -68,5 +68,10 @@ export const PLACE_NAMES: Record<string, string> = {
 
 export function airportFor(code: string): string | null {
   if (SAMPLE_AIRPORTS.some((x) => x.iata === code)) return code;
-  return STATION_AIRPORT[code] ?? null;
+  return Object.hasOwn(STATION_AIRPORT, code) ? STATION_AIRPORT[code] : null;
+}
+
+/** Display name for a station or airport code, if known locally. Own keys only. */
+export function placeName(code: string): string | undefined {
+  return Object.hasOwn(PLACE_NAMES, code) ? PLACE_NAMES[code] : undefined;
 }

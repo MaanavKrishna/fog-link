@@ -5,7 +5,7 @@ import { api } from "../api/client";
 import { dateLabel, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { addDays, formatIST, istDate, istIso, toMs } from "../lib/time";
-import { Countdown, FreshnessBadge, Missing, Skeleton } from "../components/ui";
+import { Countdown, FreshnessBadge, Missing, Skeleton, safeUrl } from "../components/ui";
 import { sentence } from "../components/TripParts";
 
 type Load<T> = { s: "loading" } | { s: "ok"; v: Sourced<T> } | { s: "error" };
@@ -31,7 +31,7 @@ function useLoad<T>(fn: () => Promise<Sourced<T>>, deps: unknown[]): [Load<T>, (
 
 const PLAN_PLACES = ["DEL", "LKO", "ATQ", "JAI", "VNS", "PAT", "BLR", "BOM"];
 
-export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void; now: number }) {
+export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void; now: number }) {
   const { t, lang } = useI18n();
   const [airports] = useLoad<Airport[]>(() => api.airports(), []);
   const [from, setFrom] = useState("DEL");
@@ -39,8 +39,10 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
   const [date, setDate] = useState(() => istDate(now + 86_400_000));
   const [q, setQ] = useState({ from: "DEL", to: "BLR", date: istDate(now + 86_400_000) });
   const [plan, retryPlan] = useLoad<PlanOption[]>(() => api.plan(q.from, q.to, q.date), [q.from, q.to, q.date]);
-  const icao = airports.s === "ok" ? airports.v.data.find((a) => a.iata === q.from)?.icao ?? "VIDP" : "VIDP";
-  const [clim, retryClim] = useLoad<FogClimatology>(() => api.climatology(icao), [icao]);
+  // Never draw Delhi's history under another airport's name: wait for the airport list.
+  const icao = airports.s === "ok" ? airports.v.data.find((a) => a.iata === q.from)?.icao ?? null : null;
+  const [climRaw, retryClim] = useLoad<FogClimatology>(() => (icao ? api.climatology(icao) : new Promise(() => {})), [icao]);
+  const clim: Load<FogClimatology> = airports.s === "error" || (airports.s === "ok" && !icao) ? { s: "error" } : climRaw;
   const [selected, setSelected] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
@@ -53,6 +55,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
   const selHour = selOpt ? Number(selOpt.flight.depIST.slice(0, 2)) : null;
 
   const add = (o: PlanOption) => {
+    if (!onAddFlight) return;
     const arrDate = o.flight.arrIST < o.flight.depIST ? addDays(o.date, 1) : o.date;
     onAddFlight({
       id: `p-${o.flight.flightNo.replace(/\W/g, "")}`,
@@ -128,7 +131,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
           {plan.s === "ok" && <FreshnessBadge freshness="schedule" origin={plan.v.origin} source={null} />}
         </div>
         <p className="small muted" style={{ marginBottom: 12 }}>
-          {t("planNote")}
+          {t("planNote")} {plan.s === "ok" && plan.v.origin === "api" ? t("planNoteSchedule") : ""}
         </p>
         {plan.s === "loading" && (
           <div style={{ display: "grid", gap: 10 }}>
@@ -165,12 +168,14 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
                   </span>
                   <strong className="num">{t("exposureOutOf", { n: o.exposure.score })}</strong>
                 </div>
-                <p className="small">
-                  {o.airlineOnTimePct !== null
-                    ? t("onTimeRecord", { airline: o.flight.airlineName, airport: nameOf(o.flight.origin), pct: o.airlineOnTimePct })
-                    : t("onTimeUnknown")}
-                  {o.airlineOnTimePct !== null && <OnTimeMonth o={o} />}
-                </p>
+                {plan.s === "ok" && plan.v.origin === "api" && (
+                  <p className="small">
+                    {o.airlineOnTimePct !== null
+                      ? t("onTimeRecord", { airline: o.flight.airlineName, airport: nameOf(o.flight.origin), pct: o.airlineOnTimePct })
+                      : t("onTimeUnknown")}
+                    {o.airlineOnTimePct !== null && <OnTimeMonth o={o} />}
+                  </p>
+                )}
                 <details className="reasons">
                   <summary>{t("howScored")}</summary>
                   <ul>
@@ -178,13 +183,15 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
                       <li key={i}>{r}</li>
                     ))}
                   </ul>
-                  {o.airlineOnTimePct !== null && <OnTimeNote o={o} />}
+                  {o.airlineOnTimePct !== null && plan.s === "ok" && plan.v.origin === "api" && <OnTimeNote o={o} />}
                 </details>
-                <div className="row">
-                  <button type="button" className="btn btn-ghost" style={{ minHeight: 40 }} onClick={() => add(o)} disabled={added.has(o.flight.flightNo)}>
-                    {added.has(o.flight.flightNo) ? t("added") : t("addToTrip")}
-                  </button>
-                </div>
+                {onAddFlight && (
+                  <div className="row">
+                    <button type="button" className="btn btn-ghost" style={{ minHeight: 40 }} onClick={() => add(o)} disabled={added.has(o.flight.flightNo)}>
+                      {added.has(o.flight.flightNo) ? t("added") : t("addToTrip")}
+                    </button>
+                  </div>
+                )}
               </div>
             </li>
           ))}
@@ -200,17 +207,15 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
 }
 
 /** The API may add the month and a note to the on-time figure (fields outside the shared contract). */
-type PlanExtra = PlanOption & { airlineOnTimeMonth?: string; airlineOnTimeNote?: string };
-
 function OnTimeMonth({ o }: { o: PlanOption }) {
   const { lang } = useI18n();
-  const m = (o as PlanExtra).airlineOnTimeMonth;
+  const m = o.airlineOnTimeMonth;
   return m ? <span className="muted">, {dateLabel(`${m}-15`, lang).replace(/^\d+\s/, "")}</span> : null;
 }
 
 function OnTimeNote({ o }: { o: PlanOption }) {
   const { t } = useI18n();
-  const note = (o as PlanExtra).airlineOnTimeNote;
+  const note = o.airlineOnTimeNote;
   return (
     <p className="small muted" style={{ marginTop: 6 }}>
       {t("onTimeNote")} {note}
@@ -378,6 +383,7 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
       </svg>
       </div>
       {p.note && <p className="small muted" style={{ marginTop: 8 }}>{p.note}</p>}
+      {p.source?.label && <p className="small muted">{p.source.label}</p>}
       <span className="sr-only">{formatIST(now)}</span>
     </>
   );
@@ -407,7 +413,7 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rules, applied, Math.floor(now / 60_000)]);
   const shown = merged.filter((m) => filter === "all" || m.rule.mode === filter);
-  const origin = rules.s === "ok" ? rules.v.origin : "api";
+  const origin = rules.s === "ok" ? rules.v.origin : "sample";
   return (
     <section className="panel" aria-labelledby="rights-h">
       <div className="panel-head">
@@ -421,7 +427,7 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
         </div>
       </div>
       <p className="small muted" style={{ marginBottom: 12, maxWidth: "62ch" }}>
-        {t("rightsBody")}
+        {t("rightsBody")} {origin === "api" ? t("rightsBodyQuoted") : ""}
       </p>
       {rules.s === "loading" && (
         <div style={{ display: "grid", gap: 10 }}>
@@ -451,7 +457,7 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
             ) : null}
             <blockquote lang="en">
               <span className="small muted" style={{ display: "block" }}>
-                {t("ruleQuote")}
+                {origin === "api" ? t("ruleQuote") : t("ruleQuoteSample")}
               </span>
               “{rule.quote}”
             </blockquote>
@@ -472,8 +478,8 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
             )}
             <div className="rule-meta">
               <FreshnessBadge freshness={rule.source.freshness} source={rule.source} origin={origin} />
-              {rule.source.url ? (
-                <a href={rule.source.url} target="_blank" rel="noreferrer">
+              {safeUrl(rule.source.url) ? (
+                <a href={safeUrl(rule.source.url)!} target="_blank" rel="noreferrer">
                   {rule.status === "unsettled" ? t("confirmOfficial") : t("ruleSource")}
                 </a>
               ) : (

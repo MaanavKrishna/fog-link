@@ -17,7 +17,7 @@ import {
   toMs,
   type TimeScale,
 } from "../lib/time";
-import { FreshnessBadge } from "./ui";
+import { FreshnessBadge, shownFreshness } from "./ui";
 
 export interface Deadline {
   id: string;
@@ -58,7 +58,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el || !scale || width <= container) return;
-    const key = `${win.start}-${width}`;
+    const key = `${legs.map((l) => l.id).join(",")}-${width}`;
     if (scrolledFor.current === key) return;
     scrolledFor.current = key;
     const firstLeg = legs.length ? Math.min(...legs.map((l) => toMs(l.scheduledDep))) : now;
@@ -135,7 +135,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
       </div>
 
       <Legend />
-      <Summary id={`${uid}-sum`} fog={fog} legs={legs} connections={connections} deadlines={deadlines} />
+      <Summary id={`${uid}-sum`} fog={fog} origin={origin} legs={legs} connections={connections} deadlines={deadlines} />
     </section>
   );
 }
@@ -276,7 +276,22 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
               );
             })}
         </g>
-        {splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && (
+        {(() => {
+          // Say where the data stops, so an empty stretch is not read as clear weather.
+          const last = runs[runs.length - 1];
+          if (!last) return null;
+          const ex = scale.x(last.end);
+          if (ex <= 0 || ex >= scale.width - 20) return null;
+          return (
+            <g>
+              <line x1={ex} x2={ex} y1={4} y2={FOG_H} className="fog-divider" />
+              <text x={ex + 4} y={FOG_H - 6} className="fog-divider-label">
+                {t("forecastEnds")}
+              </text>
+            </g>
+          );
+        })()}
+        {origin === "api" && splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && (
           <g>
             <line x1={splitX} x2={splitX} y1={0} y2={FOG_H} className="fog-divider" />
             {splitX > 200 && (
@@ -447,7 +462,7 @@ function Legend() {
   );
 }
 
-function Summary({ id, fog, legs, connections, deadlines }: { id: string; fog: AirportFog[]; legs: Leg[]; connections: Connection[]; deadlines: Deadline[] }) {
+function Summary({ id, fog, origin, legs, connections, deadlines }: { id: string; fog: AirportFog[]; origin: Origin; legs: Leg[]; connections: Connection[]; deadlines: Deadline[] }) {
   const { t } = useI18n();
   return (
     <div id={id} className="sr-only">
@@ -457,7 +472,7 @@ function Summary({ id, fog, legs, connections, deadlines }: { id: string; fog: A
             {t("fogRowLabel", { airport: f.airport.city })}:{" "}
             {fogRuns(f.timeline)
               .filter((r) => r.band !== "clear")
-              .map((r) => `${t(`band_${r.band}` as StringKey)} ${formatIST(r.start)}–${formatIST(r.end)} (${t(`fresh_${r.freshness}` as StringKey)})`)
+              .map((r) => `${t(`band_${r.band}` as StringKey)} ${formatIST(r.start)}–${formatIST(r.end)} (${t(`fresh_${shownFreshness(r.freshness, origin)}` as StringKey)})`)
               .join("; ") || t("band_clear")}
           </li>
         ))}

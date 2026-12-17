@@ -15,7 +15,10 @@ import { Missing, Skeleton, UiContext } from "./components/ui";
 import { PlanStage, PulseStage, RightsStage } from "./stages/OtherStages";
 
 type Tab = "trip" | "plan" | "pulse" | "rights";
-type AssessState = { s: "idle" } | { s: "loading"; prev?: { a: TripAssessment; origin: Origin } } | { s: "ok"; a: TripAssessment; origin: Origin } | { s: "error" };
+type Shown = { a: TripAssessment; origin: Origin; key: string };
+type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown } | ({ s: "ok" } & Shown) | { s: "error" };
+/** Identity of a trip's legs, so a refresh can keep showing the last result but a new trip cannot. */
+const tripKey = (tr: SavedTrip) => tr.legs.map((l) => `${l.id}@${l.scheduledDep}`).join("|");
 
 function initialLang(): Lang {
   try {
@@ -108,10 +111,14 @@ export function App() {
 
   const runAssess = useCallback(async (tr: SavedTrip) => {
     const id = ++reqId.current;
-    setAssess((cur) => ({ s: "loading", prev: cur.s === "ok" ? { a: cur.a, origin: cur.origin } : cur.s === "loading" ? cur.prev : undefined }));
+    const key = tripKey(tr);
+    setAssess((cur) => {
+      const last = cur.s === "ok" ? { a: cur.a, origin: cur.origin, key: cur.key } : cur.s === "loading" ? cur.prev : undefined;
+      return { s: "loading", prev: last && last.key === key ? last : undefined };
+    });
     try {
       const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes });
-      if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin });
+      if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin, key });
     } catch {
       if (id === reqId.current) setAssess({ s: "error" });
     }
@@ -170,10 +177,12 @@ export function App() {
   };
 
   const addFlightFromPlan = (l: Leg) => {
-    setReadOnly(false);
+    if (readOnly) return; // a shared trip is never changed, and never overwrites the viewer's own
     const legs = [...(trip?.legs ?? []).filter((x) => x.id !== l.id), l].sort((a, b) => toMs(a.scheduledDep) - toMs(b.scheduledDep));
     setTrip({ legs, transferMinutes: trip?.transferMinutes });
   };
+  const keepExample = (legs: Leg[]) =>
+    trip?.example && legs.every((l) => trip.legs.some((x) => x.id === l.id && x.scheduledDep === l.scheduledDep)) ? trip.example : undefined;
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const share = async () => {
@@ -191,7 +200,7 @@ export function App() {
     setTimeout(() => setShareMsg(null), 6000);
   };
 
-  const shown = assess.s === "ok" ? { a: assess.a, origin: assess.origin } : assess.s === "loading" ? assess.prev : undefined;
+  const shown: Shown | undefined = assess.s === "ok" ? assess : assess.s === "loading" ? assess.prev : undefined;
   const allSources = shown?.a.sources ?? [];
 
   return (
@@ -277,7 +286,7 @@ export function App() {
             ))}
           </nav>
 
-          <main key={epoch} id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          <main id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "trip" && (
               <>
                 {!trip && !editing && <Hero delhi={delhi} now={now} onExample={startExample} onOwn={() => setEditing(true)} onRetry={loadDelhi} />}
@@ -287,7 +296,7 @@ export function App() {
                     transferMinutes={trip?.transferMinutes}
                     busy={assess.s === "loading"}
                     onSubmit={(legs, tm) => {
-                      setTrip(legs.length ? { legs, transferMinutes: tm } : null);
+                      setTrip(legs.length ? { legs, transferMinutes: tm, example: keepExample(legs) } : null);
                       setEditing(false);
                       setReadOnly(false);
                     }}
@@ -309,7 +318,7 @@ export function App() {
                     }}
                     onRemove={(id) => {
                       const legs = trip.legs.filter((l) => l.id !== id);
-                      setTrip(legs.length ? { ...trip, legs, example: undefined } : null);
+                      setTrip(legs.length ? { ...trip, legs, example: keepExample(legs) } : null);
                     }}
                     onShare={share}
                     shareMsg={shareMsg}
@@ -318,7 +327,7 @@ export function App() {
                 )}
               </>
             )}
-            {tab === "plan" && <PlanStage now={now} onAddFlight={addFlightFromPlan} />}
+            {tab === "plan" && <PlanStage now={now} onAddFlight={readOnly ? undefined : addFlightFromPlan} />}
             {tab === "pulse" && <PulseStage now={now} />}
             {tab === "rights" && <RightsStage applied={shown?.a.rights ?? []} now={now} />}
           </main>
@@ -335,7 +344,7 @@ export function App() {
           </footer>
         </div>
 
-        <SourcesSheet open={sheet.open} focus={sheet.focus} extra={allSources} onClose={() => setSheet({ open: false })} />
+        <SourcesSheet open={sheet.open} focus={sheet.focus} extra={allSources} extraOrigin={shown?.origin ?? "api"} onClose={() => setSheet({ open: false })} />
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {announcement}
         </div>
@@ -426,7 +435,7 @@ function TripView({
 }: {
   trip: SavedTrip;
   state: AssessState;
-  shown?: { a: TripAssessment; origin: Origin };
+  shown?: Shown;
   now: number;
   readOnly: boolean;
   onRetry: () => void;
@@ -456,9 +465,11 @@ function TripView({
           <button type="button" className="btn btn-primary" onClick={onRetry}>
             {t("retry")}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={onEdit}>
-            {t("editTrip")}
-          </button>
+          {!readOnly && (
+            <button type="button" className="btn btn-ghost" onClick={onEdit}>
+              {t("editTrip")}
+            </button>
+          )}
         </div>
       </div>
     );

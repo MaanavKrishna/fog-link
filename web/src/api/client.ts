@@ -94,7 +94,8 @@ async function http<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
       signal: ctl.signal,
     });
     const ct = res.headers.get("content-type") ?? "";
-    if (!ct.includes("json")) throw new ApiError(`Not JSON from ${path}`, res.status);
+    // A success that is not JSON means something other than the API answered (a proxy page): treat as down.
+    if (!ct.includes("json")) throw new ApiError(`Not JSON from ${path}`, res.ok ? 503 : res.status);
     const json = await res.json();
     if (!res.ok) throw new ApiError(json?.error ?? `HTTP ${res.status}`, res.status);
     return json as T;
@@ -105,7 +106,7 @@ async function http<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
 
 /** True when the failure means "service not there", so a fallback is honest. A 400 is a real answer. */
 function isUnavailable(e: unknown): boolean {
-  if (e instanceof ApiError) return e.status === 0 || e.status === 404 || e.status >= 500 || e.message.startsWith("Not JSON");
+  if (e instanceof ApiError) return e.status === 0 || e.status === 404 || e.status >= 500;
   return true; // network error, timeout
 }
 
@@ -175,7 +176,7 @@ export const api = {
       () => http("GET", `/plan?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${encodeURIComponent(date)}`),
       async () => {
         const f = await loadFixture<PlanOption[]>(["plan"], isArray);
-        return f && f[0]?.flight.origin === from && f[0]?.flight.destination === to ? f : null;
+        return f && f[0]?.flight.origin === from && f[0]?.flight.destination === to && f[0]?.date === date ? f : null;
       },
       () => samplePlan(from, to, date),
     ),
@@ -185,9 +186,15 @@ export const api = {
       "assess",
       () => http("POST", "/trip/assess", req),
       async () => {
-        const f = await loadFixture<TripAssessment>(["trip-assess", "trip_assess", "assess"]);
-        // A saved assessment only stands in for the same legs.
-        const same = f && f.legs.length === req.legs.length && f.legs.every((l, i) => l.number === req.legs[i]?.number);
+        const f = await loadFixture<TripAssessment>(
+          ["trip-assess", "trip_assess", "assess"],
+          (x) => !!x && typeof x === "object" && "headline" in (x as object) && "statuses" in (x as object),
+        );
+        // A saved assessment only stands in for exactly the same legs.
+        const same =
+          f &&
+          f.legs.length === req.legs.length &&
+          f.legs.every((l, i) => l.number === req.legs[i]?.number && l.scheduledDep === req.legs[i]?.scheduledDep);
         return same ? f : null;
       },
       () => sampleAssess(req.legs, req.transferMinutes, Date.now()),
