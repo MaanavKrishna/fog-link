@@ -53,7 +53,7 @@ def coverage_ok(df: pd.DataFrame) -> list[str]:
     """Airports with labels for at least 60% of possible (date, hour) slots in 8+ training winters and the test."""
     possible = 119 * 12
     keep = []
-    for icao, g in df.groupby("airport"):
+    for icao, g in df[df["issue_hour"] == 18].groupby("airport"):  # count one issue time, not all three
         per = g.groupby("winter").size() / possible
         good_train = int((per.reindex(TRAIN_WINTERS).fillna(0) >= 0.6).sum())
         if good_train >= 8 and per.get(TEST_WINTER, 0) >= 0.6:
