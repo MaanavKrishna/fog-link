@@ -21,7 +21,11 @@ async function verdictFor(code: string): Promise<TripAssessment["headline"] | nu
   try {
     const res = await fetch(`${API}/api/trip/assess`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      // A server-only shared secret lets the API count previews apart from browsers (never NEXT_PUBLIC_).
+      headers: {
+        "content-type": "application/json",
+        ...(process.env.FOGLINK_PREVIEW_SECRET ? { "x-foglink-preview": process.env.FOGLINK_PREVIEW_SECRET } : {}),
+      },
       body: JSON.stringify({ legs: trip.legs, transferMinutes: trip.transferMinutes }),
       signal: AbortSignal.timeout(6000),
       next: { revalidate: 300 },

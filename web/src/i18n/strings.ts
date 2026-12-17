@@ -214,7 +214,11 @@ export const en = {
 
   // pulse
   pulseTitle: "Delhi airport, last two hours",
-  pulseBody: "Landings and take-offs every 15 minutes. Fewer than usual can mean low-visibility operations.",
+  pulseBody: "Landings and take-offs every 15 minutes, counted from aircraft positions near the airport.",
+  pulseNoBaseline: "A normal-day count for comparison is still being collected, so this does not yet say whether traffic is below usual.",
+  pulseBaseline: "On a normal day at this time: about {n} landings every 15 minutes.",
+  pulseBelowBaseline: "Fewer now than on a normal day, which can mean low-visibility operations.",
+  showMore: "Show {n} more",
   landings: "Landings",
   takeoffs: "Take-offs",
   holding: "Circling now",
@@ -490,7 +494,11 @@ export const hi: Record<StringKey, string> = {
   depHourMark: "रवानगी",
 
   pulseTitle: "दिल्ली एयरपोर्ट, पिछले दो घंटे",
-  pulseBody: "हर 15 मिनट में उतरे और उड़े विमान। सामान्य से कम हों तो कम दृश्यता वाला संचालन हो सकता है।",
+  pulseBody: "हर 15 मिनट में उतरे और उड़े विमान, एयरपोर्ट के पास विमानों की लोकेशन से गिने गए।",
+  pulseNoBaseline: "तुलना के लिए सामान्य दिन की गिनती अभी जुटाई जा रही है, इसलिए अभी यह नहीं कहा जा सकता कि आवाजाही सामान्य से कम है।",
+  pulseBaseline: "सामान्य दिन में इस समय: हर 15 मिनट में लगभग {n} विमान उतरते हैं।",
+  pulseBelowBaseline: "अभी सामान्य दिन से कम, जिसका मतलब कम दृश्यता वाला संचालन हो सकता है।",
+  showMore: "{n} और देखें",
   landings: "उतरे",
   takeoffs: "उड़े",
   holding: "हवा में चक्कर लगाते विमान",

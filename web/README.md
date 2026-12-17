@@ -70,7 +70,9 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
   (`src/lib/privacy.ts`) before the parse request. Share links and local storage hold only mode, number,
   station or airport codes and times. The interface says so under the paste box.
 - External links go through `SourceLink`: http(s) only, `rel="noopener noreferrer"`.
-- `NEXT_PUBLIC_API_BASE` is the only public variable and holds no secret. `pnpm audit --prod`: no known
+- `NEXT_PUBLIC_API_BASE` is the only public variable and holds no secret. `FOGLINK_PREVIEW_SECRET` (server only,
+  same value as the backend's) is sent as `x-foglink-preview` on link-preview calls so they get their own rate
+  budget. `pnpm audit --prod`: no known
   vulnerabilities (17 Dec 2026).
 
 ## Shared-link previews

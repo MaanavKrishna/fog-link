@@ -369,8 +369,21 @@ function PulseChart({ p }: { p: Pulse }) {
       </div>
     );
   }
+  // "Fewer than usual" is only said against a baseline the API has measured; until then, say it is being collected.
+  const baseline = last.baseline;
   return (
     <>
+      {baseline ? (
+        <p className="small">
+          {t("pulseBaseline", { n: baseline.landingsPer15 })}
+          {last.landings < baseline.landingsPer15 * 0.6 ? ` ${t("pulseBelowBaseline")}` : ""}
+        </p>
+      ) : (
+        <p className="small muted">
+          {t("pulseNoBaseline")}
+          {last.baselineNote ? ` ${last.baselineNote}` : ""}
+        </p>
+      )}
       <p className="small muted">{t("lastQuarter")}</p>
       <div className="conn-nums mb-3">
         <div>

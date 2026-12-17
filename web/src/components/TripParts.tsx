@@ -23,6 +23,7 @@ export function orderFog<T extends { airport: { iata: string } }>(fog: T[], legs
 export const sentence = (s: string) => (/[.!?।]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 import { Countdown, FreshnessBadge, Signal, Skeleton, SourceLink, safeUrl, useUi } from "./ui";
 import { WHATIF_MAX, WHATIF_STEP, whatIf } from "../lib/whatif";
+import { shorten } from "../lib/explain";
 
 /** The API headline starts with the verdict word ("Tight: ..."); the card already shows it large. */
 export function withoutVerdictPrefix(text: string, word: string): string {
@@ -382,6 +383,33 @@ function LegCard({
   );
 }
 
+function ShortText({ r, lang }: { r: ExplainResult; lang: string }) {
+  const { t } = useI18n();
+  const s = shorten(r);
+  return (
+    <div lang={lang} className="stack-xs">
+      <p className="lead">{s.lead}</p>
+      {s.lines.length > 0 && (
+        <ul className="bullets small">
+          {s.lines.map((l, i) => (
+            <li key={i}>{l}</li>
+          ))}
+        </ul>
+      )}
+      {s.rest.length > 0 && (
+        <details className="reasons">
+          <summary>{t("showMore", { n: s.rest.length })}</summary>
+          <ul className="bullets small mt-1">
+            {s.rest.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function Explain({ a, transferMinutes }: { a: TripAssessment; transferMinutes?: number }) {
   const { t, lang } = useI18n();
   const [res, setRes] = useState<{ r: ExplainResult; origin: Origin } | null | "error" | "busy">(null);
@@ -414,9 +442,7 @@ export function Explain({ a, transferMinutes }: { a: TripAssessment; transferMin
       {res === "busy" && <p className="muted">{t("errorBusy")}</p>}
       {res && res !== "error" && res !== "busy" && (
         <>
-          <p lang={lang} className="pre-line">
-            {res.r.text}
-          </p>
+          <ShortText r={res.r} lang={lang} />
           <p className="small muted mt-2">
             {res.r.generatedBy === "model" ? t("explainByModel") : t("explainByTemplate")}
           </p>
