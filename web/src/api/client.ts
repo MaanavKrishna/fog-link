@@ -1,0 +1,221 @@
+// Typed API client. Calls the backend; if it does not answer, serves a saved fixture from
+// backend/fixtures/*.json when one exists, otherwise contract-shaped sample data. The origin of
+// every response is returned so the interface can label it.
+import type {
+  Airport,
+  AirportFog,
+  AssessRequest,
+  ExplainRequest,
+  ExplainResult,
+  FogClimatology,
+  Health,
+  Lang,
+  Leg,
+  Origin,
+  PlanOption,
+  Pulse,
+  Rule,
+  Sourced,
+  SourceRef,
+  TicketParseResult,
+  TripAssessment,
+} from "./types";
+import {
+  SAMPLE_RULES,
+  SAMPLE_SOURCES,
+  sampleAssess,
+  sampleClimatology,
+  sampleExplain,
+  sampleFog,
+  samplePlan,
+  samplePulse,
+  sampleParseTicket,
+} from "../mocks/sample";
+import { SAMPLE_AIRPORTS } from "../mocks/places";
+
+const BASE = `${(import.meta.env.VITE_API_BASE as string | undefined) ?? ""}/api`;
+const TIMEOUT_MS = 12_000;
+
+// Saved responses the backend captured. Missing folder means an empty map.
+const fixtureLoaders = import.meta.glob("../../../backend/fixtures/*.json", { import: "default" });
+const fixtureNames = Object.keys(fixtureLoaders).map((p) => ({ path: p, name: p.split("/").pop()!.replace(/\.json$/, "") }));
+
+async function loadFixture<T>(candidates: string[], accept?: (x: unknown) => boolean): Promise<T | null> {
+  for (const c of candidates) {
+    const hits = fixtureNames.filter((f) => f.name === c || f.name.startsWith(`${c}-`) || f.name.startsWith(`${c}_`) || f.name.startsWith(c));
+    for (const h of hits) {
+      try {
+        const data = await fixtureLoaders[h.path]();
+        if (!accept || accept(data)) return data as T;
+      } catch {
+        /* unreadable fixture: skip */
+      }
+    }
+  }
+  return null;
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+type Listener = () => void;
+const listeners = new Set<Listener>();
+/** Per-endpoint origin of the latest response, for the "what is not known" line. */
+export const endpointOrigins: Record<string, Origin> = {};
+export function onOriginsChange(l: Listener) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+function note(endpoint: string, origin: Origin) {
+  if (endpointOrigins[endpoint] === origin) return;
+  endpointOrigins[endpoint] = origin;
+  listeners.forEach((l) => l());
+}
+
+async function http<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      signal: ctl.signal,
+    });
+    const ct = res.headers.get("content-type") ?? "";
+    if (!ct.includes("json")) throw new ApiError(`Not JSON from ${path}`, res.status);
+    const json = await res.json();
+    if (!res.ok) throw new ApiError(json?.error ?? `HTTP ${res.status}`, res.status);
+    return json as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** True when the failure means "service not there", so a fallback is honest. A 400 is a real answer. */
+function isUnavailable(e: unknown): boolean {
+  if (e instanceof ApiError) return e.status === 0 || e.status === 404 || e.status >= 500 || e.message.startsWith("Not JSON");
+  return true; // network error, timeout
+}
+
+async function withFallback<T>(
+  endpoint: string,
+  call: () => Promise<T>,
+  fixture: () => Promise<T | null>,
+  sample: () => T,
+): Promise<Sourced<T>> {
+  try {
+    const data = await call();
+    note(endpoint, "api");
+    return { data, origin: "api" };
+  } catch (e) {
+    if (!isUnavailable(e)) throw e;
+    const f = await fixture();
+    if (f !== null) {
+      note(endpoint, "fixture");
+      return { data: f, origin: "fixture" };
+    }
+    note(endpoint, "sample");
+    return { data: sample(), origin: "sample" };
+  }
+}
+
+const isArray = (x: unknown) => Array.isArray(x);
+
+export const api = {
+  async health(): Promise<Health | null> {
+    try {
+      return await http<Health>("GET", "/health");
+    } catch {
+      return null;
+    }
+  },
+
+  airports: () =>
+    withFallback<Airport[]>("airports", () => http("GET", "/airports"), () => loadFixture(["airports"], isArray), () => SAMPLE_AIRPORTS),
+
+  fog: (airports: string[]) =>
+    withFallback<AirportFog[]>(
+      "fog",
+      () => http("GET", `/fog?airports=${encodeURIComponent(airports.join(","))}`),
+      async () => {
+        const f = await loadFixture<AirportFog[]>(["fog"], isArray);
+        return f && f.some((x) => airports.includes(x.airport.iata)) ? f.filter((x) => airports.includes(x.airport.iata)) : null;
+      },
+      () => airports.map((a) => sampleFog(a, Date.now())),
+    ),
+
+  climatology: (icao: string) =>
+    withFallback<FogClimatology>(
+      "climatology",
+      () => http("GET", `/climatology/${encodeURIComponent(icao)}`),
+      async () => {
+        const f = await loadFixture<FogClimatology | Record<string, FogClimatology>>(["climatology", "fog_climatology"]);
+        if (!f) return null;
+        if ("byHour" in f) return (f as FogClimatology).icao === icao ? (f as FogClimatology) : null;
+        return (f as Record<string, FogClimatology>)[icao] ?? null;
+      },
+      () => sampleClimatology(icao),
+    ),
+
+  plan: (from: string, to: string, date: string) =>
+    withFallback<PlanOption[]>(
+      "plan",
+      () => http("GET", `/plan?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${encodeURIComponent(date)}`),
+      async () => {
+        const f = await loadFixture<PlanOption[]>(["plan"], isArray);
+        return f && f[0]?.flight.origin === from && f[0]?.flight.destination === to ? f : null;
+      },
+      () => samplePlan(from, to, date),
+    ),
+
+  assess: (req: AssessRequest) =>
+    withFallback<TripAssessment>(
+      "assess",
+      () => http("POST", "/trip/assess", req),
+      async () => {
+        const f = await loadFixture<TripAssessment>(["trip-assess", "trip_assess", "assess"]);
+        // A saved assessment only stands in for the same legs.
+        const same = f && f.legs.length === req.legs.length && f.legs.every((l, i) => l.number === req.legs[i]?.number);
+        return same ? f : null;
+      },
+      () => sampleAssess(req.legs, req.transferMinutes, Date.now()),
+    ),
+
+  parseTicket: (text: string) =>
+    withFallback<TicketParseResult>(
+      "ticket",
+      () => http("POST", "/ticket/parse", { text }),
+      async () => null,
+      () => sampleParseTicket(text, Date.now()),
+    ),
+
+  explain: (assessment: TripAssessment, lang: Lang) =>
+    withFallback<ExplainResult>(
+      "explain",
+      () => http("POST", "/explain", { assessment, lang } satisfies ExplainRequest),
+      async () => null,
+      () => sampleExplain(assessment, lang),
+    ),
+
+  pulse: (airport: string) =>
+    withFallback<Pulse>(
+      "pulse",
+      () => http("GET", `/pulse?airport=${encodeURIComponent(airport)}`),
+      () => loadFixture(["pulse"], (x) => !!x && typeof x === "object" && "buckets" in (x as object)),
+      () => samplePulse(airport, Date.now()),
+    ),
+
+  rules: () => withFallback<Rule[]>("rules", () => http("GET", "/rules"), () => loadFixture(["rules"], isArray), () => SAMPLE_RULES),
+
+  sources: () =>
+    withFallback<SourceRef[]>("sources", () => http("GET", "/sources"), () => loadFixture(["sources"], isArray), () => SAMPLE_SOURCES),
+};
+
+export type { Leg };

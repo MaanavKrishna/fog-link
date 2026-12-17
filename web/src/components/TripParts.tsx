@@ -1,0 +1,273 @@
+import { useEffect, useState } from "react";
+import type { Action, Connection, Leg, LegStatus, Origin, TripAssessment } from "../api/types";
+import type { ExplainResult } from "../api/types";
+import { api } from "../api/client";
+import { useI18n } from "../i18n/i18n";
+import type { StringKey } from "../i18n/strings";
+import { formatIST, toMs } from "../lib/time";
+import { ModeIcon } from "./Icons";
+import { Countdown, FreshnessBadge, Signal, Skeleton } from "./ui";
+
+export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin: Origin; example?: boolean }) {
+  const { t } = useI18n();
+  const v = a.headline.verdict;
+  const word = t(`verdict_${v}` as StringKey);
+  return (
+    <section className="verdict" data-v={v} aria-labelledby="verdict-word">
+      <Signal verdict={v} />
+      <div>
+        <div id="verdict-word" className="verdict-word" aria-label={t("verdictLabel", { verdict: word })}>
+          {word}
+        </div>
+        <p className="verdict-text">{a.headline.text}</p>
+      </div>
+      <div className="verdict-meta small muted">
+        <FreshnessBadge freshness={origin === "api" ? (a.statuses.some((s) => s.freshness === "live") ? "live" : "forecast") : "sample"} origin={origin} source={a.sources[0]} />
+        <span className="num">{t("asOf", { time: formatIST(a.generatedAt) })}</span>
+        {example && <span>{t("exampleNote")}</span>}
+      </div>
+    </section>
+  );
+}
+
+export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const b = legs.find((l) => l.id === c.toLegId);
+  const place = b?.fromName ?? b?.from ?? "";
+  const spare = c.bufferMinutes === null ? null : c.bufferMinutes - c.neededMinutes;
+  return (
+    <div className="panel">
+      <div className="panel-head">
+        <h2>{t("connectionAt", { place })}</h2>
+        <span className="row small" style={{ gap: 6 }}>
+          <Signal verdict={c.verdict} small />
+          <strong>{t(`verdict_${c.verdict}` as StringKey)}</strong>
+        </span>
+      </div>
+      <div className="conn-nums">
+        <div>
+          <span className="numlabel">{t("buffer")}</span>
+          <span className="bignum">
+            {c.bufferMinutes ?? "?"}
+            <small>min</small>
+          </span>
+        </div>
+        <div>
+          <span className="numlabel">{t("needed")}</span>
+          <span className="bignum">
+            {c.neededMinutes}
+            <small>min</small>
+          </span>
+        </div>
+        {spare !== null && (
+          <div>
+            <span className="numlabel">=</span>
+            <span className="bignum" style={{ color: spare < 0 ? "var(--risky)" : undefined }}>
+              {spare > 0 ? "+" : ""}
+              {spare}
+              <small>min</small>
+            </span>
+          </div>
+        )}
+      </div>
+      <button type="button" className="linkish small" style={{ marginTop: 12 }} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {open ? t("hideMath") : t("showMath")}
+      </button>
+      {open && (
+        <ol className="math">
+          {c.arithmetic.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+export function ActionsList({ actions, now }: { actions: Action[]; now: number }) {
+  const { t } = useI18n();
+  const ordered = [...actions].sort((a, b) => {
+    const u = ["now", "soon", "later", "info"];
+    const du = u.indexOf(a.urgency) - u.indexOf(b.urgency);
+    if (du) return du;
+    return (a.deadline ? toMs(a.deadline) : Infinity) - (b.deadline ? toMs(b.deadline) : Infinity);
+  });
+  return (
+    <section className="panel" aria-labelledby="actions-h">
+      <div className="panel-head">
+        <h2 id="actions-h">{t("actionsTitle")}</h2>
+      </div>
+      {ordered.length === 0 && <p className="muted">{t("noActions")}</p>}
+      <ol className="actions">
+        {ordered.map((a, i) => (
+          <li key={a.id} className="action" data-u={a.urgency}>
+            <span className="step" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div>
+              <span className="urg">{t(`urgency_${a.urgency}` as StringKey)}</span>
+              <h3>{a.title}</h3>
+              {a.detail && <p>{a.detail}</p>}
+              {a.link && (
+                <p>
+                  <a href={a.link.url} target="_blank" rel="noreferrer">
+                    {a.link.label}
+                  </a>
+                </p>
+              )}
+            </div>
+            {a.deadline && <Countdown deadline={a.deadline} now={now} title={a.title} />}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function LegsList({ a, origin, onRemove, readOnly }: { a: TripAssessment; origin: Origin; onRemove?: (id: string) => void; readOnly?: boolean }) {
+  const { t } = useI18n();
+  return (
+    <section className="panel" aria-labelledby="legs-h">
+      <div className="panel-head">
+        <h2 id="legs-h">{t("legsTitle")}</h2>
+      </div>
+      <ul className="legs">
+        {a.legs.map((l, i) => (
+          <LegCard
+            key={l.id}
+            leg={l}
+            n={i + 1}
+            status={a.statuses.find((s) => s.legId === l.id)}
+            exposure={a.exposures.find((e) => e.legId === l.id)?.exposure}
+            origin={origin}
+            onRemove={!readOnly && onRemove ? () => onRemove(l.id) : undefined}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function LegCard({
+  leg,
+  n,
+  status,
+  exposure,
+  origin,
+  onRemove,
+}: {
+  leg: Leg;
+  n: number;
+  status?: LegStatus;
+  exposure?: TripAssessment["exposures"][number]["exposure"];
+  origin: Origin;
+  onRemove?: () => void;
+}) {
+  const { t } = useI18n();
+  const st = status?.state ?? "unknown";
+  const dep = status?.expectedDep ?? leg.scheduledDep;
+  const arr = status?.expectedArr ?? leg.scheduledArr;
+  const depMoved = !!status?.expectedDep && status.expectedDep !== leg.scheduledDep;
+  const arrMoved = !!status?.expectedArr && status.expectedArr !== leg.scheduledArr;
+  return (
+    <li className="leg">
+      <div className="leg-top">
+        <ModeIcon mode={leg.mode} title={leg.mode === "train" ? t("train") : t("flight")} />
+        <strong className="num">{leg.number}</strong>
+        {leg.name && <span className="muted small">{leg.name}</span>}
+        <span className="state" data-s={st}>
+          {st === "delayed" && status?.delayMinutes ? t("delayBy", { n: status.delayMinutes }) : t(`state_${st.replace("-", "_")}` as StringKey)}
+        </span>
+        <FreshnessBadge freshness={status?.freshness ?? "schedule"} source={status?.source} origin={origin} />
+        {onRemove && (
+          <button type="button" className="linkish small muted" style={{ marginLeft: "auto" }} onClick={onRemove}>
+            {t("removeLeg", { n })}
+          </button>
+        )}
+      </div>
+      <div className="leg-route">
+        <div>
+          <div className="t">
+            {formatIST(dep)}
+            {depMoved && <s>{formatIST(leg.scheduledDep)}</s>}
+          </div>
+          <div className="code">
+            {leg.fromName ? `${leg.fromName} (${leg.from})` : leg.from}
+          </div>
+        </div>
+        <div className="line" aria-hidden="true" />
+        <div className="end">
+          <div className="t">
+            {arrMoved && <s style={{ marginRight: 6, marginLeft: 0 }}>{formatIST(leg.scheduledArr)}</s>}
+            {formatIST(arr)}
+          </div>
+          <div className="code">{leg.toName ? `${leg.toName} (${leg.to})` : leg.to}</div>
+        </div>
+      </div>
+      {status?.platformOrGate && <p className="small">{t("platformGate", { p: status.platformOrGate })}</p>}
+      {status?.note && <p className="small muted">{status.note}</p>}
+      {leg.linkedToPrevious && <p className="small muted">{t("linked")}</p>}
+      {exposure && (
+        <>
+          <div className="exposure">
+            <span>{t("exposureLabel")}</span>
+            <span className="meter" aria-hidden="true">
+              <i style={{ width: `${Math.max(2, Math.min(100, exposure.score))}%` }} />
+            </span>
+            <strong className="num">{t("exposureOutOf", { n: exposure.score })}</strong>
+          </div>
+          <details className="reasons">
+            <summary>{t("exposureNote")}</summary>
+            <ul>
+              {exposure.reasons.map((r, i) => (
+                <li key={i}>{r}</li>
+              ))}
+            </ul>
+          </details>
+        </>
+      )}
+    </li>
+  );
+}
+
+export function Explain({ a }: { a: TripAssessment }) {
+  const { t, lang } = useI18n();
+  const [res, setRes] = useState<{ r: ExplainResult; origin: Origin } | null | "error">(null);
+  useEffect(() => {
+    let live = true;
+    setRes(null);
+    api
+      .explain(a, lang)
+      .then((x) => live && setRes({ r: x.data, origin: x.origin }))
+      .catch(() => live && setRes("error"));
+    return () => {
+      live = false;
+    };
+  }, [a, lang]);
+  return (
+    <section className="panel" aria-labelledby="explain-h" aria-busy={res === null}>
+      <div className="panel-head">
+        <h2 id="explain-h">{t("explainTitle")}</h2>
+        {res && res !== "error" && res.origin !== "api" && <FreshnessBadge freshness="sample" origin={res.origin} />}
+      </div>
+      {res === null && (
+        <div style={{ display: "grid", gap: 8 }}>
+          <Skeleton />
+          <Skeleton w="80%" />
+        </div>
+      )}
+      {res === "error" && <p className="muted">{t("explainUnavailable")}</p>}
+      {res && res !== "error" && (
+        <>
+          <p lang={lang} style={{ fontSize: "var(--step-1)", lineHeight: 1.5 }}>
+            {res.r.text}
+          </p>
+          <p className="small muted" style={{ marginTop: 8 }}>
+            {res.r.generatedBy === "model" ? t("explainByModel") : t("explainByTemplate")}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

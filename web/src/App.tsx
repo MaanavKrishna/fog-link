@@ -1,0 +1,510 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { AirportFog, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
+import { api, endpointOrigins, onOriginsChange } from "./api/client";
+import { I18nContext, makeT, useI18n } from "./i18n/i18n";
+import type { StringKey } from "./i18n/strings";
+import { useNow } from "./lib/hooks";
+import { HOUR_MS, toMs, tripWindow } from "./lib/time";
+import { exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, type SavedTrip } from "./lib/trip";
+import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, TrainIcon } from "./components/Icons";
+import { SourcesSheet } from "./components/SourcesSheet";
+import { Timeline, type Deadline } from "./components/Timeline";
+import { TripEditor } from "./components/TripEditor";
+import { ActionsList, ConnectionMath, Explain, LegsList, VerdictCard } from "./components/TripParts";
+import { Missing, Skeleton, UiContext } from "./components/ui";
+import { PlanStage, PulseStage, RightsStage } from "./stages/OtherStages";
+
+type Tab = "trip" | "plan" | "pulse" | "rights";
+type AssessState = { s: "idle" } | { s: "loading"; prev?: { a: TripAssessment; origin: Origin } } | { s: "ok"; a: TripAssessment; origin: Origin } | { s: "error" };
+
+function initialLang(): Lang {
+  try {
+    return localStorage.getItem("foglink.lang") === "hi" ? "hi" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function App() {
+  // ---------- language and theme ----------
+  const [lang, setLangState] = useState<Lang>(initialLang);
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    document.documentElement.lang = l;
+    try {
+      localStorage.setItem("foglink.lang", l);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  const i18n = useMemo(() => ({ lang, t: makeT(lang), setLang }), [lang, setLang]);
+  const { t } = i18n;
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = lang === "hi" ? "फ़ॉग लिंक" : "Fog Link";
+  }, [lang]);
+
+  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      localStorage.setItem("foglink.theme", next);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  // ---------- announcer for countdowns ----------
+  const [announcement, setAnnouncement] = useState("");
+  const announce = useCallback((m: string) => {
+    setAnnouncement("");
+    requestAnimationFrame(() => setAnnouncement(m));
+  }, []);
+
+  // ---------- sources sheet ----------
+  const [sheet, setSheet] = useState<{ open: boolean; focus?: SourceRef }>({ open: false });
+  const ui = useMemo(() => ({ openSources: (focus?: SourceRef) => setSheet({ open: true, focus }), announce }), [announce]);
+
+  // ---------- data origin ----------
+  const [origins, setOrigins] = useState<Record<string, Origin>>({});
+  useEffect(() => {
+    const off = onOriginsChange(() => setOrigins({ ...endpointOrigins }));
+    return () => {
+      off();
+    };
+  }, []);
+  const anySample = Object.values(origins).includes("sample");
+  const anyFixture = Object.values(origins).includes("fixture");
+
+  // ---------- trip ----------
+  const hashTrip = useMemo(() => tripFromHash(window.location.hash), []);
+  const [readOnly, setReadOnly] = useState(!!hashTrip);
+  const [trip, setTrip] = useState<SavedTrip | null>(() => hashTrip ?? loadSavedTrip());
+  const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState<Tab>("trip");
+  const [assess, setAssess] = useState<AssessState>({ s: "idle" });
+  const now = useNow(1000);
+  const reqId = useRef(0);
+
+  const runAssess = useCallback(async (tr: SavedTrip) => {
+    const id = ++reqId.current;
+    setAssess((cur) => ({ s: "loading", prev: cur.s === "ok" ? { a: cur.a, origin: cur.origin } : cur.s === "loading" ? cur.prev : undefined }));
+    try {
+      const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes });
+      if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin });
+    } catch {
+      if (id === reqId.current) setAssess({ s: "error" });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (trip) runAssess(trip);
+    else setAssess({ s: "idle" });
+    if (!readOnly) saveTrip(trip);
+  }, [trip, readOnly, runAssess]);
+
+  // Re-check every five minutes, and as soon as the live service comes back after being down.
+  const tripRef = useRef(trip);
+  tripRef.current = trip;
+  useEffect(() => {
+    let wasDown = false;
+    const tick = async () => {
+      const h = await api.health();
+      if (h && wasDown && tripRef.current) runAssess(tripRef.current);
+      wasDown = !h;
+    };
+    tick();
+    const hid = setInterval(tick, 20_000);
+    const rid = setInterval(() => tripRef.current && runAssess(tripRef.current), 5 * 60_000);
+    return () => {
+      clearInterval(hid);
+      clearInterval(rid);
+    };
+  }, [runAssess]);
+
+  // Delhi fog for the first screen.
+  const [delhi, setDelhi] = useState<{ fog: AirportFog[]; origin: Origin } | null | "error">(null);
+  const loadDelhi = useCallback(() => {
+    setDelhi(null);
+    api
+      .fog(["DEL"])
+      .then((r) => setDelhi({ fog: r.data, origin: r.origin }))
+      .catch(() => setDelhi("error"));
+  }, []);
+  useEffect(() => {
+    if (!trip) loadDelhi();
+  }, [trip, loadDelhi]);
+
+  const startExample = (k: "train-flight" | "two-trains") => {
+    setReadOnly(false);
+    history.replaceState(null, "", window.location.pathname);
+    setEditing(false);
+    setTrip(exampleTrip(k));
+    setTab("trip");
+    requestAnimationFrame(() => document.getElementById("main")?.focus());
+  };
+
+  const addFlightFromPlan = (l: Leg) => {
+    setReadOnly(false);
+    const legs = [...(trip?.legs ?? []).filter((x) => x.id !== l.id), l].sort((a, b) => toMs(a.scheduledDep) - toMs(b.scheduledDep));
+    setTrip({ legs, transferMinutes: trip?.transferMinutes });
+  };
+
+  const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const share = async () => {
+    if (!trip) return;
+    const url = shareUrl(trip);
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: t("appName"), url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShareMsg(t("copied"));
+      }
+    } catch {
+      setShareMsg(`${t("copyFailed")} ${url}`);
+    }
+    setTimeout(() => setShareMsg(null), 6000);
+  };
+
+  const shown = assess.s === "ok" ? { a: assess.a, origin: assess.origin } : assess.s === "loading" ? assess.prev : undefined;
+  const allSources = shown?.a.sources ?? [];
+
+  return (
+    <I18nContext.Provider value={i18n}>
+      <UiContext.Provider value={ui}>
+        <a className="skip" href="#main">
+          {t("skip")}
+        </a>
+        <div className="shell">
+          <header className="topbar">
+            <a className="wordmark" href="./" onClick={(e) => { e.preventDefault(); setTab("trip"); }}>
+              <Mark />
+              <span>
+                {t("appName")}
+                <small>{t("tagline")}</small>
+              </span>
+            </a>
+            <button type="button" className="chip-btn" onClick={() => setSheet({ open: true })}>
+              <BookIcon />
+              <span>{t("sourcesButton")}</span>
+            </button>
+            <button type="button" className="chip-btn" onClick={() => setLang(lang === "en" ? "hi" : "en")} aria-label={t("langToggleLabel")} lang={lang === "en" ? "hi" : "en"}>
+              {t("langToggle")}
+            </button>
+            <button type="button" className="chip-btn" onClick={toggleTheme} aria-label={t("themeToggleLabel")} title={theme === "dark" ? t("themeLight") : t("themeDark")}>
+              {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
+          </header>
+
+          {anySample && (
+            <div className="banner sample" role="status">
+              <span>{t("apiOffline")}</span>
+            </div>
+          )}
+          {!anySample && anyFixture && (
+            <div className="banner sample" role="status">
+              <span>{t("apiFixture")}</span>
+            </div>
+          )}
+          {readOnly && trip && (
+            <div className="banner" role="status">
+              <span>{t("sharedBanner")}</span>
+              <button type="button" className="chip-btn" onClick={() => { setReadOnly(false); history.replaceState(null, "", window.location.pathname); saveTrip(trip); }}>
+                {t("makeCopy")}
+              </button>
+            </div>
+          )}
+
+          <nav className="tabs" role="tablist" aria-label={t("tabsLabel")}>
+            {(["trip", "plan", "pulse", "rights"] as Tab[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                id={`tab-${k}`}
+                aria-selected={tab === k}
+                aria-controls="main"
+                className="tab"
+                onClick={() => setTab(k)}
+              >
+                {t(`tab${k[0].toUpperCase()}${k.slice(1)}` as StringKey)}
+              </button>
+            ))}
+          </nav>
+
+          <main id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            {tab === "trip" && (
+              <>
+                {!trip && !editing && <Hero delhi={delhi} now={now} onExample={startExample} onOwn={() => setEditing(true)} onRetry={loadDelhi} />}
+                {(editing || (trip && editing)) && (
+                  <TripEditor
+                    initial={trip?.legs ?? []}
+                    transferMinutes={trip?.transferMinutes}
+                    busy={assess.s === "loading"}
+                    onSubmit={(legs, tm) => {
+                      setTrip(legs.length ? { legs, transferMinutes: tm } : null);
+                      setEditing(false);
+                      setReadOnly(false);
+                    }}
+                  />
+                )}
+                {trip && !editing && (
+                  <TripView
+                    trip={trip}
+                    state={assess}
+                    shown={shown}
+                    now={now}
+                    readOnly={readOnly}
+                    onRetry={() => runAssess(trip)}
+                    onEdit={() => setEditing(true)}
+                    onClear={() => {
+                      setTrip(null);
+                      setReadOnly(false);
+                      history.replaceState(null, "", window.location.pathname);
+                    }}
+                    onRemove={(id) => {
+                      const legs = trip.legs.filter((l) => l.id !== id);
+                      setTrip(legs.length ? { ...trip, legs, example: undefined } : null);
+                    }}
+                    onShare={share}
+                    shareMsg={shareMsg}
+                    onRights={() => setTab("rights")}
+                  />
+                )}
+              </>
+            )}
+            {tab === "plan" && <PlanStage now={now} onAddFlight={addFlightFromPlan} />}
+            {tab === "pulse" && <PulseStage now={now} />}
+            {tab === "rights" && <RightsStage applied={shown?.a.rights ?? []} now={now} />}
+          </main>
+
+          <footer className="foot">
+            <p>
+              <strong>{t("disclaimer")}</strong>
+            </p>
+            <p>
+              <button type="button" className="linkish" onClick={() => setSheet({ open: true })}>
+                {t("sourcesTitle")}
+              </button>
+            </p>
+          </footer>
+        </div>
+
+        <SourcesSheet open={sheet.open} focus={sheet.focus} extra={allSources} onClose={() => setSheet({ open: false })} />
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {announcement}
+        </div>
+      </UiContext.Provider>
+    </I18nContext.Provider>
+  );
+}
+
+// ---------- first screen ----------
+
+function Hero({
+  delhi,
+  now,
+  onExample,
+  onOwn,
+  onRetry,
+}: {
+  delhi: { fog: AirportFog[]; origin: Origin } | null | "error";
+  now: number;
+  onExample: (k: "train-flight" | "two-trains") => void;
+  onOwn: () => void;
+  onRetry: () => void;
+}) {
+  const { t } = useI18n();
+  const win = useMemo(() => ({ start: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS, end: Math.floor(now / HOUR_MS) * HOUR_MS + 30 * HOUR_MS }), [Math.floor(now / HOUR_MS)]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div style={{ display: "grid", gap: 18 }}>
+      <div className="hero">
+        <div style={{ display: "grid", gap: 14 }}>
+          <h1>{t("heroTitle")}</h1>
+          <p>{t("heroBody")}</p>
+        </div>
+        <div className="examples" role="group" aria-label={t("tryExample")}>
+          <button type="button" className="example" onClick={() => onExample("train-flight")}>
+            <span className="ex-icons" aria-hidden="true">
+              <TrainIcon />
+              <PlaneIcon />
+            </span>
+            <span>
+              <strong>{t("exampleTrainFlight")}</strong>
+              <span className="sub">{t("exampleTrainFlightSub")}</span>
+            </span>
+            <span className="go" aria-hidden="true">
+              <ArrowIcon />
+            </span>
+          </button>
+          <button type="button" className="example" onClick={() => onExample("two-trains")}>
+            <span className="ex-icons" aria-hidden="true">
+              <TrainIcon />
+              <TrainIcon />
+            </span>
+            <span>
+              <strong>{t("exampleTwoTrains")}</strong>
+              <span className="sub">{t("exampleTwoTrainsSub")}</span>
+            </span>
+            <span className="go" aria-hidden="true">
+              <ArrowIcon />
+            </span>
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onOwn}>
+            {t("addOwn")}
+          </button>
+        </div>
+      </div>
+      {delhi === null && <Skeleton h={180} />}
+      {delhi === "error" && <Missing part={t("delhiFogNow")} onRetry={onRetry} />}
+      {delhi && delhi !== "error" && <Timeline title={t("delhiFogNow")} window={win} now={now} fog={delhi.fog} origin={delhi.origin} />}
+    </div>
+  );
+}
+
+
+// ---------- trip view ----------
+
+function TripView({
+  trip,
+  state,
+  shown,
+  now,
+  readOnly,
+  onRetry,
+  onEdit,
+  onClear,
+  onRemove,
+  onShare,
+  shareMsg,
+  onRights,
+}: {
+  trip: SavedTrip;
+  state: AssessState;
+  shown?: { a: TripAssessment; origin: Origin };
+  now: number;
+  readOnly: boolean;
+  onRetry: () => void;
+  onEdit: () => void;
+  onClear: () => void;
+  onRemove: (id: string) => void;
+  onShare: () => void;
+  shareMsg: string | null;
+  onRights: () => void;
+}) {
+  const { t } = useI18n();
+  const minute = Math.floor(now / 60_000);
+  const win = useMemo(() => {
+    const spans = (shown?.a.legs ?? trip.legs).map((l) => {
+      const s = shown?.a.statuses.find((x) => x.legId === l.id);
+      const base = legSpan(l);
+      return { start: Math.min(base.start, s?.expectedDep ? toMs(s.expectedDep) : Infinity), end: Math.max(base.end, s?.expectedArr ? toMs(s.expectedArr) : 0) };
+    });
+    return tripWindow(spans, minute * 60_000);
+  }, [trip, shown, Math.floor(minute / 15)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (state.s === "error" && !shown) {
+    return (
+      <div className="panel" role="alert">
+        <p>{t("errorGeneric")}</p>
+        <div className="row" style={{ marginTop: 12 }}>
+          <button type="button" className="btn btn-primary" onClick={onRetry}>
+            {t("retry")}
+          </button>
+          <button type="button" className="btn btn-ghost" onClick={onEdit}>
+            {t("editTrip")}
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (!shown) {
+    return (
+      <div style={{ display: "grid", gap: 14 }} aria-busy="true" aria-label={t("loading")}>
+        <Skeleton h={120} />
+        <Skeleton h={240} />
+        <Skeleton h={160} />
+      </div>
+    );
+  }
+
+  const { a, origin } = shown;
+  const deadlines: Deadline[] = [
+    ...a.actions.filter((x) => x.deadline).map((x) => ({ id: `a-${x.id}`, time: x.deadline!, label: x.title })),
+    ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r) => ({ id: `r-${r.rule.id}`, time: r.deadline!, label: r.rule.action })),
+  ];
+
+  return (
+    <div style={{ display: "grid", gap: 14 }} aria-busy={state.s === "loading"}>
+      <div className="trip-top">
+        <VerdictCard a={a} origin={origin} example={!!trip.example} />
+        <div className="row" style={{ alignContent: "center" }}>
+          <button type="button" className="btn btn-ghost" onClick={onShare}>
+            <ShareIcon />
+            {t("share")}
+          </button>
+          {!readOnly && (
+            <>
+              <button type="button" className="btn btn-ghost" onClick={onEdit}>
+                {t("editTrip")}
+              </button>
+              <button type="button" className="linkish small muted" onClick={onClear}>
+                {t("clearTrip")}
+              </button>
+            </>
+          )}
+          {shareMsg && (
+            <span role="status" className="small" style={{ wordBreak: "break-all" }}>
+              {shareMsg}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <Timeline
+        title={t("legsRow")}
+        window={win}
+        now={now}
+        fog={a.fog}
+        origin={origin}
+        legs={a.legs}
+        statuses={a.statuses}
+        connections={a.connections}
+        deadlines={deadlines}
+      />
+
+      <div className="grid-2" style={{ marginTop: 0 }}>
+        <div style={{ display: "grid", gap: 14 }}>
+          {a.connections.map((c) => (
+            <ConnectionMath key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={a.legs} />
+          ))}
+          {a.connections.length === 0 && <p className="panel muted">{t("noConnection")}</p>}
+          <ActionsList actions={a.actions} now={now} />
+          <Explain a={a} />
+        </div>
+        <div style={{ display: "grid", gap: 14 }}>
+          <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} />
+          {a.rights.length > 0 && (
+            <section className="panel">
+              <div className="panel-head">
+                <h2>{t("tabRights")}</h2>
+              </div>
+              <ul className="small" style={{ margin: "0 0 10px", paddingLeft: 18 }}>
+                {a.rights.slice(0, 3).map((r) => (
+                  <li key={r.rule.id}>{r.rule.situation}</li>
+                ))}
+              </ul>
+              <button type="button" className="btn btn-ghost" onClick={onRights}>
+                {t("rightsTitle")}
+              </button>
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,467 @@
+// The signature element: one time axis, the fog band for each airport, the traveller's legs, the gap
+// between them, deadlines, and "now". Everything is drawn from one time-to-pixel scale.
+import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import type { AirportFog, Connection, FogPoint, Leg, LegStatus, Origin, Verdict } from "../api/types";
+import { dayLabel, useI18n } from "../i18n/i18n";
+import type { StringKey } from "../i18n/strings";
+import { BAND_HEIGHT, fogRuns, observedUntil } from "../lib/fog";
+import { useElementWidth, useReducedMotion } from "../lib/hooks";
+import {
+  HOUR_MS,
+  createTimeScale,
+  formatIST,
+  hourTicks,
+  istHour,
+  tickStepHours,
+  timelineWidth,
+  toMs,
+  type TimeScale,
+} from "../lib/time";
+import { FreshnessBadge, Signal } from "./ui";
+
+export interface Deadline {
+  id: string;
+  time: string;
+  label: string;
+}
+
+interface Props {
+  title: string;
+  window: { start: number; end: number };
+  now: number;
+  fog: AirportFog[];
+  origin: Origin;
+  legs?: Leg[];
+  statuses?: LegStatus[];
+  connections?: Connection[];
+  deadlines?: Deadline[];
+  headExtra?: React.ReactNode;
+}
+
+const FOG_H = 46;
+const LEG_H = 40;
+
+export function Timeline({ title, window: win, now, fog, origin, legs = [], statuses = [], connections = [], deadlines = [], headExtra }: Props) {
+  const { t, lang } = useI18n();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const container = useElementWidth(scrollRef);
+  const reduced = useReducedMotion();
+  const uid = useId().replace(/:/g, "");
+
+  const width = container > 0 ? timelineWidth(container, win.start, win.end, 30) : 0;
+  const scale = useMemo(() => (width > 0 ? createTimeScale(win.start, win.end, width) : null), [win.start, win.end, width]);
+  const pxPerHour = scale ? scale.w(HOUR_MS) : 0;
+  const step = tickStepHours(pxPerHour);
+
+  // Bring the interesting part into view on narrow screens: just before now, or the first leg.
+  const scrolledFor = useRef("");
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el || !scale || width <= container) return;
+    const key = `${win.start}-${width}`;
+    if (scrolledFor.current === key) return;
+    scrolledFor.current = key;
+    const firstLeg = legs.length ? Math.min(...legs.map((l) => toMs(l.scheduledDep))) : now;
+    const focus = now > win.start && now < win.end && now < firstLeg + 2 * HOUR_MS ? now : firstLeg;
+    el.scrollLeft = Math.max(0, scale.x(focus) - container * 0.12);
+  }, [scale, width, container, win.start, legs, now]);
+
+  const statusOf = (id: string) => statuses.find((s) => s.legId === id);
+  const nowX = scale ? scale.x(now) : -1;
+  const showNow = scale && now >= win.start && now <= win.end;
+
+  return (
+    <section className="timeline-wrap" aria-labelledby={`${uid}-h`}>
+      <div className="timeline-head">
+        <h2 id={`${uid}-h`}>{title}</h2>
+        {headExtra}
+      </div>
+
+      <div
+        className="tl-scroll"
+        ref={scrollRef}
+        tabIndex={0}
+        role="group"
+        aria-label={t("timelineLabel", { start: formatIST(win.start), end: formatIST(win.end) })}
+        aria-describedby={`${uid}-sum`}
+      >
+        {scale && (
+          <div className="tl-content" style={{ width }}>
+            <Grid scale={scale} step={step} lang={lang} />
+
+            {fog.map((f) => (
+              <FogRow key={f.airport.iata} f={f} scale={scale} origin={origin} reduced={reduced} uid={`${uid}-${f.airport.iata}`} now={now} />
+            ))}
+            {fog.length === 0 && (
+              <div className="tl-row">
+                <span className="tl-label">{t("noFogData")}</span>
+              </div>
+            )}
+
+            {legs.length > 0 && (
+              <div className="tl-row">
+                <span className="tl-label">{t("legsRow")}</span>
+                <svg width={width} height={LEG_H + (connections.length ? 34 : 8)} aria-hidden="true">
+                  {legs.map((l) => (
+                    <LegBlock key={l.id} leg={l} status={statusOf(l.id)} scale={scale} />
+                  ))}
+                  {connections.map((c) => (
+                    <GapBracket key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={legs} statuses={statuses} scale={scale} />
+                  ))}
+                </svg>
+              </div>
+            )}
+
+            {deadlines.length > 0 && <DeadlineRow deadlines={deadlines} scale={scale} now={now} />}
+
+            {showNow && (
+              <div className="now-line" style={{ transform: `translateX(${nowX}px)` }} aria-hidden="true">
+                <span>
+                  {t("now")} {formatIST(now)}
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+        {!scale && <div className="skel" style={{ height: 160, margin: "0 16px" }} />}
+      </div>
+
+      <Legend />
+      <Summary id={`${uid}-sum`} fog={fog} legs={legs} connections={connections} deadlines={deadlines} />
+    </section>
+  );
+}
+
+// ---------- axis and grid ----------
+
+function Grid({ scale, step, lang }: { scale: TimeScale; step: number; lang: "en" | "hi" }) {
+  const ticks = hourTicks(scale.start, scale.end, step);
+  const midnights = hourTicks(scale.start, scale.end, 24);
+  return (
+    <>
+      <svg className="tl-grid" width={scale.width} height="100%" style={{ position: "absolute", inset: 0, height: "100%" }} aria-hidden="true">
+        {ticks.map((tk) => (
+          <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={26} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
+        ))}
+      </svg>
+      <div className="tl-row">
+        <svg className="tl-axis" width={scale.width} height={26} aria-hidden="true">
+          {ticks.map((tk) => {
+            const x = scale.x(tk);
+            if (x < 14 || x > scale.width - 14) return null;
+            return (
+              <text key={tk} x={x} y={16} textAnchor="middle">
+                {formatIST(tk)}
+              </text>
+            );
+          })}
+          {midnights.map((m) => {
+            const x = scale.x(m);
+            if (x > scale.width - 60) return null;
+            return (
+              <text key={`d${m}`} x={x + 4} y={16} className="day" textAnchor="start" dx={scale.w(HOUR_MS * step) / 2 > 46 ? 0 : 22}>
+                {dayLabel(m, lang)}
+              </text>
+            );
+          })}
+        </svg>
+      </div>
+    </>
+  );
+}
+
+// ---------- fog band ----------
+
+function fogPath(points: FogPoint[], scale: TimeScale, h: number): string {
+  const runs = fogRuns(points).filter((r) => r.end > scale.start && r.start < scale.end);
+  if (runs.length === 0) return "";
+  const y = (b: FogPoint["band"]) => h - BAND_HEIGHT[b] * h;
+  const x0 = Math.max(0, scale.x(runs[0].start));
+  let d = `M${x0},${h} L${x0},${y(runs[0].band)}`;
+  runs.forEach((r, i) => {
+    const xs = Math.max(0, scale.x(r.start));
+    const xe = Math.min(scale.width, scale.x(r.end));
+    const yy = y(r.band);
+    if (i > 0) {
+      // Ease between densities over a short span either side of the boundary.
+      const ease = Math.min(18, (xe - xs) / 3);
+      d += ` C${xs},${y(runs[i - 1].band)} ${xs},${yy} ${xs + ease},${yy}`;
+    }
+    d += ` L${xe},${yy}`;
+  });
+  const xl = Math.min(scale.width, scale.x(runs[runs.length - 1].end));
+  d += ` L${xl},${h} Z`;
+  return d;
+}
+
+function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale: TimeScale; origin: Origin; reduced: boolean; uid: string; now: number }) {
+  const { t } = useI18n();
+  const d = fogPath(f.timeline, scale, FOG_H);
+  const split = observedUntil(f.timeline);
+  const splitX = split !== null ? scale.x(split) : null;
+  const runs = fogRuns(f.timeline);
+  const anyForecast = f.timeline.some((p) => p.freshness === "forecast");
+  const mainFresh = f.timeline.find((p) => p.freshness !== "live")?.freshness ?? f.source.freshness;
+  const isSample = origin !== "api" || mainFresh === "sample";
+  const curBand = f.band;
+
+  return (
+    <div className="tl-row">
+      <span className="tl-label">
+        {t("fogRowLabel", { airport: f.airport.city })}
+        <span style={{ fontWeight: 500 }}>
+          {t(`band_${curBand}` as StringKey)}
+          {f.visibilityM !== null && f.observedAt && origin === "api" ? `, ${f.visibilityM} m` : ""}
+        </span>
+        <FreshnessBadge freshness={split !== null && now < (split ?? 0) ? "live" : mainFresh} source={f.source} origin={origin} />
+      </span>
+      <svg width={scale.width} height={FOG_H + 4} aria-hidden="true">
+        <defs>
+          <clipPath id={`${uid}-clip`}>
+            <path d={d} />
+          </clipPath>
+          <pattern id={`${uid}-hatch`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" className="fog-fill" opacity="0.35" />
+            <line x1="0" y1="0" x2="0" y2="6" stroke="var(--fog)" strokeWidth="3" />
+          </pattern>
+        </defs>
+        <line x1={0} x2={scale.width} y1={FOG_H} y2={FOG_H} className="fog-ground" />
+        <g className={reduced ? undefined : "fog-reveal"}>
+          {isSample ? (
+            <path d={d} fill={`url(#${uid}-hatch)`} />
+          ) : (
+            <>
+              <g clipPath={`url(#${uid}-clip)`}>
+                {splitX !== null && <rect x={0} y={0} width={Math.max(0, splitX)} height={FOG_H} className="fog-fill" />}
+                <rect x={Math.max(0, splitX ?? 0)} y={0} width={scale.width} height={FOG_H} className="fog-fill fc" />
+                {/* Slow drifting wisps inside the fog: the band reads as weather, not a bar chart. */}
+                <g className={reduced ? undefined : "fog-drift"} opacity="0.5">
+                  {[8, 18, 30].map((yy, i) => (
+                    <path
+                      key={yy}
+                      d={wisps(scale.width + 240, yy, i)}
+                      stroke="var(--fog-hi)"
+                      strokeWidth={i === 1 ? 3 : 2}
+                      fill="none"
+                      strokeLinecap="round"
+                    />
+                  ))}
+                </g>
+              </g>
+            </>
+          )}
+          {runs
+            .filter((r) => (r.band === "fog" || r.band === "dense") && scale.w(r.end - r.start) > 70)
+            .map((r) => {
+              const xs = Math.max(0, scale.x(r.start));
+              const xe = Math.min(scale.width, scale.x(r.end));
+              if (xe - xs < 70) return null;
+              return (
+                <text key={r.start} x={(xs + xe) / 2} y={FOG_H - 8} textAnchor="middle" className="fog-text">
+                  {t(`band_${r.band}` as StringKey)}
+                </text>
+              );
+            })}
+        </g>
+        {splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && (
+          <g>
+            <line x1={splitX} x2={splitX} y1={0} y2={FOG_H} className="fog-divider" />
+            <text x={splitX - 4} y={9} textAnchor="end" className="fog-divider-label">
+              {t("observed")}
+            </text>
+            <text x={splitX + 4} y={9} className="fog-divider-label">
+              {t("forecast")}
+            </text>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+function wisps(w: number, y: number, phase: number): string {
+  let d = `M${-40 + phase * 23},${y}`;
+  for (let x = -40 + phase * 23; x < w; x += 60) d += ` q15,-4 30,0 t30,0`;
+  return d;
+}
+
+// ---------- legs ----------
+
+function LegBlock({ leg, status, scale }: { leg: Leg; status?: LegStatus; scale: TimeScale }) {
+  const { t } = useI18n();
+  const sDep = scale.x(leg.scheduledDep);
+  const sArr = scale.x(leg.scheduledArr);
+  const eDep = status?.expectedDep ? scale.x(status.expectedDep) : sDep;
+  const eArr = status?.expectedArr ? scale.x(status.expectedArr) : sArr;
+  const moved = Math.abs(eDep - sDep) > 1 || Math.abs(eArr - sArr) > 1;
+  const cls = status?.state === "cancelled" ? "cancelled" : status?.state === "delayed" || (status?.delayMinutes ?? 0) > 0 ? "delayed" : "";
+  const w = Math.max(4, eArr - eDep);
+  const label = `${leg.number}`;
+  const route = `${leg.from} ${formatIST(status?.expectedDep ?? leg.scheduledDep)} to ${leg.to} ${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
+  const routeShort = `${formatIST(status?.expectedDep ?? leg.scheduledDep)}–${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
+  return (
+    <g className={`leg-block ${cls}`}>
+      {moved && <rect className="ghost" x={sDep} y={2} width={Math.max(4, sArr - sDep)} height={LEG_H - 4} rx={8} />}
+      <rect className="body" x={eDep} y={0} width={w} height={LEG_H} rx={9} />
+      {w > 64 ? (
+        <>
+          <ModeGlyph mode={leg.mode} x={eDep + 8} y={10} />
+          <text x={eDep + 30} y={17}>
+            {label}
+            {w > 190 ? `  ${leg.from} → ${leg.to}` : ""}
+          </text>
+          <text x={eDep + 30} y={32} className="sub">
+            {w > 230 ? route : routeShort}
+          </text>
+        </>
+      ) : (
+        <text x={eDep} y={-4} style={{ fill: "var(--ink)" }}>
+          {label}
+        </text>
+      )}
+      <title>{`${leg.mode === "train" ? t("train") : t("flight")} ${leg.number}, ${route}`}</title>
+    </g>
+  );
+}
+
+function ModeGlyph({ mode, x, y }: { mode: Leg["mode"]; x: number; y: number }) {
+  return (
+    <g transform={`translate(${x},${y}) scale(0.8)`} fill="none" stroke="var(--bg)" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+      {mode === "train" ? (
+        <>
+          <rect x="3" y="1" width="18" height="16" rx="3" />
+          <path d="M3 9h18M7 21l2-4M17 21l-2-4" />
+        </>
+      ) : (
+        <path d="M21 15.5 13.5 11V5.2a1.5 1.5 0 0 0-3 0V11L3 15.5v2l7.5-2.2V19l-2 1.5V22l3.5-1 3.5 1v-1.5l-2-1.5v-3.7l7.5 2.2z" />
+      )}
+    </g>
+  );
+}
+
+function GapBracket({ c, legs, statuses, scale }: { c: Connection; legs: Leg[]; statuses: LegStatus[]; scale: TimeScale }) {
+  const { t } = useI18n();
+  const a = legs.find((l) => l.id === c.fromLegId);
+  const b = legs.find((l) => l.id === c.toLegId);
+  if (!a || !b) return null;
+  const sa = statuses.find((s) => s.legId === a.id);
+  const x1 = scale.x(sa?.expectedArr ?? a.scheduledArr);
+  const x2 = scale.x(b.scheduledDep);
+  const lo = Math.min(x1, x2);
+  const hi = Math.max(x1, x2);
+  const y = LEG_H + 6;
+  const v: Verdict = c.verdict;
+  const text = c.bufferMinutes === null ? t("bufferUnknown") : t("minutesShort", { n: c.bufferMinutes });
+  const word = t(`verdict_${v}` as StringKey);
+  const mid = (lo + hi) / 2;
+  return (
+    <g>
+      <path className="gap-bracket" data-v={v} d={`M${lo},${y} v6 H${hi} v-6`} strokeDasharray={x2 < x1 ? "4 3" : undefined} />
+      <g transform={`translate(${mid - 36},${y + 10})`}>
+        <foreignObject width={14} height={20} x={0} y={0}>
+          <Signal verdict={v} small />
+        </foreignObject>
+        <text x={18} y={13} className="gap-text">
+          {word}, {text}
+        </text>
+      </g>
+    </g>
+  );
+}
+
+// ---------- deadlines ----------
+
+function DeadlineRow({ deadlines, scale, now }: { deadlines: Deadline[]; scale: TimeScale; now: number }) {
+  const { t } = useI18n();
+  const items = [...deadlines]
+    .filter((d) => {
+      const x = scale.x(d.time);
+      return x >= 0 && x <= scale.width;
+    })
+    .sort((a, b) => toMs(a.time) - toMs(b.time));
+  // Two label lanes; a label goes in the first lane where it does not overlap the previous one.
+  const laneEnd = [-Infinity, -Infinity];
+  const placed = items.map((d) => {
+    const x = scale.x(d.time);
+    const textW = Math.min(220, d.label.length * 6.4 + 22);
+    const flip = x + textW > scale.width;
+    const left = flip ? x - textW : x;
+    let lane = laneEnd.findIndex((e) => left > e + 8);
+    if (lane < 0) lane = 1;
+    laneEnd[lane] = left + textW;
+    return { d, x, lane, flip };
+  });
+  if (placed.length === 0) return null;
+  return (
+    <div className="tl-row">
+      <span className="tl-label">{t("actionsTitle")}</span>
+      <svg width={scale.width} height={58} aria-hidden="true">
+        {placed.map(({ d, x, lane, flip }) => {
+          const y = 14 + lane * 22;
+          return (
+            <g key={d.id} className={`dl-mark${toMs(d.time) < now ? " past" : ""}`}>
+              <line x1={x} x2={x} y1={0} y2={y} />
+              <path d={`M${x},${y - 6} l6,6 l-6,6 l-6,-6 z`} />
+              <text x={flip ? x - 10 : x + 10} y={y + 4} textAnchor={flip ? "end" : "start"}>
+                {formatIST(d.time)} {d.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+// ---------- legend and screen-reader summary ----------
+
+function Legend() {
+  const { t } = useI18n();
+  const bands = ["mist", "fog", "dense"] as const;
+  return (
+    <div className="legend">
+      <span>{t("legendHeight")}</span>
+      {bands.map((b) => (
+        <span className="sw" key={b}>
+          <i style={{ height: Math.round(BAND_HEIGHT[b] * 16) + 2 }} />
+          {t(`band_${b}` as StringKey)} <span className="num">({t(`bandRange_${b}` as StringKey)})</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Summary({ id, fog, legs, connections, deadlines }: { id: string; fog: AirportFog[]; legs: Leg[]; connections: Connection[]; deadlines: Deadline[] }) {
+  const { t } = useI18n();
+  return (
+    <div id={id} className="sr-only">
+      <ul>
+        {fog.map((f) => (
+          <li key={f.airport.iata}>
+            {t("fogRowLabel", { airport: f.airport.city })}:{" "}
+            {fogRuns(f.timeline)
+              .filter((r) => r.band !== "clear")
+              .map((r) => `${t(`band_${r.band}` as StringKey)} ${formatIST(r.start)}–${formatIST(r.end)} (${t(`fresh_${r.freshness}` as StringKey)})`)
+              .join("; ") || t("band_clear")}
+          </li>
+        ))}
+        {legs.map((l) => (
+          <li key={l.id}>
+            {l.mode === "train" ? t("train") : t("flight")} {l.number}: {l.from} {formatIST(l.scheduledDep)}, {l.to} {formatIST(l.scheduledArr)}
+          </li>
+        ))}
+        {connections.map((c) => (
+          <li key={c.fromLegId}>
+            {t("verdictLabel", { verdict: t(`verdict_${c.verdict}` as StringKey) })}. {t("buffer")}{" "}
+            {c.bufferMinutes ?? t("bufferUnknown")}, {t("needed")} {c.neededMinutes}.
+          </li>
+        ))}
+        {deadlines.map((d) => (
+          <li key={d.id}>
+            {formatIST(d.time)} {d.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
