@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AirportFog, ExampleTrip, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
+import type { AirportFog, Connection, ExampleTrip, Lang, Leg, Origin, SourceRef, TripAssessment, Verdict } from "./api/types";
+import { whatIf } from "./lib/whatif";
 import { ApiError, api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
 import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
@@ -10,7 +11,7 @@ import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, Tra
 import { SourcesSheet } from "./components/SourcesSheet";
 import { Timeline, type Deadline } from "./components/Timeline";
 import { TripEditor } from "./components/TripEditor";
-import { ActionsList, ConnectionMath, Explain, LegsList, VerdictCard, orderFog } from "./components/TripParts";
+import { ActionsList, ConnectionMath, Explain, LegsList, SaferOptions, VerdictCard, orderFog } from "./components/TripParts";
 import { Missing, Skeleton, UiContext } from "./components/ui";
 import { PlanStage, PulseStage, RightsStage } from "./stages/OtherStages";
 
@@ -369,6 +370,12 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                       setTrip(legs.length ? { ...trip, legs, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
                       focusMain();
                     }}
+                    onUseInstead={(replacesLegId, leg) => {
+                      // Swap the onward leg for the safer option and re-assess.
+                      const legs = trip.legs.map((l) => (l.id === replacesLegId ? leg : l));
+                      setTrip({ ...trip, legs, example: keepExample(legs), illustrative: keepIllustrative(legs) });
+                      focusMain();
+                    }}
                     onShare={share}
                     shareMsg={shareMsg}
                     onRights={() => setTab("rights")}
@@ -479,6 +486,7 @@ function TripView({
   onClear,
   onRemove,
   onShare,
+  onUseInstead,
   shareMsg,
   onRights,
 }: {
@@ -492,11 +500,16 @@ function TripView({
   onClear: () => void;
   onRemove: (id: string) => void;
   onShare: () => void;
+  onUseInstead: (replacesLegId: string, leg: Leg) => void;
   shareMsg: string | null;
   onRights: () => void;
 }) {
   const { t, lang } = useI18n();
   const minute = Math.floor(now / 60_000);
+  // What-if: minutes of delay assumed on the leg before each connection (keyed "from>to"). Reset per trip.
+  const [delays, setDelays] = useState<Record<string, number>>({});
+  const tripId = trip.legs.map((l) => l.id + l.scheduledDep).join("|");
+  useEffect(() => setDelays({}), [tripId]);
   const win = useMemo(() => {
     const spans = (shown?.a.legs ?? trip.legs).map((l) => {
       const s = shown?.a.statuses.find((x) => x.legId === l.id);
@@ -535,7 +548,29 @@ function TripView({
     );
   }
 
-  const { a, origin } = shown;
+  const { a: real, origin } = shown;
+  // Apply the what-if delays: the delayed leg arrives later, and each connection's verdict and buffer follow
+  // the API's thresholds. Nothing is sent to the server while the slider moves.
+  const key = (c: Connection) => `${c.fromLegId}>${c.toLegId}`;
+  const anyWhatIf = Object.values(delays).some((d) => d > 0);
+  const a: TripAssessment = anyWhatIf
+    ? {
+        ...real,
+        connections: real.connections.map((c) => {
+          const w = whatIf(c, delays[key(c)] ?? 0, real.assumptions);
+          return { ...c, verdict: w.verdict, bufferMinutes: w.bufferMinutes };
+        }),
+        statuses: real.statuses.map((s) => {
+          const c = real.connections.find((x) => x.fromLegId === s.legId);
+          const d = c ? delays[key(c)] ?? 0 : 0;
+          const leg = real.legs.find((l) => l.id === s.legId);
+          if (!d || !leg) return s;
+          return { ...s, expectedArr: new Date(toMs(leg.scheduledArr) + d * 60_000).toISOString(), delayMinutes: d };
+        }),
+      }
+    : real;
+  const order: Verdict[] = ["risky", "tight", "unknown", "safe"];
+  const whatIfVerdict = anyWhatIf ? [...a.connections.map((c) => c.verdict)].sort((x, y) => order.indexOf(x) - order.indexOf(y))[0] : null;
   const deadlines: Deadline[] = [
     ...a.actions.filter((x) => x.deadline).map((x, i) => ({ id: `a-${x.id}-${i}`, time: x.deadline!, label: x.title })),
     ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r, i) => ({ id: `r-${r.rule.id}-${i}`, time: r.deadline!, label: lang === "hi" && r.rule.hi ? r.rule.hi.action : r.rule.action })),
@@ -544,7 +579,13 @@ function TripView({
   return (
     <div aria-busy={state.s === "loading"} className="stack">
       <div className="trip-top">
-        <VerdictCard a={a} origin={origin} example={!!trip.example} />
+        <VerdictCard
+          a={real}
+          origin={origin}
+          example={!!trip.example}
+          whatIf={whatIfVerdict ? { verdict: whatIfVerdict, minutes: Math.max(...Object.values(delays)) } : undefined}
+        />
+        <SaferOptions a={real} onUse={onUseInstead} readOnly={readOnly} />
         <div className="row align-center">
           <button type="button" className="btn btn-ghost" onClick={onShare}>
             <ShareIcon />
@@ -587,8 +628,10 @@ function TripView({
           {a.connections.map((c) => (
             <ConnectionMath
               key={`${c.fromLegId}-${c.toLegId}`}
-              c={c}
+              c={real.connections.find((x) => key(x) === key(c)) ?? c}
               legs={a.legs}
+              delay={delays[key(c)] ?? 0}
+              onDelay={(d) => setDelays((cur) => ({ ...cur, [key(c)]: d }))}
               assumptions={(a.assumptions ?? []).filter((x) => x.id === "tight-margin" || x.id === `transfer:${c.fromLegId}:${c.toLegId}`)}
             />
           ))}

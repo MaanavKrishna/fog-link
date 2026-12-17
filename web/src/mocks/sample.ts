@@ -378,6 +378,7 @@ export function sampleAssess(legs: Leg[], transferMinutes: number | undefined, n
     alternatives: [],
     sources: [SAMPLE_SOURCE, IRCTC, DGCA],
     assumptions: [],
+    trainAlternatives: [],
   };
 }
 
