@@ -48,8 +48,8 @@ def test_features_for_a_foggy_previous_morning():
     assert h4["vis_now_log"] == pytest.approx(math.log10(2000))
     assert h4["spread_now"] == 2.0 and h4["calm_now"] == 0.0 and h4["br_now"] == 1.0
     assert h4["day_of_season"] == (DAY - date(2026, 11, 1)).days
-    v = vector(h4, ["vis_now_log", "p_trend_3h"])
-    assert v[1] == 0.0
+    v = vector(h4, ["vis_now_log", "p_trend_3h"], ["VIDP", "VILK"], "VILK")
+    assert v[1:] == [0.0, 0.0, 1.0]
 
 
 def test_no_fog_in_the_window_uses_the_cap():
@@ -86,4 +86,59 @@ def test_missing_values_become_none():
     reps = history(lambda t: "9999", hours=200)
     f = build_features(reps, DAY, 18)[0]
     names = ["t_now", "p_trend_24h"]
-    assert vector({**f, "t_now": float("nan")}, names)[0] is None
+    assert vector({**f, "t_now": float("nan")}, names, [], "VIDP")[0] is None
+
+
+# ---------- parity with the data pipeline's reference implementation ----------
+
+import importlib.util  # noqa: E402
+import random  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+REFERENCE = Path(__file__).resolve().parents[2] / "data" / "build" / "fog_model_reference.py"
+WORDS = ["BR", "HZ", "FG", "BCFG", "-RA", "TSRA", "DZ", "", "", ""]
+
+
+def _random_report(rng: random.Random, t: datetime) -> str:
+    wind = rng.choice(["00000KT", "27004KT", "VRB02KT", "31010G20KT", "09003MPS", "27005KT 240V300"])
+    vis = rng.choice(["0050", "0150", "0400", "0800", "1500", "3000", "5000", "9999", "CAVOK", ""])
+    temp = rng.choice(["12/10", "M01/M03", "08/08", "15/", ""])
+    pres = rng.choice(["Q1016", "Q1021", "A3001", ""])
+    tail = rng.choice(["NOSIG", "TEMPO 0200 FG", "BECMG 0500 BR", "RMK FG", ""])
+    parts = ["METAR VIDP", f"{t:%d%H%M}Z", wind, vis, rng.choice(WORDS), temp, pres, tail]
+    return " ".join(p for p in parts if p)
+
+
+def test_features_match_the_reference_on_random_histories():
+    if not REFERENCE.exists():
+        pytest.skip("data pipeline reference implementation not present")
+    spec = importlib.util.spec_from_file_location("fog_model_reference", REFERENCE)
+    ref = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ref)
+    rng = random.Random(11)
+    for trial in range(25):
+        day = date(2026, 11, 3) + timedelta(days=rng.randrange(110))
+        issue = datetime(day.year, day.month, day.day) - timedelta(hours=6)
+        items, ref_reports = [], []
+        t = issue - timedelta(hours=175)
+        while t < issue + timedelta(hours=3):
+            if rng.random() > 0.08:  # some reports missing
+                raw = _random_report(rng, t)
+                items.append((at(t), raw))
+                ref_reports.append(ref.parse_report(raw, t))
+            t += timedelta(minutes=rng.choice([30, 30, 30, 20, 60]))
+        reports = Reports.from_raw(items)
+        start = date(day.year if day.month >= 11 else day.year - 1, 11, 1)
+        try:
+            mine = build_features(reports, day, 18)
+        except NoFeatures as e:
+            assert e.reason == "no_recent_report"
+            with pytest.raises(ValueError):
+                ref.features(ref_reports, issue, day, 0, ["VIDP"], "VIDP", start)
+            continue
+        for h in range(12):
+            theirs, onehot = ref.features(ref_reports, issue, day, h, ["VIDP", "VILK"], "VIDP", start)
+            assert onehot == [1.0, 0.0]
+            for name, value in theirs.items():
+                a, b = mine[h][name], value
+                assert (math.isnan(a) and math.isnan(b)) or a == b, (trial, h, name, a, b)

@@ -1,114 +1,175 @@
+import importlib.util
 import math
+import random
+from pathlib import Path
 
 import pytest
 
 from foglink.engine.fogmodel import ModelFormatError, read_scorer
 
-TREES = {
-    "target": "below550",
-    "kind": "trees",
-    "link": "sigmoid",
-    "aggregate": "sum",
-    "base": -0.5,
-    "split": "lt",
+CAL = {"x": [0.0, 1.0], "y": [0.0, 1.0]}
+GBT = {
+    "kind": "gbt",
+    "baseline": -0.5,
     "trees": [
         [
-            {"feature": 0, "threshold": 2.0, "left": 1, "right": 2, "missing": "right"},
-            {"leaf": 1.0},
-            {"leaf": -1.0},
+            {"leaf": False, "feature": 0, "threshold": 2.0, "left": 1, "right": 2, "missingLeft": False},
+            {"leaf": True, "value": 1.0},
+            {"leaf": True, "value": -1.0},
         ],
         [
-            {"feature": 1, "threshold": 80.0, "left": 1, "right": 2, "missing": "left"},
-            {"leaf": -0.25},
-            {"leaf": 0.75},
+            {"leaf": False, "feature": 1, "threshold": 80.0, "left": 1, "right": 2, "missingLeft": True},
+            {"leaf": True, "value": -0.25},
+            {"leaf": True, "value": 0.75},
         ],
     ],
+    "calibration": CAL,
 }
+NAN = float("nan")
 
 
 def sigmoid(z: float) -> float:
     return 1 / (1 + math.exp(-z))
 
 
-def test_tree_ensemble_sums_leaves_and_applies_the_link():
-    s = read_scorer(TREES, 2)
-    assert s.raw([1.0, 90.0]) == pytest.approx(sigmoid(-0.5 + 1.0 + 0.75), abs=1e-12)
-    assert s.raw([3.0, 50.0]) == pytest.approx(sigmoid(-0.5 - 1.0 - 0.25), abs=1e-12)
+def test_trees_sum_leaves_and_split_left_on_equal():
+    s = read_scorer(GBT, 2)
+    assert s.raw([1.0, 90.0]) == pytest.approx(sigmoid(-0.5 + 1.0 + 0.75), abs=1e-15)
+    assert s.raw([2.0, 80.0]) == pytest.approx(sigmoid(-0.5 + 1.0 - 0.25), abs=1e-15)  # <= goes left
+    assert s.raw([NAN, None]) == pytest.approx(sigmoid(-0.5 - 1.0 - 0.25), abs=1e-15)
 
 
-def test_split_rule_on_the_threshold_itself():
-    lt = read_scorer(TREES, 2)
-    le = read_scorer({**TREES, "split": "le"}, 2)
-    assert lt.raw([2.0, 90.0]) == pytest.approx(sigmoid(-0.5 - 1.0 + 0.75))
-    assert le.raw([2.0, 90.0]) == pytest.approx(sigmoid(-0.5 + 1.0 + 0.75))
-
-
-def test_missing_values_follow_the_stored_direction():
-    s = read_scorer(TREES, 2)
-    assert s.raw([None, None]) == pytest.approx(sigmoid(-0.5 - 1.0 - 0.25))
-    assert s.raw([float("nan"), 90.0]) == pytest.approx(sigmoid(-0.5 - 1.0 + 0.75))
-
-
-def test_mean_aggregate_and_identity_link():
-    s = read_scorer({**TREES, "aggregate": "mean", "link": "identity", "base": 0.0}, 2)
-    assert s.raw([1.0, 90.0]) == pytest.approx((1.0 + 0.75) / 2)
-
-
-def test_logistic_with_standardisation():
+def test_logistic_imputes_medians_adds_indicators_and_standardises():
     spec = {
-        "target": "below200",
-        "kind": "logistic",
+        "kind": "lr",
+        "medians": [10.0, 3.0],
+        "missingIndicatorColumns": [1],
         "intercept": -2.0,
-        "coefficients": [0.5, -1.0],
-        "mean": [10.0, 3.0],
-        "scale": [2.0, 1.5],
+        "coef": [0.5, -1.0, 0.8],
+        "mean": [10.0, 3.0, 0.1],
+        "scale": [2.0, 1.5, 0.3],
+        "calibration": CAL,
     }
     s = read_scorer(spec, 2)
-    z = -2.0 + 0.5 * (14.0 - 10.0) / 2.0 - 1.0 * (0.0 - 3.0) / 1.5
-    assert s.probability([14.0, 0.0]) == pytest.approx(sigmoid(z), abs=1e-12)
-    with pytest.raises(ModelFormatError):
-        s.probability([None, 0.0])
+    z = -2.0 + 0.5 * (14 - 10) / 2 + -1.0 * (3 - 3) / 1.5 + 0.8 * (1 - 0.1) / 0.3
+    assert s.raw([14.0, NAN]) == pytest.approx(sigmoid(z), abs=1e-15)
 
 
-def test_isotonic_calibration_interpolates_and_clamps():
-    spec = {**TREES, "calibration": {"kind": "isotonic", "x": [0.1, 0.5, 0.9], "y": [0.0, 0.4, 0.8]}}
-    s = read_scorer(spec, 2)
-    raw = s.raw([1.0, 90.0])  # sigmoid(1.25) = 0.777300...
-    assert s.probability([1.0, 90.0]) == pytest.approx(0.4 + 0.4 * (raw - 0.5) / 0.4, abs=1e-12)
-    assert s.probability([3.0, 50.0]) == pytest.approx(0.0 + 0.4 * (sigmoid(-1.75) - 0.1) / 0.4, abs=1e-12)
-    flat = read_scorer({**spec, "calibration": {"kind": "isotonic", "x": [0.9, 0.95], "y": [0.3, 0.6]}}, 2)
-    assert flat.probability([3.0, 50.0]) == 0.3
-
-
-def test_platt_calibration():
-    s = read_scorer({**TREES, "calibration": {"kind": "platt", "a": 2.0, "b": -1.0}}, 2)
+def test_isotonic_interpolates_and_clamps():
+    s = read_scorer({**GBT, "calibration": {"x": [0.1, 0.5, 0.5, 0.9], "y": [0.0, 0.2, 0.4, 0.8]}}, 2)
     raw = s.raw([1.0, 90.0])
-    assert s.probability([1.0, 90.0]) == pytest.approx(sigmoid(2.0 * raw - 1.0), abs=1e-12)
+    assert s.probability([1.0, 90.0]) == pytest.approx(0.4 + 0.4 * (raw - 0.5) / 0.4, abs=1e-15)
+    low = read_scorer({**GBT, "calibration": {"x": [0.9, 0.95], "y": [0.3, 0.6]}}, 2)
+    assert low.probability([3.0, 50.0]) == 0.3
+
+
+def test_wrong_feature_count_is_refused():
+    with pytest.raises(ModelFormatError):
+        read_scorer(GBT, 2).raw([1.0])
 
 
 @pytest.mark.parametrize(
     "change",
     [
-        {"kind": "forest"},
-        {"link": "tanh"},
-        {"split": "lte"},
+        {"kind": "trees"},
+        {"baseline": True},
         {"trees": []},
-        {"trees": [[{"feature": 5, "threshold": 1.0, "left": 1, "right": 2}, {"leaf": 0}, {"leaf": 0}]]},
-        {"trees": [[{"feature": 0, "threshold": 1.0, "left": 9, "right": 2}, {"leaf": 0}, {"leaf": 0}]]},
-        {"trees": [[{"feature": 0, "threshold": float("inf"), "left": 1, "right": 2}, {"leaf": 0}, {"leaf": 0}]]},
-        {"base": True},
-        {"calibration": {"kind": "isotonic", "x": [0.5, 0.1], "y": [0.1, 0.2]}},
-        {"calibration": {"kind": "isotonic", "x": [0.1, 0.5], "y": [0.1, 1.5]}},
-        {"calibration": {"kind": "spline"}},
+        {"trees": [[{"leaf": "no"}]]},
+        {"trees": [[{"leaf": False, "feature": 5, "threshold": 1, "left": 1, "right": 2, "missingLeft": True}]]},
+        {"trees": [[{"leaf": False, "feature": 0, "threshold": 1, "left": 9, "right": 0, "missingLeft": True}]]},
+        {"trees": [[{"leaf": False, "feature": 0, "threshold": 1, "left": 0, "right": 0}]]},
+        {"trees": [[{"leaf": True, "value": float("inf")}]]},
+        {"calibration": None},
+        {"calibration": {"x": [0.5, 0.1], "y": [0.1, 0.2]}},
+        {"calibration": {"x": [0.1, 0.5], "y": [0.1, 1.5]}},
     ],
 )
 def test_malformed_model_is_refused(change):
     with pytest.raises(ModelFormatError):
-        read_scorer({**TREES, **change}, 2)
+        read_scorer({**GBT, **change}, 2)
 
 
-def test_cycle_is_refused_at_scoring():
-    spec = {**TREES, "trees": [[{"feature": 0, "threshold": 1.0, "left": 0, "right": 0}]]}
-    s = read_scorer(spec, 2)
+def test_a_cycle_is_refused_when_walked():
+    looped = {
+        **GBT,
+        "trees": [[{"leaf": False, "feature": 0, "threshold": 1, "left": 0, "right": 0, "missingLeft": True}]],
+    }
     with pytest.raises(ModelFormatError):
-        s.raw([0.0, 0.0])
+        read_scorer(looped, 2).raw([0.0, 0.0])
+
+
+# ---------- parity with the data pipeline's reference implementation ----------
+
+REFERENCE = Path(__file__).resolve().parents[2] / "data" / "build" / "fog_model_reference.py"
+
+
+def _reference():
+    if not REFERENCE.exists():
+        pytest.skip("data pipeline reference implementation not present")
+    spec = importlib.util.spec_from_file_location("fog_model_reference", REFERENCE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _random_tree(rng: random.Random, n: int, depth: int) -> list[dict]:
+    nodes: list[dict] = []
+
+    def grow(d: int) -> int:
+        i = len(nodes)
+        nodes.append({})
+        if d == 0 or rng.random() < 0.2:
+            nodes[i] = {"leaf": True, "value": rng.uniform(-0.6, 0.6)}
+        else:
+            node = {
+                "leaf": False,
+                "feature": rng.randrange(n),
+                "threshold": rng.uniform(-2, 2),
+                "missingLeft": rng.random() < 0.5,
+            }
+            node["left"] = grow(d - 1)
+            node["right"] = grow(d - 1)
+            nodes[i] = node
+        return i
+
+    grow(depth)
+    return nodes
+
+
+def _calibration(rng: random.Random) -> dict:
+    x = sorted(rng.random() for _ in range(12))
+    y = sorted(rng.random() for _ in range(12))
+    x[4] = x[5]  # a repeated breakpoint, as isotonic fits produce
+    return {"x": x, "y": y}
+
+
+def test_matches_the_reference_bit_for_bit_on_random_models():
+    ref = _reference()
+    rng = random.Random(7)
+    n = 9
+    for trial in range(40):
+        if trial % 2:
+            model = {
+                "kind": "gbt",
+                "baseline": rng.uniform(-3, 1),
+                "trees": [_random_tree(rng, n, 4) for _ in range(30)],
+                "calibration": _calibration(rng),
+            }
+        else:
+            cols = sorted(rng.sample(range(n), 3))
+            w = n + len(cols)
+            model = {
+                "kind": "lr",
+                "medians": [rng.uniform(-1, 1) for _ in range(n)],
+                "missingIndicatorColumns": cols,
+                "intercept": rng.uniform(-3, 1),
+                "coef": [rng.uniform(-1, 1) for _ in range(w)],
+                "mean": [rng.uniform(-1, 1) for _ in range(w)],
+                "scale": [rng.uniform(0.2, 2) for _ in range(w)],
+                "calibration": _calibration(rng),
+            }
+        mine = read_scorer(model, n)
+        for _ in range(50):
+            x = [NAN if rng.random() < 0.15 else rng.uniform(-2.5, 2.5) for _ in range(n)]
+            assert mine.raw(x) == ref.predict_raw(model, x)
+            assert mine.probability(x) == ref.predict(model, x)

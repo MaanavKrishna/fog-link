@@ -242,6 +242,11 @@ def build_features(
     return out
 
 
-def vector(features: dict[str, float], names: Sequence[str]) -> list[float | None]:
-    """The model's input in the model file's order; NaN becomes None (missing)."""
-    return [None if math.isnan(features[n]) else features[n] for n in names]
+def vector(
+    features: dict[str, float], names: Sequence[str], airports: Sequence[str], airport: str
+) -> list[float | None]:
+    """The model's input: the named features in the model file's order (NaN becomes None, missing), then one 0/1
+    column per airport the model covers."""
+    return [None if math.isnan(features[n]) else features[n] for n in names] + [
+        1.0 if a == airport else 0.0 for a in airports
+    ]
