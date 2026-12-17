@@ -83,12 +83,13 @@ def test_climatology_shape():
         assert k == c["icao"] and k in icaos
         shapes.fog_climatology(c, f"fog_climatology[{k}]")
         assert c["winters"] == ["2023-24", "2024-25", "2025-26"]
-        assert c["days"]["total"] == 189
+        assert 100 <= c["days"]["total"] <= 189
+        assert min(h["reports"] for h in c["byHour"]) >= 60
 
 
 def test_delhi_matches_independent_reference():
     c = load("fog_climatology.json")["VIDP"]
-    assert c["reports"] == 9032
+    assert c["reports"] == 9032 and c["days"]["total"] == 189
     h = {x["hourIST"]: x for x in c["byHour"]}
     assert h[8]["pctBelow550"] == 40.6 and h[8]["pctBelow200"] == 18.8
     assert h[14]["pctBelow550"] == 0.5
@@ -158,6 +159,20 @@ def test_delhi_monday_21_dec_sanity(schedule):
     early = [f for f in deps if "04:00" <= f["depIST"] <= "09:59"]
     assert 470 <= len(deps) <= 530, len(deps)
     assert 140 <= len(early) <= 170, len(early)
+
+
+def test_no_row_inside_another(schedule):
+    from collections import defaultdict
+    g = defaultdict(list)
+    for f in schedule:
+        g[(f["flightNo"], f["origin"], f["destination"], f["depIST"], f["arrIST"])].append(f)
+    for rows in g.values():
+        for a in rows:
+            for b in rows:
+                if a is not b:
+                    inside = (b["effectiveFrom"] <= a["effectiveFrom"] and a["effectiveTo"] <= b["effectiveTo"]
+                              and set(a["days"]) <= set(b["days"]))
+                    assert not inside, (a, b)
 
 
 def test_hand_checked_rows(schedule):

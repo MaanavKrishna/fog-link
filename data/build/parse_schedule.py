@@ -224,6 +224,8 @@ def parse_all() -> dict:
             # arrival days are the departure days, shifted by one when the flight crosses midnight
             shift = 1 if to_min(a.time) < to_min(d.time) else 0
             exp_days = sorted(((x - 1 + shift) % 7) + 1 for x in d.days)
+            if not set(exp_days) & set(a.days):
+                continue  # the arrival row runs on other weekdays: its time belongs to another flight
             key = (a.days == exp_days, a.aircraft == d.aircraft, ov, -dur)
             if best_key is None or key > best_key:
                 best, best_key = a, key
@@ -249,7 +251,25 @@ def parse_all() -> dict:
         if k not in seen:
             seen.add(k)
             uniq.append(f)
+    # DGCA often prints a one-date row and a season row for the same flight. Drop a row whose
+    # dates and weekdays are wholly inside another row with the same flight, route and times.
+    groups = defaultdict(list)
+    for f in uniq:
+        groups[(f["flightNo"], f["origin"], f["destination"], f["depIST"], f["arrIST"])].append(f)
+    covered = 0
+    final = []
+    for rows in groups.values():
+        for i, f in enumerate(rows):
+            if any(j != i and g["effectiveFrom"] <= f["effectiveFrom"] and f["effectiveTo"] <= g["effectiveTo"]
+                   and set(f["days"]) <= set(g["days"])
+                   and (g["effectiveFrom"], g["effectiveTo"], g["days"]) != (f["effectiveFrom"], f["effectiveTo"], f["days"])
+                   for j, g in enumerate(rows)):
+                covered += 1
+                continue
+            final.append(f)
+    uniq = final
     return {
+        "covered_removed": covered,
         "flights": uniq,
         "moves": all_moves,
         "station_codes": codes,
@@ -271,6 +291,7 @@ if __name__ == "__main__":
             print("  reject", k, line.strip()[:120])
     print("headings without code:", sorted({m.station for m in mv} - set(res["station_codes"])))
     print("flights:", len(res["flights"]), "dupes removed:", res["dupes_removed"],
+          "rows inside a longer row removed:", res["covered_removed"],
           "unmatched deps:", len(res["unmatched"]))
     print("legs re-pointed to the real next stop:", len(res["via"]), res["via"][:4])
     print("pairings rejected as implausible for the distance:", len(res["implausible"]))

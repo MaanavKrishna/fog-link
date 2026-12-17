@@ -621,21 +621,6 @@
     "depIST": "04:00",
     "arrIST": "05:40",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6418",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "AMD",
-    "destination": "GOI",
-    "depIST": "04:00",
-    "arrIST": "05:40",
-    "days": [
       1,
       2,
       3,
@@ -743,21 +728,6 @@
     "depIST": "05:30",
     "arrIST": "06:50",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1194",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "AMD",
-    "destination": "BOM",
-    "depIST": "05:30",
-    "arrIST": "06:50",
-    "days": [
       1,
       2,
       3,
@@ -813,7 +783,7 @@
     "origin": "AMD",
     "destination": "BLR",
     "depIST": "05:55",
-    "arrIST": "07:55",
+    "arrIST": "08:20",
     "days": [
       1,
       2,
@@ -832,7 +802,7 @@
     "origin": "AMD",
     "destination": "BLR",
     "depIST": "05:55",
-    "arrIST": "07:55",
+    "arrIST": "08:20",
     "days": [
       4
     ],
@@ -924,21 +894,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 5208",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "AMD",
-    "destination": "HYD",
-    "depIST": "06:10",
-    "arrIST": "07:55",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
     "aircraft": "A 321"
   },
   {
@@ -1094,21 +1049,6 @@
     "depIST": "06:50",
     "arrIST": "08:50",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7155",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "AMD",
-    "destination": "NAG",
-    "depIST": "06:50",
-    "arrIST": "08:50",
-    "days": [
       1,
       2,
       3,
@@ -1130,21 +1070,6 @@
     "depIST": "06:55",
     "arrIST": "08:05",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7173",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "AMD",
-    "destination": "IDR",
-    "depIST": "06:55",
-    "arrIST": "08:05",
-    "days": [
       1,
       2,
       3,
@@ -1155,21 +1080,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7147",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "AMD",
-    "destination": "JAI",
-    "depIST": "07:00",
-    "arrIST": "08:40",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "ATR 72"
   },
   {
@@ -2144,21 +2054,6 @@
     "effectiveFrom": "2026-10-28",
     "effectiveTo": "2027-03-24",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "S5 657",
-    "airline": "S5",
-    "airlineName": "Star Air",
-    "origin": "AMD",
-    "destination": "GOX",
-    "depIST": "11:25",
-    "arrIST": "14:15",
-    "days": [
-      2
-    ],
-    "effectiveFrom": "2026-10-27",
-    "effectiveTo": "2027-02-23",
-    "aircraft": "EMB"
   },
   {
     "flightNo": "S5 657",
@@ -7501,21 +7396,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "IX 2208",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BHO",
-    "destination": "BOM",
-    "depIST": "15:25",
-    "arrIST": "16:35",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-11-19",
-    "effectiveTo": "2026-11-19",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "6E 7192",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -8187,21 +8067,6 @@
     "depIST": "00:15",
     "arrIST": "03:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "AI 2758",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "00:15",
-    "arrIST": "03:10",
-    "days": [
       1,
       2,
       3,
@@ -8213,21 +8078,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2313",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "00:30",
-    "arrIST": "03:25",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 2313",
@@ -8259,21 +8109,6 @@
     "depIST": "01:00",
     "arrIST": "02:55",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6334",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "BOM",
-    "depIST": "01:00",
-    "arrIST": "02:55",
-    "days": [
       1,
       2,
       3,
@@ -8285,21 +8120,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6876",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "PNQ",
-    "depIST": "02:00",
-    "arrIST": "03:35",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "6E 6876",
@@ -8453,21 +8273,6 @@
     "depIST": "04:10",
     "arrIST": "05:45",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 408",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "PNQ",
-    "depIST": "04:10",
-    "arrIST": "05:45",
-    "days": [
       1,
       2,
       3,
@@ -8573,21 +8378,6 @@
     "depIST": "04:40",
     "arrIST": "07:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6353",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "LKO",
-    "depIST": "04:40",
-    "arrIST": "07:10",
-    "days": [
       1,
       2,
       3,
@@ -8651,21 +8441,6 @@
     "depIST": "05:00",
     "arrIST": "07:45",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-21",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "AI 2516",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "05:00",
-    "arrIST": "07:45",
-    "days": [
       1,
       2,
       3,
@@ -8676,21 +8451,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-25",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "QP 1301",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "05:00",
-    "arrIST": "07:55",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1301",
@@ -8712,21 +8472,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
     "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "AI 2811",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "BOM",
-    "depIST": "05:10",
-    "arrIST": "07:35",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "AI 2811",
@@ -8748,21 +8493,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "QP 1311",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "PNQ",
-    "depIST": "05:10",
-    "arrIST": "06:55",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1311",
@@ -8926,21 +8656,6 @@
     "depIST": "05:25",
     "arrIST": "08:30",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1341",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "GAU",
-    "depIST": "05:25",
-    "arrIST": "08:30",
-    "days": [
       1,
       2,
       3,
@@ -8967,21 +8682,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-10-25",
     "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "AI 1825",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "05:30",
-    "arrIST": "08:25",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "AI 1825",
@@ -9251,21 +8951,6 @@
     "depIST": "05:40",
     "arrIST": "08:15",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2455",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "DXN",
-    "depIST": "05:40",
-    "arrIST": "08:15",
-    "days": [
       1,
       2,
       3,
@@ -9327,21 +9012,6 @@
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-25",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "QP 1503",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "BBI",
-    "depIST": "05:40",
-    "arrIST": "07:55",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1503",
@@ -9436,21 +9106,6 @@
     "depIST": "05:45",
     "arrIST": "08:15",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 508",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "RDP",
-    "depIST": "05:45",
-    "arrIST": "08:15",
-    "days": [
       1,
       2,
       3,
@@ -9502,21 +9157,6 @@
     "depIST": "05:50",
     "arrIST": "07:20",
     "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 2018",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "HYD",
-    "depIST": "05:50",
-    "arrIST": "07:20",
-    "days": [
       1,
       2,
       3,
@@ -9528,21 +9168,6 @@
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-26",
     "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "6E 7227",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "HBX",
-    "depIST": "05:55",
-    "arrIST": "07:20",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
   },
   {
     "flightNo": "6E 7227",
@@ -9690,21 +9315,6 @@
     "depIST": "06:00",
     "arrIST": "07:55",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1331",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "BOM",
-    "depIST": "06:00",
-    "arrIST": "07:55",
-    "days": [
       1,
       2,
       3,
@@ -9715,21 +9325,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1561",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "CCU",
-    "depIST": "06:05",
-    "arrIST": "08:50",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "B737-8MAX"
   },
   {
@@ -9785,21 +9380,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-10-25",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 2881",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "GAU",
-    "depIST": "06:10",
-    "arrIST": "09:20",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
     "aircraft": "B 7M8"
   },
   {
@@ -9901,21 +9481,6 @@
     "depIST": "06:15",
     "arrIST": "08:45",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6439",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "CCU",
-    "depIST": "06:15",
-    "arrIST": "08:45",
-    "days": [
       1,
       2,
       3,
@@ -9948,21 +9513,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "IX 2648",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "IXZ",
-    "depIST": "06:15",
-    "arrIST": "08:45",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "IX 2648",
@@ -10123,21 +9673,6 @@
     "depIST": "06:35",
     "arrIST": "09:35",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2518",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "HDO",
-    "depIST": "06:35",
-    "arrIST": "09:35",
-    "days": [
       1,
       2,
       3,
@@ -10149,21 +9684,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 687",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "UDR",
-    "depIST": "06:40",
-    "arrIST": "08:55",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 687",
@@ -10221,21 +9741,6 @@
     "effectiveFrom": "2026-10-27",
     "effectiveTo": "2026-10-27",
     "aircraft": "B737-8"
-  },
-  {
-    "flightNo": "QP 1421",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "VNS",
-    "depIST": "06:45",
-    "arrIST": "09:30",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1421",
@@ -10369,21 +9874,6 @@
     "depIST": "06:55",
     "arrIST": "08:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7245",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "TRZ",
-    "depIST": "06:55",
-    "arrIST": "08:10",
-    "days": [
       1,
       2,
       3,
@@ -10394,21 +9884,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7281",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "CNN",
-    "depIST": "06:55",
-    "arrIST": "08:15",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "ATR 72"
   },
   {
@@ -10525,21 +10000,6 @@
     "depIST": "07:05",
     "arrIST": "08:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6445",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "COK",
-    "depIST": "07:05",
-    "arrIST": "08:10",
-    "days": [
       1,
       2,
       3,
@@ -10550,21 +10010,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 959",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "IDR",
-    "depIST": "07:05",
-    "arrIST": "09:05",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "A 321"
   },
   {
@@ -10661,21 +10106,6 @@
     "depIST": "07:05",
     "arrIST": "10:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 1506",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "DED",
-    "depIST": "07:05",
-    "arrIST": "10:10",
-    "days": [
       1,
       2,
       3,
@@ -10708,21 +10138,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "IX 1239",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "IXR",
-    "depIST": "07:10",
-    "arrIST": "09:30",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B 7M8"
   },
   {
     "flightNo": "IX 1239",
@@ -10833,21 +10248,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6863",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "NAG",
-    "depIST": "07:15",
-    "arrIST": "09:05",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 6863",
@@ -11031,21 +10431,6 @@
     "depIST": "07:20",
     "arrIST": "08:30",
     "days": [
-      6
-    ],
-    "effectiveFrom": "2026-10-31",
-    "effectiveTo": "2026-10-31",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 1093",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "CJB",
-    "depIST": "07:20",
-    "arrIST": "08:30",
-    "days": [
       1,
       2,
       3,
@@ -11056,21 +10441,6 @@
     ],
     "effectiveFrom": "2026-10-31",
     "effectiveTo": "2027-01-30",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 1093",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "CJB",
-    "depIST": "07:20",
-    "arrIST": "08:30",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2027-02-01",
-    "effectiveTo": "2027-02-01",
     "aircraft": "B 7M8"
   },
   {
@@ -11093,21 +10463,6 @@
     "effectiveFrom": "2027-02-01",
     "effectiveTo": "2027-03-26",
     "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "QP 1501",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BLR",
-    "destination": "LKO",
-    "depIST": "07:25",
-    "arrIST": "10:00",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1501",
@@ -11149,21 +10504,6 @@
     "effectiveFrom": "2026-12-10",
     "effectiveTo": "2027-01-29",
     "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "6E 484",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "HYD",
-    "depIST": "07:30",
-    "arrIST": "08:45",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 484",
@@ -11232,21 +10572,6 @@
     "arrIST": "09:45",
     "days": [
       1
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "EMB"
-  },
-  {
-    "flightNo": "S5 183",
-    "airline": "S5",
-    "airlineName": "Star Air",
-    "origin": "BLR",
-    "destination": "NDC",
-    "depIST": "07:30",
-    "arrIST": "09:45",
-    "days": [
-      7
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-10-25",
@@ -11336,21 +10661,6 @@
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 7285",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "IXG",
-    "depIST": "07:35",
-    "arrIST": "09:05",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
   },
   {
     "flightNo": "6E 7285",
@@ -11626,21 +10936,6 @@
     "depIST": "08:00",
     "arrIST": "09:50",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 217",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "VTZ",
-    "depIST": "08:00",
-    "arrIST": "09:50",
-    "days": [
       1,
       3,
       4,
@@ -11785,21 +11080,6 @@
     "depIST": "08:15",
     "arrIST": "10:10",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2086",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "NMI",
-    "depIST": "08:15",
-    "arrIST": "10:10",
-    "days": [
       1,
       2,
       3,
@@ -11810,21 +11090,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6302",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "GOP",
-    "depIST": "08:15",
-    "arrIST": "10:50",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "A 320"
   },
   {
@@ -11940,21 +11205,6 @@
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 7298",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "COK",
-    "depIST": "08:25",
-    "arrIST": "09:40",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
   },
   {
     "flightNo": "6E 7298",
@@ -12580,7 +11830,7 @@
     "origin": "BLR",
     "destination": "IXC",
     "depIST": "09:10",
-    "arrIST": "14:50",
+    "arrIST": "12:20",
     "days": [
       2
     ],
@@ -12611,7 +11861,7 @@
     "origin": "BLR",
     "destination": "IXC",
     "depIST": "09:10",
-    "arrIST": "14:50",
+    "arrIST": "12:20",
     "days": [
       1
     ],
@@ -12626,7 +11876,7 @@
     "origin": "BLR",
     "destination": "IXC",
     "depIST": "09:10",
-    "arrIST": "14:50",
+    "arrIST": "12:20",
     "days": [
       4,
       6
@@ -12642,7 +11892,7 @@
     "origin": "BLR",
     "destination": "IXC",
     "depIST": "09:10",
-    "arrIST": "14:50",
+    "arrIST": "12:20",
     "days": [
       1
     ],
@@ -14909,21 +14159,6 @@
     "depIST": "10:40",
     "arrIST": "12:20",
     "days": [
-      6
-    ],
-    "effectiveFrom": "2026-10-31",
-    "effectiveTo": "2026-11-28",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 2508",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "PNQ",
-    "depIST": "10:40",
-    "arrIST": "12:20",
-    "days": [
       1
     ],
     "effectiveFrom": "2026-11-02",
@@ -16283,21 +15518,6 @@
     "depIST": "11:05",
     "arrIST": "12:30",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 1539",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "GOI",
-    "depIST": "11:05",
-    "arrIST": "12:30",
-    "days": [
       1,
       2,
       3,
@@ -16321,21 +15541,6 @@
     ],
     "effectiveFrom": "2026-10-30",
     "effectiveTo": "2027-01-30",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 1539",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "GOI",
-    "depIST": "11:05",
-    "arrIST": "12:30",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-11-01",
-    "effectiveTo": "2026-11-01",
     "aircraft": "B 7M8"
   },
   {
@@ -16420,21 +15625,6 @@
     "aircraft": "B 7M8"
   },
   {
-    "flightNo": "IX 1539",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BLR",
-    "destination": "GOI",
-    "depIST": "11:05",
-    "arrIST": "12:30",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2027-03-27",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "B737-8"
-  },
-  {
     "flightNo": "IX 5504",
     "airline": "IX",
     "airlineName": "Air India Express",
@@ -16448,21 +15638,6 @@
     "effectiveFrom": "2027-03-27",
     "effectiveTo": "2027-03-27",
     "aircraft": "B737-8"
-  },
-  {
-    "flightNo": "6E 298",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "BLR",
-    "destination": "DBR",
-    "depIST": "11:10",
-    "arrIST": "13:25",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2026-11-21",
-    "effectiveTo": "2026-11-21",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "6E 298",
@@ -24833,36 +24008,6 @@
     "depIST": "14:55",
     "arrIST": "17:30",
     "days": [
-      2
-    ],
-    "effectiveFrom": "2026-10-27",
-    "effectiveTo": "2027-02-02",
-    "aircraft": "B 787"
-  },
-  {
-    "flightNo": "AI 428",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "14:55",
-    "arrIST": "17:30",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2027-02-07",
-    "effectiveTo": "2027-02-07",
-    "aircraft": "B 787"
-  },
-  {
-    "flightNo": "AI 428",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "14:55",
-    "arrIST": "17:30",
-    "days": [
       1,
       4,
       5,
@@ -24871,21 +24016,6 @@
     ],
     "effectiveFrom": "2027-02-13",
     "effectiveTo": "2027-03-26",
-    "aircraft": "B 787"
-  },
-  {
-    "flightNo": "AI 428",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BLR",
-    "destination": "DEL",
-    "depIST": "14:55",
-    "arrIST": "17:30",
-    "days": [
-      2
-    ],
-    "effectiveFrom": "2027-02-16",
-    "effectiveTo": "2027-03-23",
     "aircraft": "B 787"
   },
   {
@@ -25826,7 +24956,7 @@
     "origin": "BLR",
     "destination": "AMD",
     "depIST": "15:20",
-    "arrIST": "17:20",
+    "arrIST": "17:50",
     "days": [
       2
     ],
@@ -30014,7 +29144,7 @@
     "origin": "BLR",
     "destination": "CCJ",
     "depIST": "17:00",
-    "arrIST": "18:05",
+    "arrIST": "18:15",
     "days": [
       3,
       5
@@ -30047,7 +29177,7 @@
     "origin": "BLR",
     "destination": "CCJ",
     "depIST": "17:00",
-    "arrIST": "18:05",
+    "arrIST": "18:15",
     "days": [
       3
     ],
@@ -30077,7 +29207,7 @@
     "origin": "BLR",
     "destination": "CCJ",
     "depIST": "17:00",
-    "arrIST": "18:05",
+    "arrIST": "18:15",
     "days": [
       5
     ],
@@ -30122,7 +29252,7 @@
     "origin": "BLR",
     "destination": "CCJ",
     "depIST": "17:00",
-    "arrIST": "18:05",
+    "arrIST": "18:15",
     "days": [
       3
     ],
@@ -30152,7 +29282,7 @@
     "origin": "BLR",
     "destination": "CCJ",
     "depIST": "17:00",
-    "arrIST": "18:05",
+    "arrIST": "18:15",
     "days": [
       5
     ],
@@ -39443,21 +38573,6 @@
     "depIST": "07:20",
     "arrIST": "09:10",
     "days": [
-      4
-    ],
-    "effectiveFrom": "2026-11-19",
-    "effectiveTo": "2026-11-19",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 2209",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "BOM",
-    "destination": "VNS",
-    "depIST": "07:20",
-    "arrIST": "09:10",
-    "days": [
       1,
       3,
       4,
@@ -39953,21 +39068,6 @@
     ],
     "effectiveFrom": "2026-10-31",
     "effectiveTo": "2026-11-28",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1123",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "BOM",
-    "destination": "IXD",
-    "depIST": "08:15",
-    "arrIST": "10:30",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2026-12-05",
-    "effectiveTo": "2027-03-27",
     "aircraft": "B737-8MAX"
   },
   {
@@ -41688,7 +40788,7 @@
     "origin": "BOM",
     "destination": "DIU",
     "depIST": "11:45",
-    "arrIST": "12:45",
+    "arrIST": "12:55",
     "days": [
       2
     ],
@@ -41884,7 +40984,7 @@
     "origin": "BOM",
     "destination": "DIU",
     "depIST": "12:15",
-    "arrIST": "12:45",
+    "arrIST": "12:55",
     "days": [
       6
     ],
@@ -43738,21 +42838,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "15:45",
-    "arrIST": "16:30",
-    "days": [
-      5
-    ],
-    "effectiveFrom": "2026-10-30",
-    "effectiveTo": "2027-03-26",
-    "aircraft": "ATR 72"
-  },
-  {
     "flightNo": "IX 2217",
     "airline": "IX",
     "airlineName": "Air India Express",
@@ -44211,21 +43296,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "17:05",
-    "arrIST": "18:25",
-    "days": [
-      3
-    ],
-    "effectiveFrom": "2026-10-28",
-    "effectiveTo": "2026-12-30",
-    "aircraft": "ATR 72"
-  },
-  {
     "flightNo": "6E 5241",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -44506,36 +43576,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "17:40",
-    "arrIST": "19:55",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-12-28",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "17:40",
-    "arrIST": "18:25",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2027-02-01",
-    "effectiveTo": "2027-03-22",
-    "aircraft": "ATR 72"
-  },
-  {
     "flightNo": "IX 1519",
     "airline": "IX",
     "airlineName": "Air India Express",
@@ -44599,21 +43639,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "18:00",
-    "arrIST": "19:55",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2027-01-04",
-    "effectiveTo": "2027-01-25",
-    "aircraft": "ATR 72"
-  },
-  {
     "flightNo": "AI 2440",
     "airline": "AI",
     "airlineName": "Air India",
@@ -44630,36 +43655,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
-    "aircraft": "B 787"
-  },
-  {
-    "flightNo": "AI 2440",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BOM",
-    "destination": "DEL",
-    "depIST": "18:00",
-    "arrIST": "20:15",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2027-03-22",
-    "aircraft": "B 787"
-  },
-  {
-    "flightNo": "AI 2440",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BOM",
-    "destination": "DEL",
-    "depIST": "18:00",
-    "arrIST": "20:15",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-10-29",
-    "effectiveTo": "2027-03-25",
     "aircraft": "B 787"
   },
   {
@@ -45068,21 +44063,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "9I 601",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "BOM",
-    "destination": "JLG",
-    "depIST": "18:50",
-    "arrIST": "19:55",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-10-29",
-    "effectiveTo": "2027-03-25",
-    "aircraft": "ATR 72"
   },
   {
     "flightNo": "6E 317",
@@ -45788,21 +44768,6 @@
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-25",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "AI 2940",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "BOM",
-    "destination": "DEL",
-    "depIST": "20:00",
-    "arrIST": "22:20",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2027-03-22",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "AI 2940",
@@ -48525,22 +47490,6 @@
     "depIST": "08:15",
     "arrIST": "11:20",
     "days": [
-      6,
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "AI 2518",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "CCU",
-    "destination": "BOM",
-    "depIST": "08:15",
-    "arrIST": "11:20",
-    "days": [
       1,
       2,
       3,
@@ -49388,21 +48337,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 275",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "CCU",
-    "destination": "IMF",
-    "depIST": "11:20",
-    "arrIST": "12:35",
-    "days": [
-      3
-    ],
-    "effectiveFrom": "2026-10-28",
-    "effectiveTo": "2027-03-24",
     "aircraft": "A 320"
   },
   {
@@ -52159,21 +51093,6 @@
     "aircraft": "A 321"
   },
   {
-    "flightNo": "6E 396",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "CCU",
-    "destination": "AMD",
-    "depIST": "21:30",
-    "arrIST": "00:25",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2027-03-27",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 321"
-  },
-  {
     "flightNo": "6E 5087",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -53504,21 +52423,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 2647",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "COK",
-    "destination": "BLR",
-    "depIST": "08:45",
-    "arrIST": "09:50",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2027-03-27",
-    "effectiveTo": "2027-03-27",
     "aircraft": "A 320"
   },
   {
@@ -55753,21 +54657,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "6E 5341",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "GOI",
-    "depIST": "05:00",
-    "arrIST": "07:35",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2027-03-27",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "6E 6220",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -56270,23 +55159,6 @@
     "aircraft": "B 7M8"
   },
   {
-    "flightNo": "IX 1080",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "DEL",
-    "destination": "NMI",
-    "depIST": "05:30",
-    "arrIST": "07:45",
-    "days": [
-      1,
-      4,
-      6
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2027-03-25",
-    "aircraft": "B 7M8"
-  },
-  {
     "flightNo": "AI 1729",
     "airline": "AI",
     "airlineName": "Air India",
@@ -56542,21 +55414,6 @@
     "depIST": "05:55",
     "arrIST": "08:15",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1801",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "DEL",
-    "destination": "PNQ",
-    "depIST": "05:55",
-    "arrIST": "08:15",
-    "days": [
       1,
       2,
       3,
@@ -56567,21 +55424,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1841",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "DEL",
-    "destination": "VTZ",
-    "depIST": "05:55",
-    "arrIST": "08:20",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "B737-8MAX"
   },
   {
@@ -57188,21 +56030,6 @@
     "depIST": "06:35",
     "arrIST": "07:45",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-21",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "AI 1736",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "DEL",
-    "destination": "IXC",
-    "depIST": "06:35",
-    "arrIST": "07:45",
-    "days": [
       1,
       2,
       3,
@@ -57660,21 +56487,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "QP 1805",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "DEL",
-    "destination": "BOM",
-    "depIST": "07:10",
-    "arrIST": "09:30",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "B737-8MAX"
   },
   {
     "flightNo": "QP 1805",
@@ -58179,40 +56991,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "IX 1683",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "DEL",
-    "destination": "ATQ",
-    "depIST": "07:40",
-    "arrIST": "08:40",
-    "days": [
-      1,
-      5,
-      7
-    ],
-    "effectiveFrom": "2026-10-30",
-    "effectiveTo": "2026-11-30",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 1683",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "DEL",
-    "destination": "ATQ",
-    "depIST": "07:40",
-    "arrIST": "08:40",
-    "days": [
-      1,
-      5,
-      7
-    ],
-    "effectiveFrom": "2026-12-04",
-    "effectiveTo": "2027-03-26",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "6E 965",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -58591,21 +57369,6 @@
     "effectiveFrom": "2027-03-27",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "9I 613",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "DEL",
-    "destination": "PAB",
-    "depIST": "08:20",
-    "arrIST": "09:55",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-11-09",
-    "aircraft": "ATR 42"
   },
   {
     "flightNo": "9I 819",
@@ -59190,21 +57953,6 @@
     ],
     "effectiveFrom": "2026-10-31",
     "effectiveTo": "2027-03-20",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 2132",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "PNQ",
-    "depIST": "09:15",
-    "arrIST": "11:30",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2027-03-27",
-    "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
   },
   {
@@ -60801,21 +59549,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "6E 6175",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "PXN",
-    "depIST": "11:10",
-    "arrIST": "13:00",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-10-29",
-    "effectiveTo": "2027-03-25",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "AI 1718",
     "airline": "AI",
     "airlineName": "Air India",
@@ -61788,21 +60521,6 @@
     "depIST": "12:30",
     "arrIST": "14:00",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 2496",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "SXR",
-    "depIST": "12:30",
-    "arrIST": "14:00",
-    "days": [
       1,
       2,
       3,
@@ -62266,22 +60984,6 @@
       3,
       4,
       5,
-      6,
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 6677",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "JSA",
-    "depIST": "13:15",
-    "arrIST": "14:55",
-    "days": [
       6,
       7
     ],
@@ -63780,21 +62482,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 7425",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "KQH",
-    "depIST": "14:45",
-    "arrIST": "16:00",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
   },
   {
     "flightNo": "6E 7425",
@@ -66119,7 +64806,7 @@
     "origin": "DEL",
     "destination": "BOM",
     "depIST": "17:00",
-    "arrIST": "19:25",
+    "arrIST": "19:30",
     "days": [
       3
     ],
@@ -67802,21 +66489,6 @@
     ],
     "effectiveFrom": "2026-10-31",
     "effectiveTo": "2026-12-05",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 772",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "DEL",
-    "destination": "TRV",
-    "depIST": "18:35",
-    "arrIST": "22:00",
-    "days": [
-      6
-    ],
-    "effectiveFrom": "2026-12-12",
-    "effectiveTo": "2026-12-12",
     "aircraft": "A 321"
   },
   {
@@ -72344,21 +71016,6 @@
     "depIST": "07:10",
     "arrIST": "10:20",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 927",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "GAU",
-    "destination": "MAA",
-    "depIST": "07:10",
-    "arrIST": "10:20",
-    "days": [
       1,
       2,
       3,
@@ -72400,21 +71057,6 @@
     "effectiveFrom": "2026-10-30",
     "effectiveTo": "2027-03-26",
     "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 6342",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "GAU",
-    "destination": "BOM",
-    "depIST": "08:00",
-    "arrIST": "11:45",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "6E 6342",
@@ -73438,26 +72080,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 749",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "GAU",
-    "destination": "JAI",
-    "depIST": "17:30",
-    "arrIST": "20:15",
-    "days": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
   },
   {
@@ -75887,7 +74509,7 @@
     "origin": "GOX",
     "destination": "MDA",
     "depIST": "07:05",
-    "arrIST": "07:30",
+    "arrIST": "08:55",
     "days": [
       7
     ],
@@ -75902,7 +74524,7 @@
     "origin": "GOX",
     "destination": "MDA",
     "depIST": "07:05",
-    "arrIST": "07:30",
+    "arrIST": "08:55",
     "days": [
       3
     ],
@@ -75917,7 +74539,7 @@
     "origin": "GOX",
     "destination": "MDA",
     "depIST": "07:05",
-    "arrIST": "07:30",
+    "arrIST": "08:55",
     "days": [
       7
     ],
@@ -76694,21 +75316,6 @@
     "airlineName": "Akasa Air",
     "origin": "GOX",
     "destination": "BOM",
-    "depIST": "15:35",
-    "arrIST": "17:05",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2027-03-22",
-    "aircraft": "B737-8MAX"
-  },
-  {
-    "flightNo": "QP 1106",
-    "airline": "QP",
-    "airlineName": "Akasa Air",
-    "origin": "GOX",
-    "destination": "BOM",
     "depIST": "15:40",
     "arrIST": "17:05",
     "days": [
@@ -76853,21 +75460,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-11-18",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 1293",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "GOX",
-    "destination": "BOM",
-    "depIST": "17:20",
-    "arrIST": "18:40",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-11-19",
-    "effectiveTo": "2026-11-19",
-    "aircraft": "B 7M8"
   },
   {
     "flightNo": "IX 1293",
@@ -78318,26 +76910,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 2643",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "HYD",
-    "destination": "JAI",
-    "depIST": "05:20",
-    "arrIST": "08:50",
-    "days": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
-    ],
-    "effectiveFrom": "2026-11-30",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
   },
   {
     "flightNo": "6E 743",
@@ -81826,9 +80398,9 @@
     "airline": "6E",
     "airlineName": "IndiGo",
     "origin": "HYD",
-    "destination": "CJB",
+    "destination": "COK",
     "depIST": "14:25",
-    "arrIST": "15:50",
+    "arrIST": "16:05",
     "days": [
       5
     ],
@@ -87264,21 +85836,6 @@
     "depIST": "06:25",
     "arrIST": "08:55",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 867",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "IXC",
-    "destination": "HYD",
-    "depIST": "06:25",
-    "arrIST": "08:55",
-    "days": [
       1,
       2,
       3,
@@ -90486,21 +89043,6 @@
     "depIST": "11:45",
     "arrIST": "12:25",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-21",
-    "aircraft": "A 321"
-  },
-  {
-    "flightNo": "6E 603",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "IXJ",
-    "destination": "SXR",
-    "depIST": "11:45",
-    "arrIST": "12:25",
-    "days": [
       1,
       2,
       3,
@@ -90908,22 +89450,6 @@
     ],
     "effectiveFrom": "2026-10-26",
     "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "IX 1352",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "IXJ",
-    "destination": "DEL",
-    "depIST": "14:40",
-    "arrIST": "16:15",
-    "days": [
-      2,
-      5
-    ],
-    "effectiveFrom": "2026-10-27",
-    "effectiveTo": "2027-03-26",
     "aircraft": "A 320"
   },
   {
@@ -93470,21 +91996,6 @@
     "depIST": "05:45",
     "arrIST": "08:20",
     "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6142",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "JAI",
-    "destination": "BLR",
-    "depIST": "05:45",
-    "arrIST": "08:20",
-    "days": [
       1,
       2,
       3,
@@ -93601,21 +92112,6 @@
     "depIST": "06:55",
     "arrIST": "08:55",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "AI 414",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "JAI",
-    "destination": "BOM",
-    "depIST": "06:55",
-    "arrIST": "08:55",
-    "days": [
       1,
       2,
       3,
@@ -93641,21 +92137,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2026-10-25",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7135",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "JAI",
-    "destination": "IDR",
-    "depIST": "07:00",
-    "arrIST": "08:25",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2026-10-26",
     "aircraft": "ATR 72"
   },
   {
@@ -93703,21 +92184,6 @@
     "depIST": "07:10",
     "arrIST": "08:55",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2068",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "JAI",
-    "destination": "NMI",
-    "depIST": "07:10",
-    "arrIST": "08:55",
-    "days": [
       1,
       2,
       3,
@@ -93728,21 +92194,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-26",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6977",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "JAI",
-    "destination": "GOX",
-    "depIST": "07:15",
-    "arrIST": "09:10",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "A 320"
   },
   {
@@ -93878,21 +92329,6 @@
     ],
     "effectiveFrom": "2027-02-01",
     "effectiveTo": "2027-03-27",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 7713",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "JAI",
-    "destination": "JDH",
-    "depIST": "07:40",
-    "arrIST": "08:40",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
     "aircraft": "ATR 72"
   },
   {
@@ -94542,21 +92978,6 @@
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
     "aircraft": "A 320"
-  },
-  {
-    "flightNo": "AI 2782",
-    "airline": "AI",
-    "airlineName": "Air India",
-    "origin": "JAI",
-    "destination": "BOM",
-    "depIST": "13:25",
-    "arrIST": "15:20",
-    "days": [
-      1
-    ],
-    "effectiveFrom": "2026-10-26",
-    "effectiveTo": "2027-03-22",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 7113",
@@ -95693,7 +94114,7 @@
     "origin": "JAI",
     "destination": "BLR",
     "depIST": "23:45",
-    "arrIST": "02:10",
+    "arrIST": "02:15",
     "days": [
       7
     ],
@@ -96633,7 +95054,7 @@
     "origin": "JLG",
     "destination": "BOM",
     "depIST": "20:20",
-    "arrIST": "21:35",
+    "arrIST": "22:20",
     "days": [
       2,
       6
@@ -96655,21 +95076,6 @@
     ],
     "effectiveFrom": "2026-10-28",
     "effectiveTo": "2027-03-24",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "9I 602",
-    "airline": "9I",
-    "airlineName": "Alliance Air",
-    "origin": "JLG",
-    "destination": "BOM",
-    "depIST": "21:00",
-    "arrIST": "22:20",
-    "days": [
-      5
-    ],
-    "effectiveFrom": "2026-10-30",
-    "effectiveTo": "2027-03-26",
     "aircraft": "ATR 72"
   },
   {
@@ -97436,21 +95842,6 @@
     "effectiveFrom": "2027-02-01",
     "effectiveTo": "2027-03-27",
     "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "6E 6469",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "LKO",
-    "destination": "CCU",
-    "depIST": "07:35",
-    "arrIST": "09:15",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 321"
   },
   {
     "flightNo": "6E 6469",
@@ -100198,21 +98589,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 1256",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "MAA",
-    "destination": "CCU",
-    "depIST": "09:45",
-    "arrIST": "12:10",
-    "days": [
-      2
-    ],
-    "effectiveFrom": "2026-10-27",
-    "effectiveTo": "2027-03-23",
     "aircraft": "B 7M8"
   },
   {
@@ -103164,21 +101540,6 @@
     "depIST": "07:05",
     "arrIST": "08:35",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 6025",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "NAG",
-    "destination": "BOM",
-    "depIST": "07:05",
-    "arrIST": "08:35",
-    "days": [
       1,
       2,
       3,
@@ -104429,21 +102790,6 @@
     "depIST": "07:40",
     "arrIST": "10:00",
     "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
-    "flightNo": "6E 2653",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "NMI",
-    "destination": "GOP",
-    "depIST": "07:40",
-    "arrIST": "09:55",
-    "days": [
       1,
       2,
       3,
@@ -104461,9 +102807,9 @@
     "airline": "6E",
     "airlineName": "IndiGo",
     "origin": "NMI",
-    "destination": "IXR",
+    "destination": "GOP",
     "depIST": "07:40",
-    "arrIST": "10:00",
+    "arrIST": "09:55",
     "days": [
       1,
       2,
@@ -108250,21 +106596,6 @@
     "depIST": "13:10",
     "arrIST": "14:25",
     "days": [
-      3
-    ],
-    "effectiveFrom": "2026-10-28",
-    "effectiveTo": "2026-11-25",
-    "aircraft": "B737-8"
-  },
-  {
-    "flightNo": "IX 2509",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "PNQ",
-    "destination": "BLR",
-    "depIST": "13:10",
-    "arrIST": "14:25",
-    "days": [
       4,
       5,
       7
@@ -109999,36 +108330,6 @@
     ],
     "effectiveFrom": "2026-10-25",
     "effectiveTo": "2027-03-27",
-    "aircraft": "ATR 72"
-  },
-  {
-    "flightNo": "S5 621",
-    "airline": "S5",
-    "airlineName": "Star Air",
-    "origin": "PXN",
-    "destination": "CCU",
-    "depIST": "11:45",
-    "arrIST": "13:30",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-10-29",
-    "effectiveTo": "2027-03-25",
-    "aircraft": "EMB"
-  },
-  {
-    "flightNo": "6E 7925",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "PXN",
-    "destination": "CCU",
-    "depIST": "11:55",
-    "arrIST": "13:25",
-    "days": [
-      4
-    ],
-    "effectiveFrom": "2026-10-29",
-    "effectiveTo": "2027-03-25",
     "aircraft": "ATR 72"
   },
   {
@@ -113579,25 +111880,6 @@
     "aircraft": "A 320"
   },
   {
-    "flightNo": "6E 6824",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "TIR",
-    "destination": "HYD",
-    "depIST": "10:00",
-    "arrIST": "10:55",
-    "days": [
-      1,
-      2,
-      5,
-      6,
-      7
-    ],
-    "effectiveFrom": "2026-11-16",
-    "effectiveTo": "2027-03-27",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "6E 7701",
     "airline": "6E",
     "airlineName": "IndiGo",
@@ -116368,21 +114650,6 @@
     "aircraft": "B 737"
   },
   {
-    "flightNo": "6E 5096",
-    "airline": "6E",
-    "airlineName": "IndiGo",
-    "origin": "VNS",
-    "destination": "NMI",
-    "depIST": "15:20",
-    "arrIST": "19:35",
-    "days": [
-      7
-    ],
-    "effectiveFrom": "2026-10-25",
-    "effectiveTo": "2026-10-25",
-    "aircraft": "A 320"
-  },
-  {
     "flightNo": "AI 2567",
     "airline": "AI",
     "airlineName": "Air India",
@@ -116873,40 +115140,10 @@
     "depIST": "05:25",
     "arrIST": "06:50",
     "days": [
-      3
-    ],
-    "effectiveFrom": "2026-12-02",
-    "effectiveTo": "2027-02-24",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 2008",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "VTZ",
-    "destination": "HYD",
-    "depIST": "05:25",
-    "arrIST": "06:50",
-    "days": [
       6
     ],
     "effectiveFrom": "2026-12-05",
     "effectiveTo": "2027-02-27",
-    "aircraft": "B 7M8"
-  },
-  {
-    "flightNo": "IX 2008",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "VTZ",
-    "destination": "HYD",
-    "depIST": "05:25",
-    "arrIST": "06:50",
-    "days": [
-      3
-    ],
-    "effectiveFrom": "2027-03-03",
-    "effectiveTo": "2027-03-24",
     "aircraft": "B 7M8"
   },
   {
@@ -117208,21 +115445,6 @@
     "aircraft": "B 7M8"
   },
   {
-    "flightNo": "IX 2065",
-    "airline": "IX",
-    "airlineName": "Air India Express",
-    "origin": "VTZ",
-    "destination": "BLR",
-    "depIST": "12:10",
-    "arrIST": "13:50",
-    "days": [
-      3
-    ],
-    "effectiveFrom": "2026-12-02",
-    "effectiveTo": "2027-03-24",
-    "aircraft": "B 7M8"
-  },
-  {
     "flightNo": "IX 2402",
     "airline": "IX",
     "airlineName": "Air India Express",
@@ -117295,7 +115517,7 @@
     "origin": "VTZ",
     "destination": "MAA",
     "depIST": "12:40",
-    "arrIST": "13:55",
+    "arrIST": "14:20",
     "days": [
       5
     ],

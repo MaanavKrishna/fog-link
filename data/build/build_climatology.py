@@ -17,6 +17,8 @@ from common import read_json, write_json
 from fetch_iem import WINTERS, path_for
 from sources import ref
 
+MIN_PER_HOUR = 60  # about one report per hour on a third of the 189 days
+
 VIS = re.compile(r"\b(?:\d{3}|VRB)\d{2,3}(?:G\d{2,3})?(?:KT|MPS)(?: \d{3}V\d{3})? (\d{4}|CAVOK)\b")
 
 
@@ -76,7 +78,7 @@ def climatology(icao: str) -> tuple[dict | None, dict]:
         "winters": [f"{y1}-{str(y2)[2:]}" for y1, y2 in WINTERS],
         "reports": total,
         "days": {
-            "total": 63 * len(WINTERS),
+            "total": len(day_min),  # days with at least one report (an airport may open mid-window)
             "anyBelow550": sum(v < 550 for v in day_min.values()),
             "anyBelow200": sum(v < 200 for v in day_min.values()),
         },
@@ -97,9 +99,10 @@ def main(icaos: list[str]) -> None:
         if clim is None:
             skipped.append(icao)
             continue
-        # an airport with too few reports gives misleading percentages; leave it out
-        if clim["reports"] < 0.5 * 48 * 63 * len(WINTERS) / 2:
-            skipped.append(f"{icao} (only {clim['reports']} reports)")
+        # A percentage from a thin hour reads as "no fog". Every hour needs MIN_PER_HOUR reports.
+        thin = [h["hourIST"] for h in clim["byHour"] if h["reports"] < MIN_PER_HOUR]
+        if thin:
+            skipped.append(f"{icao} ({len(thin)} hours under {MIN_PER_HOUR} reports)")
             continue
         out[icao] = clim
         print(f"{icao}: {clim['reports']} reports, unparsed {stats['unparsed']}, outside {stats['outside']}, "

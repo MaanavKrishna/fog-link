@@ -52,7 +52,10 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
   200 m by IST hour, 10 Dec to 10 Feb of winters 2023-24, 2024-25, 2025-26, and days with any report
   below 550 / 200 m. General visibility, not runway visual range. Delhi matches an independent parse
   exactly (9,032 reports; 08:00 40.6% below 550 m, 18.8% below 200 m; days below 550 m 38, 25, 31).
-  Airports with fewer than half the expected reports are left out (they report only part of the day).
+  `days.total` is the number of days with at least one report (Lucknow 174, Varanasi 188). An airport is
+  left out when any IST hour has fewer than 60 reports, because a thin hour would read as "no fog"
+  (Chandigarh, Srinagar, Aizawl, Ayodhya and many smaller airports report only part of the day or have
+  gaps in the archive).
 - **schedule.json**: one row per flight leg (origin to next stop). Approved seasonal plan, not daily
   operations; never show it as live.
 - **on_time.json**: monthly, all-day, airline-reported. Not a fog-morning probability.
@@ -70,9 +73,12 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
   apart by column position (gap before the station code versus gap after the time). Station headings are
   city names; their IATA codes are inferred from the paired rows, one code per heading.
 - **"Departure To" is sometimes the final stop** of a multi-stop flight (e.g. 6E 6441 AMD to DIB lands at
-  GAU first). The leg is then re-pointed to the station that lists the arrival from the origin (89 legs).
+  GAU first). The leg is then re-pointed to the station that lists the arrival from the origin (80 legs).
 - **Some DGCA rows cannot be paired** (no arrival row at all, or a block time impossible for the distance,
-  e.g. DEL to PNQ in 50 min). Those departures are dropped, not guessed: 332 of 6,862 departure rows.
+  e.g. DEL to PNQ in 50 min, or an arrival row that runs on other weekdays). Those departures are dropped,
+  not guessed: 389 of 6,862 departure rows.
+- **Overlapping rows.** DGCA often prints a one-date row and a season row for the same flight. A row whose
+  dates and weekdays sit wholly inside another row with the same flight, route and times is dropped.
 - **Day numbers: 1 = Monday.** About 1.3% of single-date rows name a weekday one off from the date; that is
   in the source and is kept as printed.
 - **Akasa PDF** splits the aircraft type over the lines above and below each row.
@@ -81,4 +87,5 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
   as 0.0 and carries a note.
 - **Purnia (PXN)** has a Delhi flight but no OurAirports row, so it is not in `airports.json`.
 - **Nearest airport** for a station is the closest airport in `airports.json`, which only holds airports
-  with Delhi flights (so Agra Cantonment maps to Gwalior).
+  with Delhi flights (so Agra Cantonment maps to Gwalior). That airport may have no fog history (e.g.
+  Chandigarh); check `fog_climatology.json` before using it for a fog band.

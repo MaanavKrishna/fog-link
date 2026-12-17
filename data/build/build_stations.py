@@ -46,6 +46,8 @@ def main() -> None:
                 found[code]["conflict"] = True
             continue
         found[code] = {"code": code, "name": tags.get("name:en") or tags["name"], "lat": lat, "lon": lon}
+    # Truly the nearest airport. It may have no fog history (e.g. Chandigarh); callers check
+    # fog_climatology.json and fall back themselves rather than this file pretending.
     airports = read_json("airports.json")
     out, missing = [], []
     for code in CODES:
