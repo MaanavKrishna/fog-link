@@ -80,7 +80,7 @@ class AdsbFi:
         url = f"{BASE_URL}/lat/{airport.lat}/lon/{airport.lon}/dist/{RADIUS_NM}"
         try:
             response = self._client.get(url)
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise SourceUnavailable(f"adsb.fi unreachable: {type(e).__name__}") from e
         if response.status_code != 200:
             raise SourceUnavailable(f"adsb.fi answered {response.status_code}")

@@ -19,7 +19,7 @@ const config: FogLinkConfig = {
   corsOrigins: (ctx("corsOrigins") ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean),
   weatherAirports: ctx("weatherAirports") ?? "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR",
   pulseAirports: ctx("pulseAirports") ?? "DEL",
-  pulseEnabled: flag("pulseEnabled", true),
+  pulseEnabled: flag("pulseEnabled", false),
   ssmPrefix: ctx("ssmPrefix") ?? "/foglink",
   ssmKmsKeyArn: ctx("ssmKmsKeyArn"),
   bedrockModelId: ctx("bedrockModelId"),

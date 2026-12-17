@@ -46,6 +46,8 @@ def cached[T](store: Store, namespace: str, key: str, ttl_seconds: int, fetch: C
     fetched_at = datetime.now(UTC).isoformat(timespec="seconds")
     try:
         value = fetch()
+    except BudgetExhausted:
+        raise  # an allowance is not a property of the source: another caller may still have one
     except SourceUnavailable as e:
         store.put(namespace, key, {"error": str(e), "fetchedAt": fetched_at}, ttl_seconds)
         raise
@@ -72,8 +74,9 @@ class Budget:
     side of spending less.
     """
 
-    def __init__(self, store: Store, name: str, monthly: int, daily: int) -> None:
+    def __init__(self, store: Store, name: str, monthly: int, daily: int, per_client_daily: int | None = None) -> None:
         self._store, self._name, self.monthly, self.daily = store, name, monthly, daily
+        self.per_client_daily = per_client_daily
 
     def _keys(self) -> tuple[str, str]:
         now = datetime.now(UTC)
@@ -83,8 +86,14 @@ class Budget:
         """Units counted this month."""
         return int(self._store.get("budget", self._keys()[0]) or 0)
 
-    def spend(self, units: int) -> None:
+    def spend(self, units: int, client: str | None = None) -> None:
+        """Count `units`, or raise BudgetExhausted. With a client id, that client's daily share is checked first,
+        so one caller cannot use up the day's allowance for everyone."""
         month_key, day_key = self._keys()
+        if client is not None and self.per_client_daily is not None:
+            mine = self._store.incr("budget", f"{day_key}:{client}", units, ttl_seconds=2 * 24 * 3600)
+            if mine > self.per_client_daily:
+                raise BudgetExhausted(f"{self._name} allowance for this client is used up for today")
         month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
         day = self._store.incr("budget", day_key, units, ttl_seconds=2 * 24 * 3600)
         if month > self.monthly or day > self.daily:

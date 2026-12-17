@@ -70,7 +70,7 @@ line, not in `cdk.json`.
 | `bundleStrands` | `false` | `true` bundles the backend's optional `aws` extra (Strands Agents and its own boto3). Bundle grows from about 15 MB to about 79 MB. With `false` and a model id set, the backend uses the plain Bedrock Converse client |
 | `weatherAirports` | `DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR` | Airports the weather job refreshes |
 | `pulseAirports` | `DEL` | Airports the pulse job polls |
-| `pulseEnabled` | `true` | `false` creates the pulse schedule disabled. adsb.fi terms are personal, non-commercial use with a citation; a public demo needs their OK |
+| `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first |
 
 ## Deploy
 
@@ -208,3 +208,11 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
   inference profiles; untested. If a profile call is denied, check that statement first.
 - Whether Bedrock cross-region inference and EventBridge Scheduler work on a free-plan account.
 - Cost figures above are estimates.
+
+## Known limits
+
+- The HTTP API throttle (10 requests/s, burst 20) is shared by every caller. The backend's per-client limits answer
+  over-limit callers quickly, but one caller could still fill the shared stage throttle. HTTP APIs cannot take an
+  AWS WAF; for a public launch, put CloudFront with a WAF rate-based rule in front, or move to a REST API with usage
+  plans.
+- Reserved concurrency is not set: new accounts often have a total of 10, and reserving from it can fail the deploy.

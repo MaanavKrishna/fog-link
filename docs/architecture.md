@@ -48,6 +48,7 @@ The scheduled jobs keep the cache warm. The weather job refreshes the airport re
 requests read them from the table. The pulse job takes one adsb.fi snapshot a minute so the airport pulse (landings,
 take-offs and holding counted per 15 minutes) fills even when nobody has the page open. Both jobs use the same code
 and the same store as the API.
+The pulse schedule is created switched off until adsb.fi confirms a public demo is fine (`pulseEnabled`).
 
 ## Data sources
 

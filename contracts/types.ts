@@ -283,7 +283,11 @@ export interface ApiError {
 //   POST /ticket/parse  { text: string }       -> { legs: Leg[], confidence: "high"|"low", notes: string[],
 //                                                   missing: { legId: string; fields: string[] }[] }  (missing v1.1;
 //                                                   a missing time is sent as "" and listed here for the user to fill)
-//   POST /explain       { assessment: TripAssessment, lang: Lang }  -> { text: string, generatedBy: "model"|"template" }
+//   POST /explain       { trip: { legs: Leg[], transferMinutes?: number }, lang?: Lang }   (v1.2.1, preferred)
+//                     | { assessment: TripAssessment, lang?: Lang }
+//                       -> { text: string, generatedBy: "model"|"template" }
+//                       With `trip` the server assesses the legs itself and a text model (if configured) may reword
+//                       it; an `assessment` sent back by the client is explained from the template only.
 //   GET  /pulse?airport=DEL                    -> Pulse
 //   GET  /rules                                -> Rule[]
 //   GET  /sources                              -> SourceRef[]

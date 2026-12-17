@@ -138,9 +138,18 @@ VERDICT_WORDS = (
 )
 
 
+def fact_lines(template: str) -> list[str]:
+    """Template lines that state a fact with a number (verdict, spare or short minutes, times, fog at a time)."""
+    return [line.strip() for line in template.splitlines() if NUMBER_RE.search(line)]
+
+
 def is_faithful(candidate: str, template: str) -> bool:
-    """Non-empty, at most MAX_GROWTH times longer, the template's numbers in order, and no new verdict words."""
+    """A rephrasing is used only if it keeps every fact line word for word, the template's numbers in order, adds
+    no verdict word, is non-empty and at most MAX_GROWTH times longer. So the model can reword headings and rule
+    text but cannot turn "30 min to spare" into "30 min short", or "is at risk" into "is fine"."""
     if not candidate.strip() or len(candidate) > MAX_GROWTH * len(template):
+        return False
+    if any(line not in candidate for line in fact_lines(template)):
         return False
     lower_c, lower_t = candidate.lower(), template.lower()
     if any(word in lower_c and word not in lower_t for word in VERDICT_WORDS):

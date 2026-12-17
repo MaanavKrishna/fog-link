@@ -184,12 +184,11 @@ def test_faithful_rephrasing_is_used() -> None:
     assert "English" in model.system
 
 
-def test_hindi_rephrasing_may_use_devanagari_digits() -> None:
+def test_fact_lines_must_survive_word_for_word() -> None:
     template = render_template(assessment(), "hi")
-    rephrased = template.replace("30 मिनट", "३० मिनट")
-    model = FakeModel(rephrased)
+    model = FakeModel(template.replace("30 मिनट", "३० मिनट"))  # same number, but a fact line was rewritten
     result = explain(assessment(), "hi", model)
-    assert result.generatedBy == "model"
+    assert result.generatedBy == "template"
     assert "Devanagari" in model.system
 
 
@@ -217,9 +216,11 @@ def test_failing_model_falls_back_to_template() -> None:
     assert result.generatedBy == "template"
 
 
-def test_is_faithful_reads_devanagari_digits_as_numbers() -> None:
-    assert is_faithful("१२००४ ठीक है", "12004 ok")
-    assert not is_faithful("१२००५ ठीक है", "12004 ok")
+def test_only_lines_without_facts_may_be_reworded() -> None:
+    template = "Overall: tight.\nConnections:\n- 12004 to 6E 2135: 30 min to spare."
+    assert is_faithful("In short: tight.\nYour connections:\n- 12004 to 6E 2135: 30 min to spare.", template)
+    assert not is_faithful("Overall: tight.\nConnections:\n- 12004 to 6E 2135: 30 min short.", template)
+    assert not is_faithful("Overall: safe.\nConnections:\n- 12004 to 6E 2135: 30 min to spare.", template)
 
 
 # ---------------------------------------------------------------- client configuration (no network)
@@ -247,5 +248,5 @@ def test_swapped_numbers_are_rejected() -> None:
     from foglink.adapters.explain import is_faithful
 
     template = "Arrives 06:10, 45 min to spare."
-    assert is_faithful("It arrives at 06:10 with 45 min to spare.", template)
-    assert not is_faithful("It arrives at 06:45 with 10 min to spare.", template)
+    assert is_faithful(template, template)
+    assert not is_faithful("Arrives 06:45, 10 min to spare.", template)

@@ -24,6 +24,7 @@ TRAIN_NUMBER_RE = re.compile(r"^\d{5}$")  # only this ever reaches the request p
 CACHE_SECONDS = 600
 MONTHLY_LIMIT = 450
 DAILY_LIMIT = 40  # spread the month: one busy demo day cannot spend the whole allowance
+PER_CLIENT_DAILY = 6  # one traveller's trip needs one or two trains, checked a few times
 # A train this many minutes behind schedule or more is shown as "delayed".
 DELAYED_FROM_MINUTES = 15
 
@@ -122,21 +123,21 @@ def journey_start_date(leg: Leg) -> str:
 class RailRadar:
     def __init__(self, client: httpx.Client, store: Store, api_key: str | None) -> None:
         self._client, self._store, self._key = client, store, api_key or None
-        self.budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT)
+        self.budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT, PER_CLIENT_DAILY)
 
     @property
     def configured(self) -> bool:
         return self._key is not None
 
-    def _fetch(self, number: str, start_date: str) -> dict[str, Any]:
-        self.budget.spend(1)  # errors count against the RailRadar quota too
+    def _fetch(self, number: str, start_date: str, client: str | None) -> dict[str, Any]:
+        self.budget.spend(1, client)  # errors count against the RailRadar quota too
         try:
             response = self._client.get(
                 f"{BASE_URL}/trains/{number}/live",
                 params={"date": start_date},
                 headers={"X-Api-Key": self._key or ""},
             )
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise SourceUnavailable(f"RailRadar unreachable: {type(e).__name__}") from e
         body = json_object(response, "RailRadar")
         if response.status_code != 200 or not body.get("success"):
@@ -145,10 +146,10 @@ class RailRadar:
         data: dict[str, Any] = body["data"]
         return data
 
-    def status(self, leg: Leg, now: datetime, lang: Lang = "en") -> LegStatus:
+    def status(self, leg: Leg, now: datetime, lang: Lang = "en", client: str | None = None) -> LegStatus:
         if not self.configured:
             return schedule_status(leg, t(lang, "status.no_train_key"))
-        if not TRAIN_NUMBER_RE.match(leg.number):
+        if not TRAIN_NUMBER_RE.fullmatch(leg.number):
             return schedule_status(leg, t(lang, "status.not_a_train_number", number=leg.number))
         if minutes_between(now, parse_iso(leg.scheduledDep)) > 2 * 24 * 60:
             return schedule_status(leg, t(lang, "status.train_too_early"))
@@ -159,10 +160,13 @@ class RailRadar:
                 "railradar-live",
                 f"{leg.number}:{start}",
                 CACHE_SECONDS,
-                lambda: self._fetch(leg.number, start),
+                lambda: self._fetch(leg.number, start, client),
             )
         except BudgetExhausted:
             return schedule_status(leg, t(lang, "status.budget", source="RailRadar"))
         except SourceUnavailable as e:
-            return schedule_status(leg, t(lang, "status.source_error_train", detail=e))
-        return status_from_live(leg, data, fetched_at, lang)
+            return schedule_status(leg, t(lang, "status.source_error_train", detail=str(e)[:200]))
+        try:
+            return status_from_live(leg, data, fetched_at, lang)
+        except (ValueError, TypeError, KeyError, AttributeError):  # a malformed payload is the source's problem
+            return schedule_status(leg, t(lang, "status.source_error_train", detail="unreadable answer"))

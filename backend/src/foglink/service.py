@@ -55,6 +55,7 @@ DEFAULT_PULSE_AIRPORTS = "DEL"
 AWC_SOURCE_ID = "noaa-awc"
 MODEL_MONTHLY_CALLS = 2000
 MODEL_DAILY_CALLS = 200
+MODEL_PER_CLIENT_DAILY = 20
 MAX_MODEL_OUTPUT_CHARS = 4000  # model output is plain text, cut to this length before any check
 ADSBFI_SOURCE_ID = "adsbfi"
 PULSE_WINDOW_MINUTES = 120
@@ -74,8 +75,10 @@ class BudgetedTextModel:
     model: TextModel
     budget: Budget
 
+    client: str | None = None
+
     def complete(self, system: str, prompt: str) -> str:
-        self.budget.spend(1)
+        self.budget.spend(1, self.client)
         return self.model.complete(system, prompt)[:MAX_MODEL_OUTPUT_CHARS]
 
 
@@ -207,11 +210,21 @@ class Services:
 
     # ---------- text ----------
 
-    def parse_ticket(self, text: str, lang: Lang = "en") -> TicketParse:
-        return parse_ticket_with_model(text, self.clock().astimezone(IST).date(), self.text_model, lang)
+    def _model_for(self, client: str | None) -> TextModel | None:
+        if isinstance(self.text_model, BudgetedTextModel):
+            return replace(self.text_model, client=client)
+        return self.text_model
 
-    def explain(self, assessment: TripAssessment, lang: Lang) -> Explanation:
-        return explain(assessment, lang, self.text_model)
+    def parse_ticket(self, text: str, lang: Lang = "en", client: str | None = None) -> TicketParse:
+        today = self.clock().astimezone(IST).date()
+        return parse_ticket_with_model(text, today, self._model_for(client), lang)
+
+    def explain(
+        self, assessment: TripAssessment, lang: Lang, client: str | None = None, trusted: bool = False
+    ) -> Explanation:
+        """An assessment sent by a client is explained from the template only: its text is the client's, so it is
+        never handed to the text model. The model may rephrase only an assessment this server just computed."""
+        return explain(assessment, lang, self._model_for(client) if trusted else None)
 
     # ---------- pulse ----------
 
@@ -238,19 +251,21 @@ class Services:
 
     # ---------- trip ----------
 
-    def status(self, leg: Leg, now: datetime, lang: Lang = "en") -> LegStatus:
+    def status(self, leg: Leg, now: datetime, lang: Lang = "en", client: str | None = None) -> LegStatus:
         if leg.mode == "train":
-            return self.trains.status(leg, now, lang)
+            return self.trains.status(leg, now, lang, client)
         origin = self.data.airports.get(leg.from_.upper())
-        return self.flights.status(leg, origin.icao if origin else None, now, lang)
+        return self.flights.status(leg, origin.icao if origin else None, now, lang, client)
 
-    def assess(self, legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang = "en") -> TripAssessment:
+    def assess(
+        self, legs: Sequence[Leg], transfer_minutes: int | None, lang: Lang = "en", client: str | None = None
+    ) -> TripAssessment:
         now = self.clock()
         places = [
             resolve_place(code, self.data.airports, self.data.stations) for leg in legs for code in (leg.from_, leg.to)
         ]
         fog = self.fog_by_iata([p.airport.iata for p in places if p.airport is not None])
-        statuses = {leg.id: self.status(leg, now, lang) for leg in legs}
+        statuses = {leg.id: self.status(leg, now, lang, client) for leg in legs}
         exposure = self._flight_exposure(fog, lang)
 
         def alternatives(leg: Leg) -> list[PlanOption]:
@@ -305,4 +320,6 @@ def services_from_env() -> Services:
 def _budgeted(model: TextModel | None, store: Store) -> TextModel | None:
     if model is None:
         return None
-    return BudgetedTextModel(model, Budget(store, "text-model", MODEL_MONTHLY_CALLS, MODEL_DAILY_CALLS))
+    return BudgetedTextModel(
+        model, Budget(store, "text-model", MODEL_MONTHLY_CALLS, MODEL_DAILY_CALLS, MODEL_PER_CLIENT_DAILY)
+    )

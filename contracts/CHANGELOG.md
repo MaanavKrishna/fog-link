@@ -25,3 +25,9 @@ All changes are additive unless marked otherwise. v1 code keeps working.
   `illustrativeLegIds`.
 - Plan option `exposure.reasons` now end with the on-time line, and say when Air India Express shows the Air India
   Group figure.
+
+## v1.2.1 (17 Dec 2026)
+- `POST /explain` also accepts `{ trip: { legs, transferMinutes? }, lang }`: the server assesses the trip itself, and
+  only then may a configured text model reword the explanation. An `assessment` sent by the client is still accepted
+  and explained from the template only. Exactly one of `trip` and `assessment`.
+- Request bodies are strict: unknown fields are refused with 400.

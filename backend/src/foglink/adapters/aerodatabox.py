@@ -26,6 +26,7 @@ BOARD_CACHE_SECONDS = 20 * 60
 UNITS_PER_BOARD = 2
 MONTHLY_UNITS = 400
 DAILY_UNITS = 40
+PER_CLIENT_DAILY_UNITS = 6  # three boards a day per traveller
 # AeroDataBox has live feeds in India only at Delhi, Mumbai and Bengaluru (its coverage map, Feb 2026). Other boards
 # would cost units for schedule data the app already has, so they are never requested.
 LIVE_BOARD_AIRPORTS = frozenset({"VIDP", "VABB", "VOBL"})
@@ -94,14 +95,14 @@ def status_from_board(leg: Leg, flight: dict[str, Any], fetched_at: str, lang: L
 class AeroDataBox:
     def __init__(self, client: httpx.Client, store: Store, api_key: str | None) -> None:
         self._client, self._store, self._key = client, store, api_key or None
-        self.budget = Budget(store, "aerodatabox", MONTHLY_UNITS, DAILY_UNITS)
+        self.budget = Budget(store, "aerodatabox", MONTHLY_UNITS, DAILY_UNITS, PER_CLIENT_DAILY_UNITS)
 
     @property
     def configured(self) -> bool:
         return self._key is not None
 
-    def _board(self, icao: str, start: str, end: str) -> list[dict[str, Any]]:
-        self.budget.spend(UNITS_PER_BOARD)
+    def _board(self, icao: str, start: str, end: str, client: str | None) -> list[dict[str, Any]]:
+        self.budget.spend(UNITS_PER_BOARD, client)
         try:
             response = self._client.get(
                 f"https://{HOST}/flights/airports/icao/{icao}/{start}/{end}",
@@ -115,7 +116,7 @@ class AeroDataBox:
                 },
                 headers={"X-RapidAPI-Key": self._key or "", "X-RapidAPI-Host": HOST},
             )
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise SourceUnavailable(f"AeroDataBox unreachable: {type(e).__name__}") from e
         if response.status_code == 204:
             return []
@@ -124,14 +125,16 @@ class AeroDataBox:
         departures: list[dict[str, Any]] = json_object(response, "AeroDataBox").get("departures") or []
         return departures
 
-    def status(self, leg: Leg, origin_icao: str | None, now: datetime, lang: Lang = "en") -> LegStatus:
+    def status(
+        self, leg: Leg, origin_icao: str | None, now: datetime, lang: Lang = "en", client: str | None = None
+    ) -> LegStatus:
         if not self.configured:
             return schedule_status(leg, t(lang, "status.no_flight_key"))
         if origin_icao is None:
             return schedule_status(leg, t(lang, "status.unknown_airport", code=leg.from_))
         if origin_icao not in LIVE_BOARD_AIRPORTS:
             return schedule_status(leg, t(lang, "status.no_live_board", airport=leg.from_))
-        if not FLIGHT_NUMBER_RE.match(normalise_flight_number(leg.number)):
+        if not FLIGHT_NUMBER_RE.fullmatch(normalise_flight_number(leg.number)):
             return schedule_status(leg, t(lang, "status.not_on_board", number=leg.number, airport=leg.from_))
         dep = parse_iso(leg.scheduledDep)
         if dep - now > timedelta(hours=24):
@@ -145,14 +148,17 @@ class AeroDataBox:
                 "adb-board",
                 f"{origin_icao}:{start}",
                 BOARD_CACHE_SECONDS,
-                lambda: self._board(origin_icao, start, end),
+                lambda: self._board(origin_icao, start, end, client),
             )
         except BudgetExhausted:
             return schedule_status(leg, t(lang, "status.budget", source="AeroDataBox"))
         except SourceUnavailable as e:
-            return schedule_status(leg, t(lang, "status.source_error_flight", detail=e))
+            return schedule_status(leg, t(lang, "status.source_error_flight", detail=str(e)[:200]))
         wanted = normalise_flight_number(leg.number)
         match = next((f for f in board if normalise_flight_number(str(f.get("number", ""))) == wanted), None)
         if match is None:
             return schedule_status(leg, t(lang, "status.not_on_board", number=leg.number, airport=leg.from_))
-        return status_from_board(leg, match, fetched_at, lang)
+        try:
+            return status_from_board(leg, match, fetched_at, lang)
+        except (ValueError, TypeError, KeyError, AttributeError):  # a malformed payload is the source's problem
+            return schedule_status(leg, t(lang, "status.source_error_flight", detail="unreadable answer"))

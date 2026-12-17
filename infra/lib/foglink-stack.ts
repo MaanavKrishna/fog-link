@@ -103,10 +103,14 @@ export class FogLinkStack extends Stack {
     const apiEnv: Record<string, string> = {
       FOGLINK_SSM_PREFIX: config.ssmPrefix,
       FOGLINK_CORS_ORIGINS: config.corsOrigins.join(","),
+      // The API serves the pulse only for the airports the pulse job polls.
+      FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
+      // No interactive API docs on the public endpoint.
+      FOGLINK_DOCS: "0",
     };
     if (config.bedrockModelId) apiEnv.BEDROCK_MODEL_ID = config.bedrockModelId;
 
-    // One outside call can take up to 12 s (backend http timeout) and a live trip assessment about 8 s, so 25 s:
+    // One outside call can take up to 11 s (3 s connect + 8 s read, no retries), so 25 s leaves room for a few:
     // long enough for that, still under the HTTP API's 30 s integration limit.
     const apiFn = makeFunction("ApiFunction", "foglink.api.lambda_handler.handler", {
       memoryMB: 512,

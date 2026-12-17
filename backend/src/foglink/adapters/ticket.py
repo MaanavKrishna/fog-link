@@ -62,6 +62,8 @@ JOURNEY_DATE_RE = re.compile(r"(?i:\bdoj\b|date of journey|journey date|travel d
 BOOKING_DATE_RE = re.compile(r"(?i:book\w*|issued|transaction)")
 FARE_CLASS_RE = re.compile(r"\b(?i:premium economy|economy|business)\b")
 TRAIN_CLASS_RE = re.compile(rf"\b({'|'.join(TRAIN_CLASSES)})\b")
+YEARS_AHEAD = 2  # a booking year further out than this is treated as unreadable
+
 # A note to show the traveller: a key in engine/text.py and its values, rendered in the request's language.
 Note = tuple[str, tuple[tuple[str, str], ...]]
 
@@ -264,6 +266,8 @@ def _make_date(day: int, month: int, year_text: str | None, today: date) -> date
     """A calendar date; without a year, the next time that day comes round on or after `today`."""
     if year_text is not None:
         year = int(year_text) + (2000 if len(year_text) == 2 else 0)
+        if not today.year - 1 <= year <= today.year + YEARS_AHEAD:
+            return None  # a typo or a crafted year: treated as unreadable, never carried into date arithmetic
         return _safe_date(year, month, day)
     for year in range(today.year, today.year + 5):  # five years always reach the next 29 February
         candidate = _safe_date(year, month, day)
@@ -442,19 +446,38 @@ _MODEL_SYSTEM = (
 )
 
 
+# Only lines that carry journey facts go to the model; everything else (greetings, passenger lists, addresses) stays.
+_JOURNEY_LINE = re.compile(
+    r"\d{1,2}[:.]\d{2}"  # a time
+    r"|\d{1,2}[-/ ](?:\d{1,2}|[A-Za-z]{3,9})[-/ ,]+\d{2,4}"  # a date
+    r"|\b\d{5}\b"  # a train number
+    r"|\b[A-Z0-9]{2}[ -]?\d{2,4}\b"  # a flight number
+    r"|\b[A-Z]{2,5}\s*(?:-|to|→|->)\s*[A-Z]{2,5}\b"  # a route
+)
 _PRIVATE = (
+    (
+        re.compile(r"(?i)\b(pnr|booking\s+ref(?:erence)?|ref(?:erence)?|confirmation(?:\s+code)?)\b(\W{0,8})[A-Z0-9]{5,10}\b"),
+        r"\1\2[ref]",
+    ),
     (re.compile(r"\b\d{10}\b"), "[number]"),  # PNRs and mobile numbers
-    (re.compile(r"(?:\+\d{1,3}[ -]?)?\b\d{5}[ -]\d{5}\b|\+\d{1,3}[ -]?\d{10}\b"), "[number]"),  # phones
+    (re.compile(r"\+\d{1,3}[ -]?\d[\d -]{8,12}\d\b"), "[number]"),  # phones with a country code
+    (re.compile(r"\b0?\d{5}[ -]\d{5}\b|\b\d{4}[ -]\d{3}[ -]\d{3}\b"), "[number]"),  # spaced mobile numbers
+    (
+        re.compile(r"(?i)\b(dear|mr|mrs|ms|miss|traveller|passenger|guest|name)\b\.?\s*:?\s*[A-Za-z][\w.']*(?:\s+[A-Z][\w.']*){0,3}"),
+        r"\1 [name]",
+    ),
     (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
     (re.compile(r"(?im)^\s*(?:passenger\b|(?:mr|mrs|ms|miss)\.?\s|name\s*:).*$"), "[passenger line removed]"),
 )
 
 
 def redact(text: str) -> str:
-    """Remove what the model does not need (PNR, phone, email, passenger lines) before the text leaves the server."""
+    """What a text model may see of a pasted message: only lines with journey facts (times, dates, train or flight
+    numbers, routes), with booking references, phone numbers, emails and names replaced by placeholders."""
+    kept = "\n".join(line for line in text.splitlines() if _JOURNEY_LINE.search(line))
     for pattern, replacement in _PRIVATE:
-        text = pattern.sub(replacement, text)
-    return text
+        kept = pattern.sub(replacement, kept)
+    return kept
 
 
 def _ask_model(model: TextModel, text: str, today: date, drafts: Sequence[_Draft]) -> list[dict[str, Any]] | None:

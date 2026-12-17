@@ -51,6 +51,13 @@ def _ok(value: Any) -> JSONResponse:
     return JSONResponse(to_json(value))
 
 
+def _client(request: Request) -> str | None:
+    """The pseudonymous client id the guard put on the request, for per-client daily allowances."""
+    state = request.scope.get("state") or {}
+    client = state.get("client")
+    return client if isinstance(client, str) else None
+
+
 async def _json_body(request: Request) -> dict[str, Any]:
     try:
         body = await request.json()
@@ -70,6 +77,11 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,
     )
+    services = lru_cache(maxsize=1)(services_factory)
+    limiter = lru_cache(maxsize=1)(lambda: RateLimiter(services().store, services().clock))
+    rate_limits_on = os.environ.get("FOGLINK_RATE_LIMITS", "1") == "1"
+    app.add_middleware(GuardMiddleware, limiter=lambda: limiter() if rate_limits_on else None)
+    # Added last, so it is outermost: even a 413 or 429 from the guard carries CORS headers the browser can read.
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins(),
@@ -77,10 +89,6 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         allow_headers=["Content-Type"],
         max_age=600,
     )
-    services = lru_cache(maxsize=1)(services_factory)
-    limiter = lru_cache(maxsize=1)(lambda: RateLimiter(services().store, services().clock))
-    rate_limits_on = os.environ.get("FOGLINK_RATE_LIMITS", "1") == "1"
-    app.add_middleware(GuardMiddleware, limiter=lambda: limiter() if rate_limits_on else None)
 
     @app.exception_handler(NotFound)
     async def not_found(_: Request, e: NotFound) -> JSONResponse:
@@ -106,8 +114,8 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         return _error(e.status_code, "not-found" if e.status_code == 404 else "http-error", str(e.detail)[:200])
 
     @app.exception_handler(Exception)
-    async def unexpected(request: Request, e: Exception) -> JSONResponse:
-        log.error("unhandled %s on %s %s", type(e).__name__, request.method, request.url.path)
+    async def unexpected(_: Request, e: Exception) -> JSONResponse:
+        # GuardMiddleware logs it once, by type and path only, and stops the traceback reaching the server log.
         return _error(500, "internal-error", "Something went wrong on our side.")
 
     @app.get("/api/health")
@@ -146,17 +154,22 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
     async def assess(request: Request) -> JSONResponse:
         s = services()
         legs, transfer, lang = req.assess_request(await _json_body(request), s.clock())
-        return _ok(s.assess(legs, transfer, lang))
+        return _ok(s.assess(legs, transfer, lang, _client(request)))
 
     @app.post("/api/ticket/parse")
     async def ticket_parse(request: Request) -> JSONResponse:
         text, lang = req.ticket_request(await _json_body(request))
-        return _ok(services().parse_ticket(text, lang))
+        return _ok(services().parse_ticket(text, lang, _client(request)))
 
     @app.post("/api/explain")
     async def explain(request: Request) -> JSONResponse:
-        assessment, lang = req.explain_request(await _json_body(request))
-        return _ok(services().explain(assessment, lang))
+        s = services()
+        assessment, trip, lang = req.explain_request(await _json_body(request), s.clock())
+        if trip is not None:
+            computed = s.assess(trip[0], trip[1], lang, _client(request))
+            return _ok(s.explain(computed, lang, _client(request), trusted=True))
+        assert assessment is not None
+        return _ok(s.explain(assessment, lang, _client(request), trusted=False))
 
     @app.get("/api/pulse")
     def pulse(airport: Annotated[str, Query(max_length=5)], lang: LangQuery = "en") -> JSONResponse:

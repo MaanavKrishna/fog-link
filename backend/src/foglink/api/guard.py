@@ -7,6 +7,8 @@ a salted hash of its address (rotated daily); no address is stored.
 from __future__ import annotations
 
 import hashlib
+import ipaddress
+import logging
 import secrets
 from collections.abc import Awaitable, Callable, MutableMapping
 from datetime import UTC, datetime
@@ -25,14 +27,30 @@ MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is
 # Requests per client per minute. "spend" endpoints can reach a paid or capped outside source.
 LIMITS = {"spend": 20, "read": 120}
 SPEND_PATHS = {"/api/trip/assess", "/api/ticket/parse", "/api/explain", "/api/pulse", "/api/plan", "/api/fog"}
+CSP = b"content-security-policy"
+DOCS_PATHS = {"/api/docs", "/api/docs/oauth2-redirect"}  # the docs page loads its script from a CDN
 SECURITY_HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"referrer-policy", b"no-referrer"),
     (b"x-frame-options", b"DENY"),
-    (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"),
+    (CSP, b"default-src 'none'; frame-ancestors 'none'"),
     (b"strict-transport-security", b"max-age=31536000"),
     (b"cache-control", b"no-store"),
 ]
+
+
+log = logging.getLogger("foglink.api")
+
+
+def client_key(address: str) -> str:
+    """The unit a limit applies to: one IPv4 address, or one IPv6 /64 (what a single subscriber usually holds)."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return address
+    if ip.version == 6:
+        return str(ipaddress.ip_network(f"{ip}/64", strict=False).network_address)
+    return str(ip)
 
 
 class RateLimiter:
@@ -46,11 +64,14 @@ class RateLimiter:
             self._store.put("rate-salt", day, salt, ttl_seconds=2 * 24 * 3600)
         return str(salt)
 
-    def allow(self, client: str, bucket: str) -> bool:
+    def client_id(self, address: str) -> str:
+        """A salted, daily-rotating hash of the client: never the address itself."""
+        day = f"{self._clock():%Y-%m-%d}"
+        return hashlib.sha256(f"{self._salt(day)}:{client_key(address)}".encode()).hexdigest()[:20]
+
+    def allow(self, who: str, bucket: str) -> bool:
         """Count this request; False when the client is over its limit for the current minute."""
-        now = self._clock()
-        who = hashlib.sha256(f"{self._salt(f'{now:%Y-%m-%d}')}:{client}".encode()).hexdigest()[:20]
-        count = self._store.incr("rate", f"{bucket}:{who}:{now:%Y%m%d%H%M}", 1, ttl_seconds=120)
+        count = self._store.incr("rate", f"{bucket}:{who}:{self._clock():%Y%m%d%H%M}", 1, ttl_seconds=120)
         return count <= LIMITS[bucket]
 
 
@@ -78,9 +99,10 @@ class GuardMiddleware:
             return
         limiter = self._limiter()
         if limiter is not None and scope.get("method") != "OPTIONS":
-            client = (scope.get("client") or ("unknown", 0))[0]
+            who = limiter.client_id(str((scope.get("client") or ("unknown", 0))[0]))
+            scope.setdefault("state", {})["client"] = who  # read by the app for per-client allowances
             bucket = "spend" if path in SPEND_PATHS else "read"
-            if not limiter.allow(str(client), bucket):
+            if not limiter.allow(who, bucket):
                 body = b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
                 await _reply(send, 429, body, [(b"retry-after", b"60")])
                 return
@@ -92,14 +114,24 @@ class GuardMiddleware:
                 return
             receive = _replay(content)
 
+        started = False
+        docs = path in DOCS_PATHS
+
         async def secured_send(message: Message) -> None:
+            nonlocal started
             if message["type"] == "http.response.start":
+                started = True
                 names = {name for name, _ in message.get("headers", [])}
-                extra = [h for h in SECURITY_HEADERS if h[0] not in names]
+                extra = [h for h in SECURITY_HEADERS if h[0] not in names and not (docs and h[0] == CSP)]
                 message["headers"] = [*message.get("headers", []), *extra]
             await send(message)
 
-        await self._app(scope, receive, secured_send)
+        try:
+            await self._app(scope, receive, secured_send)
+        except Exception as e:
+            log.error("unhandled %s on %s %s", type(e).__name__, scope.get("method"), path)
+            if not started:
+                await _reply(send, 500, b'{"error":"internal-error","detail":"Something went wrong on our side."}')
 
 
 async def _read_capped(receive: Receive, limit: int) -> bytes | None:

@@ -3,7 +3,7 @@
     "id": "train-late-3h",
     "mode": "train",
     "situation": "Train runs more than 3 hours late against its scheduled departure from the station where your journey starts, and you choose not to travel.",
-    "entitlement": "Full refund, no cancellation charge or clerkage. Covers confirmed, RAC, waitlisted and Tatkal tickets.",
+    "entitlement": "Full refund with no cancellation charge or clerkage, for confirmed, RAC, waitlisted and Tatkal tickets. The concerned zonal railway decides whether to accept the claim and how much to refund, not IRCTC.",
     "action": "File the online claim (TDR) for an e-ticket before the train actually departs.",
     "deadline": {
       "kind": "before",
@@ -20,7 +20,13 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "train-late-over-3h"
+    "trigger": "train-late-over-3h",
+    "hi": {
+      "situation": "जिस स्टेशन से आपकी यात्रा शुरू होती है, वहाँ से ट्रेन अपने निर्धारित प्रस्थान से 3 घंटे से ज़्यादा लेट है, और आप यात्रा न करने का फ़ैसला करते हैं।",
+      "entitlement": "पूरा रिफ़ंड, बिना कैंसलेशन शुल्क या क्लर्केज के, कन्फ़र्म, RAC, वेटलिस्ट और तत्काल टिकटों के लिए। दावा स्वीकार करना है या नहीं और कितना रिफ़ंड देना है, यह संबंधित ज़ोनल रेलवे तय करती है, IRCTC नहीं।",
+      "action": "ई-टिकट के लिए ट्रेन के वास्तव में रवाना होने से पहले ऑनलाइन दावा (TDR) दर्ज करें।",
+      "caveat": "IRCTC के नियम (फ़ाइल दिनांक 19 Jan 2026) ऑनलाइन दावा (TDR) माँगते हैं। रेल मंत्रालय की 24 Mar 2026 की विज्ञप्ति कहती है कि ई-टिकट के लिए TDR की शर्त \"हटा दी गई है\"। इसे लागू करने वाली कोई अधिसूचना नहीं मिली और IRCTC का दस्तावेज़ अपडेट नहीं हुआ है। सुरक्षित रहने के लिए फिर भी दावा दर्ज करें, और IRCTC पर पुष्टि करें।"
+    }
   },
   {
     "id": "train-cancelled",
@@ -40,7 +46,12 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "train-cancelled"
+    "trigger": "train-cancelled",
+    "hi": {
+      "situation": "रेलवे ट्रेन रद्द कर देती है।",
+      "entitlement": "पूरा रिफ़ंड, ई-टिकट के लिए अपने आप प्रोसेस होता है।",
+      "action": "ई-टिकट के लिए कुछ भी दर्ज नहीं करना है।"
+    }
   },
   {
     "id": "train-missed-connection",
@@ -54,7 +65,7 @@
       "offsetMinutes": 180
     },
     "status": "unsettled",
-    "caveat": "Two open questions. (1) Claim: The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC. (2) Linking: the conditions come from 2019 press reports only. As reported, the second ticket is linked to the first PNR at the time of booking it; no source supports linking two existing tickets later, and whether the option still exists on IRCTC is not confirmed.",
+    "caveat": "Two open questions. (1) Claim: The IRCTC rules (file dated 19 Jan 2026) require an online claim (TDR). A Ministry of Railways release of 24 Mar 2026 says the TDR requirement for e-tickets \"has been removed\". No implementing notice found and the IRCTC document is not updated. File the claim anyway to be safe, and confirm on IRCTC. (2) Linking: the conditions come only from press reports of 2019 (not an official source, not verified by this project). As reported, the second ticket is linked to the first PNR at the time of booking it; no source supports linking two existing tickets later, and whether the option still exists on IRCTC is not confirmed.",
     "quote": "PNRs should be linked PNRs and TDR shall be filed within Three Hours of actual arrival of train by which passenger has traveled.",
     "source": {
       "id": "irctc-refund-rules",
@@ -63,7 +74,13 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "train-missed-connection"
+    "trigger": "train-missed-connection",
+    "hi": {
+      "situation": "पहली ट्रेन लेट होने के कारण आपकी कनेक्टिंग ट्रेन छूट जाती है।",
+      "entitlement": "छूटी हुई आगे की यात्रा का रिफ़ंड मिल सकता है। फ़ैसला ज़ोनल रेलवे करती है; गारंटी नहीं है।",
+      "action": "दोनों टिकट लिंक्ड PNR होने चाहिए। जिस ट्रेन से आपने यात्रा की, उसके वास्तविक आगमन के 3 घंटे के भीतर दावा (TDR) दर्ज करें।",
+      "caveat": "दो सवाल खुले हैं। (1) दावा: IRCTC के नियम (फ़ाइल दिनांक 19 Jan 2026) ऑनलाइन दावा (TDR) माँगते हैं। रेल मंत्रालय की 24 Mar 2026 की विज्ञप्ति कहती है कि ई-टिकट के लिए TDR की शर्त \"हटा दी गई है\"। इसे लागू करने वाली कोई अधिसूचना नहीं मिली और IRCTC का दस्तावेज़ अपडेट नहीं हुआ है। सुरक्षित रहने के लिए फिर भी दावा दर्ज करें, और IRCTC पर पुष्टि करें। (2) लिंकिंग: शर्तें केवल 2019 की प्रेस रिपोर्टों से आती हैं (आधिकारिक स्रोत नहीं, इस प्रोजेक्ट ने सत्यापित नहीं कीं)। रिपोर्टों के अनुसार, दूसरा टिकट बुक करते समय उसे पहले PNR से लिंक किया जाता है; पहले से बुक दो टिकटों को बाद में लिंक करने का कोई स्रोत नहीं है, और यह विकल्प आज IRCTC पर है या नहीं, इसकी पुष्टि नहीं हुई है।"
+    }
   },
   {
     "id": "train-cancel-confirmed-flat",
@@ -86,13 +103,19 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप प्रस्थान से काफ़ी पहले कन्फ़र्म टिकट कैंसल करते हैं।",
+      "entitlement": "प्रति यात्री एक तय शुल्क काटकर रिफ़ंड: AC First/Executive Rs 240, First Class/AC 2 Tier Rs 200, AC Chair Car/AC 3 Tier/AC 3 Economy Rs 180 (AC क्लास पर GST अलग), Sleeper Rs 120, Second Rs 60।",
+      "action": "तय-शुल्क वाली अवधि खत्म होने से पहले कैंसल करें।",
+      "caveat": "IRCTC के नियमों के अनुसार तय शुल्क प्रस्थान से 48 घंटे से ज़्यादा पहले लागू होता है। रेल मंत्रालय की 24 Mar 2026 की विज्ञप्ति कहती है कि 48, 12 और 4 घंटे की अवधियाँ \"72, 24 और 8 घंटे कर दी गई हैं\"। यहाँ ज़्यादा सख़्त 72 घंटे लिए गए हैं। IRCTC पर पुष्टि करें।"
+    }
   },
   {
     "id": "train-cancel-confirmed-cutoff",
     "mode": "train",
     "situation": "You cancel a confirmed ticket close to departure.",
-    "entitlement": "25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 hours). No refund after the last cut-off.",
+    "entitlement": "25% of fare deducted in the first window (48 to 12 hours, or 72 to 24 hours under the revised rule), 50% in the second (12 to 4 hours, or 24 to 8 hours), in each case at least the flat per-passenger charge, plus GST on AC classes. No refund after the last cut-off.",
     "action": "Cancel, or file the claim, before the last cut-off to get any refund.",
     "deadline": {
       "kind": "before",
@@ -109,7 +132,13 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप प्रस्थान के क़रीब कन्फ़र्म टिकट कैंसल करते हैं।",
+      "entitlement": "पहली अवधि में किराये का 25% कटता है (48 से 12 घंटे, या संशोधित नियम में 72 से 24 घंटे), दूसरी में 50% (12 से 4 घंटे, या 24 से 8 घंटे), हर हाल में कम से कम प्रति यात्री तय शुल्क, और AC क्लास पर GST अलग। आख़िरी सीमा के बाद कोई रिफ़ंड नहीं।",
+      "action": "कोई भी रिफ़ंड पाने के लिए आख़िरी सीमा से पहले कैंसल करें या दावा दर्ज करें।",
+      "caveat": "IRCTC के नियमों में आख़िरी सीमा निर्धारित प्रस्थान से 4 घंटे पहले है। रेल मंत्रालय की 24 Mar 2026 की विज्ञप्ति के अनुसार अब यह 8 घंटे है (अवधियाँ 72, 24, 8)। यहाँ ज़्यादा सख़्त 8 घंटे लिए गए हैं। IRCTC पर पुष्टि करें।"
+    }
   },
   {
     "id": "train-cancel-rac-waitlist",
@@ -131,7 +160,12 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप RAC या वेटलिस्ट टिकट कैंसल करते हैं।",
+      "entitlement": "प्रति यात्री Rs 60 क्लर्केज (और GST) काटकर रिफ़ंड। सीमा के बाद कुछ नहीं।",
+      "action": "निर्धारित प्रस्थान से कम से कम 30 मिनट पहले कैंसल करें।"
+    }
   },
   {
     "id": "train-tatkal-confirmed",
@@ -151,7 +185,12 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप ख़ुद कन्फ़र्म तत्काल टिकट कैंसल करते हैं।",
+      "entitlement": "कोई रिफ़ंड नहीं। (3 घंटे से ज़्यादा लेट ट्रेन पर लेट-ट्रेन वाला नियम फिर भी लागू होता है।)",
+      "action": "कुछ नहीं।"
+    }
   },
   {
     "id": "train-eticket-after-chart",
@@ -172,7 +211,13 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप रिज़र्वेशन चार्ट बनने के बाद ई-टिकट कैंसल करना चाहते हैं।",
+      "entitlement": "ऑनलाइन कैंसलेशन केवल चार्ट बनने तक हो सकता है; उसके बाद केवल दावे से।",
+      "action": "चार्ट बनने से पहले कैंसल करें; उसके बाद दावा (TDR) दर्ज करें।",
+      "caveat": "चार्ट का समय तय घंटा नहीं है: 24 Mar 2026 की विज्ञप्ति के अनुसार चार्ट अब \"प्रस्थान से 9-18 घंटे पहले\" बनते हैं (10 घंटे का आँकड़ा केवल प्रेस में है)। उसी विज्ञप्ति के अनुसार ई-टिकट के लिए TDR की शर्त हटा दी गई है; IRCTC का दस्तावेज़ अपडेट नहीं हुआ है। IRCTC पर पुष्टि करें।"
+    }
   },
   {
     "id": "train-vande-bharat-sleeper",
@@ -194,7 +239,12 @@
       "asOf": "2026-01-19",
       "freshness": "history"
     },
-    "trigger": "user-cancels"
+    "trigger": "user-cancels",
+    "hi": {
+      "situation": "आप कन्फ़र्म वंदे भारत स्लीपर या अमृत भारत II टिकट कैंसल करते हैं।",
+      "entitlement": "72 घंटे से ज़्यादा पहले किराये का 25% कटता है, 72 से 8 घंटे के बीच 50%, 8 घंटे के भीतर कोई रिफ़ंड नहीं।",
+      "action": "कोई भी रिफ़ंड पाने के लिए निर्धारित प्रस्थान से कम से कम 8 घंटे पहले कैंसल करें।"
+    }
   },
   {
     "id": "flight-delay-6h",
@@ -215,7 +265,13 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "flight-delayed-over-6h"
+    "trigger": "flight-delayed-over-6h",
+    "hi": {
+      "situation": "घरेलू उड़ान के अपने निर्धारित समय से 6 घंटे से ज़्यादा लेट होने की संभावना है।",
+      "entitlement": "6 घंटे के भीतर वैकल्पिक उड़ान, या पूरा रिफ़ंड: आपकी पसंद।",
+      "action": "एयरलाइन से वैकल्पिक उड़ान या रिफ़ंड माँगें।",
+      "caveat": "Para 3.4.4 मौसम की स्थिति में एयरलाइन को भोजन और होटल की सुविधाओं (Para 3.8) से छूट देता है; उसका पाठ इस वैकल्पिक-उड़ान-या-रिफ़ंड विकल्प को छूट नहीं देता।"
+    }
   },
   {
     "id": "flight-delay-meals",
@@ -236,13 +292,19 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "flight-delayed-2h"
+    "trigger": "flight-delayed-2h",
+    "hi": {
+      "situation": "उड़ान के 2 घंटे या ज़्यादा (ब्लॉक टाइम 2.5 घंटे तक), 3 घंटे या ज़्यादा (2.5 से 5 घंटे), या 4 घंटे या ज़्यादा (उससे लंबी) लेट होने की संभावना है, और आपने समय पर चेक-इन किया है।",
+      "entitlement": "भोजन और जलपान, लेकिन जब देरी असाधारण परिस्थितियों, जैसे मौसम की स्थिति (कोहरा), के कारण हो तब देय नहीं।",
+      "action": "एयरलाइन डेस्क पर पूछें; कोहरे में एयरलाइन मना कर सकती है।",
+      "caveat": "Para 3.4.4 और Para 1.5: जब देरी असाधारण परिस्थितियों के कारण हो, जिनमें मौसम की स्थिति शामिल है, तो एयरलाइन \"Para 3.8 का पालन करने के लिए बाध्य नहीं होगी\"।"
+    }
   },
   {
     "id": "flight-delay-hotel",
     "mode": "flight",
     "situation": "Total delay more than 24 hours, or more than 6 hours for a flight scheduled to depart between 20:00 and 03:00.",
-    "entitlement": "Hotel accommodation with transfers, but not owed when the delay is due to meteorological conditions (fog).",
+    "entitlement": "Hotel accommodation when necessary (including transfers), but not owed when the delay is due to meteorological conditions (fog).",
     "action": "Ask at the airline desk; in fog the airline may decline.",
     "deadline": {
       "kind": "none"
@@ -257,13 +319,19 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "flight-delayed-hotel"
+    "trigger": "flight-delayed-hotel",
+    "hi": {
+      "situation": "कुल देरी 24 घंटे से ज़्यादा, या 20:00 से 03:00 के बीच निर्धारित प्रस्थान वाली उड़ान के लिए 6 घंटे से ज़्यादा।",
+      "entitlement": "ज़रूरत होने पर होटल में ठहरना (आने-जाने सहित), लेकिन जब देरी मौसम की स्थिति (कोहरे) के कारण हो तब देय नहीं।",
+      "action": "एयरलाइन डेस्क पर पूछें; कोहरे में एयरलाइन मना कर सकती है।",
+      "caveat": "Para 3.4.4 और Para 1.5 असाधारण परिस्थितियों में, जिनमें मौसम की स्थिति शामिल है, एयरलाइन को Para 3.8 की सुविधाओं से छूट देते हैं।"
+    }
   },
   {
     "id": "flight-cancel-refund",
     "mode": "flight",
     "situation": "Airline cancels your flight.",
-    "entitlement": "An alternate flight or a refund, as acceptable to you. Applies in fog too.",
+    "entitlement": "An alternate flight or a refund, as acceptable to you. The weather exemption in Para 3.3.4 covers only compensation, so the text does not remove this choice in fog.",
     "action": "Choose the alternate flight or the refund.",
     "deadline": {
       "kind": "none"
@@ -277,7 +345,12 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "flight-cancelled"
+    "trigger": "flight-cancelled",
+    "hi": {
+      "situation": "एयरलाइन आपकी उड़ान रद्द कर देती है।",
+      "entitlement": "वैकल्पिक उड़ान या रिफ़ंड, जो आपको स्वीकार हो। Para 3.3.4 की मौसम वाली छूट केवल मुआवज़े पर लागू होती है, इसलिए पाठ कोहरे में यह विकल्प नहीं हटाता।",
+      "action": "वैकल्पिक उड़ान या रिफ़ंड चुनें।"
+    }
   },
   {
     "id": "flight-cancel-compensation",
@@ -297,7 +370,12 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "flight-cancelled"
+    "trigger": "flight-cancelled",
+    "hi": {
+      "situation": "एयरलाइन आपकी उड़ान रद्द करती है और आपको प्रस्थान से 24 घंटे से कम पहले बताया गया।",
+      "entitlement": "एयरलाइन या तो आपको स्वीकार्य वैकल्पिक उड़ान देती है, या पूरा रिफ़ंड और मुआवज़ा: Rs 5,000 (ब्लॉक टाइम 1 घंटे तक), Rs 7,500 (1 से 2 घंटे), Rs 10,000 (2 घंटे से ज़्यादा), या एक तरफ़ का बेसिक किराया और फ़्यूल चार्ज, जो भी कम हो। जब रद्दीकरण मौसम या अन्य असाधारण परिस्थितियों के कारण हो (Para 3.3.4), या अगर आपने बुकिंग के समय ईमेल या फ़ोन नंबर नहीं दिया (Para 3.3.3), तो देय नहीं।",
+      "action": "एयरलाइन से माँगें; अगर रद्दीकरण कोहरे के कारण हुआ तो इनकार की उम्मीद रखें।"
+    }
   },
   {
     "id": "flight-separate-tickets",
@@ -317,6 +395,11 @@
       "asOf": "2023-01-25",
       "freshness": "history"
     },
-    "trigger": "missed-onward-flight"
+    "trigger": "missed-onward-flight",
+    "hi": {
+      "situation": "अलग टिकट पर बुक आगे की उड़ान आपसे छूट जाती है, या लेट ट्रेन के बाद की उड़ान छूट जाती है।",
+      "entitlement": "नियमों में कुछ नहीं। केवल उसी टिकट नंबर पर बुक कनेक्टिंग उड़ान शामिल है; ट्रेन से उड़ान वाले कनेक्शन के लिए किसी भी व्यवस्था में कोई नियम नहीं है।",
+      "action": "आगे की एयरलाइन से जल्दी संपर्क करें; दोबारा बुकिंग उसकी मर्ज़ी पर है।"
+    }
   }
 ]

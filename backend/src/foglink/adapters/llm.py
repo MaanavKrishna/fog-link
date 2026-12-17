@@ -15,8 +15,9 @@ from typing import Protocol
 
 DEFAULT_REGION = "ap-south-1"
 MAX_TOKENS = 800  # always explicit: an unset limit reserves the model's maximum against the quota
-# Adaptive retries for throttling; short timeouts so a slow model never holds a request (the template is the fallback).
-CLIENT_CONFIG = {"retries": {"max_attempts": 3, "mode": "adaptive"}, "connect_timeout": 5, "read_timeout": 20}
+# One attempt and a short read timeout: a slow model must not outlast the API's own timeout; the template is the
+# fallback.
+CLIENT_CONFIG = {"retries": {"max_attempts": 1, "mode": "standard"}, "connect_timeout": 3, "read_timeout": 10}
 
 
 def _client_config() -> object:

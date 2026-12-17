@@ -129,26 +129,35 @@ well-formed flight number; adsb.fi is polled only for the airports in `FOGLINK_P
 airports in the data file. Every call has a 3 s connect and 8 s read timeout and no retries, and sends the user agent
 `foglink-student-project`.
 
-**Quota and cost.** Each capped source has a daily and a monthly allowance counted in the shared store (RailRadar
-40/day and 450/month of its 500; AeroDataBox 40 units/day and 400/month; the text model 200 calls/day and
-2,000/month). The counter is increased before the call, so concurrent instances cannot overshoot, and when an
-allowance is used up the app answers with schedule data and says so. Cache keys are built from validated codes, so a
-caller cannot vary them to force new calls. Per client, the endpoints that can reach a capped source allow 20
-requests a minute and the rest 120 (counted in the store under a salted, daily-rotated hash of the address). API
-Gateway adds a stage-wide throttle on AWS.
+**Quota and cost.** Each capped source has a daily and a monthly allowance counted in the shared store, plus a
+small daily share per client so one caller cannot use up the day for everyone: RailRadar 40/day and 450/month of
+its 500, 6 lookups per client per day; AeroDataBox 40 units/day and 400/month, 6 units per client per day; the text
+model 200 calls/day, 2,000/month, 20 per client per day. Counters are increased before the call, so concurrent
+instances cannot overshoot, and when an allowance is used up the app answers with schedule data and says so. A
+caller can still vary the train number or date to reach a new cache entry, which is why the per-client share exists.
+Per client, the endpoints that can reach a capped source allow 20 requests a minute and the rest 120, counted under a
+salted, daily-rotated hash of the address (an IPv6 /64 counts as one client). API Gateway adds a stage-wide throttle
+on AWS.
 
-**Text model.** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data: before it is sent, PNRs, phone numbers,
-emails and passenger lines are removed; the model's answer is cut to 4,000 characters and parsed as JSON; it may only
-fill fields the parser left empty, only with values that are written in the message, and the result is always
-marked for the traveller to check. For explanations the model may only rephrase the template: an answer with
-different numbers, numbers in another order, or a verdict word the template does not use (safe, tight, risky,
-cancelled, guaranteed and their Hindi forms) is thrown away. Nothing the model returns reaches a rule, score, verdict
-or deadline; `tests/test_security.py` shows an injected instruction failing to change any of them.
+**Text model.** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data. Only lines with journey facts (times,
+dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced
+by placeholders. The model's answer is cut to 4,000 characters and parsed as JSON; it may only fill fields the parser
+left empty, only with values written in the message, and the result is always marked for the traveller to check.
+Text the traveller pasted can therefore supply a missing time that appears in that same text, but cannot change a
+value already read, add a leg, or touch a rule, score, verdict or deadline. For explanations the model may reword
+only an assessment the server itself computed (`POST /explain` with `trip`); an assessment sent back by a client is
+explained from the template and never reaches the model. A rewording is used only if every template line that states
+a number survives word for word, the numbers keep their order, and no verdict word is added (safe, tight, risky,
+cancelled, guaranteed and their Hindi forms); otherwise the template is returned. `tests/test_security.py` covers
+these cases.
 
 **Privacy.** A pasted ticket is processed in memory and never stored, cached or logged; the response carries journey
 facts only (codes, numbers, times, class). The only place it can leave the process is the optional text-model call,
 after the redaction above. Logs carry no request bodies, addresses or ticket text. Aircraft are stored under salted
 hashes that expire with the 3-hour history.
+
+**Errors.** The outermost middleware catches anything unexpected, logs its type and path only, and answers with a
+fixed message, so no traceback, request body or value reaches the server or CloudWatch logs.
 
 **Responses.** CORS allows only the origins in `FOGLINK_CORS_ORIGINS` (a `*` is refused at start-up). Every response
 carries `nosniff`, `no-referrer`, `DENY` framing, a `default-src 'none'` content security policy, HSTS and

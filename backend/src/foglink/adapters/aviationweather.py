@@ -36,7 +36,7 @@ class AviationWeather:
     def _get(self, endpoint: str, params: dict[str, str]) -> list[dict[str, Any]]:
         try:
             response = self._client.get(f"{BASE_URL}/{endpoint}", params=params)
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise SourceUnavailable(f"aviationweather.gov unreachable: {type(e).__name__}") from e
         if response.status_code == 204:
             return []

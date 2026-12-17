@@ -47,14 +47,14 @@ def lang_of(value: object) -> Lang:
 
 def code(value: str, field: str) -> str:
     upper = value.strip().upper()
-    if not CODE_RE.match(upper):
+    if not CODE_RE.fullmatch(upper):
         raise BadRequest(f"{field}: {_short(value)} is not a station or airport code")
     return upper
 
 
 def icao(value: str) -> str:
     upper = value.strip().upper()
-    if not ICAO_RE.match(upper):
+    if not ICAO_RE.fullmatch(upper):
         raise BadRequest(f"icao: {_short(value)} is not a four-letter ICAO code")
     return upper
 
@@ -74,9 +74,9 @@ def plan_date(value: date, today: date) -> date:
 
 def _check_leg(i: int, leg: Leg, now: datetime) -> Leg:
     where = f"$.legs[{i}]"
-    if not ID_RE.match(leg.id):
+    if not ID_RE.fullmatch(leg.id):
         raise BadRequest(f"{where}.id: letters, digits, '-' and '_' only, at most 40")
-    if not NUMBER_RE.match(leg.number):
+    if not NUMBER_RE.fullmatch(leg.number):
         raise BadRequest(f"{where}.number: {_short(leg.number)} is not a train or flight number")
     for field, limit in TEXT_LIMITS.items():
         text = getattr(leg, field)
@@ -128,12 +128,40 @@ def ticket_request(body: dict[str, Any]) -> tuple[str, Lang]:
     return text, lang_of(body.get("lang"))
 
 
-def explain_request(body: dict[str, Any]) -> tuple[TripAssessment, Lang]:
-    _only(body, {"assessment", "lang"})
+def explain_request(
+    body: dict[str, Any], now: datetime
+) -> tuple[TripAssessment | None, tuple[list[Leg], int | None] | None, Lang]:
+    """Either `trip` (legs the server assesses itself) or `assessment` (an earlier answer sent back, explained from
+    the template only). Exactly one must be given."""
+    _only(body, {"assessment", "trip", "lang"})
+    lang = lang_of(body.get("lang"))
+    if ("trip" in body) == ("assessment" in body):
+        raise BadRequest("give either trip or assessment")
+    if "trip" in body:
+        trip = body["trip"]
+        if not isinstance(trip, dict):
+            raise BadRequest("$.trip: expected an object")
+        legs, transfer, _ = assess_request(trip, now)
+        return None, (legs, transfer), lang
     assessment = from_json(TripAssessment, body.get("assessment"), "$.assessment", strict=True)
     if not 1 <= len(assessment.legs) <= MAX_LEGS:
         raise BadRequest(f"$.assessment.legs: between 1 and {MAX_LEGS} legs")
-    return assessment, lang_of(body.get("lang"))
+    for i, leg in enumerate(assessment.legs):
+        _check_leg(i, leg, now)
+    for i, action in enumerate(assessment.actions):
+        if action.deadline is not None:
+            _time(action.deadline, f"$.assessment.actions[{i}].deadline")
+    for i, right in enumerate(assessment.rights):
+        if right.deadline is not None:
+            _time(right.deadline, f"$.assessment.rights[{i}].deadline")
+    return assessment, None, lang
+
+
+def _time(value: str, where: str) -> None:
+    try:
+        parse_iso(value)
+    except ValueError as e:
+        raise BadRequest(f"{where}: {_short(value)} is not an ISO 8601 time") from e
 
 
 def _only(body: dict[str, Any], allowed: set[str]) -> None:
