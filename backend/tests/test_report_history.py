@@ -54,7 +54,7 @@ def test_cold_start_fetches_each_airport_alone_over_seven_days():
 
 
 def test_refresh_is_hourly_and_later_refreshes_ask_in_small_groups():
-    weather, upstream = make(NOW)
+    weather, _ = make(NOW)
     airports = ["VIDP", "VILK", "VIJP", "VIAR", "VEBN", "VEPT", "VICG", "VECC", "VOBL"]
     record_history(weather, airports, NOW)
     assert record_history(weather, airports, NOW) == []  # inside the hour: nothing asked
@@ -63,7 +63,7 @@ def test_refresh_is_hourly_and_later_refreshes_ask_in_small_groups():
     record_history(weather2, airports, later, force=True)
     asked = [r.url.params["ids"].split(",") for r in upstream2.seen]
     assert all(r.url.params["hours"] == str(HISTORY_FETCH_HOURS) for r in upstream2.seen)
-    assert sorted(sum(asked, [])) == sorted(airports)
+    assert sorted(i for ids in asked for i in ids) == sorted(airports)
     assert all(len(ids) * HISTORY_FETCH_HOURS * 2 <= 300 for ids in asked)  # far under the 400-row cap
     assert len(read_history(weather._store, "VIDP").reports) == BOOTSTRAP_HOURS * 2 + 2
 

@@ -26,6 +26,7 @@ import math
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 
@@ -223,14 +224,15 @@ def _read_calibration(spec: Any) -> Calibration:
         raise ModelFormatError("calibration must be an object")
     kind = spec.get("kind")
     if kind == "platt":
-        return Calibration("platt", a=_number(spec.get("a"), "calibration.a"), b=_number(spec.get("b"), "calibration.b"))
+        a, b = _number(spec.get("a"), "calibration.a"), _number(spec.get("b"), "calibration.b")
+        return Calibration("platt", a=a, b=b)
     if kind == "isotonic":
         xs, ys = spec.get("x"), spec.get("y")
         if not isinstance(xs, list) or not isinstance(ys, list) or len(xs) != len(ys) or len(xs) < 2:
             raise ModelFormatError("isotonic calibration needs x and y lists of the same length, at least 2")
         x = tuple(_number(v, "calibration.x") for v in xs)
         y = tuple(_number(v, "calibration.y") for v in ys)
-        if any(b < a for a, b in zip(x, x[1:], strict=False)) or any(b < a for a, b in zip(y, y[1:], strict=False)):
+        if any(b < a for a, b in pairwise(x)) or any(b < a for a, b in pairwise(y)):
             raise ModelFormatError("isotonic calibration points must be non-decreasing")
         if not all(0.0 <= v <= 1.0 for v in y):
             raise ModelFormatError("isotonic calibration values must be probabilities")
