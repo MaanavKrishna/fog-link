@@ -107,6 +107,12 @@ def fit_gbt(Xtr, ytr, params):
     return m
 
 
+def logloss(p, y):
+    p = np.clip(np.asarray(p, float), 1e-6, 1 - 1e-6)
+    y = np.asarray(y, float)
+    return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
+
+
 def brier(p, y):
     return float(np.mean((np.asarray(p) - np.asarray(y)) ** 2))
 
@@ -153,11 +159,13 @@ def boot_bss(p, ref, y, dates, n=1000, seed=SEED):
 
 def metric_block(p, base, y, dates):
     blk = {"n": int(len(y)), "positives": int(y.sum()), "baseRate": round(float(y.mean()), 4),
-           "brier": round(brier(p, y), 5),
+           "brier": round(brier(p, y), 5), "logLoss": round(logloss(p, y), 5),
            "auprc": round(float(average_precision_score(y, p)), 4) if y.sum() else None}
     for name, b in base.items():
         bb = brier(b, y)
         blk[f"brier_{name}"] = round(bb, 5)
+        if name != "persistence":  # 0/1 forecasts have unbounded log loss
+            blk[f"logLoss_{name}"] = round(logloss(b, y), 5)
         blk[f"bss_vs_{name}"] = round(1 - brier(p, y) / bb, 4) if bb > 0 else None
         if y.sum():
             blk[f"auprc_{name}"] = round(float(average_precision_score(y, b)), 4)
