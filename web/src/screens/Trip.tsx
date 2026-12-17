@@ -72,7 +72,7 @@ export function TripScreen({
               </>
             ) : (
               <>
-                <p className="answer-title" role="status">
+                <p id="answer-title" className="answer-title" role="status" tabIndex={-1}>
                   {t("checking")}
                 </p>
                 <p className="meta">{t("checkingSlow")}</p>
@@ -149,7 +149,8 @@ function TripView({
   const firstLeg = main ? legById(main.fromLegId) : undefined;
   const nextWord = t(nextLeg?.mode === "train" ? "wordTrain" : "wordFlight");
   const firstWord = t(firstLeg?.mode === "flight" ? "wordFlight" : "wordTrain");
-  const shownVerdict = connections[0]?.verdict ?? ans.verdict;
+  // The action follows the same change the answer is about (the worst one once the delay is applied).
+  const shownVerdict = ans.verdict;
 
   // Safer options for the delay on the slider: the API's own list at the real delay, or a what-if request once
   // the slider settles (the API lists options only for a Tight or Risky change, each Safe at that delay).
@@ -187,7 +188,7 @@ function TripView({
   const sceneText = fp && fp.visibilityM !== null
     ? t("sceneAt", { place: ans.focus.name, time: formatIST(ans.focus.at), vis: vis(fp.visibilityM, lang), band: bandWord(fp.band, lang) })
     : t("sceneNone", { place: ans.focus.name, time: formatIST(ans.focus.at) });
-  const fresh = fp?.freshness === "live" ? "trustLive" : "trustForecast";
+  const fresh = fp?.freshness === "live" ? "trustLive" : fp?.freshness === "forecast" ? "trustForecast" : fp?.freshness === "sample" ? "trustSample" : "trustOther";
 
   return (
     <div className="trip">
@@ -232,7 +233,7 @@ function TripView({
         </div>
       </div>
 
-      <div className="trip-main">
+      <main className="trip-main" id="main">
         <section aria-labelledby="journey-title">
           <h2 id="journey-title" className="section-title">
             {t("journey")}
@@ -297,11 +298,11 @@ function TripView({
                   ))}
                 </ul>
                 <p className="note" style={{ marginTop: "var(--s-3)" }}>
-                  {t("saferNote")}
+                  {t(nextLeg?.mode === "train" ? "saferNoteTrain" : "saferNote")}
                 </p>
               </>
             ) : (
-              <p className="note">{safer.loading ? t("saferLoading") : t("saferNone", { next: nextWord })}</p>
+              <p className="note">{safer.loading ? t("saferLoading") : safer.failed ? t("saferFailed") : t("saferNone", { next: nextWord })}</p>
             )}
           </section>
         )}
@@ -321,7 +322,7 @@ function TripView({
         <footer className="foot">
           <p>{t("disclaimer")}</p>
         </footer>
-      </div>
+      </main>
 
       {shareMsg && (
         <p className="toast" role="status">
@@ -557,7 +558,7 @@ function toOptions(a: TripAssessment, flights: PlanOption[], trains: TrainOption
 }
 
 function useSaferOptions(trip: SavedTrip, a: TripAssessment, main: Connection | undefined, delay: number, lang: "en" | "hi", origin: Origin) {
-  const [whatIf, setWhatIf] = useState<{ delay: number; key: string; options: SaferOption[] } | null>(null);
+  const [whatIf, setWhatIf] = useState<{ delay: number; key: string; options: SaferOption[]; failed?: boolean } | null>(null);
   const [loading, setLoading] = useState(false);
   const key = a.legs.map((l) => `${l.id}@${l.scheduledDep}`).join("|");
   const seq = useRef(0);
@@ -566,16 +567,21 @@ function useSaferOptions(trip: SavedTrip, a: TripAssessment, main: Connection | 
       setLoading(false);
       return;
     }
-    if (whatIf && whatIf.delay === delay && whatIf.key === key) return;
+    if (whatIf && whatIf.delay === delay && whatIf.key === key) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const id = ++seq.current;
     const timer = setTimeout(async () => {
       try {
         const r = await api.assess({ legs: trip.legs, transferMinutes: trip.transferMinutes, assumeDelayMinutes: { [main.fromLegId]: delay } }, lang);
         if (id !== seq.current) return;
-        setWhatIf({ delay, key, options: toOptions(r.data, r.data.alternatives, r.data.trainAlternatives) });
+        // A saved or sample answer is not for this delay: never list its options as if they were.
+        if (r.origin !== "api") setWhatIf({ delay, key, options: [], failed: true });
+        else setWhatIf({ delay, key, options: toOptions(r.data, r.data.alternatives, r.data.trainAlternatives) });
       } catch {
-        if (id === seq.current) setWhatIf({ delay, key, options: [] });
+        if (id === seq.current) setWhatIf({ delay, key, options: [], failed: true });
       } finally {
         if (id === seq.current) setLoading(false);
       }
@@ -583,11 +589,11 @@ function useSaferOptions(trip: SavedTrip, a: TripAssessment, main: Connection | 
     return () => clearTimeout(timer);
   }, [delay, key, main, lang, origin]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (delay === 0) return { options: toOptions(a, a.alternatives, a.trainAlternatives), loading: false };
-  if (whatIf && whatIf.delay === delay && whatIf.key === key) return { options: whatIf.options, loading };
+  if (delay === 0) return { options: toOptions(a, a.alternatives, a.trainAlternatives), loading: false, failed: false };
+  if (whatIf && whatIf.delay === delay && whatIf.key === key) return { options: whatIf.options, loading, failed: !!whatIf.failed };
   // While the slider moves, keep the last list whose options are still Safe at this delay.
   const margin = a.assumptions.find((x) => x.id === "tight-margin")?.minutes ?? 45;
   const base = whatIf && whatIf.key === key ? whatIf : { delay: 0, options: toOptions(a, a.alternatives, a.trainAlternatives) };
   const options = base.options.map((o) => ({ ...o, spare: o.spare - (delay - base.delay) })).filter((o) => o.spare >= margin);
-  return { options, loading: true };
+  return { options, loading: origin === "api", failed: origin !== "api" && options.length === 0 };
 }

@@ -147,7 +147,8 @@ export function App({ sharedCode }: { sharedCode?: string }) {
   }, [trip, epoch]);
 
   // ---------- navigation ----------
-  const focusAnswer = () => requestAnimationFrame(() => (document.getElementById("answer-title") ?? document.getElementById("main"))?.focus());
+  // Focus the answer (or the "checking" line that stands in for it while the trip loads).
+  const focusAnswer = () => setTimeout(() => (document.getElementById("answer-title") ?? document.getElementById("main"))?.focus({ preventScroll: true }), 60);
   const startTrip = (tr: SavedTrip) => {
     setReadOnly(false);
     history.replaceState(null, "", "/");

@@ -81,12 +81,25 @@ export function mainConnection(a: TripAssessment): Connection | undefined {
   return a.connections[0];
 }
 
+/** Minutes the leg into the first change is already expected late against its schedule (0 when on time or unknown). */
+export function liveLateMinutes(a: TripAssessment): number {
+  const main = mainConnection(a);
+  const leg = main && a.legs.find((l) => l.id === main.fromLegId);
+  const s = leg && a.statuses.find((x) => x.legId === leg.id);
+  if (!leg || !s?.expectedArr) return 0;
+  return Math.max(0, Math.round((toMs(s.expectedArr) - toMs(leg.scheduledArr)) / MIN_MS));
+}
+
 /** Connections and the delayed leg's arrival as they would be with `delay` minutes on the main connection. */
 export function applyWhatIf(a: TripAssessment, delay: number) {
   const main = mainConnection(a);
+  const liveLate = liveLateMinutes(a);
   const connections = a.connections.map((c) => {
     if (c !== main || delay === 0) return c;
-    const w = whatIf(c, delay, a.assumptions);
+    // The slider counts minutes late against the SCHEDULE (as the API's thresholds do), but the API's buffer is
+    // measured from the expected arrival: put back any live delay first so it is not counted twice.
+    const onSchedule = c.bufferMinutes === null ? c : { ...c, bufferMinutes: c.bufferMinutes + liveLate };
+    const w = whatIf(onSchedule, delay, a.assumptions);
     return { ...c, verdict: w.verdict, bufferMinutes: w.bufferMinutes };
   });
   const arrivalOf = (leg: Leg) => {
@@ -160,7 +173,7 @@ export function composeAnswer(a: TripAssessment, delay: number, lang: Lang): Ans
 
   switch (c.verdict) {
     case "safe": {
-      const slack = th && isMain ? th.tightAtMinutes - delay : null;
+      const slack = th && isMain ? th.tightAtMinutes - Math.max(delay, liveLateMinutes(a)) : null;
       return {
         verdict: "safe",
         title: t("ansSafe"),

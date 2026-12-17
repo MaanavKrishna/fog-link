@@ -77,6 +77,8 @@ export const en = {
   trustForecast: "Forecast, checked {time}",
   trustLive: "Live, checked {time}",
   trustNone: "No forecast yet",
+  trustSample: "Sample, not a real forecast",
+  trustOther: "From past winters, checked {time}",
   exampleTrip: "Example trip",
   sampleData: "Sample data: the live service isn't answering, so these numbers are not real.",
   fixtureData: "Saved from an earlier check, not live.",
@@ -123,6 +125,8 @@ export const en = {
   saferNote: "Using one only changes this plan. Book it with the airline.",
   saferLoading: "Looking for safer options…",
   saferNone: "No safer {next} later that day in the schedule.",
+  saferFailed: "Couldn't check other options just now.",
+  saferNoteTrain: "Using one only changes this plan. Book it with the railway.",
 
   // actions
   actBackup: "Have a backup ready by {time}",
@@ -299,6 +303,8 @@ export const hi: Record<StringKey, string> = {
   trustForecast: "पूर्वानुमान, {time} बजे जाँचा",
   trustLive: "लाइव, {time} बजे जाँचा",
   trustNone: "पूर्वानुमान अभी नहीं",
+  trustSample: "नमूना, असली पूर्वानुमान नहीं",
+  trustOther: "पिछली सर्दियों से, {time} बजे जाँचा",
   exampleTrip: "उदाहरण यात्रा",
   sampleData: "नमूना डेटा: लाइव सेवा जवाब नहीं दे रही, इसलिए ये आँकड़े असली नहीं हैं।",
   fixtureData: "पहले की जाँच से सहेजा हुआ, लाइव नहीं।",
@@ -341,6 +347,8 @@ export const hi: Record<StringKey, string> = {
   saferNote: "इससे सिर्फ़ यह योजना बदलती है। टिकट एयरलाइन से बुक करें।",
   saferLoading: "सुरक्षित विकल्प ढूँढ रहे हैं…",
   saferNone: "शेड्यूल में उस दिन बाद में कोई सुरक्षित {next} नहीं है।",
+  saferFailed: "अभी दूसरे विकल्प नहीं देख पाए।",
+  saferNoteTrain: "इससे सिर्फ़ यह योजना बदलती है। टिकट रेलवे से बुक करें।",
 
   actBackup: "{time} से पहले दूसरा इंतज़ाम तैयार रखें",
   actSafer: "सुरक्षित {next} चुनें",

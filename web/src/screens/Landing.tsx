@@ -49,7 +49,8 @@ export function Landing({
     return { del, at, target, day: (istDate(target) === today ? "liveDayToday" : "liveDayTomorrow") as "liveDayToday" | "liveDayTomorrow" };
   }, [delhi, Math.floor(now / HOUR_MS)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sceneVis = live?.at?.point.visibilityM ?? live?.del.visibilityM ?? null;
+  // The picture shows the hour the words name; with no forecast for it, the picture shows no reading either.
+  const sceneVis = live?.at?.point.visibilityM ?? null;
 
   const finish = (legs: Leg[]) => {
     onTrip({ legs: [...legs].sort((a, b) => toMs(a.scheduledDep) - toMs(b.scheduledDep)) });
@@ -69,6 +70,10 @@ export function Landing({
         const date = day === "today" ? istDate(now) : addDays(istDate(now), 1);
         setBusy({ key: "lookingUp", number });
         const r = await api.lookup({ mode: "flight", number, date }, lang);
+        if (r.origin !== "api") {
+          setProblem({ key: "serviceDown" });
+          return;
+        }
         const legs = r.data.legs.filter((l) => l.scheduledDep && l.scheduledArr);
         if (!r.data.found || legs.length === 0) {
           setProblem({ key: "notFound", number, date: dateLabel(date, lang) });
@@ -82,7 +87,7 @@ export function Landing({
       setBusy({ key: "reading" });
       const r = await api.parseTicket(redactTicket(raw), lang);
       let legs = r.data.legs;
-      if (legs.length === 0) {
+      if (legs.length === 0 || legs.some((l) => !l.from || !l.to || !l.number)) {
         setProblem({ key: "cantRead" });
         return;
       }

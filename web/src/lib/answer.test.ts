@@ -64,6 +64,19 @@ describe("the answer in words", () => {
     expect(composeAnswer(A, 120, "en").focus.fog?.point.visibilityM).toBe(300);
   });
 
+  it("does not count a live delay twice when the slider moves", () => {
+    // Live: the train is already expected 10 minutes late, so the API's buffer (from the expected arrival) is 170.
+    const live = {
+      ...A,
+      statuses: [{ legId: "leg-1", freshness: "live", state: "delayed", delayMinutes: 10, expectedDep: null, expectedArr: "2026-12-19T04:40:00+05:30", source: null }],
+      connections: [{ ...A.connections[0], bufferMinutes: 170 }],
+    } as unknown as TripAssessment;
+    // 20 minutes late against the schedule: 180 - 20 = 160 buffer, 10 spare, still Tight (risky from 31).
+    const x = composeAnswer(live, 20, "en");
+    expect(x.verdict).toBe("tight");
+    expect(x.detail).toContain("10 minutes to spare");
+  });
+
   it("speaks Hindi naturally", () => {
     const x = composeAnswer(A, 0, "hi");
     expect(x.title).toBe("समय कम है।");
