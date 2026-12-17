@@ -35,13 +35,15 @@ interface Props {
   statuses?: LegStatus[];
   connections?: Connection[];
   deadlines?: Deadline[];
+  /** Leg ids whose times are examples, not from a timetable. */
+  illustrative?: string[];
   headExtra?: React.ReactNode;
 }
 
 const FOG_H = 46;
 const LEG_H = 40;
 
-export function Timeline({ title, window: win, now, fog, origin, legs = [], statuses = [], connections = [], deadlines = [], headExtra }: Props) {
+export function Timeline({ title, window: win, now, fog, origin, legs = [], statuses = [], connections = [], deadlines = [], illustrative = [], headExtra }: Props) {
   const { t, lang } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const container = useElementWidth(scrollRef);
@@ -111,7 +113,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
                 <span className="tl-label">{t("legsRow")}</span>
                 <svg width={width} height={LEG_H + (connections.length ? 50 : 8)} aria-hidden="true">
                   {legs.map((l) => (
-                    <LegBlock key={l.id} leg={l} status={statusOf(l.id)} scale={scale} />
+                    <LegBlock key={l.id} leg={l} status={statusOf(l.id)} scale={scale} example={illustrative.includes(l.id)} />
                   ))}
                   {connections.map((c) => (
                     <GapBracket key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={legs} statuses={statuses} scale={scale} />
@@ -164,7 +166,7 @@ function Grid({ scale, step, lang }: { scale: TimeScale; step: number; lang: "en
             );
           })}
           {midnights.length === 0 || scale.x(midnights[0]) > 90 ? (
-            <text x={4} y={12} className="day" textAnchor="start" style={{ position: "sticky" }}>
+            <text x={4} y={12} className="day" textAnchor="start">
               {dayLabel(scale.start, lang)}
             </text>
           ) : null}
@@ -222,7 +224,7 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
     <div className="tl-row">
       <span className="tl-label">
         {t("fogRowLabel", { airport: place(f.airport.city, lang) })}
-        <span style={{ fontWeight: 500 }}>
+        <span className="weight-medium">
           {t("bandNow", { band: t(`band_${curBand}` as StringKey) })}
           {f.visibilityM !== null && f.observedAt && origin === "api" ? `, ${f.visibilityM} m` : ""}
         </span>
@@ -245,8 +247,14 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
           ) : (
             <>
               <g clipPath={`url(#${uid}-clip)`}>
-                {splitX !== null && <rect x={0} y={0} width={Math.max(0, splitX)} height={FOG_H} className="fog-fill" />}
-                <rect x={Math.max(0, splitX ?? 0)} y={0} width={scale.width} height={FOG_H} className="fog-fill fc" />
+                {/* Each run takes its band's colour as well as its height; forecast hours are a shade lighter. */}
+                {runs.map((r) => {
+                  const xs = Math.max(0, scale.x(r.start));
+                  const xe = Math.min(scale.width, scale.x(r.end));
+                  if (xe <= xs) return null;
+                  const fc = splitX === null || scale.x(r.start) >= splitX;
+                  return <rect key={`b${r.start}`} x={xs} y={0} width={xe - xs + 0.5} height={FOG_H} className={`band-${r.band}${fc ? " band-fc" : ""}`} />;
+                })}
                 {/* Slow drifting wisps inside the fog: the band reads as weather, not a bar chart. */}
                 <g className={reduced ? undefined : "fog-drift"} opacity="0.5">
                   {[8, 18, 30].map((yy, i) => (
@@ -332,7 +340,7 @@ function wisps(w: number, y: number, phase: number): string {
 
 // ---------- legs ----------
 
-function LegBlock({ leg, status, scale }: { leg: Leg; status?: LegStatus; scale: TimeScale }) {
+function LegBlock({ leg, status, scale, example }: { leg: Leg; status?: LegStatus; scale: TimeScale; example?: boolean }) {
   const { t } = useI18n();
   const sDep = scale.x(leg.scheduledDep);
   const sArr = scale.x(leg.scheduledArr);
@@ -345,7 +353,7 @@ function LegBlock({ leg, status, scale }: { leg: Leg; status?: LegStatus; scale:
   const route = `${leg.from} ${formatIST(status?.expectedDep ?? leg.scheduledDep)} → ${leg.to} ${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   const routeShort = `${formatIST(status?.expectedDep ?? leg.scheduledDep)}–${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   return (
-    <g className={`leg-block ${cls}`}>
+    <g className={`leg-block ${cls}${example ? " example" : ""}`}>
       {moved && <rect className="ghost" x={sDep} y={2} width={Math.max(4, sArr - sDep)} height={LEG_H - 4} rx={8} />}
       <rect className="body" x={eDep} y={0} width={w} height={LEG_H} rx={9} />
       {w > 64 ? (
@@ -357,14 +365,15 @@ function LegBlock({ leg, status, scale }: { leg: Leg; status?: LegStatus; scale:
           </text>
           <text x={eDep + 30} y={32} className="sub">
             {w > 230 ? route : routeShort}
+            {example ? `  (${t("exampleTime")})` : ""}
           </text>
         </>
       ) : (
-        <text x={eDep} y={-4} style={{ fill: "var(--ink)" }}>
+        <text x={eDep} y={-4} className="fill-ink">
           {label}
         </text>
       )}
-      <title>{`${leg.mode === "train" ? t("train") : t("flight")} ${leg.number}, ${route}`}</title>
+      <title>{`${leg.mode === "train" ? t("train") : t("flight")} ${leg.number}, ${route}${example ? `, ${t("exampleTime")}` : ""}`}</title>
     </g>
   );
 }
@@ -473,7 +482,7 @@ function Legend() {
       </span>
       {bands.map((b) => (
         <span className="sw" key={b}>
-          <i style={{ height: Math.round(BAND_HEIGHT[b] * 16) + 2 }} />
+          <i className={`sw-${b}`} style={{ height: Math.round(BAND_HEIGHT[b] * 16) + 2 }} />
           {t(`band_${b}` as StringKey)} <span className="num">({t(`bandRange_${b}` as StringKey)})</span>
         </span>
       ))}

@@ -387,9 +387,9 @@ function Hero({
   const { t } = useI18n();
   const win = useMemo(() => ({ start: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS, end: Math.floor(now / HOUR_MS) * HOUR_MS + 30 * HOUR_MS }), [Math.floor(now / HOUR_MS)]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div style={{ display: "grid", gap: 18 }}>
+    <div className="stack-l">
       <div className="hero">
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="stack">
           <h1>{t("heroTitle")}</h1>
           <p>{t("heroBody")}</p>
         </div>
@@ -477,7 +477,7 @@ function TripView({
     return (
       <div className="panel" role="alert">
         <p>{t("errorGeneric")}</p>
-        <div className="row" style={{ marginTop: 12 }}>
+        <div className="row mt-3">
           <button type="button" className="btn btn-primary" onClick={onRetry}>
             {t("retry")}
           </button>
@@ -492,7 +492,7 @@ function TripView({
   }
   if (!shown) {
     return (
-      <div style={{ display: "grid", gap: 14 }} aria-busy="true">
+      <div aria-busy="true" className="stack">
         <p role="status" className="muted">{t("checkingLong")}</p>
         <Skeleton h={120} />
         <Skeleton h={240} />
@@ -508,10 +508,10 @@ function TripView({
   ];
 
   return (
-    <div style={{ display: "grid", gap: 14 }} aria-busy={state.s === "loading"}>
+    <div aria-busy={state.s === "loading"} className="stack">
       <div className="trip-top">
         <VerdictCard a={a} origin={origin} example={!!trip.example} />
-        <div className="row" style={{ alignContent: "center" }}>
+        <div className="row align-center">
           <button type="button" className="btn btn-ghost" onClick={onShare}>
             <ShareIcon />
             {t("share")}
@@ -527,7 +527,7 @@ function TripView({
             </>
           )}
           {shareMsg && (
-            <span role="status" className="small" style={{ wordBreak: "break-all" }}>
+            <span role="status" className="small break-all">
               {shareMsg}
             </span>
           )}
@@ -544,10 +544,11 @@ function TripView({
         statuses={a.statuses}
         connections={a.connections}
         deadlines={deadlines}
+        illustrative={trip.illustrative}
       />
 
-      <div className="grid-2" style={{ marginTop: 0 }}>
-        <div style={{ display: "grid", gap: 14 }}>
+      <div className="grid-2 mt-0">
+        <div className="stack">
           {a.connections.map((c) => (
             <ConnectionMath key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={a.legs} />
           ))}
@@ -555,14 +556,14 @@ function TripView({
           <ActionsList actions={a.actions} now={now} />
           <Explain a={a} />
         </div>
-        <div style={{ display: "grid", gap: 14 }}>
+        <div className="stack">
           <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} illustrative={trip.illustrative} />
           {a.rights.length > 0 && (
             <section className="panel">
               <div className="panel-head">
                 <h2>{t("tabRights")}</h2>
               </div>
-              <ul className="small" style={{ margin: "0 0 10px", paddingLeft: 18 }}>
+              <ul className="small bullets after">
                 {[...new Map(a.rights.map((r) => [r.rule.id, r])).values()].slice(0, 3).map((r) => (
                   <li key={r.rule.id}>{r.rule.situation}</li>
                 ))}

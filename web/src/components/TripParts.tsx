@@ -21,7 +21,7 @@ export function orderFog<T extends { airport: { iata: string } }>(fog: T[], legs
 
 /** Join a sentence that may or may not end in a full stop. */
 export const sentence = (s: string) => (/[.!?।]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
-import { Countdown, FreshnessBadge, Signal, Skeleton, safeUrl } from "./ui";
+import { Countdown, FreshnessBadge, Signal, Skeleton, SourceLink, safeUrl } from "./ui";
 
 export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin: Origin; example?: boolean }) {
   const { t } = useI18n();
@@ -55,7 +55,7 @@ export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
     <div className="panel">
       <div className="panel-head">
         <h2>{t("connectionAt", { place: where })}</h2>
-        <span className="row small" style={{ gap: 6 }}>
+        <span className="row small gap-xs">
           <Signal verdict={c.verdict} small />
           <strong>{t(`verdict_${c.verdict}` as StringKey)}</strong>
         </span>
@@ -78,7 +78,7 @@ export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
         {spare !== null && (
           <div>
             <span className="numlabel">=</span>
-            <span className="bignum" style={{ color: spare < 0 ? "var(--risky)" : undefined }}>
+            <span className={`bignum${spare < 0 ? " is-risky" : ""}`}>
               {spare > 0 ? "+" : ""}
               {spare}
               <small>min</small>
@@ -86,7 +86,7 @@ export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
           </div>
         )}
       </div>
-      <button type="button" className="linkish small" style={{ marginTop: 12 }} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button type="button" className="linkish small mt-3" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {open ? t("hideMath") : t("showMath")}
       </button>
       {open && (
@@ -126,9 +126,7 @@ export function ActionsList({ actions, now }: { actions: Action[]; now: number }
               {a.detail && <p>{a.detail}</p>}
               {a.link && safeUrl(a.link.url) && (
                 <p>
-                  <a href={safeUrl(a.link.url)!} target="_blank" rel="noopener noreferrer">
-                    {a.link.label}
-                  </a>
+                  <SourceLink url={a.link.url}>{a.link.label}</SourceLink>
                 </p>
               )}
             </div>
@@ -203,7 +201,7 @@ function LegCard({
           <FreshnessBadge freshness={status?.freshness ?? "schedule"} source={status?.source} origin={origin} />
         )}
         {onRemove && (
-          <button type="button" className="linkish small muted" style={{ marginLeft: "auto" }} onClick={onRemove}>
+          <button type="button" className="linkish small muted ml-auto" onClick={onRemove}>
             {t("removeLeg", { n })}
           </button>
         )}
@@ -221,7 +219,7 @@ function LegCard({
         <div className="line" aria-hidden="true" />
         <div className="end">
           <div className="t">
-            {arrMoved && <s style={{ marginRight: 6, marginLeft: 0 }}>{formatIST(leg.scheduledArr)}</s>}
+            {arrMoved && <s className="strike-before">{formatIST(leg.scheduledArr)}</s>}
             {formatIST(arr)}
           </div>
           <div className="code">{leg.toName ? `${place(leg.toName, lang)} (${leg.to})` : leg.to}</div>
@@ -274,7 +272,7 @@ export function Explain({ a }: { a: TripAssessment }) {
         {res && res !== "error" && res.origin !== "api" && <FreshnessBadge freshness="sample" origin={res.origin} />}
       </div>
       {res === null && (
-        <div style={{ display: "grid", gap: 8 }}>
+        <div className="stack-xs">
           <Skeleton />
           <Skeleton w="80%" />
         </div>
@@ -282,10 +280,10 @@ export function Explain({ a }: { a: TripAssessment }) {
       {res === "error" && <p className="muted">{t("explainUnavailable")}</p>}
       {res && res !== "error" && (
         <>
-          <p lang={lang} style={{ fontSize: "var(--step-1)", lineHeight: 1.5, whiteSpace: "pre-line" }}>
+          <p lang={lang} className="lead pre-line">
             {res.r.text}
           </p>
-          <p className="small muted" style={{ marginTop: 8 }}>
+          <p className="small muted mt-2">
             {res.r.generatedBy === "model" ? t("explainByModel") : t("explainByTemplate")}
           </p>
         </>

@@ -74,7 +74,7 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
 
       {legs.length > 0 && (
         <>
-          <ul className="legs" style={{ marginTop: 16 }}>
+          <ul className="legs mt-4">
             {legs.map((l, i) => (
               <li key={l.id} className="leg">
                 <div className="leg-top">
@@ -84,7 +84,7 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
                     {l.from} {formatIST(l.scheduledDep)} → {l.to} {formatIST(l.scheduledArr)}
                   </span>
                   <span className="muted small num">{istDate(l.scheduledDep)}</span>
-                  <button type="button" className="linkish small muted" style={{ marginLeft: "auto" }} onClick={() => setLegs(legs.filter((x) => x.id !== l.id))}>
+                  <button type="button" className="linkish small muted ml-auto" onClick={() => setLegs(legs.filter((x) => x.id !== l.id))}>
                     {t("removeLeg", { n: i + 1 })}
                   </button>
                 </div>
@@ -92,13 +92,13 @@ export function TripEditor({ initial, transferMinutes, onSubmit, busy }: Props) 
             ))}
           </ul>
           {legs.length > 1 && (
-            <div className="field" style={{ marginTop: 12, maxWidth: 360 }}>
+            <div className="field mt-3 narrow">
               <label htmlFor={`${id}-tr`}>{t("transferLabel")}</label>
               <input id={`${id}-tr`} inputMode="numeric" pattern="[0-9]*" value={transfer} onChange={(e) => setTransfer(e.target.value.replace(/\D/g, ""))} />
               <span className="small muted">{t("transferHint")}</span>
             </div>
           )}
-          <div className="row" style={{ marginTop: 14 }}>
+          <div className="row mt-4">
             <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onSubmit(legs, transfer ? Number(transfer) : undefined)}>
               {busy ? t("checking") : t("checkTrip")}
             </button>
@@ -140,7 +140,7 @@ function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
     }
   };
   return (
-    <div style={{ display: "grid", gap: 10 }}>
+    <div className="stack-s">
       <div className="field">
         <label htmlFor={id}>{t("pasteLabel")}</label>
         <textarea id={id} value={text} placeholder={t("pastePlaceholder")} aria-describedby={`${id}-p`} onChange={(e) => setText(e.target.value)} />
@@ -162,7 +162,7 @@ function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
         <div role="status" className={msg.kind === "low" ? "small" : "err"}>
           {msg.kind === "low" ? t("parsedLowConfidence") : msg.kind === "none" ? t("parsedNone") : t("errorGeneric")}
           {msg.notes.length > 0 && (
-            <ul className="small muted" style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            <ul className="small muted bullets mt-1">
               {msg.notes.map((n, i) => (
                 <li key={i}>{n}</li>
               ))}
@@ -218,7 +218,7 @@ function LegForm({ onLeg, prefill }: { onLeg: (l: Leg) => void; prefill?: Leg | 
   };
 
   return (
-    <form onSubmit={submit} noValidate style={{ display: "grid", gap: 10 }}>
+    <form onSubmit={submit} noValidate className="stack-s">
       <div className="seg" role="group" aria-label={t("mode")}>
         <button type="button" aria-pressed={mode === "train"} onClick={() => setMode("train")}>
           {t("train")}

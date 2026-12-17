@@ -3,7 +3,7 @@ import type { Origin, SourceRef } from "../api/types";
 import { api } from "../api/client";
 import { dateLabel, useI18n } from "../i18n/i18n";
 import { CloseIcon } from "./Icons";
-import { FreshnessBadge, Skeleton, safeUrl } from "./ui";
+import { FreshnessBadge, Skeleton, SourceLink, safeUrl } from "./ui";
 
 export function SourcesSheet({ open, focus, extra, extraOrigin, onClose }: { open: boolean; focus?: SourceRef; extra: SourceRef[]; extraOrigin: Origin; onClose: () => void }) {
   const { t, lang } = useI18n();
@@ -58,15 +58,15 @@ export function SourcesSheet({ open, focus, extra, extraOrigin, onClose }: { ope
         <ul className="src-list">
           {all.map(({ s, origin }) => (
             <li key={s.id} id={`src-${s.id}`} style={focus?.id === s.id ? { background: "var(--lamp-soft)", padding: "10px 8px", borderRadius: 8 } : undefined}>
-              <div className="row" style={{ gap: 8 }}>
+              <div className="row gap-xs">
                 <FreshnessBadge freshness={s.freshness} origin={origin} source={null} />
                 {s.asOf && <span className="small muted">{dateLabel(s.asOf, lang)}</span>}
               </div>
               <span>{s.label}</span>
               {safeUrl(s.url) && (
-                <a className="small" href={safeUrl(s.url)!} target="_blank" rel="noopener noreferrer">
+                <SourceLink className="small" url={s.url}>
                   {s.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                </a>
+                </SourceLink>
               )}
             </li>
           ))}

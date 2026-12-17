@@ -60,7 +60,7 @@ export default async function SharedTrip({ params }: { params: Promise<{ code: s
 
 function InvalidLink() {
   return (
-    <main className="shell" style={{ paddingTop: 48, display: "grid", gap: 16, maxWidth: 560 }}>
+    <main className="shell stack page-narrow">
       <h1 style={{ fontSize: "var(--step-3)" }}>This trip link does not work</h1>
       <p className="muted">
         It may have been cut short when it was copied. Ask for the link again, or check your own trip.

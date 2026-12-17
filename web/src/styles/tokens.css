@@ -1,0 +1,133 @@
+/* Fog Link design tokens. The single source of truth: components read only these custom properties.
+   Palette: fog paper by day, night fog by night, sodium-lamp amber for "now" and actions.
+   Verdicts echo a three-aspect railway signal and always come with a word and a lamp position.
+   Contrast ratios measured for these values are recorded in web/DESIGN.md. */
+
+:root {
+  /* type: IBM Plex Sans for Latin, IBM Plex Sans Devanagari for Hindi (same family, matched metrics),
+     IBM Plex Sans Condensed for times and countdowns (tabular figures, departure-board feel) */
+  --font: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
+  --font-num: "IBM Plex Sans Condensed", "IBM Plex Sans", "IBM Plex Sans Devanagari", sans-serif;
+  --text-micro: 0.6875rem; /* 11px: labels drawn inside the timeline */
+  --text-xs: 0.75rem; /* 12px: badges, axis labels */
+  --step--1: 0.8125rem; /* 13px: secondary text */
+  --step-0: 1rem;
+  --step-1: 1.1875rem;
+  --step-2: 1.5rem; /* times, countdowns */
+  --step-3: 2.125rem;
+  --step-4: 3rem; /* verdict word, desktop headline */
+  --leading: 1.5;
+  --leading-hi: 1.62; /* Devanagari needs room for matras above and below */
+  --leading-tight: 1.1;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+
+  /* spacing: 4-point scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  --gutter: var(--space-4);
+  --measure: 62ch;
+
+  /* radii */
+  --r-xs: 2px;
+  --r-s: 6px;
+  --r-m: 12px;
+  --r-l: 18px;
+  --r-pill: 999px;
+
+  /* motion: only where it explains a change of time */
+  --dur-fast: 150ms;
+  --dur-tick: 800ms; /* the now line moving */
+  --dur-pulse: 900ms; /* a countdown reaching zero */
+  --dur-reveal: 1100ms; /* the fog band rolling in */
+  --dur-drift: 40s; /* wisps inside the fog */
+  --dur-shimmer: 1.4s;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-linear: linear;
+
+  /* timeline geometry */
+  --tl-fog-h: 46px;
+  --tl-leg-h: 40px;
+
+  /* signal lamps: fixed in both themes, always on the dark housing */
+  --lamp-red: #ff4b3e;
+  --lamp-amber: #ffb020;
+  --lamp-green: #29d391;
+  --lamp-off: #3a4955;
+  --on-lamp: #1a1000; /* text on the sodium lamp fill */
+}
+
+[data-theme="light"] {
+  --bg: #e2e7ea;
+  --surface: #f4f6f7;
+  --surface-2: #eaeef0;
+  --ink: #102030;
+  --muted: #4a5a66;
+  --line: #c3ccd2;
+  --lamp: #f29a1f;
+  --lamp-ink: #8f4c00;
+  --lamp-soft: #fbe6c6;
+  --safe: #0f6e4b;
+  --safe-soft: #d3ece1;
+  --tight: #8f4c00;
+  --tight-soft: #fbe6c6;
+  --risky: #b0241c;
+  --risky-soft: #f7d9d6;
+  /* fog bands: denser fog is darker on fog paper */
+  --fog-clear: #c3ccd2;
+  --fog-mist: #a9b5bd;
+  --fog-fog: #7d8c97;
+  --fog-dense: #56636d;
+  --fog: var(--fog-fog);
+  --fog-hi: #a9b5bd;
+  --unlit: #c8d0d5;
+  --housing: #1b2a37;
+  --focus: #0b5cad;
+  --shadow-1: 0 1px 0 rgba(16, 32, 48, 0.06), 0 8px 24px -12px rgba(16, 32, 48, 0.25);
+  --scrim: rgba(8, 14, 20, 0.55);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0d151d;
+  --surface: #15212b;
+  --surface-2: #1b2934;
+  --ink: #e8eef2;
+  --muted: #9cadb9;
+  --line: #2b3b48;
+  --lamp: #f5a623;
+  --lamp-ink: #ffc069;
+  --lamp-soft: #3a2a10;
+  --safe: #5fd3a5;
+  --safe-soft: #12362a;
+  --tight: #ffc069;
+  --tight-soft: #3a2a10;
+  --risky: #ff7b6e;
+  --risky-soft: #40171a;
+  /* fog bands: denser fog glows paler against the night */
+  --fog-clear: #2b3b48;
+  --fog-mist: #6f7f8b;
+  --fog-fog: #a9b6bf;
+  --fog-dense: #dfe6ea;
+  --fog: var(--fog-fog);
+  --fog-hi: #eef3f6;
+  --unlit: #2a3742;
+  --housing: #070c11;
+  --focus: #7cc4ff;
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.3), 0 10px 30px -14px rgba(0, 0, 0, 0.8);
+  --scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+@media (min-width: 760px) {
+  :root {
+    --gutter: var(--space-7);
+  }
+}

@@ -9,6 +9,22 @@ export function safeUrl(u: string | undefined | null): string | null {
   return u && /^https?:\/\//i.test(u) ? u : null;
 }
 
+/**
+ * Source link primitive: opens an outside document in a new tab without passing this page's address or
+ * a handle to it. Renders plain text when the URL is not an http(s) link. Says it opens a new tab.
+ */
+export function SourceLink({ url, children, className }: { url: string | undefined | null; children: React.ReactNode; className?: string }) {
+  const { t } = useI18n();
+  const href = safeUrl(url);
+  if (!href) return <span className={className}>{children}</span>;
+  return (
+    <a className={`source-link${className ? ` ${className}` : ""}`} href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="sr-only"> ({t("opensNewTab")})</span>
+    </a>
+  );
+}
+
 // ---------- shared UI context ----------
 
 interface Ui {
