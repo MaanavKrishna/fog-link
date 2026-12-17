@@ -101,11 +101,13 @@ export function tripWindow(
   now: number,
   padHours = 1.5,
   minHours = 10,
+  /** Stretch the window to include "now" only when now is at most this many hours before the trip. */
+  pullNowHours = 12,
 ): { start: number; end: number } {
   if (spans.length === 0) return { start: now - HOUR_MS, end: now + 29 * HOUR_MS };
   let start = Math.min(...spans.map((s) => s.start)) - padHours * HOUR_MS;
   let end = Math.max(...spans.map((s) => s.end)) + padHours * HOUR_MS;
-  if (now < start && start - now < 12 * HOUR_MS) start = now - HOUR_MS / 2;
+  if (now < start && start - now < pullNowHours * HOUR_MS) start = now - HOUR_MS / 2;
   if (now > end && now - end < 6 * HOUR_MS) end = now + HOUR_MS / 2;
   if (end - start < minHours * HOUR_MS) {
     const extra = minHours * HOUR_MS - (end - start);

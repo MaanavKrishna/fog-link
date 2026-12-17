@@ -503,7 +503,8 @@ function TripView({
       const base = legSpan(l);
       return { start: Math.min(base.start, s?.expectedDep ? toMs(s.expectedDep) : Infinity), end: Math.max(base.end, s?.expectedArr ? toMs(s.expectedArr) : 0) };
     });
-    return tripWindow(spans, minute * 60_000);
+    // Tight window around the trip so the whole trip fits a phone screen; "now" is drawn at the edge if outside.
+    return tripWindow(spans, minute * 60_000, 1, 8, 3);
   }, [trip, shown, Math.floor(minute / 15)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.s === "error" && !shown) {
@@ -577,6 +578,8 @@ function TripView({
         connections={a.connections}
         deadlines={deadlines}
         illustrative={trip.illustrative}
+        exposures={a.exposures}
+        fit
       />
 
       <div className="grid-2 mt-0">

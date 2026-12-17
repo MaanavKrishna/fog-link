@@ -82,9 +82,9 @@
   --risky-soft: #f7d9d6;
   /* fog bands: denser fog is darker on fog paper */
   --fog-clear: #c3ccd2;
-  --fog-mist: #a9b5bd;
-  --fog-fog: #7d8c97;
-  --fog-dense: #56636d;
+  --fog-mist: #a3b3be;
+  --fog-fog: #6b7e8c;
+  --fog-dense: #2f3f4c;
   --fog: var(--fog-fog);
   --fog-hi: #a9b5bd;
   --unlit: #c8d0d5;
@@ -113,9 +113,9 @@
   --risky-soft: #40171a;
   /* fog bands: denser fog glows paler against the night */
   --fog-clear: #2b3b48;
-  --fog-mist: #7f8f9b;
-  --fog-fog: #a9b6bf;
-  --fog-dense: #dfe6ea;
+  --fog-mist: #5b6b78;
+  --fog-fog: #9fb0bc;
+  --fog-dense: #f0f4f7;
   --fog: var(--fog-fog);
   --fog-hi: #eef3f6;
   --unlit: #2a3742;

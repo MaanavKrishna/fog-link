@@ -1556,7 +1556,7 @@ footer.foot {
   fill: var(--fog-dense);
 }
 .band-fc {
-  opacity: 0.7;
+  opacity: 0.88;
 }
 .legend .sw i.sw-mist {
   background: var(--fog-mist);
@@ -1657,4 +1657,50 @@ footer.foot {
   .conn-nums .numlabel {
     font-size: var(--text-xs);
   }
+}
+
+.leg-mark {
+  stroke: var(--ink);
+  stroke-opacity: 0.35;
+  stroke-dasharray: 1 3;
+}
+.fog-chip-bg {
+  fill: var(--surface);
+  stroke: var(--line);
+}
+.fog-chip text {
+  font-size: var(--text-micro);
+  font-weight: var(--weight-bold);
+  fill: var(--ink);
+}
+.now-edge {
+  position: absolute;
+  bottom: 2px;
+  background: var(--lamp);
+  color: var(--on-lamp);
+  font-size: var(--text-micro);
+  font-weight: var(--weight-bold);
+  padding: 2px var(--space-2);
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+  z-index: 2;
+  font-family: var(--font-num);
+}
+.now-edge.left {
+  left: var(--space-2);
+}
+.now-edge.left::before {
+  content: "← ";
+}
+.now-edge.right {
+  right: var(--space-2);
+}
+.now-edge.right::after {
+  content: " →";
+}
+.leg-block text.narrow {
+  font-size: var(--text-micro);
+}
+.leg-block text.outside {
+  fill: var(--ink);
 }

@@ -1,7 +1,7 @@
 // The signature element: one time axis, the fog band for each airport, the traveller's legs, the gap
 // between them, deadlines, and "now". Everything is drawn from one time-to-pixel scale.
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
-import type { AirportFog, Connection, FogPoint, Leg, LegStatus, Origin, Verdict } from "../api/types";
+import type { AirportFog, Connection, FogBand, FogExposure, FogPoint, Leg, LegStatus, Origin, TripAssessment, Verdict } from "../api/types";
 import { dayLabel, place, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { BAND_HEIGHT, fogRuns, observedUntil, variations } from "../lib/fog";
@@ -38,20 +38,25 @@ interface Props {
   deadlines?: Deadline[];
   /** Leg ids whose times are examples, not from a timetable. */
   illustrative?: string[];
+  /** Forecast band at each leg's departure and arrival, to mark where a leg meets fog. */
+  exposures?: TripAssessment["exposures"];
+  /** Fit the whole window to the container (trip view); otherwise keep a readable hour width and scroll. */
+  fit?: boolean;
   headExtra?: React.ReactNode;
 }
 
-const FOG_H = 46;
+const FOG_H = 52;
 const LEG_H = 40;
 
-export function Timeline({ title, window: win, now, fog, origin, legs = [], statuses = [], connections = [], deadlines = [], illustrative = [], headExtra }: Props) {
+export function Timeline({ title, window: win, now, fog, origin, legs = [], statuses = [], connections = [], deadlines = [], illustrative = [], exposures = [], fit = false, headExtra }: Props) {
   const { t, lang } = useI18n();
   const scrollRef = useRef<HTMLDivElement>(null);
   const container = useElementWidth(scrollRef);
   const reduced = useReducedMotion();
   const uid = useId().replace(/:/g, "");
 
-  const width = container > 0 ? timelineWidth(container, win.start, win.end, 30) : 0;
+  const hours = (win.end - win.start) / HOUR_MS;
+  const width = container > 0 ? timelineWidth(container, win.start, win.end, fit ? (hours <= 36 ? 0 : 12) : 30) : 0;
   const scale = useMemo(() => (width > 0 ? createTimeScale(win.start, win.end, width) : null), [win.start, win.end, width]);
   const pxPerHour = scale ? scale.w(HOUR_MS) : 0;
   const step = tickStepHours(pxPerHour);
@@ -95,7 +100,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
       >
         {scale && (
           <div className="tl-content" style={{ width }}>
-            <Grid scale={scale} step={step} lang={lang} />
+            <Grid scale={scale} step={step} lang={lang} marks={legs.flatMap((l) => [statusOf(l.id)?.expectedDep ?? l.scheduledDep, statusOf(l.id)?.expectedArr ?? l.scheduledArr])} />
 
             {fog.map((f) => (
               <FogRow key={f.airport.iata} f={f} scale={scale} origin={origin} reduced={reduced} uid={`${uid}-${f.airport.iata}`} now={now} />
@@ -109,9 +114,16 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
             {legs.length > 0 && (
               <div className="tl-row">
                 <span className="tl-label">{t("legsRow")}</span>
-                <svg width={width} height={LEG_H + (connections.length ? 50 : 8)} aria-hidden="true">
+                <svg width={width} height={LEG_H + (connections.length ? 74 : 30)} aria-hidden="true">
                   {legs.map((l) => (
-                    <LegBlock key={l.id} leg={l} status={statusOf(l.id)} scale={scale} example={illustrative.includes(l.id)} />
+                    <LegBlock
+                      key={l.id}
+                      leg={l}
+                      status={statusOf(l.id)}
+                      scale={scale}
+                      example={illustrative.includes(l.id)}
+                      exposure={exposures.find((e) => e.legId === l.id)?.exposure}
+                    />
                   ))}
                   {connections.map((c) => (
                     <GapBracket key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={legs} statuses={statuses} scale={scale} />
@@ -122,6 +134,13 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
 
             {deadlines.length > 0 && <DeadlineRow deadlines={deadlines} scale={scale} now={now} />}
 
+            {!showNow && legs.length > 0 && (
+              <div className={`now-edge ${now < win.start ? "left" : "right"}`} aria-hidden="true">
+                {now < win.start
+                  ? t("nowBefore", { time: formatIST(now), h: Math.round((win.start - now) / HOUR_MS) })
+                  : t("nowAfter", { time: formatIST(now) })}
+              </div>
+            )}
             {showNow && (
               <div className="now-line" style={{ transform: `translateX(${nowX}px)` }} aria-hidden="true">
                 <span>
@@ -142,7 +161,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
 
 // ---------- axis and grid ----------
 
-function Grid({ scale, step, lang }: { scale: TimeScale; step: number; lang: "en" | "hi" }) {
+function Grid({ scale, step, lang, marks = [] }: { scale: TimeScale; step: number; lang: "en" | "hi"; marks?: string[] }) {
   const ticks = hourTicks(scale.start, scale.end, step);
   const midnights = hourTicks(scale.start, scale.end, 24);
   return (
@@ -150,6 +169,10 @@ function Grid({ scale, step, lang }: { scale: TimeScale; step: number; lang: "en
       <svg className="tl-grid" width={scale.width} height="100%" style={{ position: "absolute", inset: 0, height: "100%" }} aria-hidden="true">
         {ticks.map((tk) => (
           <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={40} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
+        ))}
+        {/* Each leg's departure and arrival run up through the fog rows, so the eye can read the band there. */}
+        {marks.map((m, i) => (
+          <line key={`m${i}`} x1={scale.x(m)} x2={scale.x(m)} y1={40} y2="100%" className="leg-mark" />
         ))}
       </svg>
       <div className="tl-row">
@@ -338,7 +361,7 @@ function wisps(w: number, y: number, phase: number): string {
 
 // ---------- legs ----------
 
-function LegBlock({ leg, status, scale, example }: { leg: Leg; status?: LegStatus; scale: TimeScale; example?: boolean }) {
+function LegBlock({ leg, status, scale, example, exposure }: { leg: Leg; status?: LegStatus; scale: TimeScale; example?: boolean; exposure?: FogExposure }) {
   const { t } = useI18n();
   const sDep = scale.x(leg.scheduledDep);
   const sArr = scale.x(leg.scheduledArr);
@@ -354,7 +377,7 @@ function LegBlock({ leg, status, scale, example }: { leg: Leg; status?: LegStatu
     <g className={`leg-block ${cls}${example ? " example" : ""}`}>
       {moved && <rect className="ghost" x={sDep} y={2} width={Math.max(4, sArr - sDep)} height={LEG_H - 4} rx={8} />}
       <rect className="body" x={eDep} y={0} width={w} height={LEG_H} rx={9} />
-      {w > 64 ? (
+      {w > 96 ? (
         <>
           <ModeGlyph mode={leg.mode} x={eDep + 8} y={10} />
           <text x={eDep + 30} y={17}>
@@ -366,13 +389,56 @@ function LegBlock({ leg, status, scale, example }: { leg: Leg; status?: LegStatu
             {example ? `  (${t("exampleTime")})` : ""}
           </text>
         </>
+      ) : w > 40 ? (
+        // Short legs (a flight on a fitted phone timeline): number and departure time, no icon.
+        <>
+          <text x={eDep + w / 2} y={17} textAnchor="middle" className="narrow">
+            {label}
+          </text>
+          <text x={eDep + w / 2} y={32} textAnchor="middle" className="sub">
+            {formatIST(status?.expectedDep ?? leg.scheduledDep)}
+          </text>
+        </>
       ) : (
-        <text x={eDep} y={-4} className="fill-ink">
+        <text x={eDep} y={-4} className="outside">
           {label}
         </text>
       )}
+      <FogChips dep={exposure?.forecastBandAtDep ?? null} arr={exposure?.forecastBandAtArr ?? null} x1={eDep} x2={eDep + w} />
       <title>{`${leg.mode === "train" ? t("train") : t("flight")} ${leg.number}, ${route}${example ? `, ${t("exampleTime")}` : ""}`}</title>
     </g>
+  );
+}
+
+/** Where a leg meets fog: a chip under each end naming the forecast band, filled with that band's colour. */
+function FogChips({ dep, arr, x1, x2 }: { dep: FogBand | null; arr: FogBand | null; x1: number; x2: number }) {
+  const { t } = useI18n();
+  const show = (b: FogBand | null): b is FogBand => !!b && b !== "clear";
+  const chip = (b: FogBand, x: number, anchor: "start" | "end", key: string) => {
+    const label = t(`band_${b}` as StringKey);
+    const w = label.length * 6.6 + 24;
+    const left = anchor === "start" ? x : x - w;
+    return (
+      <g key={key} className="fog-chip">
+        <rect x={left} y={LEG_H + 3} width={w} height={18} rx={9} className="fog-chip-bg" />
+        <rect x={left + 4} y={LEG_H + 7} width={10} height={10} rx={2} className={`band-${b}`} />
+        <text x={left + 18} y={LEG_H + 16}>
+          {label}
+        </text>
+      </g>
+    );
+  };
+  const both = show(dep) && show(arr);
+  const room = x2 - x1 > 150;
+  if (both && !room) {
+    const worse = BAND_HEIGHT[dep] >= BAND_HEIGHT[arr] ? dep : arr;
+    return chip(worse, worse === arr ? x2 : x1, worse === arr ? "end" : "start", "w");
+  }
+  return (
+    <>
+      {show(dep) && chip(dep, x1, "start", "d")}
+      {show(arr) && chip(arr, x2, "end", "a")}
+    </>
   );
 }
 
@@ -401,7 +467,7 @@ function GapBracket({ c, legs, statuses, scale }: { c: Connection; legs: Leg[]; 
   const x2 = scale.x(b.scheduledDep);
   const lo = Math.min(x1, x2);
   const hi = Math.max(x1, x2);
-  const y = LEG_H + 6;
+  const y = LEG_H + 28;
   const v: Verdict = c.verdict;
   const text = c.bufferMinutes === null ? t("bufferUnknown") : t("minutesShort", { n: c.bufferMinutes });
   const word = t(`verdict_${v}` as StringKey);
