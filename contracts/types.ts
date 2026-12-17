@@ -67,9 +67,33 @@ export interface ScheduledFlight {
 export interface OnTimeRecord {
   airport: string; // IATA
   airline: string; // IATA or "ALL"
-  month: string; // "2026-01"
+  month: string; // "2026-01", or "2026-01/2026-02" for a fog-season record
   onTimePct: number;
   note?: string;
+  /** v1.3: "fog-season" rows are the mean of the listed months; plain monthly rows omit `kind`. */
+  kind?: "month" | "fog-season";
+  months?: string[];
+  inputs?: { month: string; onTimePct: number }[];
+}
+
+/** v1.3: data/out/trains.json. `days` are the days the train leaves its SOURCE (1 = Monday). */
+export interface TrainTimetable {
+  number: string;
+  name: string;
+  days: number[];
+  // `day` (1 = source day) is the day of `dep`, or of `arr` at the last stop. An `arr` later in the clock than `dep`
+  // at the same stop was the evening before (a halt across midnight).
+  stops: { code: string; name?: string; arr: string | null; dep: string | null; day: number }[];
+  source: SourceRef; // asOf = the timetable's publication date
+}
+
+/** v1.3: GET /lookup. Legs filled from the published schedule or timetable for that date. */
+export interface LookupResult {
+  found: boolean;
+  legs: Leg[]; // a flight number can fly several sectors; a train gives one leg per from/to asked
+  stops?: { code: string; name?: string; arr: string | null; dep: string | null; day: number }[]; // trains
+  note?: string;
+  source: SourceRef | null;
 }
 
 export interface Rule {

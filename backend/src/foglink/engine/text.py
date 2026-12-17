@@ -337,6 +337,31 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "कुछ रवानगी समय नहीं मिले, इसलिए यात्राएँ लिखे गए क्रम में रखी गई हैं।",
     },
     "ticket.leg_note": {"en": "{number}: {note}", "hi": "{number}: {note}"},
+    # ---- lookup
+    "lookup.flight_none": {
+        "en": "{number} is not in the DGCA schedule on {date}.",
+        "hi": "{number}, {date} को DGCA समय-सारणी में नहीं है।",
+    },
+    "lookup.flight_sectors": {
+        "en": "This flight number flies {count} sectors that day; keep the one you are on.",
+        "hi": "यह फ़्लाइट नंबर उस दिन {count} हिस्सों में उड़ता है; जिसमें आप हैं, वही रखें।",
+    },
+    "lookup.no_timetable": {
+        "en": "No train timetable data is loaded yet, so trains cannot be looked up; enter the times yourself.",
+        "hi": "अभी ट्रेन की समय-सारणी उपलब्ध नहीं है, इसलिए ट्रेन खोजी नहीं जा सकती; समय ख़ुद भरें।",
+    },
+    "lookup.train_unknown": {
+        "en": "Train {number} is not in the timetable data.",
+        "hi": "ट्रेन {number} समय-सारणी में नहीं है।",
+    },
+    "lookup.train_stations": {
+        "en": "Train {number} does not run between those stations in that order; pick from its stops.",
+        "hi": "ट्रेन {number} उन स्टेशनों के बीच उस क्रम में नहीं चलती; उसके स्टेशनों में से चुनें।",
+    },
+    "lookup.train_not_running": {
+        "en": "Train {number} does not reach that station on {date} by its timetable.",
+        "hi": "समय-सारणी के अनुसार ट्रेन {number}, {date} को उस स्टेशन पर नहीं पहुँचती।",
+    },
     # ---- examples
     "ex.train_flight.title": {
         "en": "Overnight train into Delhi, then a morning flight to Bengaluru",

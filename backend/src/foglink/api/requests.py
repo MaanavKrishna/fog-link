@@ -52,6 +52,13 @@ def code(value: str, field: str) -> str:
     return upper
 
 
+def number(value: str) -> str:
+    cleaned = value.strip()
+    if not NUMBER_RE.fullmatch(cleaned):
+        raise BadRequest(f"number: {_short(value)} is not a train or flight number")
+    return cleaned
+
+
 def icao(value: str) -> str:
     upper = value.strip().upper()
     if not ICAO_RE.fullmatch(upper):

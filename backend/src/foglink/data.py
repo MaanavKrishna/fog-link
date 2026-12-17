@@ -22,6 +22,7 @@ from foglink.engine.contract import (
     ScheduledFlight,
     SourceRef,
     Station,
+    TrainTimetable,
 )
 from foglink.engine.decode import from_json
 
@@ -29,8 +30,9 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = BACKEND_DIR.parent / "data" / "out"
 STAND_IN_DIR = BACKEND_DIR / "tests" / "data"
 
-FILES = ("airports", "fog_climatology", "schedule", "on_time", "rules", "sources", "stations")
-Origin = Literal["data/out", "stand-in"]
+FILES = ("airports", "fog_climatology", "schedule", "on_time", "rules", "sources", "stations", "trains")
+OPTIONAL = {"trains"}  # not every build has a train timetable; without one, train lookups say so
+Origin = Literal["data/out", "stand-in", "missing"]
 
 
 @dataclass
@@ -42,10 +44,15 @@ class DataSet:
         real = self.data_dir / f"{name}.json"
         if real.exists():
             return real, "data/out"
-        return self.stand_in_dir / f"{name}.json", "stand-in"
+        stand_in = self.stand_in_dir / f"{name}.json"
+        if name in OPTIONAL and not stand_in.exists():
+            return stand_in, "missing"
+        return stand_in, "stand-in"
 
     def _load(self, name: str) -> Any:
-        path, _ = self._path(name)
+        path, origin = self._path(name)
+        if origin == "missing":
+            return []
         with path.open(encoding="utf-8") as fh:
             return json.load(fh)
 
@@ -75,6 +82,10 @@ class DataSet:
     @cached_property
     def sources(self) -> list[SourceRef]:
         return from_json(list[SourceRef], self._load("sources"))
+
+    @cached_property
+    def trains(self) -> dict[str, TrainTimetable]:
+        return {t.number: t for t in from_json(list[TrainTimetable], self._load("trains"))}
 
     @cached_property
     def stations(self) -> dict[str, Station]:

@@ -26,6 +26,8 @@ from foglink.engine.contract import (
     Lang,
     Leg,
     LegStatus,
+    LookupResult,
+    Mode,
     PlanOption,
     Pulse,
     Rule,
@@ -35,6 +37,7 @@ from foglink.engine.contract import (
 )
 from foglink.engine.examples import ExampleTrip, build_examples
 from foglink.engine.exposure import leg_exposure
+from foglink.engine.lookup import lookup_flight, lookup_train
 from foglink.engine.planner import plan_flights
 from foglink.engine.pulse import build_pulse
 from foglink.engine.rules import localise_rule
@@ -202,6 +205,13 @@ class Services:
         fog = self.fog_by_iata([o.iata, d.iata])
         exposure = self._flight_exposure(fog, lang)
         return plan_flights(self.data.schedule, o.iata, d.iata, day, exposure, self.data.on_time, lang)
+
+    def lookup(
+        self, mode: Mode, number: str, day: date, board: str | None, alight: str | None, lang: Lang = "en"
+    ) -> LookupResult:
+        if mode == "flight":
+            return lookup_flight(self.data.schedule, number, day, self.data.source("dgca-schedule"), lang)
+        return lookup_train(self.data.trains, number, day, board, alight, lang)
 
     def examples(self, lang: Lang = "en") -> list[ExampleTrip]:
         """Example trips for tomorrow (IST), so the demo always shows a night-before view."""

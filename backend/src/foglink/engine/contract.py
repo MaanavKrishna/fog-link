@@ -127,12 +127,39 @@ class ScheduledFlight:
 
 
 @dataclass(frozen=True)
+class OnTimeInput:
+    month: str
+    onTimePct: float
+
+
+@dataclass(frozen=True)
 class OnTimeRecord:
     airport: str
     airline: str
     month: str
     onTimePct: float
     note: str | None = opt()
+    kind: Literal["month", "fog-season"] | None = opt()
+    months: list[str] | None = opt()
+    inputs: list[OnTimeInput] | None = opt()
+
+
+@dataclass(frozen=True)
+class TrainStop:
+    code: str
+    arr: str | None
+    dep: str | None
+    day: int
+    name: str | None = opt()
+
+
+@dataclass(frozen=True)
+class TrainTimetable:
+    number: str
+    name: str
+    days: list[int]
+    stops: list[TrainStop]
+    source: SourceRef
 
 
 @dataclass(frozen=True)
@@ -193,6 +220,15 @@ class Leg:
     classOrFare: str | None = opt()
     farePaid: float | None = opt()
     linkedToPrevious: bool | None = opt()
+
+
+@dataclass(frozen=True)
+class LookupResult:
+    found: bool
+    legs: list[Leg]
+    source: SourceRef | None
+    stops: list[TrainStop] | None = opt()
+    note: str | None = opt()
 
 
 @dataclass(frozen=True)

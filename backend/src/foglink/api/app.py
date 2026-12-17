@@ -146,6 +146,21 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
         when = req.plan_date(day, req.today_ist(s.clock()))
         return _ok(s.plan(req.code(from_, "from"), req.code(to, "to"), when, lang))
 
+    @app.get("/api/lookup")
+    def lookup(
+        mode: Annotated[Literal["train", "flight"], Query()],
+        number: Annotated[str, Query(max_length=20)],
+        day: Annotated[date, Query(alias="date")],
+        from_: Annotated[str | None, Query(alias="from", max_length=5)] = None,
+        to: Annotated[str | None, Query(max_length=5)] = None,
+        lang: LangQuery = "en",
+    ) -> JSONResponse:
+        s = services()
+        when = req.plan_date(day, req.today_ist(s.clock()))
+        board = req.code(from_, "from") if from_ else None
+        alight = req.code(to, "to") if to else None
+        return _ok(s.lookup(mode, req.number(number), when, board, alight, lang))
+
     @app.get("/api/examples")
     def examples(lang: LangQuery = "en") -> JSONResponse:
         return _ok(services().examples(lang))

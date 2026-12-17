@@ -26,7 +26,15 @@ MAX_BODY_BYTES = 64 * 1024
 MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is larger
 # Requests per client per minute. "spend" endpoints can reach a paid or capped outside source.
 LIMITS = {"spend": 20, "read": 120}
-SPEND_PATHS = {"/api/trip/assess", "/api/ticket/parse", "/api/explain", "/api/pulse", "/api/plan", "/api/fog"}
+SPEND_PATHS = {
+    "/api/lookup",
+    "/api/trip/assess",
+    "/api/ticket/parse",
+    "/api/explain",
+    "/api/pulse",
+    "/api/plan",
+    "/api/fog",
+}
 CSP = b"content-security-policy"
 DOCS_PATHS = {"/api/docs", "/api/docs/oauth2-redirect"}  # the docs page loads its script from a CDN
 SECURITY_HEADERS = [
