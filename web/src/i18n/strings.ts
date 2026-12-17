@@ -32,6 +32,7 @@ export const en = {
   addOwn: "Add my own trip",
   exampleNote: "Example trip. Train times marked \"example time\" are illustrative, not from a timetable; flights come from the approved schedule.",
   exampleTime: "Example time",
+  exampleLabel: "Example",
   delhiFogNow: "Delhi airport visibility, next 30 hours",
 
   // fog bands
@@ -75,6 +76,7 @@ export const en = {
   verdict_unknown: "Not sure yet",
   verdictLabel: "Connection verdict: {verdict}",
   showMath: "Show the arithmetic",
+  assumptionsTitle: "Assumptions used",
   hideMath: "Hide the arithmetic",
   connectionAt: "Change at {place}",
   buffer: "Buffer",
@@ -280,6 +282,7 @@ export const hi: Record<StringKey, string> = {
   addOwn: "अपनी यात्रा जोड़ें",
   exampleNote: "उदाहरण यात्रा। \"उदाहरण समय\" वाली ट्रेनों के समय सिर्फ़ समझाने के लिए हैं, किसी समय-सारणी से नहीं; फ़्लाइटें मंज़ूर समय-सारणी से हैं।",
   exampleTime: "उदाहरण समय",
+  exampleLabel: "उदाहरण",
   delhiFogNow: "दिल्ली एयरपोर्ट पर दृश्यता, अगले 30 घंटे",
 
   band_clear: "साफ़",
@@ -320,6 +323,7 @@ export const hi: Record<StringKey, string> = {
   verdict_unknown: "अभी पक्का नहीं",
   verdictLabel: "कनेक्शन का नतीजा: {verdict}",
   showMath: "हिसाब देखें",
+  assumptionsTitle: "जिन मान्यताओं पर हिसाब टिका है",
   hideMath: "हिसाब छिपाएँ",
   connectionAt: "{place} पर बदलना है",
   buffer: "बचा समय",

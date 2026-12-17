@@ -38,7 +38,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
   const [to, setTo] = useState("BLR");
   const [date, setDate] = useState(() => istDate(now + 86_400_000));
   const [q, setQ] = useState({ from: "DEL", to: "BLR", date: istDate(now + 86_400_000) });
-  const [plan, retryPlan] = useLoad<PlanOption[]>(() => api.plan(q.from, q.to, q.date), [q.from, q.to, q.date]);
+  const [plan, retryPlan] = useLoad<PlanOption[]>(() => api.plan(q.from, q.to, q.date, lang), [q.from, q.to, q.date, lang]);
   // Never draw Delhi's history under another airport's name: wait for the airport list.
   const icao = airports.s === "ok" ? airports.v.data.find((a) => a.iata === q.from)?.icao ?? null : null;
   const [climRaw, retryClim] = useLoad<FogClimatology>(() => (icao ? api.climatology(icao) : new Promise(() => {})), [icao]);
@@ -307,7 +307,8 @@ export function PulseStage({ now }: { now: number }) {
     const id = setInterval(() => setK((x) => x + 1), 60_000);
     return () => clearInterval(id);
   }, []);
-  const [p, retry] = useLoad<Pulse>(() => api.pulse("DEL"), [k]);
+  const { lang } = useI18n();
+  const [p, retry] = useLoad<Pulse>(() => api.pulse("DEL", lang), [k, lang]);
   const [shown, setShown] = useState<Load<Pulse>>({ s: "loading" });
   // Keep the last good strip on screen while a refresh is in flight.
   useEffect(() => {
@@ -393,7 +394,7 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
 
 export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: "now" | "if-it-happens"; deadline: string | null }[]; now: number }) {
   const { t, lang } = useI18n();
-  const [rules, retry] = useLoad<Rule[]>(() => api.rules(), []);
+  const [rules, retry] = useLoad<Rule[]>(() => api.rules(lang), [lang]);
   const [filter, setFilter] = useState<"all" | "train" | "flight">("all");
   const merged = useMemo(() => {
     const base = rules.s === "ok" ? rules.v.data : [];
@@ -413,6 +414,8 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rules, applied, Math.floor(now / 60_000)]);
   const shown = merged.filter((m) => filter === "all" || m.rule.mode === filter);
+  // Hindi rule text comes from the data file (Rule.hi); the quote stays in the source's own words.
+  const rt = (r: Rule) => (lang === "hi" && r.hi ? { ...r, ...r.hi } : r);
   const origin = rules.s === "ok" ? rules.v.origin : "sample";
   return (
     <section className="panel" aria-labelledby="rights-h">
@@ -444,9 +447,9 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
               <span className="small muted">{rule.mode === "train" ? t("train") : t("flight")}</span>
               {rule.status === "unsettled" && <span className="tag is-tight">{t("unsettled")}</span>}
             </div>
-            <h3>{sentence(rule.situation)}</h3>
+            <h3>{sentence(rt(rule).situation)}</h3>
             <p>
-              <strong>{sentence(rule.entitlement)}</strong> {sentence(rule.action)}
+              <strong>{sentence(rt(rule).entitlement)}</strong> {sentence(rt(rule).action)}
             </p>
             {ap?.deadline && toMs(ap.deadline) > now ? (
               <Countdown deadline={ap.deadline} now={now} title={rule.action} />
@@ -466,11 +469,11 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
                 <summary>{t("unsettledBody")}</summary>
                 <div className="both mt-2">
                   <div>
-                    <strong className="small">{t("ruleQuote")}:</strong> {sentence(rule.entitlement)} {sentence(rule.action)}
+                    <strong className="small">{t("ruleQuote")}:</strong> {sentence(rt(rule).entitlement)} {sentence(rt(rule).action)}
                   </div>
                   {rule.caveat && (
                     <div>
-                      <strong className="small">{t("otherReading")}:</strong> {rule.caveat}
+                      <strong className="small">{t("otherReading")}:</strong> {rt(rule).caveat}
                     </div>
                   )}
                 </div>

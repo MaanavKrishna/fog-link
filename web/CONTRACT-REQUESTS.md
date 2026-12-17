@@ -9,8 +9,32 @@ Requests only. `contracts/` is owned by the backend; the web app works around ea
 2. Done in contract v1.1: `PlanOption.airlineOnTimeMonth/Note`, `rights[].legId`, ticket `missing`. The web app
    uses them directly. When a rule applies to several legs it shows one card with the soonest deadline ahead.
 3. Done in v1.1: `GET /health` `dataFiles` (unused by the web app).
+1a. **Every place a Hindi screen still shows English from the API** (checked 17 Dec 2026 against the live API):
+
+   | Screen | Field | Example seen |
+   |---|---|---|
+   | My trip, verdict card | `headline.text` | "Safe: 45 min to spare between 12230 and 6E 2135." |
+   | My trip, actions and timeline deadline labels | `actions[].title`, `actions[].detail` | "Fog forecast at NDLS (via DEL) around your arrival (07:05 IST)" |
+   | My trip, connection arithmetic | `connections[].arithmetic[]` | "Buffer: 10:20 - 07:05 = 195 min." |
+   | My trip, leg cards | `statuses[].note` | "No live train key configured; showing the timetable only." |
+   | My trip and Plan, "how this score is worked out" | `exposure.reasons[]` | "Departs DEL 15:00 IST: 0.5% of past reports..." |
+   | My trip, "If it breaks" teaser; Rights | `rule.situation`, `rule.entitlement`, `rule.action`, `rule.caveat` | "Train runs more than 3 hours late..." |
+   | Rights | `rule.quote` | Official wording; should stay in its original language, shown with `lang="en"`. |
+   | Plain words (from `/explain` with `lang: "hi"`) | action titles and rule situations quoted inside the Hindi text | "...1. Fog forecast at NDLS (via DEL)..." |
+   | Plan | `airlineOnTimeNote` | "Air India Group: Air India and Air India Express combined..." |
+   | Airport now | `pulse.note` | "Estimated from aircraft positions near the airport..." |
+   | Paste ticket | `notes[]` from `/ticket/parse` | parser notes |
+   | Sources sheet, freshness badges | `SourceRef.label` | credit lines (arguably should stay as written by the source) |
+   | Fog rows, Plan pickers | `airport.city`, `airport.name` | Hindi names exist for 17 common cities in `src/i18n/i18n.tsx` (`place()`); others stay English. |
+
+   Suggested shape: accept `lang` on `/trip/assess`, `/plan`, `/rules`, `/pulse`, `/ticket/parse`, or return
+   message keys plus values that the web app renders from `src/i18n/strings.ts`.
+
 4. **Example trips.** The two one-tap examples in `src/lib/trip.ts` use train and flight numbers with illustrative
    times (labelled on screen). Request: `GET /examples -> { id, legs: Leg[] }[]` built from the real timetable and
-   DGCA schedule, so the demo uses real timings.
+   DGCA schedule, so the demo uses real timings. Backend reply (17 Dec): not possible yet, no verified train
+   timetable without a RailRadar key. Web workaround: the example's flight leg is replaced with a real scheduled
+   flight from `GET /api/plan` (earliest departure at least three hours after the train's arrival); train legs
+   keep illustrative times and are marked "Example time" on the card and the timeline.
 5. All endpoints answered live by 17 Dec, 19:00 IST. A ticket without times comes back with blank times and
    `missing`; the web app opens the form pre-filled so the traveller types the times.

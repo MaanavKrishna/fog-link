@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Action, Connection, Leg, LegStatus, Origin, TripAssessment } from "../api/types";
+import type { Action, Assumption, Connection, Leg, LegStatus, Origin, TripAssessment } from "../api/types";
 import type { ExplainResult } from "../api/types";
 import { api } from "../api/client";
 import { place, useI18n } from "../i18n/i18n";
@@ -45,7 +45,7 @@ export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin:
   );
 }
 
-export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
+export function ConnectionMath({ c, legs, assumptions = [] }: { c: Connection; legs: Leg[]; assumptions?: Assumption[] }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const b = legs.find((l) => l.id === c.toLegId);
@@ -95,6 +95,16 @@ export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
             <li key={i}>{line}</li>
           ))}
         </ol>
+      )}
+      {open && assumptions.length > 0 && (
+        <div className="mt-3">
+          <h3 className="small">{t("assumptionsTitle")}</h3>
+          <ul className="bullets small mt-1">
+            {assumptions.map((a) => (
+              <li key={a.id}>{a.text}</li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

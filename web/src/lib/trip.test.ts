@@ -17,7 +17,7 @@ describe("share code is hostile input", () => {
     expect(decodeTrip(enc({ v: 1, l: [[...leg.slice(0, 4), "tomorrow", ...leg.slice(5)]] }))).toBeNull();
     expect(decodeTrip(enc({ v: 1, l: Array(7).fill(leg) }))).toBeNull();
     expect(decodeTrip(enc({ v: 1, l: [leg], t: 99999 }))).toBeNull();
-    expect(decodeTrip(enc({ v: 1, l: [leg], e: "x" }))).toBeNull();
+    expect(decodeTrip(enc({ v: 1, l: [leg], e: "Bad id!" }))).toBeNull();
     expect(decodeTrip(enc({ v: 1, l: [leg], x: [5] }))).toBeNull();
     expect(decodeTrip(enc({ v: 1, l: [[...leg.slice(0, 4), leg[5], leg[4], 0]] }))).toBeNull();
   });

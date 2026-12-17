@@ -114,7 +114,7 @@ function validTimes(l: Leg): boolean {
 }
 
 function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const id = useId();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -125,7 +125,7 @@ function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.parseTicket(redactTicket(text));
+      const r = await api.parseTicket(redactTicket(text), lang);
       setOrigin(r.origin);
       if (r.data.legs.length === 0) setMsg({ kind: "none", notes: r.data.notes });
       else {

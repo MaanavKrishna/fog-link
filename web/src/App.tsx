@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AirportFog, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
+import type { AirportFog, ExampleTrip, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
 import { api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
 import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
 import { useNow } from "./lib/hooks";
-import { HOUR_MS, toMs, tripWindow } from "./lib/time";
-import { decodeTrip, exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, withScheduledFlight, type SavedTrip } from "./lib/trip";
+import { HOUR_MS, formatIST, toMs, tripWindow } from "./lib/time";
+import { decodeTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, withScheduledFlight, type SavedTrip } from "./lib/trip";
 import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, TrainIcon } from "./components/Icons";
 import { SourcesSheet } from "./components/SourcesSheet";
 import { Timeline, type Deadline } from "./components/Timeline";
@@ -110,6 +110,8 @@ export function App({ sharedCode }: { sharedCode?: string }) {
   const now = useNow(1000);
   const reqId = useRef(0);
 
+  const langRef = useRef(lang);
+  langRef.current = lang;
   const runAssess = useCallback(async (tr: SavedTrip) => {
     const id = ++reqId.current;
     const key = tripKey(tr);
@@ -118,18 +120,19 @@ export function App({ sharedCode }: { sharedCode?: string }) {
       return { s: "loading", prev: last && last.key === key ? last : undefined };
     });
     try {
-      const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes });
+      const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes }, langRef.current);
       if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin, key });
     } catch {
       if (id === reqId.current) setAssess({ s: "error" });
     }
   }, []);
 
+  // Re-assess when the trip or the language changes: the API writes its sentences in the requested language.
   useEffect(() => {
     if (trip) runAssess(trip);
     else setAssess({ s: "idle" });
     if (!readOnly) saveTrip(trip);
-  }, [trip, readOnly, runAssess]);
+  }, [trip, readOnly, runAssess, lang]);
 
   // Re-check every five minutes, and as soon as the live service comes back after being down.
   const [epoch, setEpoch] = useState(0);
@@ -155,6 +158,20 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     };
   }, [runAssess]);
 
+  // Example trips: real scheduled flights from the API, with illustrative train legs flagged.
+  const [examples, setExamples] = useState<{ list: ExampleTrip[]; origin: Origin } | null>(null);
+  useEffect(() => {
+    if (trip) return;
+    let live = true;
+    api
+      .examples(lang)
+      .then((r) => live && setExamples({ list: r.data, origin: r.origin }))
+      .catch(() => live && setExamples({ list: [], origin: "sample" }));
+    return () => {
+      live = false;
+    };
+  }, [trip, lang, epoch]);
+
   // Delhi fog for the first screen.
   const [delhi, setDelhi] = useState<{ fog: AirportFog[]; origin: Origin } | null | "error">(null);
   const loadDelhi = useCallback(() => {
@@ -168,17 +185,22 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     if (!trip) loadDelhi();
   }, [trip, loadDelhi, epoch]);
 
-  const startExample = async (k: "train-flight" | "two-trains") => {
+  const startExample = async (src: ExampleTrip, origin: Origin) => {
     setReadOnly(false);
     history.replaceState(null, "", "/");
     setEditing(false);
     setTab("trip");
-    let ex = exampleTrip(k);
+    let ex: SavedTrip = { legs: src.legs, example: src.id, illustrative: src.illustrativeLegIds };
+    if (origin === "api") {
+      setTrip(ex);
+      requestAnimationFrame(() => document.getElementById("main")?.focus());
+      return;
+    }
     // Use a real scheduled flight for the example's flight leg; train times stay marked as examples.
     const fl = ex.legs.find((l) => l.mode === "flight");
     if (fl) {
       try {
-        const p = await api.plan(fl.from, fl.to, fl.scheduledDep.slice(0, 10));
+        const p = await api.plan(fl.from, fl.to, fl.scheduledDep.slice(0, 10), lang);
         if (p.origin === "api") ex = withScheduledFlight(ex, p.data);
       } catch {
         /* keep the illustrative flight, which stays marked as an example */
@@ -305,7 +327,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
           <main id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "trip" && (
               <>
-                {!trip && !editing && <Hero delhi={delhi} now={now} onExample={startExample} onOwn={() => setEditing(true)} onRetry={loadDelhi} />}
+                {!trip && !editing && <Hero delhi={delhi} examples={examples} now={now} onExample={startExample} onOwn={() => setEditing(true)} onRetry={loadDelhi} />}
                 {(editing || (trip && editing)) && (
                   <TripEditor
                     initial={trip?.legs ?? []}
@@ -373,18 +395,22 @@ export function App({ sharedCode }: { sharedCode?: string }) {
 
 function Hero({
   delhi,
+  examples,
   now,
   onExample,
   onOwn,
   onRetry,
 }: {
   delhi: { fog: AirportFog[]; origin: Origin } | null | "error";
+  examples: { list: ExampleTrip[]; origin: Origin } | null;
   now: number;
-  onExample: (k: "train-flight" | "two-trains") => void;
+  onExample: (ex: ExampleTrip, origin: Origin) => void;
   onOwn: () => void;
   onRetry: () => void;
 }) {
   const { t } = useI18n();
+  const exampleTitle = (ex: ExampleTrip, origin: Origin) =>
+    origin === "api" && ex.title ? ex.title : ex.legs.some((l) => l.mode === "flight") ? t("exampleTrainFlight") : t("exampleTwoTrains");
   const win = useMemo(() => ({ start: Math.floor(now / HOUR_MS) * HOUR_MS - HOUR_MS, end: Math.floor(now / HOUR_MS) * HOUR_MS + 30 * HOUR_MS }), [Math.floor(now / HOUR_MS)]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="stack-l">
@@ -394,32 +420,28 @@ function Hero({
           <p>{t("heroBody")}</p>
         </div>
         <div className="examples" role="group" aria-label={t("tryExample")}>
-          <button type="button" className="example" onClick={() => onExample("train-flight")}>
-            <span className="ex-icons" aria-hidden="true">
-              <TrainIcon />
-              <PlaneIcon />
-            </span>
-            <span>
-              <strong>{t("exampleTrainFlight")}</strong>
-              <span className="sub">{t("exampleTrainFlightSub")}</span>
-            </span>
-            <span className="go" aria-hidden="true">
-              <ArrowIcon />
-            </span>
-          </button>
-          <button type="button" className="example" onClick={() => onExample("two-trains")}>
-            <span className="ex-icons" aria-hidden="true">
-              <TrainIcon />
-              <TrainIcon />
-            </span>
-            <span>
-              <strong>{t("exampleTwoTrains")}</strong>
-              <span className="sub">{t("exampleTwoTrainsSub")}</span>
-            </span>
-            <span className="go" aria-hidden="true">
-              <ArrowIcon />
-            </span>
-          </button>
+          {examples === null && (
+            <>
+              <Skeleton h={76} />
+              <Skeleton h={76} />
+            </>
+          )}
+          {examples?.list.map((ex) => (
+            <button key={ex.id} type="button" className="example" onClick={() => onExample(ex, examples.origin)}>
+              <span className="ex-icons" aria-hidden="true">
+                {ex.legs.map((l) => (l.mode === "train" ? <TrainIcon key={l.id} /> : <PlaneIcon key={l.id} />))}
+              </span>
+              <span>
+                <strong>{exampleTitle(ex, examples.origin)}</strong>
+                <span className="sub">
+                  {t("exampleLabel")}: {ex.legs.map((l) => `${l.from}→${l.to} ${formatIST(l.scheduledDep)}`).join(", ")}
+                </span>
+              </span>
+              <span className="go" aria-hidden="true">
+                <ArrowIcon />
+              </span>
+            </button>
+          ))}
           <button type="button" className="btn btn-ghost" onClick={onOwn}>
             {t("addOwn")}
           </button>
@@ -462,7 +484,7 @@ function TripView({
   shareMsg: string | null;
   onRights: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const minute = Math.floor(now / 60_000);
   const win = useMemo(() => {
     const spans = (shown?.a.legs ?? trip.legs).map((l) => {
@@ -550,7 +572,12 @@ function TripView({
       <div className="grid-2 mt-0">
         <div className="stack">
           {a.connections.map((c) => (
-            <ConnectionMath key={`${c.fromLegId}-${c.toLegId}`} c={c} legs={a.legs} />
+            <ConnectionMath
+              key={`${c.fromLegId}-${c.toLegId}`}
+              c={c}
+              legs={a.legs}
+              assumptions={(a.assumptions ?? []).filter((x) => x.id === "tight-margin" || x.id === `transfer:${c.fromLegId}:${c.toLegId}`)}
+            />
           ))}
           {a.connections.length === 0 && <p className="panel muted">{t("noConnection")}</p>}
           <ActionsList actions={a.actions} now={now} />
@@ -565,7 +592,7 @@ function TripView({
               </div>
               <ul className="small bullets after">
                 {[...new Map(a.rights.map((r) => [r.rule.id, r])).values()].slice(0, 3).map((r) => (
-                  <li key={r.rule.id}>{r.rule.situation}</li>
+                  <li key={r.rule.id}>{lang === "hi" && r.rule.hi ? r.rule.hi.situation : r.rule.situation}</li>
                 ))}
               </ul>
               <button type="button" className="btn btn-ghost" onClick={onRights}>

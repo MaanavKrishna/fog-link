@@ -4,6 +4,7 @@
 import type {
   Airport,
   AirportFog,
+  ExampleTrip,
   AssessRequest,
   ExplainRequest,
   ExplainResult,
@@ -32,6 +33,15 @@ import {
   sampleParseTicket,
 } from "../mocks/sample";
 import { SAMPLE_AIRPORTS } from "../mocks/places";
+import { exampleTrip } from "../lib/trip";
+
+/** Offline examples: every leg's time is illustrative. */
+function sampleExamples(): ExampleTrip[] {
+  return (["train-flight", "two-trains"] as const).map((k) => {
+    const t = exampleTrip(k);
+    return { id: k, title: "", legs: t.legs, notes: [], illustrativeLegIds: t.illustrative ?? [] };
+  });
+}
 
 const BASE = `${process.env.NEXT_PUBLIC_API_BASE ?? ""}/api`;
 const TIMEOUT_MS = 12_000;
@@ -178,10 +188,10 @@ export const api = {
       () => sampleClimatology(icao),
     ),
 
-  plan: (from: string, to: string, date: string) =>
+  plan: (from: string, to: string, date: string, lang: Lang = "en") =>
     withFallback<PlanOption[]>(
       "plan",
-      () => http("GET", `/plan?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${encodeURIComponent(date)}`),
+      () => http("GET", `/plan?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${encodeURIComponent(date)}&lang=${lang}`),
       async () => {
         const f = await loadFixture<PlanOption[]>(["plan"], isArray);
         return f && f[0]?.flight.origin === from && f[0]?.flight.destination === to && f[0]?.date === date ? f : null;
@@ -189,10 +199,10 @@ export const api = {
       () => samplePlan(from, to, date),
     ),
 
-  assess: (req: AssessRequest) =>
+  assess: (req: AssessRequest, lang: Lang = "en") =>
     withFallback<TripAssessment>(
       "assess",
-      () => http("POST", "/trip/assess", req),
+      () => http("POST", "/trip/assess", { ...req, lang }),
       async () => {
         const f = await loadFixture<TripAssessment>(
           ["trip-assess", "trip_assess", "assess"],
@@ -208,10 +218,10 @@ export const api = {
       () => sampleAssess(req.legs, req.transferMinutes, Date.now()),
     ),
 
-  parseTicket: (text: string) =>
+  parseTicket: (text: string, lang: Lang = "en") =>
     withFallback<TicketParseResult>(
       "ticket",
-      () => http("POST", "/ticket/parse", { text }),
+      () => http("POST", "/ticket/parse", { text, lang }),
       async () => null,
       () => sampleParseTicket(text, Date.now()),
     ),
@@ -224,15 +234,20 @@ export const api = {
       () => sampleExplain(assessment, lang),
     ),
 
-  pulse: (airport: string) =>
+  pulse: (airport: string, lang: Lang = "en") =>
     withFallback<Pulse>(
       "pulse",
-      () => http("GET", `/pulse?airport=${encodeURIComponent(airport)}`),
+      () => http("GET", `/pulse?airport=${encodeURIComponent(airport)}&lang=${lang}`),
       () => loadFixture(["pulse"], (x) => !!x && typeof x === "object" && "buckets" in (x as object)),
       () => samplePulse(airport, Date.now()),
     ),
 
-  rules: () => withFallback<Rule[]>("rules", () => http("GET", "/rules"), () => loadFixture(["rules"], isArray), () => SAMPLE_RULES),
+  rules: (lang: Lang = "en") =>
+    withFallback<Rule[]>("rules", () => http("GET", `/rules?lang=${lang}`), () => loadFixture(["rules"], isArray), () => SAMPLE_RULES),
+
+  /** Example trips with real scheduled flights; train legs flagged as illustrative. */
+  examples: (lang: Lang = "en") =>
+    withFallback<ExampleTrip[]>("examples", () => http("GET", `/examples?lang=${lang}`), () => loadFixture(["examples"], isArray), () => sampleExamples()),
 
   sources: () =>
     withFallback<SourceRef[]>("sources", () => http("GET", "/sources"), () => loadFixture(["sources"], isArray), () => SAMPLE_SOURCES),

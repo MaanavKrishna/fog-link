@@ -6,7 +6,7 @@ export interface SavedTrip {
   legs: Leg[];
   transferMinutes?: number;
   /** Set for the built-in examples, so the interface labels the trip as an example. */
-  example?: "train-flight" | "two-trains";
+  example?: string;
   /** Leg ids whose times are illustrative (not from a timetable or schedule), shown with an "example time" mark. */
   illustrative?: string[];
 }
@@ -112,7 +112,7 @@ export const MAX_CODE_LENGTH = 1500;
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
 const NUMBER = /^[A-Za-z0-9][A-Za-z0-9 -]{0,9}$/;
 const CODE = /^[A-Za-z]{2,5}$/;
-const EXAMPLES = ["train-flight", "two-trains"] as const;
+const EXAMPLE_ID = /^[a-z][a-z0-9-]{0,39}$/;
 
 /**
  * Decode a share code. The code is hostile input (it arrives in a URL), so every field is checked against a
@@ -150,12 +150,12 @@ export function decodeTrip(s: string): SavedTrip | null {
       };
     });
     if (t !== undefined && (typeof t !== "number" || !Number.isInteger(t) || t < 0 || t > 720)) return null;
-    if (e !== undefined && !EXAMPLES.includes(e as (typeof EXAMPLES)[number])) return null;
+    if (e !== undefined && (typeof e !== "string" || !EXAMPLE_ID.test(e))) return null;
     if (x !== undefined && (!Array.isArray(x) || x.some((n) => !Number.isInteger(n) || n < 0 || n >= legs.length))) return null;
     return {
       legs,
       transferMinutes: t as number | undefined,
-      example: e as SavedTrip["example"],
+      example: e as string | undefined,
       illustrative: (x as number[] | undefined)?.map((n) => legs[n].id),
     };
   } catch {
