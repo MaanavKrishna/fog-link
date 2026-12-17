@@ -3,6 +3,7 @@ import type { Leg, Origin } from "../api/types";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/i18n";
 import { placeName } from "../mocks/places";
+import { redactTicket } from "../lib/privacy";
 import { addDays, formatIST, istDate, istIso } from "../lib/time";
 import { ModeIcon } from "./Icons";
 
@@ -124,7 +125,7 @@ function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await api.parseTicket(text);
+      const r = await api.parseTicket(redactTicket(text));
       setOrigin(r.origin);
       if (r.data.legs.length === 0) setMsg({ kind: "none", notes: r.data.notes });
       else {
@@ -142,7 +143,10 @@ function PasteTicket({ onLegs }: { onLegs: (l: Leg[]) => boolean }) {
     <div style={{ display: "grid", gap: 10 }}>
       <div className="field">
         <label htmlFor={id}>{t("pasteLabel")}</label>
-        <textarea id={id} value={text} placeholder={t("pastePlaceholder")} onChange={(e) => setText(e.target.value)} />
+        <textarea id={id} value={text} placeholder={t("pastePlaceholder")} aria-describedby={`${id}-p`} onChange={(e) => setText(e.target.value)} />
+        <p id={`${id}-p`} className="small muted">
+          {t("pastePrivacy")}
+        </p>
       </div>
       <div className="row">
         <button type="button" className="btn btn-ghost" onClick={read} disabled={busy || !text.trim()}>

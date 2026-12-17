@@ -479,7 +479,7 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
             <div className="rule-meta">
               <FreshnessBadge freshness={rule.source.freshness} source={rule.source} origin={origin} />
               {safeUrl(rule.source.url) ? (
-                <a href={safeUrl(rule.source.url)!} target="_blank" rel="noreferrer">
+                <a href={safeUrl(rule.source.url)!} target="_blank" rel="noopener noreferrer">
                   {rule.status === "unsettled" ? t("confirmOfficial") : t("ruleSource")}
                 </a>
               ) : (

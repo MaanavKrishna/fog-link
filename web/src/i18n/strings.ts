@@ -30,7 +30,8 @@ export const en = {
   exampleTwoTrains: "Two trains, change at Delhi",
   exampleTwoTrainsSub: "Example: Lucknow to Delhi, Delhi to Amritsar",
   addOwn: "Add my own trip",
-  exampleNote: "Example trip. Times are illustrative, not from a timetable.",
+  exampleNote: "Example trip. Train times marked \"example time\" are illustrative, not from a timetable; flights come from the approved schedule.",
+  exampleTime: "Example time",
   delhiFogNow: "Delhi airport visibility, next 30 hours",
 
   // fog bands
@@ -126,6 +127,7 @@ export const en = {
   pasteTab: "Paste ticket message",
   formTab: "Type it in",
   pasteLabel: "Paste the SMS or email from IRCTC or your airline",
+  pastePrivacy: "Before reading, PNR, phone numbers and email addresses are removed on this device. The rest is sent once to Fog Link to find the train or flight. Only the number, stations and times are kept, and only those go into a share link.",
   pastePlaceholder: "PNR 4521873390 Trn:12230 Dt:18-12-2026 Frm LKO to NDLS Cls:3A ...",
   readTicket: "Read ticket",
   reading: "Reading...",
@@ -273,7 +275,8 @@ export const hi: Record<StringKey, string> = {
   exampleTwoTrains: "दो ट्रेनें, दिल्ली में बदलें",
   exampleTwoTrainsSub: "उदाहरण: लखनऊ से दिल्ली, दिल्ली से अमृतसर",
   addOwn: "अपनी यात्रा जोड़ें",
-  exampleNote: "उदाहरण यात्रा। समय सिर्फ़ समझाने के लिए हैं, किसी समय-सारणी से नहीं।",
+  exampleNote: "उदाहरण यात्रा। \"उदाहरण समय\" वाली ट्रेनों के समय सिर्फ़ समझाने के लिए हैं, किसी समय-सारणी से नहीं; फ़्लाइटें मंज़ूर समय-सारणी से हैं।",
+  exampleTime: "उदाहरण समय",
   delhiFogNow: "दिल्ली एयरपोर्ट पर दृश्यता, अगले 30 घंटे",
 
   band_clear: "साफ़",
@@ -362,6 +365,7 @@ export const hi: Record<StringKey, string> = {
   pasteTab: "टिकट का मैसेज चिपकाएँ",
   formTab: "ख़ुद भरें",
   pasteLabel: "IRCTC या एयरलाइन का SMS या ईमेल यहाँ चिपकाएँ",
+  pastePrivacy: "पढ़ने से पहले PNR, फ़ोन नंबर और ईमेल पते इसी फ़ोन पर हटा दिए जाते हैं। बाकी हिस्सा ट्रेन या फ़्लाइट पहचानने के लिए एक बार फ़ॉग लिंक को भेजा जाता है। सिर्फ़ नंबर, स्टेशन और समय रखे जाते हैं, और शेयर लिंक में भी बस यही जाते हैं।",
   pastePlaceholder: "PNR 4521873390 Trn:12230 Dt:18-12-2026 Frm LKO to NDLS Cls:3A ...",
   readTicket: "टिकट पढ़ें",
   reading: "पढ़ रहे हैं...",

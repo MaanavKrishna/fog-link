@@ -64,7 +64,7 @@ export function SourcesSheet({ open, focus, extra, extraOrigin, onClose }: { ope
               </div>
               <span>{s.label}</span>
               {safeUrl(s.url) && (
-                <a className="small" href={safeUrl(s.url)!} target="_blank" rel="noreferrer">
+                <a className="small" href={safeUrl(s.url)!} target="_blank" rel="noopener noreferrer">
                   {s.url.replace(/^https?:\/\//, "").replace(/\/$/, "")}
                 </a>
               )}

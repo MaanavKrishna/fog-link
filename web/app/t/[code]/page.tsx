@@ -17,6 +17,7 @@ const VERDICT: Record<TripAssessment["headline"]["verdict"], string> = {
 async function verdictFor(code: string): Promise<TripAssessment["headline"] | null> {
   const trip = decodeTrip(code);
   if (!trip) return null;
+  const started = Date.now();
   try {
     const res = await fetch(`${API}/api/trip/assess`, {
       method: "POST",
@@ -25,9 +26,13 @@ async function verdictFor(code: string): Promise<TripAssessment["headline"] | nu
       signal: AbortSignal.timeout(6000),
       next: { revalidate: 300 },
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      console.warn(`[share preview] assess answered ${res.status}`);
+      return null;
+    }
     return ((await res.json()) as TripAssessment).headline ?? null;
-  } catch {
+  } catch (e) {
+    console.warn(`[share preview] assess failed after ${Date.now() - started} ms: ${(e as Error).name}`);
     return null; // preview without a verdict rather than a slow or failed page
   }
 }
@@ -35,7 +40,7 @@ async function verdictFor(code: string): Promise<TripAssessment["headline"] | nu
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
   const { code } = await params;
   const trip = decodeTrip(code);
-  if (!trip) return { title: "Fog Link: shared trip", robots: { index: false } };
+  if (!trip) return { title: "Trip link does not work | Fog Link", robots: { index: false } };
   const legs = trip.legs.map((l) => `${l.number} ${l.from}→${l.to} ${formatIST(l.scheduledDep)}`).join(", ");
   const h = await verdictFor(code);
   const title = h ? `${VERDICT[h.verdict]}: ${legs} | Fog Link` : `${legs} | Fog Link`;
@@ -47,5 +52,27 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
 
 export default async function SharedTrip({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  // Only a code that passes strict validation reaches the app. Anything else gets a plain page that
+  // renders none of the code back.
+  if (!decodeTrip(code)) return <InvalidLink />;
   return <ClientApp sharedCode={code} />;
+}
+
+function InvalidLink() {
+  return (
+    <main className="shell" style={{ paddingTop: 48, display: "grid", gap: 16, maxWidth: 560 }}>
+      <h1 style={{ fontSize: "var(--step-3)" }}>This trip link does not work</h1>
+      <p className="muted">
+        It may have been cut short when it was copied. Ask for the link again, or check your own trip.
+      </p>
+      <p lang="hi" className="muted">
+        यह यात्रा लिंक काम नहीं कर रहा। हो सकता है कॉपी करते समय अधूरा रह गया हो। लिंक दोबारा माँगें या अपनी यात्रा जाँचें।
+      </p>
+      <p>
+        <a className="btn btn-primary" href="/">
+          Open Fog Link
+        </a>
+      </p>
+    </main>
+  );
 }

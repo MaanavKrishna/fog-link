@@ -5,7 +5,7 @@ import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
 import { useNow } from "./lib/hooks";
 import { HOUR_MS, toMs, tripWindow } from "./lib/time";
-import { decodeTrip, exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, type SavedTrip } from "./lib/trip";
+import { decodeTrip, exampleTrip, legSpan, loadSavedTrip, saveTrip, shareUrl, tripFromHash, withScheduledFlight, type SavedTrip } from "./lib/trip";
 import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, TrainIcon } from "./components/Icons";
 import { SourcesSheet } from "./components/SourcesSheet";
 import { Timeline, type Deadline } from "./components/Timeline";
@@ -168,12 +168,23 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     if (!trip) loadDelhi();
   }, [trip, loadDelhi, epoch]);
 
-  const startExample = (k: "train-flight" | "two-trains") => {
+  const startExample = async (k: "train-flight" | "two-trains") => {
     setReadOnly(false);
     history.replaceState(null, "", "/");
     setEditing(false);
-    setTrip(exampleTrip(k));
     setTab("trip");
+    let ex = exampleTrip(k);
+    // Use a real scheduled flight for the example's flight leg; train times stay marked as examples.
+    const fl = ex.legs.find((l) => l.mode === "flight");
+    if (fl) {
+      try {
+        const p = await api.plan(fl.from, fl.to, fl.scheduledDep.slice(0, 10));
+        if (p.origin === "api") ex = withScheduledFlight(ex, p.data);
+      } catch {
+        /* keep the illustrative flight, which stays marked as an example */
+      }
+    }
+    setTrip(ex);
     requestAnimationFrame(() => document.getElementById("main")?.focus());
   };
 
@@ -184,11 +195,15 @@ export function App({ sharedCode }: { sharedCode?: string }) {
   };
   const keepExample = (legs: Leg[]) =>
     trip?.example && legs.every((l) => trip.legs.some((x) => x.id === l.id && x.scheduledDep === l.scheduledDep)) ? trip.example : undefined;
+  const keepIllustrative = (legs: Leg[]) => trip?.illustrative?.filter((id) => legs.some((l) => l.id === id));
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const share = async () => {
     if (!trip) return;
     const url = shareUrl(trip);
+    // Open the link once in the background: the server writes its preview (with the verdict) while the
+    // backend's forecast cache is warm, and keeps it for five minutes for whoever opens the link next.
+    fetch(url, { credentials: "omit" }).catch(() => {});
     try {
       if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title: t("appName"), url });
       else {
@@ -297,7 +312,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                     transferMinutes={trip?.transferMinutes}
                     busy={assess.s === "loading"}
                     onSubmit={(legs, tm) => {
-                      setTrip(legs.length ? { legs, transferMinutes: tm, example: keepExample(legs) } : null);
+                      setTrip(legs.length ? { legs, transferMinutes: tm, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
                       setEditing(false);
                       setReadOnly(false);
                     }}
@@ -319,7 +334,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                     }}
                     onRemove={(id) => {
                       const legs = trip.legs.filter((l) => l.id !== id);
-                      setTrip(legs.length ? { ...trip, legs, example: keepExample(legs) } : null);
+                      setTrip(legs.length ? { ...trip, legs, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
                     }}
                     onShare={share}
                     shareMsg={shareMsg}
@@ -541,7 +556,7 @@ function TripView({
           <Explain a={a} />
         </div>
         <div style={{ display: "grid", gap: 14 }}>
-          <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} />
+          <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} illustrative={trip.illustrative} />
           {a.rights.length > 0 && (
             <section className="panel">
               <div className="panel-head">

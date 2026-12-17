@@ -1,12 +1,14 @@
-import type { Leg } from "../api/types";
+import type { Leg, PlanOption } from "../api/types";
 import { HOUR_MS, addDays, istDate, istHour, istIso } from "./time";
 import { PLACE_NAMES, placeName } from "../mocks/places";
 
 export interface SavedTrip {
   legs: Leg[];
   transferMinutes?: number;
-  /** Set for the built-in examples, so the interface can say the timings are illustrative. */
+  /** Set for the built-in examples, so the interface labels the trip as an example. */
   example?: "train-flight" | "two-trains";
+  /** Leg ids whose times are illustrative (not from a timetable or schedule), shown with an "example time" mark. */
+  illustrative?: string[];
 }
 
 /**
@@ -32,6 +34,7 @@ export function exampleTrip(kind: "train-flight" | "two-trains", now = Date.now(
   if (kind === "train-flight") {
     return {
       example: kind,
+      illustrative: ["ex1-train", "ex1-flight"],
       legs: [
         leg("ex1-train", "train", "12230", "LKO", "NDLS", istIso(d0, "22:00"), istIso(d1, "07:05"), { classOrFare: "3A" }),
         leg("ex1-flight", "flight", "6E 2135", "DEL", "BLR", istIso(d1, "10:20"), istIso(d1, "13:10")),
@@ -40,10 +43,43 @@ export function exampleTrip(kind: "train-flight" | "two-trains", now = Date.now(
   }
   return {
     example: kind,
+    illustrative: ["ex2-train-a", "ex2-train-b"],
     legs: [
       leg("ex2-train-a", "train", "12230", "LKO", "NDLS", istIso(d0, "22:00"), istIso(d1, "07:05"), { classOrFare: "3A" }),
       leg("ex2-train-b", "train", "12013", "NDLS", "ASR", istIso(d1, "08:30"), istIso(d1, "14:35"), { classOrFare: "CC", linkedToPrevious: false }),
     ],
+  };
+}
+
+/**
+ * Replace the example's flight with a real scheduled flight from the plan: the earliest one that leaves at
+ * least three hours after the train's arrival, so the connection is plausible. Returns the trip unchanged if
+ * no option fits.
+ */
+export function withScheduledFlight(trip: SavedTrip, options: PlanOption[]): SavedTrip {
+  const train = trip.legs.find((l) => l.mode === "train");
+  const flightLeg = trip.legs.find((l) => l.mode === "flight");
+  if (!train || !flightLeg) return trip;
+  const earliest = Date.parse(train.scheduledArr) + 3 * HOUR_MS;
+  const pick = options
+    .map((o) => ({ o, dep: Date.parse(istIso(o.date, o.flight.depIST)) }))
+    .filter((x) => x.dep >= earliest && x.dep <= earliest + 4 * HOUR_MS)
+    .sort((a, b) => a.dep - b.dep)[0]?.o;
+  if (!pick) return trip;
+  const arrDate = pick.flight.arrIST < pick.flight.depIST ? addDays(pick.date, 1) : pick.date;
+  const real: Leg = {
+    ...flightLeg,
+    number: pick.flight.flightNo,
+    name: pick.flight.airlineName,
+    from: pick.flight.origin,
+    to: pick.flight.destination,
+    scheduledDep: istIso(pick.date, pick.flight.depIST),
+    scheduledArr: istIso(arrDate, pick.flight.arrIST),
+  };
+  return {
+    ...trip,
+    legs: trip.legs.map((l) => (l.id === flightLeg.id ? real : l)),
+    illustrative: (trip.illustrative ?? []).filter((id) => id !== flightLeg.id),
   };
 }
 
@@ -67,22 +103,43 @@ type Packed = [Leg["mode"], string, string, string, string, string, 0 | 1][];
 
 export function encodeTrip(trip: SavedTrip): string {
   const packed: Packed = trip.legs.map((l) => [l.mode, l.number, l.from, l.to, l.scheduledDep, l.scheduledArr, l.linkedToPrevious ? 1 : 0]);
-  return b64urlEncode(JSON.stringify({ v: 1, l: packed, t: trip.transferMinutes, e: trip.example }));
+  const x = trip.illustrative?.length ? trip.legs.flatMap((l, i) => (trip.illustrative!.includes(l.id) ? [i] : [])) : undefined;
+  return b64urlEncode(JSON.stringify({ v: 1, l: packed, t: trip.transferMinutes, e: trip.example, x }));
 }
 
+/** Longest share code accepted. Six legs pack to well under this; anything longer is not ours. */
+export const MAX_CODE_LENGTH = 1500;
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:\d{2})$/;
+const NUMBER = /^[A-Za-z0-9][A-Za-z0-9 -]{0,9}$/;
+const CODE = /^[A-Za-z]{2,5}$/;
+const EXAMPLES = ["train-flight", "two-trains"] as const;
+
+/**
+ * Decode a share code. The code is hostile input (it arrives in a URL), so every field is checked against a
+ * strict shape and anything unexpected rejects the whole code.
+ */
 export function decodeTrip(s: string): SavedTrip | null {
+  if (typeof s !== "string" || s.length === 0 || s.length > MAX_CODE_LENGTH || !/^[A-Za-z0-9_-]+$/.test(s)) return null;
   try {
-    const o = JSON.parse(b64urlDecode(s));
-    if (o?.v !== 1 || !Array.isArray(o.l)) return null;
-    const legs: Leg[] = (o.l as Packed).map(([mode, number, from, to, dep, arr, linked], i) => {
-      if ((mode !== "train" && mode !== "flight") || [number, from, to, dep, arr].some((x) => typeof x !== "string")) throw new Error("bad leg");
-      if (Number.isNaN(Date.parse(dep)) || Number.isNaN(Date.parse(arr))) throw new Error("bad time");
-      const f = from.slice(0, 5).toUpperCase();
-      const tt = to.slice(0, 5).toUpperCase();
+    const o: unknown = JSON.parse(b64urlDecode(s));
+    if (!o || typeof o !== "object") return null;
+    const { v, l, t, e, x } = o as Record<string, unknown>;
+    if (v !== 1 || !Array.isArray(l) || l.length === 0 || l.length > 6) return null;
+    const legs: Leg[] = l.map((row, i) => {
+      if (!Array.isArray(row) || row.length !== 7) throw new Error("bad leg");
+      const [mode, number, from, to, dep, arr, linked] = row as unknown[];
+      if (mode !== "train" && mode !== "flight") throw new Error("bad mode");
+      if (typeof number !== "string" || !NUMBER.test(number)) throw new Error("bad number");
+      if (typeof from !== "string" || !CODE.test(from) || typeof to !== "string" || !CODE.test(to)) throw new Error("bad code");
+      if (typeof dep !== "string" || typeof arr !== "string" || !ISO.test(dep) || !ISO.test(arr)) throw new Error("bad time");
+      if (Number.isNaN(Date.parse(dep)) || Number.isNaN(Date.parse(arr)) || Date.parse(arr) < Date.parse(dep)) throw new Error("bad time");
+      if (linked !== 0 && linked !== 1) throw new Error("bad flag");
+      const f = from.toUpperCase();
+      const tt = to.toUpperCase();
       return {
         id: `s${i + 1}-${number.replace(/\W/g, "")}`,
         mode,
-        number: number.slice(0, 12),
+        number: number.toUpperCase(),
         from: f,
         to: tt,
         fromName: placeName(f),
@@ -92,8 +149,15 @@ export function decodeTrip(s: string): SavedTrip | null {
         linkedToPrevious: linked === 1 || undefined,
       };
     });
-    if (legs.length === 0 || legs.length > 6) return null;
-    return { legs, transferMinutes: typeof o.t === "number" ? o.t : undefined, example: o.e };
+    if (t !== undefined && (typeof t !== "number" || !Number.isInteger(t) || t < 0 || t > 720)) return null;
+    if (e !== undefined && !EXAMPLES.includes(e as (typeof EXAMPLES)[number])) return null;
+    if (x !== undefined && (!Array.isArray(x) || x.some((n) => !Number.isInteger(n) || n < 0 || n >= legs.length))) return null;
+    return {
+      legs,
+      transferMinutes: t as number | undefined,
+      example: e as SavedTrip["example"],
+      illustrative: (x as number[] | undefined)?.map((n) => legs[n].id),
+    };
   } catch {
     return null;
   }

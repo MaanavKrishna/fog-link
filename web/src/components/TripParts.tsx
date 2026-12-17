@@ -126,7 +126,7 @@ export function ActionsList({ actions, now }: { actions: Action[]; now: number }
               {a.detail && <p>{a.detail}</p>}
               {a.link && safeUrl(a.link.url) && (
                 <p>
-                  <a href={safeUrl(a.link.url)!} target="_blank" rel="noreferrer">
+                  <a href={safeUrl(a.link.url)!} target="_blank" rel="noopener noreferrer">
                     {a.link.label}
                   </a>
                 </p>
@@ -140,7 +140,7 @@ export function ActionsList({ actions, now }: { actions: Action[]; now: number }
   );
 }
 
-export function LegsList({ a, origin, onRemove, readOnly }: { a: TripAssessment; origin: Origin; onRemove?: (id: string) => void; readOnly?: boolean }) {
+export function LegsList({ a, origin, onRemove, readOnly, illustrative }: { a: TripAssessment; origin: Origin; onRemove?: (id: string) => void; readOnly?: boolean; illustrative?: string[] }) {
   const { t } = useI18n();
   return (
     <section className="panel" aria-labelledby="legs-h">
@@ -156,6 +156,7 @@ export function LegsList({ a, origin, onRemove, readOnly }: { a: TripAssessment;
             status={a.statuses.find((s) => s.legId === l.id)}
             exposure={a.exposures.find((e) => e.legId === l.id)?.exposure}
             origin={origin}
+            illustrative={illustrative?.includes(l.id)}
             onRemove={!readOnly && onRemove ? () => onRemove(l.id) : undefined}
           />
         ))}
@@ -170,6 +171,7 @@ function LegCard({
   status,
   exposure,
   origin,
+  illustrative,
   onRemove,
 }: {
   leg: Leg;
@@ -177,6 +179,7 @@ function LegCard({
   status?: LegStatus;
   exposure?: TripAssessment["exposures"][number]["exposure"];
   origin: Origin;
+  illustrative?: boolean;
   onRemove?: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -194,7 +197,11 @@ function LegCard({
         <span className="state" data-s={st}>
           {st === "delayed" && status?.delayMinutes ? t("delayBy", { n: status.delayMinutes }) : t(`state_${st.replace("-", "_")}` as StringKey)}
         </span>
-        <FreshnessBadge freshness={status?.freshness ?? "schedule"} source={status?.source} origin={origin} />
+        {illustrative ? (
+          <span className="badge badge-example">{t("exampleTime")}</span>
+        ) : (
+          <FreshnessBadge freshness={status?.freshness ?? "schedule"} source={status?.source} origin={origin} />
+        )}
         {onRemove && (
           <button type="button" className="linkish small muted" style={{ marginLeft: "auto" }} onClick={onRemove}>
             {t("removeLeg", { n })}
