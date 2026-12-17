@@ -47,3 +47,12 @@ Requests only. `contracts/` is owned by the backend; the web app works around ea
    preview fetched by chat apps comes from one client address and shares one 20-per-minute budget. In
    development the `/api` rewrite also makes every browser look like one client. Request: exempt the web server's
    address (or a server-side key) from the per-client limit, or raise it for that client.
+8. **`POST /api/watch` (web side built, 18 Dec).** The web app sends
+   `{ email: string, trip: { legs: Leg[], transferMinutes?: number }, lang: Lang }` and expects
+   `200 { ok: true, stopUrl?: string }`; 400 for a bad address, 429 with retry-after, 404/501/503 when email sending
+   is not configured (the form then hides itself). The form is shown only when `GET /health` reports
+   `features.watch === true` (or `liveSources.watch === true`). The consent text promises only: email when the
+   verdict changes or a deadline is near; what is sent (email, numbers, stations, times); emails stop after the
+   last leg arrives or via the stop link. Please make the backend match that or tell me what to change.
+9. **Shortened explanation.** The web app renders a lead sentence plus three lines from `/explain`; if the API adds
+   `lead?: string` and `lines?: string[]` to the response, they are used as-is instead of splitting `text`.

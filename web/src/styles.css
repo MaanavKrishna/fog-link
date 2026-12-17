@@ -1804,3 +1804,16 @@ footer.foot {
 .legend .sw i.lg-dot.x-high {
   background: var(--risky);
 }
+.consent {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  gap: var(--space-2);
+  align-items: start;
+  cursor: pointer;
+}
+.consent input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}

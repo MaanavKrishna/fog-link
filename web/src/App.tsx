@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { AirportFog, Connection, ExampleTrip, Lang, Leg, Origin, SourceRef, TripAssessment, Verdict } from "./api/types";
+import type { AirportFog, Connection, ExampleTrip, Health, Lang, Leg, Origin, SourceRef, TripAssessment, Verdict } from "./api/types";
+import { WatchTrip, watchEnabled } from "./components/WatchTrip";
 import { whatIf } from "./lib/whatif";
 import { ApiError, api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
 import { I18nContext, makeT, useI18n } from "./i18n/i18n";
@@ -138,12 +139,15 @@ export function App({ sharedCode }: { sharedCode?: string }) {
 
   // Re-check every five minutes, and as soon as the live service comes back after being down.
   const [epoch, setEpoch] = useState(0);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [watchOff, setWatchOff] = useState(false);
   const tripRef = useRef(trip);
   tripRef.current = trip;
   useEffect(() => {
     let wasDown = false;
     const tick = async () => {
       const h = await api.health();
+      setHealth(h);
       if (h && wasDown) {
         resetOrigins();
         setEpoch((e) => e + 1);
@@ -370,6 +374,8 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                       setTrip(legs.length ? { ...trip, legs, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
                       focusMain();
                     }}
+                    watch={watchEnabled(health) && !watchOff && !readOnly}
+                    onWatchUnavailable={() => setWatchOff(true)}
                     onUseInstead={(replacesLegId, leg) => {
                       // Swap the onward leg for the safer option and re-assess.
                       const legs = trip.legs.map((l) => (l.id === replacesLegId ? leg : l));
@@ -487,6 +493,8 @@ function TripView({
   onRemove,
   onShare,
   onUseInstead,
+  watch,
+  onWatchUnavailable,
   shareMsg,
   onRights,
 }: {
@@ -501,6 +509,8 @@ function TripView({
   onRemove: (id: string) => void;
   onShare: () => void;
   onUseInstead: (replacesLegId: string, leg: Leg) => void;
+  watch: boolean;
+  onWatchUnavailable: () => void;
   shareMsg: string | null;
   onRights: () => void;
 }) {
@@ -640,6 +650,7 @@ function TripView({
           <Explain a={a} transferMinutes={trip.transferMinutes} />
         </div>
         <div className="stack">
+          {watch && <WatchTrip legs={trip.legs} transferMinutes={trip.transferMinutes} onUnavailable={onWatchUnavailable} />}
           <LegsList a={a} origin={origin} onRemove={onRemove} readOnly={readOnly} illustrative={trip.illustrative} />
           {a.rights.length > 0 && (
             <section className="panel">

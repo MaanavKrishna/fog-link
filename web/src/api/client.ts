@@ -258,6 +258,14 @@ export const api = {
   rules: (lang: Lang = "en") =>
     withFallback<Rule[]>("rules", () => http("GET", `/rules?lang=${lang}`), () => loadFixture(["rules"], isArray), () => SAMPLE_RULES),
 
+  /** Ask to be emailed about this trip. Never falls back to sample data: a watch either exists or it does not. */
+  watch: (body: { email: string; trip: { legs: Leg[]; transferMinutes?: number }; lang: Lang }) =>
+    http<{ ok: boolean; stopUrl?: string }>("POST", "/watch", {
+      email: body.email,
+      trip: { legs: body.trip.legs.map(contractLeg), ...(body.trip.transferMinutes !== undefined ? { transferMinutes: body.trip.transferMinutes } : {}) },
+      lang: body.lang,
+    }),
+
   /** Fill a leg from the published schedule (flights) or timetable (trains) for that date. */
   lookup: (q: { mode: Leg["mode"]; number: string; date: string; from?: string; to?: string }, lang: Lang = "en") => {
     const p = new URLSearchParams({ mode: q.mode, number: q.number, date: q.date, lang });
