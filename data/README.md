@@ -139,6 +139,26 @@ as "no fog" from too few reports; "no reports" means the archive has nothing for
 | Vijayawada | VGA | VOBZ | 6 hours under 60 reports |
 | Visakhapatnam | VTZ | VOVI | no reports in the archive for this window |
 
+## Train timetable: not included
+
+Checked on 17 Dec 2026. No train timetable is in `out/`, because no source is current, licensed and
+downloadable without an account:
+
+- **Open Government Data platform (data.gov.in)**, resource "Indian Railways Time Table for trains available
+  for reservation as on 01.11.2017" (catalog "Indian Railways Train Time Table", Ministry of Railways). The
+  site footer reads: content "licensed under the Government Open Data License-India". Fields: train number,
+  name, sequence, station code and name, arrival, departure, distance, source and destination. But:
+  - The data is a snapshot as on 1 Nov 2017 (file `Train_details_22122017.csv`, resource created 24 Jan 2018,
+    page updated 2 Jun 2025). Timings and train numbers have changed in later timetables, so showing it for
+    December 2026 would mislead.
+  - The download form asks for usage type and purpose (name, mobile and e-mail optional) behind a captcha,
+    and the platform's API needs a registered key. Neither was used.
+- No newer timetable resource was found on data.gov.in. Scraped copies (NTES, IRCTC, third-party sites,
+  Kaggle mirrors) are not licensed for reuse here and were not used.
+
+The honest path for train legs is the traveller's own ticket: the scheduled departure and arrival on a
+pasted ticket are the traveller's data.
+
 ## Independent audit (17 Dec 2026)
 
 A reviewer who did not write the pipeline checked the outputs against the primary sources with its own
