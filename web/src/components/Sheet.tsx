@@ -8,12 +8,17 @@ import { CloseIcon } from "./Icons";
  */
 export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const head = useRef<HTMLHeadingElement>(null);
   const { t } = useI18n();
   const id = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // Start reading at the title rather than ringing the close button.
+      head.current?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return (
@@ -28,7 +33,9 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
       }}
     >
       <div className="sheet-head">
-        <h2 id={`${id}-t`}>{title}</h2>
+        <h2 id={`${id}-t`} ref={head} tabIndex={-1} style={{ outline: "none" }}>
+          {title}
+        </h2>
         <button type="button" className="quiet" onClick={onClose} aria-label={t("close")}>
           <CloseIcon />
         </button>

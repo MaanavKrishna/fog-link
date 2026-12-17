@@ -59,7 +59,10 @@ export function Landing({
     e.preventDefault();
     setProblem(null);
     const raw = text.trim();
-    if (!raw) return;
+    if (!raw) {
+      document.getElementById(`${id}-q`)?.focus();
+      return;
+    }
     try {
       if (flight) {
         const number = `${flight[1].toUpperCase()} ${flight[2]}`;
@@ -214,7 +217,7 @@ export function Landing({
                   ))}
                 </div>
               )}
-              <button type="submit" className="board" disabled={!!busy || !text.trim()}>
+              <button type="submit" className="board" disabled={!!busy}>
                 {busy ? t(busy.key, busy.key === "lookingUp" ? { number: busy.number } : undefined) : t("submit")}
               </button>
               <p id={`${id}-s`} role="status" className={problem ? "err" : "sr-only"}>

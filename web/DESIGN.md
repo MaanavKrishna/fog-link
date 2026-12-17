@@ -1,88 +1,139 @@
 # Fog Link design system
 
-One screen for a tired traveller on a cold platform at 5 am or in bed the night before. The design has one
-memorable element, the trip timeline with its fog band; everything else stays quiet so the band, the verdict
-and the countdowns carry the page.
+Fog is visibility, so the interface shows it literally: a line of lamps receding into the distance, with fog
+swallowing them from the far end. Everything else stays quiet so that one image is remembered. The product is one
+screen, the trip; the landing screen exists to get you there.
 
-## Tokens
+Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app.css`.
 
-All values live in `src/styles/tokens.css` as CSS custom properties. Components read only these; the few
-literal pixel values left in `src/styles.css` are hairlines (1 to 3 px) and SVG geometry that is data.
+## Principles
 
-| Group | Tokens | Notes |
+1. **One answer, one action, one picture per screen.** The answer is a sentence a parent could read over your
+   shoulder. Detail (arithmetic, fog history, rules, sources) is one tap away in a sheet.
+2. **Organised by the journey, not by features.** The journey line runs top to bottom in the order you travel.
+3. **Thumb first.** On phones the primary action is fixed at the bottom; nothing important sits in the top corners.
+4. **Trust shown quietly.** "Forecast, checked 00:30" next to the answer, tap for the source. Sample or saved data is
+   always labelled in words. Example trips say so.
+5. **No boxes inside boxes.** Sections are separated by space and by the journey line. The only raised surface is
+   the sheet. The only filled block is the Board-yellow action.
+
+## Colour
+
+| Name | Hex | Role |
 |---|---|---|
-| Surfaces | `--bg`, `--surface`, `--surface-2`, `--line`, `--scrim` | Fog paper by day (cool grey), night fog after dark (deep slate). |
-| Text | `--ink`, `--muted` | `--muted` passes AA on every surface. |
-| Accent | `--lamp`, `--lamp-ink`, `--lamp-soft`, `--on-lamp` | Sodium-lamp amber is reserved for time: the now line, deadlines and urgent countdowns, and example-time legs. Selection uses `--ink`. |
-| Verdicts | `--safe`, `--tight`, `--risky` and `-soft` fills; `--lamp-green`, `--lamp-amber`, `--lamp-red`, `--lamp-off`, `--housing`, `--unlit` | A three-aspect railway signal. Lamp colours are fixed in both themes because they always sit on the dark housing. |
-| Fog bands | `--fog-clear`, `--fog-mist`, `--fog-fog`, `--fog-dense`, `--fog-hi` (wisps) | Light theme: denser is darker. Dark theme: denser glows paler. |
-| Focus | `--focus` | 3 px outline, 2 px offset. |
-| Type | `--font`, `--font-num`, `--text-micro`, `--text-xs`, `--step--1` to `--step-4`, `--leading`, `--leading-hi`, `--leading-tight`, `--weight-*` | IBM Plex Sans with IBM Plex Sans Devanagari (one family, matched metrics). Times and countdowns use IBM Plex Sans Condensed with tabular figures. Hindi gets `--leading-hi` (1.62) for matras. |
-| Space | `--space-1` (4) to `--space-8` (48), `--gutter`, `--measure` (62ch) | 4-point scale. |
-| Radii | `--r-xs`, `--r-s`, `--r-m`, `--r-l`, `--r-pill` | Cards `l`, controls `m`, chips `pill`. |
-| Elevation | `--shadow-1` | One level only; cards sit on the page, the sheet uses the scrim. |
-| Motion | `--dur-fast`, `--dur-tick`, `--dur-pulse`, `--dur-reveal`, `--dur-drift`, `--dur-shimmer`, `--ease-out`, `--ease-linear` | Motion explains time: the band rolls in left to right, wisps drift, the now line moves, a countdown pulses at zero. All off under `prefers-reduced-motion`. |
+| Haze | `#E8ECEF` | day page, the colour of fog itself |
+| Indigo ink | `#17203B` | day text; night page is `#0E1530` |
+| Sodium | `#F4A63A` | lamp glow, "now", small markers. Never text on Haze |
+| Board yellow | `#FFD21F` with ink text | the one primary action, like a station name board |
+| Clear / Tight / Miss | `#17764F` / `#B4540F` / `#B3262E` | verdict, always with words and a shape |
+| Fog white | `#FFFFFF`-ish at varying opacity | fog layers (`--veil`) |
 
-## Contrast (WCAG 2, measured by `node scripts/contrast.mjs`)
+Roles per theme (`--bg`, `--bg-raised`, `--ink`, `--ink-2`, `--rule`, `--clear`, `--tight`, `--tight-text`,
+`--miss`, scene colours). Day is the default (dawn haze); night is deep indigo with the lamps glowing.
 
-| Pair | Use | Light | Dark | Target |
+- Tight `#B4540F` measures 4.19:1 on Haze, so it is used only for the shape and large type. Small Tight text uses
+  `--tight-text` `#A64B0B` (4.87:1).
+- Night verdict colours are lighter tints: Clear `#4CC38A`, Tight `#F2A25C`, Miss `#FF7A80`.
+
+### Contrast (measured, `node scripts/contrast.mjs`)
+
+| Theme | Pair | Use | Ratio | Target |
 |---|---|---|---|---|
-| `ink` on `bg` | body text on page | 13.26 | 15.71 | 4.5:1 |
-| `ink` on `surface` | body text on cards | 15.24 | 13.97 | 4.5:1 |
-| `muted` on `surface` | secondary text on cards | 6.58 | 7.08 | 4.5:1 |
-| `muted` on `bg` | secondary text on page | 5.72 | 7.96 | 4.5:1 |
-| `muted` on `surface-2` | secondary text on inset | 6.11 | 6.43 | 4.5:1 |
-| `bg` on `ink` | primary button label | 13.26 | 15.71 | 4.5:1 |
-| `safe` on `surface` | Safe verdict word | 5.78 | 8.84 | 4.5:1 |
-| `tight` on `surface` | Tight verdict word | 6.05 | 10.12 | 4.5:1 |
-| `risky` on `surface` | Risky verdict word | 6.22 | 6.47 | 4.5:1 |
-| `safe` on `safe-soft` | on-time state chip | 5.03 | 7.15 | 4.5:1 |
-| `tight` on `tight-soft` | delayed state chip | 5.38 | 8.56 | 4.5:1 |
-| `risky` on `risky-soft` | cancelled state chip | 5.09 | 6.13 | 4.5:1 |
-| `lamp-ink` on `lamp-soft` | soon countdown | 5.38 | 8.56 | 4.5:1 |
-| `on-lamp` on `lamp` | now chip and critical countdown | 8.42 | 9.27 | 4.5:1 |
-| `focus` on `surface` | focus ring (non-text) | 6.15 | 8.72 | 3:1 |
-| `fog-mist` on `surface` | mist band (also height-coded) | 1.93 | 4.91 | none (not the only cue) |
-| `fog-fog` on `surface` | fog band (non-text) | 3.19 | 7.89 | 3:1 |
-| `fog-dense` on `surface` | dense fog band (non-text) | 5.70 | 12.96 | 3:1 |
-| `lamp` on `surface` | now line (also labelled) | 2.06 | 8.07 | none (not the only cue) |
+| day | ink on bg | text on the page | 13.53 | 4.5 |
+| day | ink-2 `#4A536B` on bg | secondary text | 6.45 | 4.5 |
+| day | ink on bg-raised `#F6F8F9` | sheets and fields | 15.09 | 4.5 |
+| day | ink-2 on bg-raised | secondary text in sheets | 7.19 | 4.5 |
+| day | clear on bg | Safe words | 4.73 | 4.5 |
+| day | tight-text on bg | Tight words | 4.87 | 4.5 |
+| day | tight on bg | Tight shape, large type | 4.19 | 3 |
+| day | miss on bg | Likely-miss words | 5.47 | 4.5 |
+| both | ink on Board yellow | primary action | 11.09 | 4.5 |
+| day | ink on scene near ground `#AAB3BF` | text over the scene, worst case | 7.59 | 4.5 |
+| day | ink on scene sky `#CFD7DF` | top bar over the sky | 11.05 | 4.5 |
+| night | ink `#E8ECEF` on bg | text on the page | 15.13 | 4.5 |
+| night | ink-2 `#A7B0C6` on bg | secondary text | 8.27 | 4.5 |
+| night | ink on bg-raised `#18203F` | sheets and fields | 13.42 | 4.5 |
+| night | clear / tight / miss on bg | verdict words | 8.11 / 8.64 / 7.14 | 4.5 |
+| night | ink on scene near ground `#060A1A` | text over the scene | 16.58 | 4.5 |
+| night | ink on scene sky `#060A1D` / `#1C2450` | top bar | 16.54 / 12.47 | 4.5 |
 
-Every text pair passes AA (4.5:1) in both themes. The mist band (1.93:1 in light) and the now line in light
-(2.06:1) are below 3:1 as graphics, so neither relies on colour: band height encodes density and every fog run
-long enough is labelled in words; the now line carries a "Now 18:40" label.
+Text over the scene is placed where the scene has faded into the page colour (`.scene-fade`, deeper behind the
+answer on wide screens), so a lamp's halo is never behind text.
 
-## Primitives
+## Type
 
-| Primitive | Class / component | Variants and states | Accessibility |
+One family across both scripts: **Anek Latin** and **Anek Devanagari** (variable weight 100 to 800, width 75 % to
+125 %), self-hosted from `@fontsource-variable` (`wdth.css` files, which carry both axes). English pages lead with
+Anek Latin, Hindi pages with Anek Devanagari, so each script gets its own drawing of the same design.
+
+Width carries the role:
+
+| Role | Width | Weight | Size |
 |---|---|---|---|
-| Button | `.btn` + `.btn-primary` / `.btn-ghost`, `.btn-compact`, `.linkish` | hover, focus-visible, disabled (busy) | Real `<button>`; 48 px tall (40 compact). |
-| Chip button | `.chip-btn` | header actions | Icon buttons carry `aria-label`. |
-| Segmented control | `.seg` | `aria-pressed` | Group with a label. |
-| Badge | `.badge`, `.badge-example`, `.tag` | example time, rule status | Text, never colour alone. |
-| Freshness badge | `FreshnessBadge` (`.fresh[data-f]`) | live, forecast, history, schedule, sample | A button that opens Sources at its credit line; dot shape differs per kind; fixture or sample data always shows "Sample". |
-| Card | `.panel`, `.verdict`, `.leg`, `.option`, `.rule` | unsettled rule (dashed) | Sections labelled by their heading. |
-| Sheet | `SourcesSheet` (`dialog.sheet`) | bottom sheet on phone, centred on desktop | Native modal dialog: focus trap, Escape closes. |
-| Tabs | `.tabs` / `.tab` | selected | `tablist`, roving `tabindex`, arrow keys. |
-| Field | `.field` | error text via `role="alert"` | Every input has a `<label>`; hints via `aria-describedby`. |
-| Countdown | `Countdown` (`.countdown[data-u]`) | later, soon, critical, over | `role="timer"`; announced only at 2 h, 1 h, 30, 15, 5, 1 and 0 minutes. |
-| Source link | `SourceLink` | outside link or plain text | Only http(s); `rel="noopener noreferrer"`; says it opens a new tab. |
-| Signal | `Signal` | safe, tight, risky, unknown | Decorative; the verdict word is the accessible name. |
-| Layout utilities | `.stack*`, `.mt-*`, `.mb-*`, `.measure`, `.bullets` | | Replace inline styles. |
+| The answer | 122 % (`--w-widest`) | 780 | `--t-answer` clamp 2.6 to 4.6 rem |
+| Landing question | 122 % | 760 | `--t-hero` clamp 2.5 to 4.9 rem |
+| Section titles, live figure | 114 % (`--w-wide`) | 680 to 700 | 20 px, `--t-32` |
+| Reading | 100 % | 420 | 17 px body, 20 px answer detail |
+| Times, countdowns, board text | 76 % (`--w-condensed`), 88 % for the action | 600 to 680 | as context |
 
-## The timeline's visual grammar
+Tabular numerals everywhere. Sentence case everywhere; no all-caps, no labels above headings, no monospace.
+Hindi gets more line height (1.6 body, 1.16 to 1.18 display) for the matras.
 
-- **Time** runs left to right on one scale (`createTimeScale`), in IST. Hour ticks thin out to keep labels
-  44 px apart; days are named above the hours. On a phone the strip scrolls sideways and opens on the
-  connection.
-- **Fog** is one row per airport the trip touches, ordered as the traveller meets them. Height and colour both
-  encode the band (clear is a line, mist 40 %, fog 70 %, dense full); runs of fog or dense fog are
-  labelled in words. Observed hours are solid; forecast hours are a shade lighter after a dashed
-  "Observed | Forecast" divider. A dashed outline over an hour means the forecast says it may briefly get
-  worse (TEMPO or PROB). Where data ends, a marker says so. Sample data is hatched.
-- **Legs** are solid blocks from expected departure to expected arrival; a dashed ghost shows the scheduled
-  time when they differ. Example-time legs get a dashed lamp outline and "(Example time)".
-- **Connection**: a bracket from arrival to the next departure, coloured by verdict, with a small signal and the
-  word and minutes ("Tight, 85 min").
-- **Deadlines**: amber diamonds on two label lanes, with a drop line; past ones are grey.
-- **Now**: an amber line with a "Now HH:MM" chip at the foot, moving each second.
-- Screen readers get a text summary of all of the above instead of the drawing.
+Scale: 13, 15, 17, 20, 24 px, then fluid 32, answer and hero. 13 px is used only for the tool labels in the action
+bar and the slider's stretch names.
+
+## Space, shape, motion
+
+- Space: 4-point steps `--s-1` 4 px to `--s-9` 96 px. Gutter 20 px (phone), 32 px (640 px+), 56 px (1024 px+).
+- Shape: `--r-sign` 3 px for fields and buttons (squared like a sign), `--r-sheet` 22 px for sheets only.
+- Motion tokens: `--ease-out` (0.23, 1, 0.32, 1), `--ease-drawer` (0.32, 0.72, 0, 1); press 120 ms, state 280 ms,
+  sheet 420 ms, lamp warm-up 1100 ms with 130 ms between lamps, fog drift 90 s. Transform and opacity only.
+- One orchestrated moment: on load the lamps light one by one from near to far, with the short flicker of a sodium
+  lamp warming up. Fog banks drift slowly. Dragging the delay changes the lamps and the answer at once (280 ms
+  opacity fade). Sheets slide up (phone) or in from the right (wide). Reduced motion: no lamp sequence, no drift,
+  sheets appear without sliding.
+
+## The lamps (`src/components/Lamps.tsx`, `src/lib/lamps.ts`)
+
+- Twelve lamps at 30, 120, 240, 400, 600, 850, 1150, 1500, 2000, 2600, 3400 and 4500 m, projected in perspective
+  to a horizon. A lamp is counted as visible when it is no further than the visibility: 5,000 m shows all twelve,
+  300 m shows three, 50 m shows one (unit-tested).
+- Each lamp fades with distance as exp(-2.4 d / visibility), never below 0.28 within the visibility, and to nothing
+  within a further quarter of it. Fog density (0 at 5,000 m, 1 at 50 m, log scale) drives the veil, the drifting
+  fog banks, the halo size and whether the skyline shows.
+- Structure (posts, bulbs, ground) is drawn under the fog veil; the glow is drawn above it, because light scatters
+  in fog: a lamp half lost in fog still glows.
+- Variants: `station` (platform lamps on posts, platform edge, rails) and `airport` (two rows of runway edge
+  lights, centreline). The trip uses the variant of the change point (airport when a flight is involved).
+- Decorative for assistive technology (`aria-hidden`); the visibility is always stated in text, and the trip screen
+  has a screen-reader sentence describing the scene.
+- SVG plus CSS only. No canvas, no libraries, no filters (soft halos are radial gradients).
+
+## Screens (phase 1)
+
+**Landing.** The lamps showing Delhi airport at 07:00 from the live forecast; "Delhi airport, today at 07:00. You'll
+see about 600 m." with the current observation and a link to the source. The question, one input (paste a ticket,
+or type a flight number, with Today/Tomorrow for a number), two example trips as plain links, three lines on how
+it works. Wide screens: words on the left, the lamps filling the right.
+
+**Trip.** Scene at the change point, at the time you get there. A shape and the place ("Your change at New
+Delhi"), the answer very large, one sentence of detail, the trust line. Then the journey line (stops, times, the fog
+at each stop when you are there, as five small lamps and words), the "If the train runs late" slider (the track is
+coloured by the API's thresholds), safer options with "Use this" when the answer is not Safe, and links to the Why,
+Your rights and Sources sheets. Fixed action bar: the Board-yellow action with its countdown, Watch and Share.
+Wide screens: scene, answer and action fixed on the left; the journey scrolls on the right.
+
+## Voice
+
+A calm person who knows the railways. "It's tight." "You'll make it." "You'll probably miss this flight." "If the
+train is 16 minutes late, you miss the flight." "Have a backup ready by 07:30." No jargon on first view (no METAR,
+RVR, CAT III, exposure score); the API's own sentences, with those terms, are in the Why sheet. The on-screen
+sentences are composed in `src/lib/answer.ts` from the API's structured fields (verdict, buffer, needed minutes,
+delay thresholds, forecast points), never from its prose, and never decide anything themselves. Hindi is written as
+people speak it ("समय कम है।", "ट्रेन 16 मिनट लेट हुई तो फ़्लाइट छूट जाएगी।").
+
+## What to avoid
+
+The rejected look in any form: navy panels, cards in cards, pills, a traffic light, chart dashboards, small grey
+text. Also: cream with serif and terracotta, near-black with one acid accent, identical rounded cards with soft
+shadows, gradient washes as decoration, all-caps labels, monospace labels, arrows on buttons, emoji as icons.

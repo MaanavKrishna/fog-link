@@ -145,7 +145,7 @@ export function Lamps({
 }
 
 function geom(l: { x: number; y: number; s: number }, station: boolean) {
-  const headY = l.y - (station ? 250 * l.s : 0);
+  const headY = l.y - (station ? 165 * l.s : 0);
   return {
     headY,
     cx: l.x + (station ? 22 * l.s : 0),

@@ -138,6 +138,7 @@ export const en = {
 
   // sheet links
   why: "Why",
+  more: "More about this trip",
   rights: "Your rights",
   close: "Close",
 
@@ -353,6 +354,7 @@ export const hi: Record<StringKey, string> = {
   copyFailed: "कॉपी नहीं हुआ। यह रहा लिंक:",
 
   why: "क्यों",
+  more: "इस यात्रा के बारे में और",
   rights: "आपके अधिकार",
   close: "बंद करें",
 

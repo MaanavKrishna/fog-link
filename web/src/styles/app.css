@@ -301,7 +301,8 @@ a {
 .platform-edge {
   fill: none;
   stroke: var(--platform-edge);
-  stroke-width: 5;
+  opacity: 0.75;
+  stroke-width: 4;
   stroke-linecap: round;
 }
 .rail {
@@ -1285,6 +1286,9 @@ html[lang="hi"] .answer-title {
     flex: 1 1 auto;
     height: auto;
     min-height: 300px;
+  }
+  .trip-scene .scene-fade {
+    height: 44%;
   }
   .answer {
     margin-top: -120px;

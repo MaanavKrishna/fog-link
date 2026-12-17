@@ -163,7 +163,8 @@ function TripView({
     el?.focus({ preventScroll: true });
   };
   const onward = nextLeg ? departureOf(nextLeg) : null;
-  const firstDep = legs[0] ? departureOf(legs[0]) : null;
+  // Count down to the next departure still ahead; none once every leg has left.
+  const firstDep = legs.map(departureOf).filter((x) => x > now).sort((x, y) => x - y)[0] ?? null;
   const count = (deadline: number | null, key: "actLeft" | "actLeaves") => {
     if (deadline === null) return "";
     const mins = Math.floor((deadline - now) / 60_000);
@@ -305,7 +306,7 @@ function TripView({
           </section>
         )}
 
-        <nav className="links" aria-label={t("why")}>
+        <nav className="links" aria-label={t("more")}>
           <button type="button" className="textbtn" onClick={() => setSheet("why")}>
             {t("why")}
           </button>

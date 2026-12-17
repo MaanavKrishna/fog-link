@@ -1,7 +1,9 @@
 # Fog Link web app
 
-Next.js 16 (App Router), React, TypeScript. One screen: a trip timeline with a fog band, with four stages
-(My trip, Plan, Airport now, If it breaks). Static build, intended for AWS Amplify Hosting.
+Next.js 16 (App Router), React, TypeScript. A landing screen (tonight's Delhi forecast as a line of lamps, one input
+for a ticket or flight number, two example trips) and the trip screen (the answer, the journey line, a "train runs
+late" slider, safer options, sheets for why, rights and sources). Design system: `DESIGN.md`. Static build, intended
+for AWS Amplify Hosting.
 
 ## Run
 
@@ -21,7 +23,7 @@ When `/api/health` answers again the app drops the sample notice and reloads the
 ```bash
 pnpm build        # next build
 pnpm typecheck
-pnpm test         # vitest: time scale, countdowns, fog runs and variations, share-code validation, redaction
+pnpm test         # vitest: metres to lamps, the composed answer, time, fog, what-if, share-code validation, redaction
 pnpm start        # serve the production build on 5173
 node scripts/contrast.mjs   # WCAG contrast table for the tokens (also in DESIGN.md)
 ```
@@ -44,24 +46,27 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
 
 - `src/api/` typed client with fallback (`client.ts`); types re-exported from `../contracts/types.ts` via the
   `@contracts` alias, never redefined.
-- `src/components/Timeline.tsx` the signature element: one time scale for fog rows, legs, connection gap,
-  deadlines and now.
-- `src/lib/time.ts` time-to-pixel scale, IST formatting, countdown and screen-reader announcement thresholds.
-- `src/lib/trip.ts` example trips, share link (trip encoded in the URL fragment, never sent to a server),
-  local storage.
+- `src/App.tsx` the shell: language, theme, the trip, assessment, health, share.
+- `src/screens/Landing.tsx` and `src/screens/Trip.tsx` the two screens.
+- `src/components/Lamps.tsx` the signature scene; `src/lib/lamps.ts` the metres-to-lamps mapping and projection.
+- `src/lib/answer.ts` the on-screen sentences, composed from the API's structured fields.
+- `src/components/TripSheets.tsx` Why, Your rights, Sources and Watch sheets; `Sheet.tsx` the native-dialog sheet.
+- `src/lib/time.ts` IST formatting and countdowns; `src/lib/trip.ts` share link and local storage.
 - `src/i18n/strings.ts` every interface string in English and Hindi.
-- `src/stages/` Plan, Airport now, If it breaks.
+- `src/styles/tokens.css` and `src/styles/app.css` (fonts: `@fontsource-variable/anek-latin` and `anek-devanagari`,
+  bundled, so `font-src 'self'` holds).
 
 ## Gotchas
 
 - All times display in IST regardless of the device zone (`formatIST`), because tickets are in IST.
-- Fog band height encodes density (clear, mist, fog, dense), so colour is never the only cue. Verdicts carry a word
-  and a lamp position as well as a colour.
-- Charts measure their own width; do not set them to a fixed `viewBox` or phone labels shrink to unreadable.
-- Grid and flex children that hold the timeline need `min-width: 0`, or the wide timeline pushes the page sideways.
+- Verdicts always carry a shape (circle, triangle, square with a cross) and words as well as a colour.
+- The scene's SVG uses `preserveAspectRatio="xMidYMax slice"`, so tall containers crop its sides: keep the vanishing
+  point near the middle (x 500 of 1000) and lamp rows within about ±0.75 lateral units.
+- Fog points cover the hour from their start; a time past the last point has no forecast and says so.
+- Sheets use `<dialog>` with `@starting-style` transitions; a screenshot taken right after opening can catch the
+  slide. Wait about a second.
 - `next dev` would write `AGENTS.md` for coding tools; `agentRules: false` in `next.config.ts` stops it, and it is
   ignored. The dev indicator is off (`devIndicators: false`).
-- Native `<input type="time">` cannot be filled by browser automation; tests set it through the value setter.
 - `POST /trip/assess` can take about 8 seconds live (fresh forecasts); the loading state says so.
 - Example trips use illustrative times; see `CONTRACT-REQUESTS.md`.
 - The interactive app renders in the browser only (`src/ClientApp.tsx`, `ssr: false`), so theme, language, saved
