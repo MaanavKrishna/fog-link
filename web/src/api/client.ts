@@ -72,6 +72,11 @@ export function onOriginsChange(l: Listener) {
   listeners.add(l);
   return () => listeners.delete(l);
 }
+/** Forget earlier fallbacks, e.g. once the live service answers again. */
+export function resetOrigins() {
+  for (const k of Object.keys(endpointOrigins)) delete endpointOrigins[k];
+  listeners.forEach((l) => l());
+}
 function note(endpoint: string, origin: Origin) {
   if (endpointOrigins[endpoint] === origin) return;
   endpointOrigins[endpoint] = origin;

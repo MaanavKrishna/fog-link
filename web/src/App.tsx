@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AirportFog, Lang, Leg, Origin, SourceRef, TripAssessment } from "./api/types";
-import { api, endpointOrigins, onOriginsChange } from "./api/client";
+import { api, endpointOrigins, onOriginsChange, resetOrigins } from "./api/client";
 import { I18nContext, makeT, useI18n } from "./i18n/i18n";
 import type { StringKey } from "./i18n/strings";
 import { useNow } from "./lib/hooks";
@@ -10,7 +10,7 @@ import { ArrowIcon, BookIcon, Mark, MoonIcon, PlaneIcon, ShareIcon, SunIcon, Tra
 import { SourcesSheet } from "./components/SourcesSheet";
 import { Timeline, type Deadline } from "./components/Timeline";
 import { TripEditor } from "./components/TripEditor";
-import { ActionsList, ConnectionMath, Explain, LegsList, VerdictCard } from "./components/TripParts";
+import { ActionsList, ConnectionMath, Explain, LegsList, VerdictCard, orderFog } from "./components/TripParts";
 import { Missing, Skeleton, UiContext } from "./components/ui";
 import { PlanStage, PulseStage, RightsStage } from "./stages/OtherStages";
 
@@ -77,8 +77,10 @@ export function App() {
       off();
     };
   }, []);
-  const anySample = Object.values(origins).includes("sample");
-  const anyFixture = Object.values(origins).includes("fixture");
+  const originList = Object.entries(origins);
+  const sampleParts = originList.filter(([, o]) => o === "sample").map(([k]) => k);
+  const allSample = originList.length > 0 && sampleParts.length === originList.length;
+  const anyFixture = originList.some(([, o]) => o === "fixture");
 
   // ---------- trip ----------
   const hashTrip = useMemo(() => tripFromHash(window.location.hash), []);
@@ -108,13 +110,18 @@ export function App() {
   }, [trip, readOnly, runAssess]);
 
   // Re-check every five minutes, and as soon as the live service comes back after being down.
+  const [epoch, setEpoch] = useState(0);
   const tripRef = useRef(trip);
   tripRef.current = trip;
   useEffect(() => {
     let wasDown = false;
     const tick = async () => {
       const h = await api.health();
-      if (h && wasDown && tripRef.current) runAssess(tripRef.current);
+      if (h && wasDown) {
+        resetOrigins();
+        setEpoch((e) => e + 1);
+        if (tripRef.current) runAssess(tripRef.current);
+      }
       wasDown = !h;
     };
     tick();
@@ -137,7 +144,7 @@ export function App() {
   }, []);
   useEffect(() => {
     if (!trip) loadDelhi();
-  }, [trip, loadDelhi]);
+  }, [trip, loadDelhi, epoch]);
 
   const startExample = (k: "train-flight" | "two-trains") => {
     setReadOnly(false);
@@ -200,12 +207,17 @@ export function App() {
             </button>
           </header>
 
-          {anySample && (
+          {allSample && (
             <div className="banner sample" role="status">
               <span>{t("apiOffline")}</span>
             </div>
           )}
-          {!anySample && anyFixture && (
+          {!allSample && sampleParts.length > 0 && (
+            <div className="banner sample" role="status">
+              <span>{t("someSample", { parts: sampleParts.map((k) => t(`part_${k}` as StringKey)).join(", ") })}</span>
+            </div>
+          )}
+          {!allSample && anyFixture && (
             <div className="banner sample" role="status">
               <span>{t("apiFixture")}</span>
             </div>
@@ -236,7 +248,7 @@ export function App() {
             ))}
           </nav>
 
-          <main id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          <main key={epoch} id="main" tabIndex={-1} className="stage" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "trip" && (
               <>
                 {!trip && !editing && <Hero delhi={delhi} now={now} onExample={startExample} onOwn={() => setEditing(true)} onRetry={loadDelhi} />}
@@ -469,7 +481,7 @@ function TripView({
         title={t("legsRow")}
         window={win}
         now={now}
-        fog={a.fog}
+        fog={orderFog(a.fog, a.legs)}
         origin={origin}
         legs={a.legs}
         statuses={a.statuses}

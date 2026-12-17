@@ -2,10 +2,25 @@ import { useEffect, useState } from "react";
 import type { Action, Connection, Leg, LegStatus, Origin, TripAssessment } from "../api/types";
 import type { ExplainResult } from "../api/types";
 import { api } from "../api/client";
-import { useI18n } from "../i18n/i18n";
+import { place, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { formatIST, toMs } from "../lib/time";
 import { ModeIcon } from "./Icons";
+import { STATION_AIRPORT } from "../mocks/places";
+
+/** Fog rows in the order the traveller meets each place. Unknown places keep the API's order at the end. */
+export function orderFog<T extends { airport: { iata: string } }>(fog: T[], legs: Leg[]): T[] {
+  const seq: string[] = [];
+  for (const l of legs) for (const c of [l.from, l.to]) {
+    const ap = fog.some((f) => f.airport.iata === c) ? c : STATION_AIRPORT[c];
+    if (ap && !seq.includes(ap)) seq.push(ap);
+  }
+  const rank = (i: string) => (seq.includes(i) ? seq.indexOf(i) : 99);
+  return [...fog].sort((a, b) => rank(a.airport.iata) - rank(b.airport.iata));
+}
+
+/** Join a sentence that may or may not end in a full stop. */
+export const sentence = (s: string) => (/[.!?।]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
 import { Countdown, FreshnessBadge, Signal, Skeleton } from "./ui";
 
 export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin: Origin; example?: boolean }) {
@@ -31,15 +46,15 @@ export function VerdictCard({ a, origin, example }: { a: TripAssessment; origin:
 }
 
 export function ConnectionMath({ c, legs }: { c: Connection; legs: Leg[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const b = legs.find((l) => l.id === c.toLegId);
-  const place = b?.fromName ?? b?.from ?? "";
+  const where = place(b?.fromName, lang) || b?.from || "";
   const spare = c.bufferMinutes === null ? null : c.bufferMinutes - c.neededMinutes;
   return (
     <div className="panel">
       <div className="panel-head">
-        <h2>{t("connectionAt", { place })}</h2>
+        <h2>{t("connectionAt", { place: where })}</h2>
         <span className="row small" style={{ gap: 6 }}>
           <Signal verdict={c.verdict} small />
           <strong>{t(`verdict_${c.verdict}` as StringKey)}</strong>
@@ -164,7 +179,7 @@ function LegCard({
   origin: Origin;
   onRemove?: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const st = status?.state ?? "unknown";
   const dep = status?.expectedDep ?? leg.scheduledDep;
   const arr = status?.expectedArr ?? leg.scheduledArr;
@@ -193,7 +208,7 @@ function LegCard({
             {depMoved && <s>{formatIST(leg.scheduledDep)}</s>}
           </div>
           <div className="code">
-            {leg.fromName ? `${leg.fromName} (${leg.from})` : leg.from}
+            {leg.fromName ? `${place(leg.fromName, lang)} (${leg.from})` : leg.from}
           </div>
         </div>
         <div className="line" aria-hidden="true" />
@@ -202,7 +217,7 @@ function LegCard({
             {arrMoved && <s style={{ marginRight: 6, marginLeft: 0 }}>{formatIST(leg.scheduledArr)}</s>}
             {formatIST(arr)}
           </div>
-          <div className="code">{leg.toName ? `${leg.toName} (${leg.to})` : leg.to}</div>
+          <div className="code">{leg.toName ? `${place(leg.toName, lang)} (${leg.to})` : leg.to}</div>
         </div>
       </div>
       {status?.platformOrGate && <p className="small">{t("platformGate", { p: status.platformOrGate })}</p>}

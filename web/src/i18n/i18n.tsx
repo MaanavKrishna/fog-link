@@ -36,3 +36,30 @@ export function dateLabel(iso: string, lang: Lang): string {
   if (Number.isNaN(d.getTime())) return iso;
   return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(d);
 }
+
+const HI_PLACES: Record<string, string> = {
+  Delhi: "दिल्ली",
+  "New Delhi": "नई दिल्ली",
+  "Old Delhi": "पुरानी दिल्ली",
+  "Hazrat Nizamuddin": "हज़रत निज़ामुद्दीन",
+  "Anand Vihar": "आनंद विहार",
+  Lucknow: "लखनऊ",
+  "Lucknow Jn": "लखनऊ जं.",
+  Bengaluru: "बेंगलुरु",
+  Amritsar: "अमृतसर",
+  Jaipur: "जयपुर",
+  Varanasi: "वाराणसी",
+  Patna: "पटना",
+  Mumbai: "मुंबई",
+  Kolkata: "कोलकाता",
+  Kanpur: "कानपुर",
+  Chandigarh: "चंडीगढ़",
+  Srinagar: "श्रीनगर",
+  Guwahati: "गुवाहाटी",
+};
+
+/** Place name in the active language when a Hindi name is known; otherwise as given. */
+export function place(name: string | undefined, lang: Lang): string {
+  if (!name) return "";
+  return lang === "hi" ? HI_PLACES[name] ?? name : name;
+}

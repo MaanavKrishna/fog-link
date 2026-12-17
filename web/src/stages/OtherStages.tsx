@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useElementWidth } from "../lib/hooks";
 import type { Airport, FogClimatology, Leg, Origin, PlanOption, Pulse, Rule, Sourced } from "../api/types";
 import { api } from "../api/client";
 import { dateLabel, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { addDays, formatIST, istDate, istIso, toMs } from "../lib/time";
 import { Countdown, FreshnessBadge, Missing, Skeleton } from "../components/ui";
+import { sentence } from "../components/TripParts";
 
 type Load<T> = { s: "loading" } | { s: "ok"; v: Sourced<T> } | { s: "error" };
 
@@ -41,6 +43,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
   const [clim, retryClim] = useLoad<FogClimatology>(() => api.climatology(icao), [icao]);
   const [selected, setSelected] = useState<string | null>(null);
   const [added, setAdded] = useState<Set<string>>(new Set());
+  const [showAll, setShowAll] = useState(false);
 
   const list = airports.s === "ok" ? airports.v.data : [];
   const codes = list.length ? list.map((a) => a.iata) : PLAN_PLACES;
@@ -137,7 +140,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
         {plan.s === "error" && <Missing part={t("tabPlan")} onRetry={retryPlan} />}
         {plan.s === "ok" && options.length === 0 && <p>{t("planEmpty")}</p>}
         <ol className="options">
-          {options.map((o) => (
+          {(showAll ? options : options.slice(0, 6)).map((o) => (
             <li key={o.flight.flightNo} className="option" aria-current={selOpt === o}>
               <span className="rank" aria-hidden="true">
                 {o.rank}
@@ -162,17 +165,21 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
                   </span>
                   <strong className="num">{t("exposureOutOf", { n: o.exposure.score })}</strong>
                 </div>
-                <ul className="small" style={{ margin: 0, paddingLeft: 18 }}>
-                  {o.exposure.reasons.map((r, i) => (
-                    <li key={i}>{r}</li>
-                  ))}
-                </ul>
-                <p className="small muted">
+                <p className="small">
                   {o.airlineOnTimePct !== null
                     ? t("onTimeRecord", { airline: o.flight.airlineName, airport: nameOf(o.flight.origin), pct: o.airlineOnTimePct })
                     : t("onTimeUnknown")}
-                  {o.airlineOnTimePct !== null && <span title={t("onTimeNote")}> ({t("onTimeNote")})</span>}
+                  {o.airlineOnTimePct !== null && <OnTimeMonth o={o} />}
                 </p>
+                <details className="reasons">
+                  <summary>{t("howScored")}</summary>
+                  <ul>
+                    {o.exposure.reasons.map((r, i) => (
+                      <li key={i}>{r}</li>
+                    ))}
+                  </ul>
+                  {o.airlineOnTimePct !== null && <OnTimeNote o={o} />}
+                </details>
                 <div className="row">
                   <button type="button" className="btn btn-ghost" style={{ minHeight: 40 }} onClick={() => add(o)} disabled={added.has(o.flight.flightNo)}>
                     {added.has(o.flight.flightNo) ? t("added") : t("addToTrip")}
@@ -182,23 +189,49 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
             </li>
           ))}
         </ol>
+        {options.length > 6 && (
+          <button type="button" className="btn btn-ghost" style={{ marginTop: 12 }} aria-expanded={showAll} onClick={() => setShowAll((x) => !x)}>
+            {showAll ? t("showFewer") : t("showAllN", { n: options.length })}
+          </button>
+        )}
       </section>
     </div>
+  );
+}
+
+/** The API may add the month and a note to the on-time figure (fields outside the shared contract). */
+type PlanExtra = PlanOption & { airlineOnTimeMonth?: string; airlineOnTimeNote?: string };
+
+function OnTimeMonth({ o }: { o: PlanOption }) {
+  const { lang } = useI18n();
+  const m = (o as PlanExtra).airlineOnTimeMonth;
+  return m ? <span className="muted">, {dateLabel(`${m}-15`, lang).replace(/^\d+\s/, "")}</span> : null;
+}
+
+function OnTimeNote({ o }: { o: PlanOption }) {
+  const { t } = useI18n();
+  const note = (o as PlanExtra).airlineOnTimeNote;
+  return (
+    <p className="small muted" style={{ marginTop: 6 }}>
+      {t("onTimeNote")} {note}
+    </p>
   );
 }
 
 function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin: Origin; airport: string; selHour: number | null }) {
   const { t } = useI18n();
   const [hover, setHover] = useState<number | null>(null);
-  const W = 720;
-  const H = 150;
+  const box = useRef<HTMLDivElement>(null);
+  const W = Math.max(280, useElementWidth(box) || 720);
+  const H = W < 500 ? 140 : 160;
   const top = 10;
-  const base = 120;
+  const base = H - 26;
   const bw = W / 24;
   const max = Math.max(50, ...c.byHour.map((h) => h.pctBelow550));
   const y = (p: number) => base - ((base - top) * p) / max;
   const focus = hover ?? selHour ?? 8;
   const fh = c.byHour.find((h) => h.hourIST === focus);
+  const worst = [...c.byHour].sort((a, b) => b.pctBelow550 - a.pctBelow550)[0];
   return (
     <>
       <div className="panel-head">
@@ -208,12 +241,13 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
       <p className="small muted" style={{ marginBottom: 8 }}>
         {t("climBody", { window: c.window, winters: c.winters.join(", ") })}
       </p>
-      <svg className="clim" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("climTitle", { airport })}>
+      <div ref={box}>
+      <svg className="clim" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("climTitle", { airport })}>
         {c.byHour.map((h) => (
           <g key={h.hourIST}>
             <rect className="bar550" x={h.hourIST * bw + 2} y={y(h.pctBelow550)} width={bw - 4} height={base - y(h.pctBelow550)} rx={2} />
             <rect className="bar200" x={h.hourIST * bw + 2} y={y(h.pctBelow200)} width={bw - 4} height={base - y(h.pctBelow200)} rx={2} />
-            {h.hourIST % 3 === 0 && (
+            {h.hourIST % (W < 500 ? 6 : 3) === 0 && (
               <text x={h.hourIST * bw + bw / 2} y={base + 16} textAnchor="middle">
                 {String(h.hourIST).padStart(2, "0")}
               </text>
@@ -236,6 +270,7 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
         {focus !== null && <rect className="sel" x={focus * bw + 1} y={top - 6} width={bw - 2} height={base - top + 8} rx={3} pointerEvents="none" />}
         <line x1={0} x2={W} y1={base} y2={base} stroke="var(--line)" />
       </svg>
+      </div>
       <div className="legend" style={{ padding: "6px 0 0" }}>
         <span className="sw">
           <i style={{ height: 12 }} /> {t("climLegend550")}
@@ -247,6 +282,11 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
       {fh && (
         <p aria-live="polite" style={{ marginTop: 8, fontSize: "var(--step-1)" }}>
           {t("climRead", { hour: String(fh.hourIST).padStart(2, "0"), pct: fh.pctBelow550 })}
+        </p>
+      )}
+      {worst && worst.hourIST !== fh?.hourIST && (
+        <p className="muted" style={{ marginTop: 4 }}>
+          {t("climWorst", { hour: String(worst.hourIST).padStart(2, "0"), pct: worst.pctBelow550 })}
         </p>
       )}
     </>
@@ -286,8 +326,10 @@ export function PulseStage({ now }: { now: number }) {
 
 function PulseChart({ p, now }: { p: Pulse; now: number }) {
   const { t } = useI18n();
+  const box = useRef<HTMLDivElement>(null);
+  const measured = useElementWidth(box);
   if (p.buckets.length === 0) return <p>{t("pulseEmpty")}</p>;
-  const W = 720;
+  const W = Math.max(280, measured || 720);
   const H = 170;
   const mid = 80;
   const max = Math.max(4, ...p.buckets.map((b) => Math.max(b.landings, b.takeoffs)));
@@ -310,7 +352,8 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
           <span className="bignum">{p.holding}</span>
         </div>
       </div>
-      <svg className="pulse-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t("landings")}: ${p.buckets.map((b) => `${formatIST(b.start)} ${b.landings}`).join(", ")}`}>
+      <div ref={box}>
+      <svg className="pulse-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t("landings")}: ${p.buckets.map((b) => `${formatIST(b.start)} ${b.landings}`).join(", ")}`}>
         {p.buckets.map((b, i) => (
           <g key={b.start}>
             <rect className="land" x={i * bw + 6} y={mid - s(b.landings)} width={bw - 12} height={s(b.landings)} rx={3} />
@@ -333,6 +376,7 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
         </text>
         <line x1={0} x2={W} y1={mid + 1} y2={mid + 1} stroke="var(--line)" />
       </svg>
+      </div>
       {p.note && <p className="small muted" style={{ marginTop: 8 }}>{p.note}</p>}
       <span className="sr-only">{formatIST(now)}</span>
     </>
@@ -385,12 +429,17 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
               <span className="small muted">{rule.mode === "train" ? t("train") : t("flight")}</span>
               {rule.status === "unsettled" && <span className="tag" style={{ color: "var(--tight)" }}>{t("unsettled")}</span>}
             </div>
-            <h3 style={{ fontSize: "var(--step-1)" }}>{rule.situation}</h3>
+            <h3>{sentence(rule.situation)}</h3>
             <p>
-              <strong>{rule.entitlement}.</strong> {rule.action}.
+              <strong>{sentence(rule.entitlement)}</strong> {sentence(rule.action)}
             </p>
-            {ap?.deadline && toMs(ap.deadline) > now - 86_400_000 && <Countdown deadline={ap.deadline} now={now} title={rule.action} />}
-            {!ap?.deadline && rule.deadline.kind === "none" && <p className="small muted">{t("deadlineNone")}</p>}
+            {ap?.deadline && toMs(ap.deadline) > now ? (
+              <Countdown deadline={ap.deadline} now={now} title={rule.action} />
+            ) : ap?.deadline ? (
+              <p className="small muted">{t("deadlinePassed")}</p>
+            ) : rule.deadline.kind === "none" ? (
+              <p className="small muted">{t("deadlineNone")}</p>
+            ) : null}
             <blockquote lang="en">
               <span className="small muted" style={{ display: "block" }}>
                 {t("ruleQuote")}
@@ -398,33 +447,30 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
               “{rule.quote}”
             </blockquote>
             {rule.status === "unsettled" && (
-              <div className="both">
-                <p className="small">{t("unsettledBody")}</p>
-                <div>
-                  <strong className="small">{t("ruleQuote")}:</strong> {rule.entitlement}. {rule.action}.
-                </div>
-                {rule.caveat && (
+              <details className="reasons" open={filter !== "all"}>
+                <summary>{t("unsettledBody")}</summary>
+                <div className="both" style={{ marginTop: 8 }}>
                   <div>
-                    <strong className="small">{t("otherReading")}:</strong> {rule.caveat}
+                    <strong className="small">{t("ruleQuote")}:</strong> {sentence(rule.entitlement)} {sentence(rule.action)}
                   </div>
-                )}
-              </div>
+                  {rule.caveat && (
+                    <div>
+                      <strong className="small">{t("otherReading")}:</strong> {rule.caveat}
+                    </div>
+                  )}
+                </div>
+              </details>
             )}
             <div className="rule-meta">
               <FreshnessBadge freshness={rule.source.freshness} source={rule.source} origin={origin} />
               {rule.source.url ? (
                 <a href={rule.source.url} target="_blank" rel="noreferrer">
-                  {rule.source.label}
+                  {rule.status === "unsettled" ? t("confirmOfficial") : t("ruleSource")}
                 </a>
               ) : (
                 <span>{rule.source.label}</span>
               )}
               {rule.source.asOf && <span>{t("ruleDated", { date: dateLabel(rule.source.asOf, lang) })}</span>}
-              {rule.status === "unsettled" && rule.source.url && (
-                <a href={rule.source.url} target="_blank" rel="noreferrer">
-                  {t("confirmOfficial")}
-                </a>
-              )}
             </div>
           </li>
         ))}

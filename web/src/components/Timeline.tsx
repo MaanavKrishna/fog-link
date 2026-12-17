@@ -2,7 +2,7 @@
 // between them, deadlines, and "now". Everything is drawn from one time-to-pixel scale.
 import { useId, useLayoutEffect, useMemo, useRef } from "react";
 import type { AirportFog, Connection, FogPoint, Leg, LegStatus, Origin, Verdict } from "../api/types";
-import { dayLabel, useI18n } from "../i18n/i18n";
+import { dayLabel, place, useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { BAND_HEIGHT, fogRuns, observedUntil } from "../lib/fog";
 import { useElementWidth, useReducedMotion } from "../lib/hooks";
@@ -17,7 +17,7 @@ import {
   toMs,
   type TimeScale,
 } from "../lib/time";
-import { FreshnessBadge, Signal } from "./ui";
+import { FreshnessBadge } from "./ui";
 
 export interface Deadline {
   id: string;
@@ -101,7 +101,7 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
             {legs.length > 0 && (
               <div className="tl-row">
                 <span className="tl-label">{t("legsRow")}</span>
-                <svg width={width} height={LEG_H + (connections.length ? 34 : 8)} aria-hidden="true">
+                <svg width={width} height={LEG_H + (connections.length ? 50 : 8)} aria-hidden="true">
                   {legs.map((l) => (
                     <LegBlock key={l.id} leg={l} status={statusOf(l.id)} scale={scale} />
                   ))}
@@ -141,26 +141,31 @@ function Grid({ scale, step, lang }: { scale: TimeScale; step: number; lang: "en
     <>
       <svg className="tl-grid" width={scale.width} height="100%" style={{ position: "absolute", inset: 0, height: "100%" }} aria-hidden="true">
         {ticks.map((tk) => (
-          <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={26} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
+          <line key={tk} x1={scale.x(tk)} x2={scale.x(tk)} y1={40} y2="100%" className={istHour(tk) === 0 ? "midnight" : undefined} />
         ))}
       </svg>
       <div className="tl-row">
-        <svg className="tl-axis" width={scale.width} height={26} aria-hidden="true">
+        <svg className="tl-axis" width={scale.width} height={40} aria-hidden="true">
+          {midnights.map((m) => {
+            const x = scale.x(m);
+            if (x > scale.width - 70) return null;
+            return (
+              <text key={`d${m}`} x={Math.max(4, x)} y={12} className="day" textAnchor="start">
+                {dayLabel(m, lang)}
+              </text>
+            );
+          })}
+          {midnights.length === 0 || scale.x(midnights[0]) > 90 ? (
+            <text x={4} y={12} className="day" textAnchor="start" style={{ position: "sticky" }}>
+              {dayLabel(scale.start, lang)}
+            </text>
+          ) : null}
           {ticks.map((tk) => {
             const x = scale.x(tk);
             if (x < 14 || x > scale.width - 14) return null;
             return (
-              <text key={tk} x={x} y={16} textAnchor="middle">
+              <text key={tk} x={x} y={32} textAnchor="middle">
                 {formatIST(tk)}
-              </text>
-            );
-          })}
-          {midnights.map((m) => {
-            const x = scale.x(m);
-            if (x > scale.width - 60) return null;
-            return (
-              <text key={`d${m}`} x={x + 4} y={16} className="day" textAnchor="start" dx={scale.w(HOUR_MS * step) / 2 > 46 ? 0 : 22}>
-                {dayLabel(m, lang)}
               </text>
             );
           })}
@@ -195,7 +200,7 @@ function fogPath(points: FogPoint[], scale: TimeScale, h: number): string {
 }
 
 function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale: TimeScale; origin: Origin; reduced: boolean; uid: string; now: number }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const d = fogPath(f.timeline, scale, FOG_H);
   const split = observedUntil(f.timeline);
   const splitX = split !== null ? scale.x(split) : null;
@@ -208,9 +213,9 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
   return (
     <div className="tl-row">
       <span className="tl-label">
-        {t("fogRowLabel", { airport: f.airport.city })}
+        {t("fogRowLabel", { airport: place(f.airport.city, lang) })}
         <span style={{ fontWeight: 500 }}>
-          {t(`band_${curBand}` as StringKey)}
+          {t("bandNow", { band: t(`band_${curBand}` as StringKey) })}
           {f.visibilityM !== null && f.observedAt && origin === "api" ? `, ${f.visibilityM} m` : ""}
         </span>
         <FreshnessBadge freshness={split !== null && now < (split ?? 0) ? "live" : mainFresh} source={f.source} origin={origin} />
@@ -266,10 +271,12 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
         {splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && (
           <g>
             <line x1={splitX} x2={splitX} y1={0} y2={FOG_H} className="fog-divider" />
-            <text x={splitX - 4} y={9} textAnchor="end" className="fog-divider-label">
-              {t("observed")}
-            </text>
-            <text x={splitX + 4} y={9} className="fog-divider-label">
+            {splitX > 200 && (
+              <text x={splitX - 4} y={9} textAnchor="end" className="fog-divider-label">
+                {t("observed")}
+              </text>
+            )}
+            <text x={splitX + 4} y={splitX > 200 ? 9 : FOG_H - 4} className="fog-divider-label">
               {t("forecast")}
             </text>
           </g>
@@ -358,10 +365,11 @@ function GapBracket({ c, legs, statuses, scale }: { c: Connection; legs: Leg[]; 
     <g>
       <path className="gap-bracket" data-v={v} d={`M${lo},${y} v6 H${hi} v-6`} strokeDasharray={x2 < x1 ? "4 3" : undefined} />
       <g transform={`translate(${mid - 36},${y + 10})`}>
-        <foreignObject width={14} height={20} x={0} y={0}>
-          <Signal verdict={v} small />
-        </foreignObject>
-        <text x={18} y={13} className="gap-text">
+        <rect x={0} y={0} width={12} height={30} rx={6} fill="var(--housing)" />
+        {(["risky", "tight", "safe"] as const).map((l, i) => (
+          <circle key={l} cx={6} cy={6 + i * 9} r={3.4} fill={v === l ? (l === "risky" ? "#ff4b3e" : l === "tight" ? "#ffb020" : "#29d391") : "#3a4955"} />
+        ))}
+        <text x={18} y={19} className="gap-text">
           {word}, {text}
         </text>
       </g>
@@ -403,7 +411,7 @@ function DeadlineRow({ deadlines, scale, now }: { deadlines: Deadline[]; scale: 
               <line x1={x} x2={x} y1={0} y2={y} />
               <path d={`M${x},${y - 6} l6,6 l-6,6 l-6,-6 z`} />
               <text x={flip ? x - 10 : x + 10} y={y + 4} textAnchor={flip ? "end" : "start"}>
-                {formatIST(d.time)} {d.label}
+                {d.label.includes(formatIST(d.time)) ? d.label : `${formatIST(d.time)} ${d.label}`}
               </text>
             </g>
           );
