@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T22:49:32+05:30",
+  "generatedAt": "2026-12-17T22:50:36+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
@@ -286,8 +286,8 @@
     },
     "rules.json": {
       "rows": 15,
-      "builtAt": "2026-12-17T22:49:27+05:30",
-      "sha256": "337ef0a5049df8c937b75c2affcfded480a4d3969ee4929e94a9c7251be93bda",
+      "builtAt": "2026-12-17T22:50:36+05:30",
+      "sha256": "a5a19d24815e5d0352bfa9d0e63e2a22532142db75cbcbd43d745df1f99e2314",
       "sources": [
         {
           "sourceId": "irctc-refund-rules",

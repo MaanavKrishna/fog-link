@@ -59,7 +59,9 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **schedule.json**: one row per flight leg (origin to next stop). Approved seasonal plan, not daily
   operations; never show it as live.
 - **on_time.json**: monthly, all-day, airline-reported. Not a fog-morning probability.
-- **rules.json**: 15 rules. Quotes are checked word for word against the source documents by the tests.
+- **rules.json**: 15 rules. Each has `hi` (Hindi, Devanagari) for situation, entitlement, action and caveat;
+  `quote` stays in English. A test checks every number and the terms IRCTC, TDR, DGCA, PNR, RAC, GST survive
+  translation. The Hindi has not been reviewed by a native speaker. Quotes are checked word for word against the source documents by the tests.
   Unsettled rules carry both readings in `caveat`; the stricter one is used for the deadline.
 
 ## Airports with no fog history

@@ -85,7 +85,7 @@ def on_time(r, where):
 
 def rule(r, where):
     keys(r, ["id", "mode", "situation", "entitlement", "action", "deadline", "status", "quote",
-             "source"], ["caveat", "trigger"], where)
+             "source"], ["caveat", "trigger", "hi"], where)
     if "trigger" in r:
         assert r["trigger"] in TRIGGERS, where
     assert r["mode"] in ("train", "flight"), where

@@ -334,3 +334,17 @@ def test_december_2025_note_is_sourced():
 
 def test_strands_url_current(sources):
     assert next(s for s in sources if s["id"] == "strands")["url"] == "https://github.com/strands-agents/harness-sdk"
+
+
+def test_rules_hindi():
+    """Every rule has Hindi text for the same fields; numbers and named terms survive translation."""
+    for r in load("rules.json"):
+        hi = r["hi"]
+        want = {"situation", "entitlement", "action"} | ({"caveat"} if "caveat" in r else set())
+        assert set(hi) == want, r["id"]
+        for k in want:
+            assert re.search(r"[ऀ-ॿ]", hi[k]), (r["id"], k)
+            nums = lambda t: sorted(re.findall(r"\d[\d,.]*\d|\d", t.replace("2.5", "2.5")))  # noqa: E731
+            assert nums(r[k]) == nums(hi[k]), (r["id"], k, nums(r[k]), nums(hi[k]))
+            for term in ("IRCTC", "TDR", "DGCA", "PNR", "RAC", "GST"):
+                assert (term in r[k]) <= (term in hi[k]), (r["id"], k, term)

@@ -8,6 +8,7 @@ evaluate; nothing here is decided by a text model.
 from __future__ import annotations
 
 from common import RAW, fetch, write_json
+from rules_hi import HI
 from sources import BY_ID, ref
 
 IRCTC = "irctc-refund-rules"
@@ -249,6 +250,7 @@ TRIGGERS = {
 }
 for _r in RULES:
     _r["trigger"] = TRIGGERS[_r["id"]]
+    _r["hi"] = HI[_r["id"]]  # contract v1.2: Hindi text; quote stays in English
 
 
 def fetch_documents() -> None:
