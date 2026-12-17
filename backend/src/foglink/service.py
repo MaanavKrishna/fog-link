@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
@@ -45,6 +44,7 @@ from foglink.engine.weather import (
     parse_metar,
     parse_taf,
 )
+from foglink.secrets import load_keys
 from foglink.store.base import Store
 from foglink.store.factory import store_from_env
 
@@ -255,12 +255,13 @@ class Services:
 def services_from_env() -> Services:
     store = store_from_env()
     client = make_client()
+    keys = load_keys()
     return Services(
         data=dataset_from_env(),
         store=store,
         weather=AviationWeather(client, store),
-        trains=RailRadar(client, store, os.environ.get("RAILRADAR_API_KEY")),
-        flights=AeroDataBox(client, store, os.environ.get("AERODATABOX_RAPIDAPI_KEY")),
+        trains=RailRadar(client, store, keys["RAILRADAR_API_KEY"]),
+        flights=AeroDataBox(client, store, keys["AERODATABOX_RAPIDAPI_KEY"]),
         aircraft=AdsbFi(client, store),
         text_model=text_model_from_env(),
     )
