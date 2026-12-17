@@ -6,8 +6,8 @@ Two parts, both copied verbatim into the backend's dependency-free scoring packa
 
 Report dicts: {"valid": datetime (IST, naive), "vis": float|None (m), "t": float|None, "td": float|None,
 "wspd": float|None (kt), "p": float|None (hPa), "br": 0/1, "hz": 0/1, "rain": 0/1}. Only reports with
-valid < issue are read (the leakage guard); the caller may pass more, they are ignored. Pass at least the
-10 days (240 h) before issue: hours_since_fog is capped at 240 h and needs that much history.
+valid < issue are read (the leakage guard); the caller may pass more, they are ignored. The model needs the
+7 days (168 h) before issue: hours_since_fog is capped at 168 h and fog_frac_7d covers [issue - 168 h, issue).
 """
 
 from __future__ import annotations
@@ -16,6 +16,52 @@ import math
 from datetime import datetime, timedelta
 
 NAN = float("nan")
+
+import re  # noqa: E402
+
+WIND = re.compile(r"\b(\d{3}|VRB)(\d{2,3})(?:G\d{2,3})?(KT|MPS)\b")
+VIS = re.compile(r"\b(?:\d{3}|VRB)\d{2,3}(?:G\d{2,3})?(?:KT|MPS)(?: \d{3}V\d{3})? (\d{4}|CAVOK)\b")
+TEMP = re.compile(r"\s(M?\d{2})/(M?\d{2})\s")
+QNH = re.compile(r"\sQ(\d{4})\b")
+ALT = re.compile(r"\sA(\d{4})\b")
+FG = re.compile(r"(?<![A-Z])(?:MI|BC|PR|FZ|VC)?FG\b")
+BR = re.compile(r"(?<![A-Z])BR\b")
+HZ = re.compile(r"(?<![A-Z])HZ\b")
+RAIN = re.compile(r"(?<![A-Z])[-+]?(?:SH|TS)?(?:RA|DZ)\b")
+
+
+def parse_report(metar: str, valid: datetime) -> dict:
+    """Raw report text to a report dict. Rules: text after RMK, NOSIG, TEMPO or BECMG is ignored (forecast
+    or remarks). Visibility = the 4-digit group right after the wind group (and an optional dddVddd group);
+    CAVOK = 9999; no such group = None. Wind kt (MPS x 1.94384), VRB direction = None, gusts ignored.
+    Temperature/dew point from "TT/DD" with M = minus. Pressure from Qnnnn hPa, else Annnn inHg x 33.8639
+    rounded to 0.1. Weather flags: FG (with MI/BC/PR/FZ/VC), BR, HZ, RA/DZ (with -, +, SH, TS)."""
+    body = metar.split(" RMK")[0].split(" NOSIG")[0].split(" TEMPO")[0].split(" BECMG")[0]
+    out = {"valid": valid, "vis": None, "t": None, "td": None, "wspd": None, "wdir": None, "p": None,
+           "fg": 0, "br": 0, "hz": 0, "rain": 0}
+    m = VIS.search(body)
+    if m:
+        out["vis"] = 9999.0 if m.group(1) == "CAVOK" else float(m.group(1))
+    m = WIND.search(body)
+    if m:
+        out["wspd"] = float(m.group(2)) * (1.94384 if m.group(3) == "MPS" else 1.0)
+        out["wdir"] = None if m.group(1) == "VRB" else float(m.group(1))
+    m = TEMP.search(" " + body + " ")
+    if m:
+        conv = (lambda s: -float(s[1:]) if s.startswith("M") else float(s))
+        out["t"], out["td"] = conv(m.group(1)), conv(m.group(2))
+    m = QNH.search(body)
+    if m:
+        out["p"] = float(m.group(1))
+    else:
+        m = ALT.search(body)
+        if m:
+            out["p"] = round(float(m.group(1)) / 100 * 33.8639, 1)
+    out["fg"] = int(bool(FG.search(body)))
+    out["br"] = int(bool(BR.search(body)))
+    out["hz"] = int(bool(HZ.search(body)))
+    out["rain"] = int(bool(RAIN.search(body)))
+    return out
 
 
 def _isnum(v) -> bool:
@@ -111,7 +157,7 @@ def features(reports: list[dict], issue: datetime, target_date, target_hour: int
         "prev_min_vis_log": _vlog(_nanmin(prev_vis)) if any(_isnum(v) for v in prev_vis) else NAN,
         "prev_same_hour_fog": float(any(v < 550 for v in pv)) if pv else NAN,
         "prev_same_hour_fog200": float(any(v < 200 for v in pv)) if pv else NAN,
-        "hours_since_fog": min((issue - fog_times[-1]).total_seconds() / 3600, 240.0) if fog_times else 240.0,
+        "hours_since_fog": min((issue - fog_times[-1]).total_seconds() / 3600, 168.0) if fog_times else 168.0,
         "fog_frac_7d": (sum(1 for r in w7d if _isnum(r.get("vis")) and r["vis"] < 550) / len(w7d)) if w7d else NAN,
     }
     return f, [1.0 if a == airport else 0.0 for a in airports]

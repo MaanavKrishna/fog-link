@@ -61,7 +61,7 @@ def test_reference_features_match_training():
         d = date.fromisoformat(row["date"])
         from datetime import timedelta
         issue = datetime(d.year, d.month, d.day, 18) - timedelta(days=1)
-        lo = issue - timedelta(days=11)
+        lo = issue - timedelta(hours=168)
         sub = [r for r in reports if lo <= r["valid"] < issue]
         f, _ = features(sub, issue, d, int(row["target_hour"]), ["VIDP"], "VIDP",
                         date(int(row["winter"]), 11, 1))
@@ -94,3 +94,20 @@ def test_model_card_fields():
               "gate", "models", "source"):
         assert k in m, k
     assert m["gate"]["passed"] is True
+
+
+
+@pytest.mark.skipif(not HAVE_RAW, reason="archive not downloaded")
+def test_reference_parser_matches_training_parser():
+    import csv
+    from fog_model_reference import parse_report as ref
+    from fogmodel_data import parse_report as train
+    n = 0
+    with open(RAW / "iem_long" / "VIDP_2016-17.csv", newline="") as fh:
+        for r in csv.DictReader(fh):
+            a, b = train(r["metar"]), ref(r["metar"], None)
+            for k in ("vis", "t", "td", "wspd", "wdir", "p", "fg", "br", "hz", "rain"):
+                x, y = a[k], b[k]
+                assert (x != x and y is None) or x == y, (r["metar"], k, x, y)
+            n += 1
+    assert n > 5000

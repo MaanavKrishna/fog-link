@@ -177,7 +177,7 @@ def build_rows(icao: str, df: pd.DataFrame, issue_hour: int) -> list[dict]:
                 "prev_fog_hours": float(len({int((m - minute(prev_day)) // 60) for m, v in zip(prev_t, prev_vis)
                                              if v < 550})) if len(prev_vis) else np.nan,
                 "prev_min_vis_log": _vlog(np.nanmin(prev_vis)) if np.isfinite(prev_vis).any() else np.nan,
-                "hours_since_fog": min((im - past_fog[-1]) / 60.0, 240.0) if len(past_fog) else 240.0,
+                "hours_since_fog": min((im - past_fog[-1]) / 60.0, 168.0) if len(past_fog) else 168.0,
                 "fog_frac_7d": float(np.mean(fogmask[w7d])) if k - w7d.start > 0 else np.nan,
             }
             day0 = minute(datetime(d.year, d.month, d.day))
