@@ -7,6 +7,7 @@ a salted hash of its address (rotated daily); no address is stored.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import ipaddress
 import logging
 import secrets
@@ -25,7 +26,10 @@ ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 MAX_BODY_BYTES = 64 * 1024
 MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is larger
 # Requests per client per minute. "spend" endpoints can reach a paid or capped outside source.
-LIMITS = {"spend": 20, "read": 120}
+LIMITS = {"spend": 20, "read": 120, "preview": 300}
+# The web server's link previews (server-side, many visitors behind one address) send this header with a secret from
+# its own configuration; they get their own, larger per-minute bucket. Daily allowances still apply to them.
+PREVIEW_HEADER = b"x-foglink-preview"
 SPEND_PATHS = {
     "/api/lookup",
     "/api/trip/assess",
@@ -92,8 +96,17 @@ async def _reply(send: Send, status: int, body: bytes, extra: list[tuple[bytes, 
 class GuardMiddleware:
     """Outermost layer: refuse oversized bodies and clients over their rate, and add security headers."""
 
-    def __init__(self, app: ASGIApp, limiter: Callable[[], RateLimiter | None]) -> None:
+    def __init__(
+        self, app: ASGIApp, limiter: Callable[[], RateLimiter | None], preview_secret: str | None = None
+    ) -> None:
         self._app, self._limiter = app, limiter
+        self._preview = hashlib.sha256(preview_secret.encode()).digest() if preview_secret else None
+
+    def _is_preview(self, scope: Scope) -> bool:
+        if self._preview is None:
+            return False
+        given = dict(scope.get("headers") or []).get(PREVIEW_HEADER)
+        return given is not None and hmac.compare_digest(hashlib.sha256(given).digest(), self._preview)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -109,7 +122,7 @@ class GuardMiddleware:
         if limiter is not None and scope.get("method") != "OPTIONS":
             who = limiter.client_id(str((scope.get("client") or ("unknown", 0))[0]))
             scope.setdefault("state", {})["client"] = who  # read by the app for per-client allowances
-            bucket = "spend" if path in SPEND_PATHS else "read"
+            bucket = "preview" if self._is_preview(scope) else "spend" if path in SPEND_PATHS else "read"
             if not limiter.allow(who, bucket):
                 body = b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
                 await _reply(send, 429, body, [(b"retry-after", b"60")])

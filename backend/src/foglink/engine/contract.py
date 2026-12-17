@@ -410,6 +410,16 @@ class PulseBucket:
 
 
 @dataclass(frozen=True)
+class PulseBaseline:
+    """Usual movements per 15 minutes in this IST hour, from earlier days of polling (contract v1.3)."""
+
+    hourIST: int
+    days: int
+    landingsPer15: float
+    takeoffsPer15: float
+
+
+@dataclass(frozen=True)
 class Pulse:
     airport: str
     windowMinutes: int
@@ -418,3 +428,5 @@ class Pulse:
     freshness: Freshness
     source: SourceRef
     note: str | None = opt()
+    baseline: PulseBaseline | None = None
+    baselineNote: str | None = opt()

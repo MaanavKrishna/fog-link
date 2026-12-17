@@ -313,6 +313,12 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Collecting: counts need positions taken about a minute apart.",
         "hi": "जानकारी जुट रही है: गिनती के लिए लगभग एक मिनट के अंतर पर ली गई जगहें चाहिए।",
     },
+    "pulse.no_baseline": {
+        "en": "No usual level yet for this hour: it needs at least {days} earlier days of positions, so this count "
+        "cannot be called higher or lower than normal.",
+        "hi": "इस घंटे का सामान्य स्तर अभी नहीं है: इसके लिए कम से कम {days} पिछले दिनों की जानकारी चाहिए, इसलिए "
+        "इस गिनती को सामान्य से कम या ज़्यादा नहीं कहा जा सकता।",
+    },
     "pulse.stale": {"en": "Latest positions are from {time}.", "hi": "सबसे नई जगहें {time} की हैं।"},
     # ---- ticket reading
     "ticket.no_legs": {

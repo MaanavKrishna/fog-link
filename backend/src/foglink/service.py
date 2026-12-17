@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from foglink.adapters.adsbfi import AdsbFi
+from foglink.adapters.adsbfi import MIN_BASELINE_DAYS, AdsbFi
 from foglink.adapters.aerodatabox import AeroDataBox
 from foglink.adapters.aviationweather import AviationWeather, RawWeather
 from foglink.adapters.explain import Explanation, explain
@@ -43,6 +43,7 @@ from foglink.engine.lookup import lookup_flight, lookup_train
 from foglink.engine.planner import plan_flights
 from foglink.engine.pulse import build_pulse
 from foglink.engine.rules import localise_rule
+from foglink.engine.text import t
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso, utc_now
 from foglink.engine.weather import (
     Forecast,
@@ -258,7 +259,9 @@ class Services:
             asOf=to_ist_iso(max(s.at for s in snapshots)) if snapshots else None,
         )
         pulse = build_pulse(airport.iata, snapshots, now, PULSE_WINDOW_MINUTES, source, lang)
-        return replace(pulse, source=replace(source, freshness=pulse.freshness))
+        baseline = self.aircraft.baseline(airport, now)
+        note = None if baseline else t(lang, "pulse.no_baseline", days=MIN_BASELINE_DAYS)
+        return replace(pulse, source=replace(source, freshness=pulse.freshness), baseline=baseline, baselineNote=note)
 
     # ---------- trip ----------
 

@@ -300,7 +300,11 @@ export interface TrainOption {
 export interface Pulse {
   airport: string;
   windowMinutes: number;
-  buckets: { start: string; landings: number; takeoffs: number }[];
+  buckets: { start: string; landings: number; takeoffs: number   /** v1.3: usual movements per 15 minutes in this IST hour from earlier days of polling (at least 3 days with
+   *  45+ minutes covered). null, with baselineNote, until then: never call a count "lower than usual" without it. */
+  baseline: { hourIST: number; days: number; landingsPer15: number; takeoffsPer15: number } | null;
+  baselineNote?: string;
+}[];
   holding: number; // aircraft currently circling
   freshness: Freshness;
   note?: string;

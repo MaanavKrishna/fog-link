@@ -101,3 +101,26 @@ def test_recorded_adsbfi_payload_is_anonymised() -> None:
     assert any(a.onGround for a in aircraft if a)
     assert all(len(a.key) == 16 and a.key != r["hex"] for a, r in zip(aircraft, rows, strict=True) if a)
     assert not hasattr(aircraft[0], "flight")
+
+
+def test_baseline_needs_three_covered_days(store, transport) -> None:  # type: ignore[no-untyped-def]
+    from foglink.adapters.adsbfi import AdsbFi, hour_key
+    from foglink.adapters.http import make_client
+    from foglink.engine.contract import Airport
+
+    ap = Airport("DEL", "VIDP", "Delhi", "Delhi", 28.5, 77.1, True, "", SRC)
+    pulse = AdsbFi(make_client(transport), store)
+    now = datetime(2026, 12, 20, 1, 0, tzinfo=UTC)  # 06:30 IST
+    for back, minutes in ((1, 60), (2, 50), (3, 20)):
+        key = hour_key("DEL", now - timedelta(days=back))
+        store.put("pulse-hour", f"{key}:minutes", minutes)
+        store.put("pulse-hour", f"{key}:landing", 20)
+        store.put("pulse-hour", f"{key}:takeoff", 8)
+    assert pulse.baseline(ap, now) is None  # only two days with at least 45 minutes covered
+    key = hour_key("DEL", now - timedelta(days=4))
+    store.put("pulse-hour", f"{key}:minutes", 60)
+    store.put("pulse-hour", f"{key}:landing", 20)
+    store.put("pulse-hour", f"{key}:takeoff", 8)
+    base = pulse.baseline(ap, now)
+    assert base is not None and base.days == 3 and base.hourIST == 6
+    assert base.landingsPer15 == round((20 + 24 + 20) / 3 / 4, 1)  # 50 covered minutes scale to 24 an hour

@@ -31,3 +31,15 @@ All changes are additive unless marked otherwise. v1 code keeps working.
   only then may a configured text model reword the explanation. An `assessment` sent by the client is still accepted
   and explained from the template only. Exactly one of `trip` and `assessment`.
 - Request bodies are strict: unknown fields are refused with 400.
+
+## v1.3 (18 Dec 2026)
+- `GET /lookup?mode=flight|train&number=&date=[&from=&to=]` -> `LookupResult`: legs filled from the DGCA schedule, or
+  from `trains.json` when present (`found: false` with a note otherwise; source carries the publication date).
+- `TrainTimetable` (shape of `data/out/trains.json`) and `OnTimeRecord.kind/months/inputs` for fog-season rows.
+- `POST /trip/assess` body `assumeDelayMinutes?: Record<legId, number>` (what-if, 0-1440, against the schedule).
+- `Connection.delayThresholds?`: minutes late at which the verdict becomes Tight and Risky.
+- `PlanOption.spareMinutes?` and `replacesLegId?`; `TripAssessment.trainAlternatives: TrainOption[]`. Alternatives are
+  now only for Tight or Risky connections and only options that would be Safe.
+- Plan and alternatives show the fog-season on-time figure (mean of January and February 2026) with its months.
+- `Pulse.baseline` (null until enough history) and `baselineNote?`.
+- Request header `x-foglink-preview` (server-side only) for the web server's link previews.

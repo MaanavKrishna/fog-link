@@ -377,3 +377,24 @@ def test_ipv6_clients_are_limited_per_64() -> None:
     assert client_key("2001:db8:1:2:aaaa::1") == client_key("2001:db8:1:2:bbbb::9")
     assert client_key("2001:db8:1:3::1") != client_key("2001:db8:1:2::1")
     assert client_key("203.0.113.7") == "203.0.113.7"
+
+
+def test_preview_header_gets_its_own_bucket(
+    monkeypatch: pytest.MonkeyPatch, make_services: Callable[..., Services]
+) -> None:
+    from foglink.api.guard import LIMITS as limits
+
+    monkeypatch.setenv("FOGLINK_PREVIEW_SECRET", "s3cret-from-server-config")
+    services = make_services()
+    client = TestClient(create_app(lambda: services))
+    good = {"x-foglink-preview": "s3cret-from-server-config"}
+    codes = [client.get("/api/pulse?airport=DEL", headers=good).status_code for _ in range(limits["spend"] + 5)]
+    assert codes.count(429) == 0
+    wrong = {"x-foglink-preview": "guess"}
+    codes = [client.get("/api/pulse?airport=DEL", headers=wrong).status_code for _ in range(limits["spend"] + 1)]
+    assert codes[-1] == 429  # a wrong secret is an ordinary client
+
+
+def test_pulse_baseline_is_null_until_history_exists(client: TestClient) -> None:
+    body = client.get("/api/pulse?airport=DEL").json()
+    assert body["baseline"] is None and "No usual level yet" in body["baselineNote"]

@@ -80,7 +80,11 @@ def create_app(services_factory: Callable[[], Services] = services_from_env) -> 
     services = lru_cache(maxsize=1)(services_factory)
     limiter = lru_cache(maxsize=1)(lambda: RateLimiter(services().store, services().clock))
     rate_limits_on = os.environ.get("FOGLINK_RATE_LIMITS", "1") == "1"
-    app.add_middleware(GuardMiddleware, limiter=lambda: limiter() if rate_limits_on else None)
+    app.add_middleware(
+        GuardMiddleware,
+        limiter=lambda: limiter() if rate_limits_on else None,
+        preview_secret=os.environ.get("FOGLINK_PREVIEW_SECRET") or None,
+    )
     # Added last, so it is outermost: even a 413 or 429 from the guard carries CORS headers the browser can read.
     app.add_middleware(
         CORSMiddleware,
