@@ -29,6 +29,17 @@ node scripts/contrast.mjs   # WCAG contrast table for the tokens (also in DESIGN
 For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
 `${NEXT_PUBLIC_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
 
+## Features that depend on the API
+
+- What-if slider: uses `Connection.delayThresholds` from `/trip/assess` (no request per step); falls back to the
+  stated tight margin. Logic in `src/lib/whatif.ts`.
+- Safer onward options: `alternatives` and `trainAlternatives` (with `spareMinutes`, `replacesLegId`); "Use this
+  instead" swaps the leg and re-assesses.
+- Find by number: `GET /lookup` (flights from the DGCA schedule; trains need the backend's timetable file).
+- Watch my trip: hidden unless `GET /health` reports `features.watch`; posts to `POST /watch` (see
+  `CONTRACT-REQUESTS.md` item 8 for the expected shape).
+- Airport counts are compared with "usual" only when the bucket's `baseline` is present.
+
 ## Layout
 
 - `src/api/` typed client with fallback (`client.ts`); types re-exported from `../contracts/types.ts` via the
@@ -48,6 +59,8 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
   and a lamp position as well as a colour.
 - Charts measure their own width; do not set them to a fixed `viewBox` or phone labels shrink to unreadable.
 - Grid and flex children that hold the timeline need `min-width: 0`, or the wide timeline pushes the page sideways.
+- `next dev` would write `AGENTS.md` for coding tools; `agentRules: false` in `next.config.ts` stops it, and it is
+  ignored. The dev indicator is off (`devIndicators: false`).
 - Native `<input type="time">` cannot be filled by browser automation; tests set it through the value setter.
 - `POST /trip/assess` can take about 8 seconds live (fresh forecasts); the loading state says so.
 - Example trips use illustrative times; see `CONTRACT-REQUESTS.md`.
