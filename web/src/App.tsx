@@ -476,8 +476,8 @@ function TripView({
 
   const { a, origin } = shown;
   const deadlines: Deadline[] = [
-    ...a.actions.filter((x) => x.deadline).map((x) => ({ id: `a-${x.id}`, time: x.deadline!, label: x.title })),
-    ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r) => ({ id: `r-${r.rule.id}`, time: r.deadline!, label: r.rule.action })),
+    ...a.actions.filter((x) => x.deadline).map((x, i) => ({ id: `a-${x.id}-${i}`, time: x.deadline!, label: x.title })),
+    ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r, i) => ({ id: `r-${r.rule.id}-${i}`, time: r.deadline!, label: r.rule.action })),
   ];
 
   return (
@@ -536,7 +536,7 @@ function TripView({
                 <h2>{t("tabRights")}</h2>
               </div>
               <ul className="small" style={{ margin: "0 0 10px", paddingLeft: 18 }}>
-                {a.rights.slice(0, 3).map((r) => (
+                {[...new Map(a.rights.map((r) => [r.rule.id, r])).values()].slice(0, 3).map((r) => (
                   <li key={r.rule.id}>{r.rule.situation}</li>
                 ))}
               </ul>

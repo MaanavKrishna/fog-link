@@ -141,7 +141,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight: (l: Leg) => void;
         {plan.s === "ok" && options.length === 0 && <p>{t("planEmpty")}</p>}
         <ol className="options">
           {(showAll ? options : options.slice(0, 6)).map((o) => (
-            <li key={o.flight.flightNo} className="option" aria-current={selOpt === o}>
+            <li key={`${o.flight.flightNo}-${o.flight.depIST}-${o.rank}`} className="option" aria-current={selOpt === o}>
               <span className="rank" aria-hidden="true">
                 {o.rank}
               </span>
@@ -391,12 +391,21 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
   const [filter, setFilter] = useState<"all" | "train" | "flight">("all");
   const merged = useMemo(() => {
     const base = rules.s === "ok" ? rules.v.data : [];
-    const byId = new Map(applied.map((a) => [a.rule.id, a]));
-    const all = [...base, ...applied.filter((a) => !base.some((r) => r.id === a.rule.id)).map((a) => a.rule)];
+    // A rule can apply once per leg (two trains): keep the entry that matters most, "now" first, then the
+    // soonest deadline still ahead.
+    const byId = new Map<string, (typeof applied)[number]>();
+    const score = (a: (typeof applied)[number]) =>
+      (a.applies === "now" ? 0 : 1e15) + (a.deadline && toMs(a.deadline) > now ? toMs(a.deadline) : 9e14);
+    for (const a of applied) {
+      const cur = byId.get(a.rule.id);
+      if (!cur || score(a) < score(cur)) byId.set(a.rule.id, a);
+    }
+    const all = [...base, ...[...byId.values()].filter((a) => !base.some((r) => r.id === a.rule.id)).map((a) => a.rule)];
     return all
       .map((r) => ({ rule: r, ap: byId.get(r.id) }))
       .sort((x, y) => (x.ap?.applies === "now" ? 0 : x.ap ? 1 : 2) - (y.ap?.applies === "now" ? 0 : y.ap ? 1 : 2));
-  }, [rules, applied]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rules, applied, Math.floor(now / 60_000)]);
   const shown = merged.filter((m) => filter === "all" || m.rule.mode === filter);
   const origin = rules.s === "ok" ? rules.v.origin : "api";
   return (
