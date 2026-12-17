@@ -97,7 +97,7 @@ def main(icaos: list[str]) -> None:
     for icao in icaos:
         clim, stats = climatology(icao)
         if clim is None:
-            skipped.append(icao)
+            skipped.append(f"{icao} (no reports in the archive for this window)")
             continue
         # A percentage from a thin hour reads as "no fog". Every hour needs MIN_PER_HOUR reports.
         thin = [h["hourIST"] for h in clim["byHour"] if h["reports"] < MIN_PER_HOUR]
@@ -108,6 +108,11 @@ def main(icaos: list[str]) -> None:
         print(f"{icao}: {clim['reports']} reports, unparsed {stats['unparsed']}, outside {stats['outside']}, "
               f"days<550 {stats['perWinter']}", flush=True)
     write_json("fog_climatology.json", out)
+    # Machine-readable list for the app: airports with no fog history, and why.
+    import json
+    from common import RAW
+    (RAW / "no_fog_history.json").write_text(json.dumps(
+        [{"icao": s.split(" ")[0], "reason": s.split(" (", 1)[1].rstrip(")")} for s in skipped], indent=1))
     print(len(out), "airports written; skipped:", skipped)
 
 

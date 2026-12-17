@@ -71,7 +71,9 @@ def test_known_coordinates(airports):
 def test_every_delhi_destination_has_airport_or_is_known_gap(airports, schedule):
     have = {a["iata"] for a in airports}
     dests = {f["destination"] for f in schedule if f["origin"] == "DEL"}
-    assert dests - have <= {"PXN"}  # Purnia: no OurAirports row, left out on purpose
+    assert dests <= have
+    pxn = next(a for a in airports if a["iata"] == "PXN")  # OurAirports VEPU, checked against Wikidata
+    assert pxn["icao"] == "VEPU" and abs(pxn["lat"] - 25.7597) < 0.001 and abs(pxn["lon"] - 87.41) < 0.001
 
 
 # ---------- fog climatology ----------
@@ -207,6 +209,13 @@ def test_on_time_shape_and_figures():
     # the 70.1 quoted for Dec 2024 is Air India Group at Delhi; the report has no all-airline figure
     assert key[("DEL", "AI", "2024-12")]["onTimePct"] == 70.1
     assert ("DEL", "ALL", "2024-12") not in key
+    # Air India Express: DGCA publishes only the Air India Group figure, stored as AI with a note
+    assert not [r for r in recs if r["airline"] == "IX"]
+    for r in recs:
+        if r["airline"] == "AI":
+            assert "no separate Air India Express (IX) figure" in r["note"]
+    # combined all-airline charts start in Dec 2025; earlier reports have none
+    assert min(r["month"] for r in recs if r["airline"] == "ALL") == "2025-12"
     for r in recs:
         if r["month"] == "2025-12":
             assert "operational crisis" in r.get("note", "")
@@ -270,3 +279,24 @@ def test_stations():
     by = {s["code"]: s for s in st}
     assert by["NDLS"]["nearestAirportIata"] == "DEL" and by["LKO"]["nearestAirportIata"] == "LKO"
     assert abs(by["NDLS"]["lat"] - 28.642) < 0.01 and abs(by["NDLS"]["lon"] - 77.22) < 0.01
+
+
+# ---------- manifest ----------
+def test_manifest_matches_outputs():
+    import hashlib
+    from conftest import OUT
+    m = load("manifest.json")
+    assert set(m["files"]) == {"airports.json", "fog_climatology.json", "schedule.json", "on_time.json",
+                               "rules.json", "sources.json", "stations.json"}
+    for name, f in m["files"].items():
+        assert f["rows"] == len(load(name)), name
+        assert f["sha256"] == hashlib.sha256((OUT / name).read_bytes()).hexdigest(), f"{name}: rebuild manifest"
+        assert re.match(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30$", f["builtAt"])
+        for s in f["sources"]:
+            assert s["url"].startswith("https://") and len(s["sha256"]) == 64
+    # every airport is either in the fog history or listed with a reason, never both
+    clim = set(load("fog_climatology.json"))
+    nohist = {e["icao"] for e in m["noFogHistory"]}
+    assert not clim & nohist
+    assert clim | nohist == {a["icao"] for a in load("airports.json")}
+    assert all(e["reason"] for e in m["noFogHistory"])

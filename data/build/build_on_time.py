@@ -73,7 +73,8 @@ MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
                "August", "September", "October", "November", "December"]
 
 NOTE_DEC_2025 = "December 2025 figures are distorted by one airline's operational crisis (IndiGo)."
-NOTE_AI = "Air India Group: Air India and Air India Express combined, as reported by DGCA."
+NOTE_AI = ("Air India Group: Air India and Air India Express combined, as reported by DGCA. "
+           "DGCA publishes no separate Air India Express (IX) figure; this group figure is the only one.")
 
 RAW_DIR = RAW / "dgca_traffic"
 

@@ -44,7 +44,7 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 
 ## What each file does and does not say
 
-- **airports.json**: the 14 core airports plus every airport with a scheduled flight from Delhi (87).
+- **airports.json**: the 14 core airports plus every airport with a scheduled flight from Delhi (88).
   `cat3` is true only for the six airports in the 8 Feb 2024 statement. Every other airport says
   "not on the official CAT III list; exact landing category not confirmed". City names come from the
   DGCA schedule headings with spelling fixed.
@@ -62,6 +62,76 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **rules.json**: 15 rules. Quotes are checked word for word against the source documents by the tests.
   Unsettled rules carry both readings in `caveat`; the stricter one is used for the deadline.
 
+## Airports with no fog history
+
+`fog_climatology.json` has 31 airports: Delhi (DEL), Lucknow (LKO), Jaipur (JAI), Amritsar (ATQ), Varanasi (VNS), Patna (PAT), Kolkata (CCU), Guwahati (GAU), Bengaluru (BLR), Mumbai (BOM), Hyderabad (HYD), Chennai (MAA), Ahmedabad (AMD), Bhubaneswar (BBI), Kozhikode (CCJ), Coimbatore (CJB), Kannur (CNN), Kochi (COK), Dibrugarh (DIB), Gaya (GAY), Goa (GOI), Goa (Mopa) (GOX), Indore (IDR), Mangaluru (IXE), Madurai (IXM), Ranchi (IXR), Port Blair (IXZ), Nagpur (NAG), Surat (STV), Thiruvananthapuram (TRV), Tiruchirappalli (TRZ).
+
+The other 57 airports in `airports.json` have no entry. The app must say "no fog history" for them, never
+show 0%. Reason per airport (from the Iowa Environmental Mesonet archive, 10 Dec to 10 Feb, three winters):
+"hours under 60 reports" means the airport reports only part of the day or has gaps, so some hours would read
+as "no fog" from too few reports; "no reports" means the archive has nothing for that station.
+`manifest.json` carries the same list as `noFogHistory`.
+
+| City | IATA | ICAO | Reason |
+|---|---|---|---|
+| Agartala | IXA | VEAT | 7 hours under 60 reports |
+| Aizawl | AJL | VELP | 12 hours under 60 reports |
+| Aurangabad | IXU | VAAU | 4 hours under 60 reports |
+| Ayodhya | AYJ | VEAY | 12 hours under 60 reports |
+| Bagdogra | IXB | VEBD | 24 hours under 60 reports |
+| Bareilly | BEK | VIBY | 23 hours under 60 reports |
+| Belagavi | IXG | VOBM | 8 hours under 60 reports |
+| Bhopal | BHO | VABP | 1 hours under 60 reports |
+| Bhuj | BHJ | VABJ | 24 hours under 60 reports |
+| Bikaner | BKB | VIBK | no reports in the archive for this window |
+| Bilaspur | PAB | VEBU | 10 hours under 60 reports |
+| Chandigarh | IXC | VICG | 23 hours under 60 reports |
+| Daman | NMB | VADN | no reports in the archive for this window |
+| Darbhanga | DBR | VEDH | no reports in the archive for this window |
+| Dehradun | DED | VIDN | 8 hours under 60 reports |
+| Deoghar | DGH | VEDO | 13 hours under 60 reports |
+| Dharamsala | DHM | VIGG | 13 hours under 60 reports |
+| Dimapur | DMU | VEMR | 15 hours under 60 reports |
+| Durgapur | RDP | VEDG | 10 hours under 60 reports |
+| Gorakhpur | GOP | VEGK | 23 hours under 60 reports |
+| Gwalior | GWL | VIGR | 21 hours under 60 reports |
+| Halwara | HWR | VIHX | no reports in the archive for this window |
+| Hisar | HSS | VIHR | no reports in the archive for this window |
+| Hollongi | HGI | VEHO | 15 hours under 60 reports |
+| Hubballi | HBX | VOHB | 8 hours under 60 reports |
+| Imphal | IMF | VEIM | 8 hours under 60 reports |
+| Jabalpur | JLR | VAJB | 10 hours under 60 reports |
+| Jaisalmer | JSA | VIJR | 18 hours under 60 reports |
+| Jammu | IXJ | VIJU | 13 hours under 60 reports |
+| Jharsuguda | JRG | VEJH | 9 hours under 60 reports |
+| Jodhpur | JDH | VIJO | 9 hours under 60 reports |
+| Jorhat | JRH | VEJT | 22 hours under 60 reports |
+| Kanpur | KNU | VECX | 23 hours under 60 reports |
+| Khajuraho | HJR | VEKO | 19 hours under 60 reports |
+| Kishangarh | KQH | VIKG | 16 hours under 60 reports |
+| Kullu | KUU | VIBR | 17 hours under 60 reports |
+| Leh | IXL | VILH | 21 hours under 60 reports |
+| Nashik | ISK | VAOZ | 23 hours under 60 reports |
+| Navi Mumbai | NMI | VANM | no reports in the archive for this window |
+| Pantnagar | PGH | VIPT | 15 hours under 60 reports |
+| Pithoragarh | NNS | VIPG | no reports in the archive for this window |
+| Prayagraj | IXD | VEAB | 24 hours under 60 reports |
+| Pune | PNQ | VAPO | 23 hours under 60 reports |
+| Purnia | PXN | VEPU | no reports in the archive for this window |
+| Raipur | RPR | VERP | 7 hours under 60 reports |
+| Rajahmundry | RJA | VORY | 6 hours under 60 reports |
+| Rajkot | HSR | VAHS | 1 hours under 60 reports |
+| Rewa | REW | VERW | 20 hours under 60 reports |
+| Shillong | SHL | VEBI | 15 hours under 60 reports |
+| Shimla | SLV | VISM | 16 hours under 60 reports |
+| Shirdi | SAG | VASD | 12 hours under 60 reports |
+| Srinagar | SXR | VISR | 14 hours under 60 reports |
+| Tirupati | TIR | VOTP | 7 hours under 60 reports |
+| Udaipur | UDR | VAUD | 7 hours under 60 reports |
+| Vadodara | BDQ | VABO | 5 hours under 60 reports |
+| Vijayawada | VGA | VOBZ | 6 hours under 60 reports |
+| Visakhapatnam | VTZ | VOVI | no reports in the archive for this window |
+
 ## Gotchas
 
 - **IEM rate limit.** One request at a time, 12 s apart, every response cached in `raw/iem/`. A full
@@ -77,6 +147,18 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **Some DGCA rows cannot be paired** (no arrival row at all, or a block time impossible for the distance,
   e.g. DEL to PNQ in 50 min, or an arrival row that runs on other weekdays). Those departures are dropped,
   not guessed: 389 of 6,862 departure rows.
+- **Delhi departures on Mon 21 Dec 2026**: 510 departure rows in the PDF, 503 in `schedule.json`. The 7
+  dropped (none can be paired with certainty from the PDF text):
+
+  | Flight | Delhi dep | To | Why dropped |
+  |---|---|---|---|
+  | 6E 2402 | 06:00 | NAG | arrival row says 07:00: 60 min for 853 km is impossible |
+  | 6E 6437 | 16:25 | PNQ | no arrival row for this flight from DEL anywhere |
+  | 6E 329 | 18:30 | BOM | arrival rows say 19:35 (65 min for 1,137 km) or 00:45 from 1 Jan (6 h 15) |
+  | IX 1230 | 05:05 | PNQ | arrival row says 05:55: 50 min for 1,155 km is impossible |
+  | IX 1080 | 05:30 | BHO | only arrival from DEL is at NMI, on days 2357; departure runs days 146 |
+  | IX 1091 | 05:45 | IDR | arrival row says 13:00: 7 h 15 for 662 km |
+  | IX 1683 | 07:40 | ATQ | arrival row 08:40 runs days 2346; departure runs days 157, no shared day |
 - **Overlapping rows.** DGCA often prints a one-date row and a season row for the same flight. A row whose
   dates and weekdays sit wholly inside another row with the same flight, route and times is dropped.
 - **Day numbers: 1 = Monday.** About 1.3% of single-date rows name a weekday one off from the date; that is
@@ -85,7 +167,8 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 - **On-time reports**: before Dec 2025 there is no all-airline figure, and Lucknow appears only from Jan
   2026. "AI" means Air India Group (includes Air India Express). Oct 2026 SpiceJet at Lucknow is printed
   as 0.0 and carries a note.
-- **Purnia (PXN)** has a Delhi flight but no OurAirports row, so it is not in `airports.json`.
+- **Purnia (PXN)**: OurAirports lists it as VEPU without an IATA code. It is matched by ICAO, and the point
+  agrees with Wikidata Q7261339 (IATA PXN) within 50 m. Pithoragarh (NNS) is matched the same way (VIPG).
 - **Nearest airport** for a station is the closest airport in `airports.json`, which only holds airports
   with Delhi flights (so Agra Cantonment maps to Gwalior). That airport may have no fog history (e.g.
   Chandigarh); check `fog_climatology.json` before using it for a fog band.

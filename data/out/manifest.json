@@ -1,0 +1,626 @@
+{
+  "generatedAt": "2026-12-17T22:45:29+05:30",
+  "files": {
+    "airports.json": {
+      "rows": 88,
+      "builtAt": "2026-12-17T22:45:24+05:30",
+      "sha256": "38e3e3c76698b4bd3b37be2925bbb3b3b79092e85481d941a5e226caa42f281d",
+      "sources": [
+        {
+          "sourceId": "ourairports",
+          "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+          "localFile": "raw/ourairports/airports.csv",
+          "fetchedAt": "2026-12-17T18:27:36+05:30",
+          "sha256": "b5fc2447cbf57fcf6ab90c8008ccfa7af33d0bd995d0cd0d17d0ab13e0fbb363"
+        },
+        {
+          "sourceId": "pib-cat3-2024-02-08",
+          "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056",
+          "localFile": "raw/cat3/pib_2004056.html",
+          "fetchedAt": "2026-12-17T18:30:23+05:30",
+          "sha256": "ab38e9e7786d6d054697a4687b2b3ea904a0d45c9ce7e91fa2674c7c12f53b60",
+          "documentDate": "2024-02-08"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/INTERGLOBE%20AVIATION%20LTD_2027.pdf",
+          "localFile": "raw/dgca_sched/INTERGLOBE_AVIATION_LTD_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:34+05:30",
+          "sha256": "f7010cc1692d8ac6aca292e62f3a695c7e49e125cf913f1b6ff505fe4dcea0d1",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AirIndiaLtd_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AirIndiaLtd_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:34+05:30",
+          "sha256": "69a884a44b9c1ba0839632ceabede4a637381ea47502d2604a11448251d44290",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AirIndiaExpressLimited_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AirIndiaExpressLimited_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "ac3d1f8c6082186751fe2480bbad052d3fa91bb39bf581167d2ff71c2d2c20f4",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AkasaAir_2027.pdf",
+          "localFile": "raw/dgca_sched/AkasaAir_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "4c4fe1359b88cf2d2a9f1c84f48db06463959c08fcfd708be1f72e2860d899ae",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AllianceAir_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AllianceAir_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "d1d79e48dbeb6a59a58efbf329bd75d52b6cad263b341ab18e42451376acb745",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/StarAir_2027.pdf",
+          "localFile": "raw/dgca_sched/StarAir_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "cf4e75a923abeef434a89a9aafcb8a05822232e446d1c29a414a50997cf91e85",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/SpiceJet_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/SpiceJet_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "06586bbb0deaef43ca4aea6c2f99bfeb10f11348cddb4826e805d74d1a528e26",
+          "documentDate": "2026-10-22"
+        }
+      ]
+    },
+    "fog_climatology.json": {
+      "rows": 31,
+      "builtAt": "2026-12-17T22:44:44+05:30",
+      "sha256": "9f0618c2868110e53e7d03cab5157850cdd991599c7fc26c0c966b255a31a179",
+      "sources": [
+        {
+          "sourceId": "iem",
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "localFile": "raw/iem/*.csv",
+          "files": 264,
+          "fetchedAt": "2026-12-17T22:44:28+05:30",
+          "sha256": "b6de2942b9a134ba8508de80a7a11752440797bd8079280ee8bb6a8e935aa93d",
+          "documentDate": "winters 2023-24, 2024-25, 2025-26"
+        }
+      ]
+    },
+    "schedule.json": {
+      "rows": 6399,
+      "builtAt": "2026-12-17T22:45:29+05:30",
+      "sha256": "e1e30c1b20ec69ffb7f5ec0b8fa60c64c3e5aa02fd9869ed5624335f3ed7a8ea",
+      "sources": [
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/INTERGLOBE%20AVIATION%20LTD_2027.pdf",
+          "localFile": "raw/dgca_sched/INTERGLOBE_AVIATION_LTD_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:34+05:30",
+          "sha256": "f7010cc1692d8ac6aca292e62f3a695c7e49e125cf913f1b6ff505fe4dcea0d1",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AirIndiaLtd_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AirIndiaLtd_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:34+05:30",
+          "sha256": "69a884a44b9c1ba0839632ceabede4a637381ea47502d2604a11448251d44290",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AirIndiaExpressLimited_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AirIndiaExpressLimited_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "ac3d1f8c6082186751fe2480bbad052d3fa91bb39bf581167d2ff71c2d2c20f4",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AkasaAir_2027.pdf",
+          "localFile": "raw/dgca_sched/AkasaAir_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "4c4fe1359b88cf2d2a9f1c84f48db06463959c08fcfd708be1f72e2860d899ae",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/AllianceAir_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/AllianceAir_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "d1d79e48dbeb6a59a58efbf329bd75d52b6cad263b341ab18e42451376acb745",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/StarAir_2027.pdf",
+          "localFile": "raw/dgca_sched/StarAir_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "cf4e75a923abeef434a89a9aafcb8a05822232e446d1c29a414a50997cf91e85",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "dgca-schedule",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/airOperation/certification/scheduled/domestic/SpiceJet_SS_2027.pdf",
+          "localFile": "raw/dgca_sched/SpiceJet_SS_2027.pdf",
+          "fetchedAt": "2026-12-17T18:27:35+05:30",
+          "sha256": "06586bbb0deaef43ca4aea6c2f99bfeb10f11348cddb4826e805d74d1a528e26",
+          "documentDate": "2026-10-22"
+        },
+        {
+          "sourceId": "ourairports",
+          "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+          "localFile": "raw/ourairports/airports.csv",
+          "fetchedAt": "2026-12-17T18:27:36+05:30",
+          "sha256": "b5fc2447cbf57fcf6ab90c8008ccfa7af33d0bd995d0cd0d17d0ab13e0fbb363"
+        }
+      ]
+    },
+    "on_time.json": {
+      "rows": 122,
+      "builtAt": "2026-12-17T22:42:59+05:30",
+      "sha256": "7fdbf4c098229910e7f9cd17dee440973220788b223e9bd79cf201cf2d129341",
+      "sources": [
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/Traffic%20Data%20Report%20December%2024.pdf",
+          "localFile": "raw/dgca_traffic/2024-12.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "4dca14ad4b9f83298aa1e179afdf3cb8db1eed8bd64cf0ab1c8b6c9264ef142c",
+          "documentDate": "report for 2024-12"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20report%20January%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-01.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "0676bf6d2ddb10ffc4e3fe4861b6fe75b85ee2756d960cfda2fc1c902ac3a244",
+          "documentDate": "report for 2025-01"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20February%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-02.pdf",
+          "fetchedAt": "2026-12-17T18:29:30+05:30",
+          "sha256": "5bc9a8bb170c4d1579573c117824a20481b77e3262b646d7d1d7f40af9cefd7d",
+          "documentDate": "report for 2025-02"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Dec%2025.pdf",
+          "localFile": "raw/dgca_traffic/2025-12.pdf",
+          "fetchedAt": "2026-12-17T18:29:31+05:30",
+          "sha256": "4c14e6ffb9b46e7b48fece8887f1bfb24d8c25bd9cc2931a470531a4ad306af3",
+          "documentDate": "report for 2025-12"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Jan%2026_260227_201115.pdf",
+          "localFile": "raw/dgca_traffic/2026-01.pdf",
+          "fetchedAt": "2026-12-17T18:29:31+05:30",
+          "sha256": "0d2ffecd06e1eecce7835ddaab267307a8cbeacd42b68459a72a8a7cdf6406aa",
+          "documentDate": "report for 2026-01"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/Traffic%20Data%20Feb%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-02.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "b714fd0a0ef978d3a774065d8ed225a54de62e899b5c57a1ec191eaf8283980f",
+          "documentDate": "report for 2026-02"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/TrafficDataMar26.pdf",
+          "localFile": "raw/dgca_traffic/2026-03.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "22e727531d9fa95fb17a36e2df63c815d13173068fe3d29c8e2668ec007a3e04",
+          "documentDate": "report for 2026-03"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/TrafficReportApril2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-04.pdf",
+          "fetchedAt": "2026-12-17T18:29:32+05:30",
+          "sha256": "bfd4451ecca949364768e8603a13309de7112836ba33dd34557490b11deeea19",
+          "documentDate": "report for 2026-04"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20May%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-05.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "6d12ef53888e21739d92a7ed3ed0f2c789990e8c310f6c74f19788d13aed5c72",
+          "documentDate": "report for 2026-05"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20June%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-06.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "bf933e21257d81814136b0ba74dbcbfec74d462c5906b81b807778b0f3f9f5bb",
+          "documentDate": "report for 2026-06"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20July%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-07.pdf",
+          "fetchedAt": "2026-12-17T18:29:33+05:30",
+          "sha256": "8b946b05f5f9a07033ad71736b24c3f7c97a271d4d8d68cee77acb6583560c42",
+          "documentDate": "report for 2026-07"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20August%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-08.pdf",
+          "fetchedAt": "2026-12-17T18:29:34+05:30",
+          "sha256": "67c985b5e8ee921e590ac744146396547035d0ec74bc2d64db41a24f0993f62f",
+          "documentDate": "report for 2026-08"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Sep%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-09.pdf",
+          "fetchedAt": "2026-12-17T18:29:34+05:30",
+          "sha256": "1b1e12558aceb533a0047682d9643dfccc044126b4dbb3e1329abdb68916a366",
+          "documentDate": "report for 2026-09"
+        },
+        {
+          "sourceId": "dgca-traffic",
+          "url": "https://public-prd-dgca.s3.ap-south-1.amazonaws.com/InventoryList/dataReports/aviationDataStatistics/airTransport/domestic/airTraffic/traffic%20Data%20Oct%2026.pdf",
+          "localFile": "raw/dgca_traffic/2026-10.pdf",
+          "fetchedAt": "2026-12-17T18:29:35+05:30",
+          "sha256": "b8010ed48e768ebb7d90dd4a2b31e041f8fe182425233b70a7f5f51894c7160b",
+          "documentDate": "report for 2026-10"
+        }
+      ]
+    },
+    "rules.json": {
+      "rows": 15,
+      "builtAt": "2026-12-17T18:45:04+05:30",
+      "sha256": "918b4477d691e5fec51b2348315c27ddb9ca6e806d391a3e14bb1902b96212d3",
+      "sources": [
+        {
+          "sourceId": "irctc-refund-rules",
+          "url": "https://contents.irctc.co.in/en/REFUND%20RULES%20wef%2012-Nov-15.pdf",
+          "localFile": "raw/rules/irctc_refund.pdf",
+          "fetchedAt": "2026-12-17T18:30:34+05:30",
+          "sha256": "94c77cb372dd60544266830ff235b23abd0caff7b69e509eed1f8c9a14994f49",
+          "documentDate": "2026-01-19"
+        },
+        {
+          "sourceId": "dgca-car-m4",
+          "url": "https://www.dgca.gov.in/digigov-portal/Upload?flag=iframeAttachView&attachId=we1PSlOuQhYdHcwKKrm7ew%3D%3D",
+          "localFile": "raw/rules/car_m4.pdf",
+          "fetchedAt": "2026-12-17T18:31:01+05:30",
+          "sha256": "3b4b50844edc6a46099cce3b94626d29b03f90ccc61318aa1aa2db6d0fa3ff4a",
+          "documentDate": "2023-01-25"
+        },
+        {
+          "sourceId": "pib-railways-2026-03-24",
+          "url": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2244597",
+          "localFile": "raw/rules/pib_2244597.html",
+          "fetchedAt": "2026-12-17T18:31:02+05:30",
+          "sha256": "cd7d024eb8caebeb9faa92d0eceb34bc6d65d7150f2e9bfdc7384a258cc7a869",
+          "documentDate": "2026-03-24"
+        }
+      ]
+    },
+    "sources.json": {
+      "rows": 15,
+      "builtAt": "2026-12-17T18:32:49+05:30",
+      "sha256": "2db0b485ce0b91ae33992530edff3dcd58d8fcbdec4872c6aa416a3ec02faf1f",
+      "sources": []
+    },
+    "stations.json": {
+      "rows": 41,
+      "builtAt": "2026-12-17T22:43:52+05:30",
+      "sha256": "3892beac59f61421b660086d644888ca8faf7897f05317394929db7aa2b456fa",
+      "sources": [
+        {
+          "sourceId": "osm",
+          "url": "https://overpass-api.de/api/interpreter",
+          "localFile": "raw/osm/stations_overpass_v2.json",
+          "fetchedAt": "2026-12-17T18:38:21+05:30",
+          "sha256": "0f6150237ff82f0e7ba299ff628f910336a4548432e01e6add70ed3fe7ce616c"
+        }
+      ]
+    }
+  },
+  "noFogHistory": [
+    {
+      "iata": "IXC",
+      "icao": "VICG",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "SXR",
+      "icao": "VISR",
+      "reason": "14 hours under 60 reports"
+    },
+    {
+      "iata": "AJL",
+      "icao": "VELP",
+      "reason": "12 hours under 60 reports"
+    },
+    {
+      "iata": "AYJ",
+      "icao": "VEAY",
+      "reason": "12 hours under 60 reports"
+    },
+    {
+      "iata": "BDQ",
+      "icao": "VABO",
+      "reason": "5 hours under 60 reports"
+    },
+    {
+      "iata": "BEK",
+      "icao": "VIBY",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "BHJ",
+      "icao": "VABJ",
+      "reason": "24 hours under 60 reports"
+    },
+    {
+      "iata": "BHO",
+      "icao": "VABP",
+      "reason": "1 hours under 60 reports"
+    },
+    {
+      "iata": "BKB",
+      "icao": "VIBK",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "DBR",
+      "icao": "VEDH",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "DED",
+      "icao": "VIDN",
+      "reason": "8 hours under 60 reports"
+    },
+    {
+      "iata": "DGH",
+      "icao": "VEDO",
+      "reason": "13 hours under 60 reports"
+    },
+    {
+      "iata": "DHM",
+      "icao": "VIGG",
+      "reason": "13 hours under 60 reports"
+    },
+    {
+      "iata": "DMU",
+      "icao": "VEMR",
+      "reason": "15 hours under 60 reports"
+    },
+    {
+      "iata": "GOP",
+      "icao": "VEGK",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "GWL",
+      "icao": "VIGR",
+      "reason": "21 hours under 60 reports"
+    },
+    {
+      "iata": "HBX",
+      "icao": "VOHB",
+      "reason": "8 hours under 60 reports"
+    },
+    {
+      "iata": "HGI",
+      "icao": "VEHO",
+      "reason": "15 hours under 60 reports"
+    },
+    {
+      "iata": "HJR",
+      "icao": "VEKO",
+      "reason": "19 hours under 60 reports"
+    },
+    {
+      "iata": "HSR",
+      "icao": "VAHS",
+      "reason": "1 hours under 60 reports"
+    },
+    {
+      "iata": "HSS",
+      "icao": "VIHR",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "HWR",
+      "icao": "VIHX",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "IMF",
+      "icao": "VEIM",
+      "reason": "8 hours under 60 reports"
+    },
+    {
+      "iata": "ISK",
+      "icao": "VAOZ",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "IXA",
+      "icao": "VEAT",
+      "reason": "7 hours under 60 reports"
+    },
+    {
+      "iata": "IXB",
+      "icao": "VEBD",
+      "reason": "24 hours under 60 reports"
+    },
+    {
+      "iata": "IXD",
+      "icao": "VEAB",
+      "reason": "24 hours under 60 reports"
+    },
+    {
+      "iata": "IXG",
+      "icao": "VOBM",
+      "reason": "8 hours under 60 reports"
+    },
+    {
+      "iata": "IXJ",
+      "icao": "VIJU",
+      "reason": "13 hours under 60 reports"
+    },
+    {
+      "iata": "IXL",
+      "icao": "VILH",
+      "reason": "21 hours under 60 reports"
+    },
+    {
+      "iata": "IXU",
+      "icao": "VAAU",
+      "reason": "4 hours under 60 reports"
+    },
+    {
+      "iata": "JDH",
+      "icao": "VIJO",
+      "reason": "9 hours under 60 reports"
+    },
+    {
+      "iata": "JLR",
+      "icao": "VAJB",
+      "reason": "10 hours under 60 reports"
+    },
+    {
+      "iata": "JRG",
+      "icao": "VEJH",
+      "reason": "9 hours under 60 reports"
+    },
+    {
+      "iata": "JRH",
+      "icao": "VEJT",
+      "reason": "22 hours under 60 reports"
+    },
+    {
+      "iata": "JSA",
+      "icao": "VIJR",
+      "reason": "18 hours under 60 reports"
+    },
+    {
+      "iata": "KNU",
+      "icao": "VECX",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "KQH",
+      "icao": "VIKG",
+      "reason": "16 hours under 60 reports"
+    },
+    {
+      "iata": "KUU",
+      "icao": "VIBR",
+      "reason": "17 hours under 60 reports"
+    },
+    {
+      "iata": "NMB",
+      "icao": "VADN",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "NMI",
+      "icao": "VANM",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "NNS",
+      "icao": "VIPG",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "PAB",
+      "icao": "VEBU",
+      "reason": "10 hours under 60 reports"
+    },
+    {
+      "iata": "PGH",
+      "icao": "VIPT",
+      "reason": "15 hours under 60 reports"
+    },
+    {
+      "iata": "PNQ",
+      "icao": "VAPO",
+      "reason": "23 hours under 60 reports"
+    },
+    {
+      "iata": "PXN",
+      "icao": "VEPU",
+      "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "RDP",
+      "icao": "VEDG",
+      "reason": "10 hours under 60 reports"
+    },
+    {
+      "iata": "REW",
+      "icao": "VERW",
+      "reason": "20 hours under 60 reports"
+    },
+    {
+      "iata": "RJA",
+      "icao": "VORY",
+      "reason": "6 hours under 60 reports"
+    },
+    {
+      "iata": "RPR",
+      "icao": "VERP",
+      "reason": "7 hours under 60 reports"
+    },
+    {
+      "iata": "SAG",
+      "icao": "VASD",
+      "reason": "12 hours under 60 reports"
+    },
+    {
+      "iata": "SHL",
+      "icao": "VEBI",
+      "reason": "15 hours under 60 reports"
+    },
+    {
+      "iata": "SLV",
+      "icao": "VISM",
+      "reason": "16 hours under 60 reports"
+    },
+    {
+      "iata": "TIR",
+      "icao": "VOTP",
+      "reason": "7 hours under 60 reports"
+    },
+    {
+      "iata": "UDR",
+      "icao": "VAUD",
+      "reason": "7 hours under 60 reports"
+    },
+    {
+      "iata": "VGA",
+      "icao": "VOBZ",
+      "reason": "6 hours under 60 reports"
+    },
+    {
+      "iata": "VTZ",
+      "icao": "VOVI",
+      "reason": "no reports in the archive for this window"
+    }
+  ]
+}

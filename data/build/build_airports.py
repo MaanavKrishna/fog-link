@@ -15,7 +15,10 @@ from sources import ref
 CORE = ["DEL", "LKO", "JAI", "ATQ", "IXC", "VNS", "PAT", "CCU", "GAU", "SXR", "BLR", "BOM", "HYD", "MAA"]
 CAT3 = {"DEL", "LKO", "JAI", "ATQ", "BLR", "CCU"}
 # OurAirports rows that lack the IATA code used in the DGCA schedule, matched by name and ICAO.
-BY_IDENT = {"NNS": "VIDF"}  # Pithoragarh Airport (ICAO VIPG)
+BY_IDENT = {
+    "NNS": "VIDF",  # Pithoragarh Airport (ICAO VIPG)
+    "PXN": "VEPU",  # Purnea Airport; Wikidata Q7261339 (IATA PXN) gives the same point within 50 m
+}
 CITY_FIX = {"Bhubneshwar": "Bhubaneswar", "Hubali": "Hubballi", "Deogarh": "Deoghar",
             "Passighat": "Pasighat", "GOA MOPA": "Goa (Mopa)", "Bangalore": "Bengaluru",
             "Mangalore": "Mangaluru", "Trivandrum": "Thiruvananthapuram", "Vizag": "Visakhapatnam",
@@ -42,6 +45,8 @@ def build() -> tuple[list[dict], list[str]]:
     from_del = sorted({f["destination"] for f in sched["flights"] if f["origin"] == "DEL"})
     wanted = CORE + [c for c in from_del if c not in CORE]
     by_iata, by_ident = load_ourairports()
+    # cache the CAT III statement so the manifest can hash it
+    fetch("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056", RAW / "cat3" / "pib_2004056.html")
     airports, missing = [], []
     for iata in wanted:
         row = by_iata.get(iata) or by_ident.get(BY_IDENT.get(iata, ""))
