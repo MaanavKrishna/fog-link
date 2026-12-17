@@ -1748,3 +1748,59 @@ footer.foot {
     grid-column: 1 / -1;
   }
 }
+
+/* ---------- flight dots on the fog-by-hour chart ---------- */
+.fdot {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+.fdot.x-low,
+.xdot.x-low,
+.lg-dot.x-low {
+  fill: var(--safe);
+  background: var(--safe);
+}
+.fdot.x-medium,
+.xdot.x-medium,
+.lg-dot.x-medium {
+  fill: var(--tight);
+  background: var(--tight);
+}
+.fdot.x-high,
+.xdot.x-high,
+.lg-dot.x-high {
+  fill: var(--risky);
+  background: var(--risky);
+}
+.fdot.sel-dot {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.xdot,
+.lg-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+}
+.legend .sw i.lg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  align-self: center;
+}
+.legend .sw.sw-wide {
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.legend .sw i.lg-dot.x-low {
+  background: var(--safe);
+}
+.legend .sw i.lg-dot.x-medium {
+  background: var(--tight);
+}
+.legend .sw i.lg-dot.x-high {
+  background: var(--risky);
+}

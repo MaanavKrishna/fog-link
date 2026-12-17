@@ -3,7 +3,6 @@ import { useElementWidth } from "../lib/hooks";
 import type { Airport, FogClimatology, Leg, Origin, PlanOption, Pulse, Rule, Sourced } from "../api/types";
 import { api } from "../api/client";
 import { dateLabel, useI18n } from "../i18n/i18n";
-import type { StringKey } from "../i18n/strings";
 import { addDays, formatIST, istDate, istIso, toMs } from "../lib/time";
 import { Countdown, FreshnessBadge, Missing, Skeleton, SourceLink, safeUrl } from "../components/ui";
 import { sentence } from "../components/TripParts";
@@ -53,6 +52,9 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
   const options = plan.s === "ok" ? [...plan.v.data].sort((a, b) => a.rank - b.rank) : [];
   const selOpt = options.find((o) => o.flight.flightNo === selected) ?? options[0];
   const selHour = selOpt ? Number(selOpt.flight.depIST.slice(0, 2)) : null;
+  // The worst flight of the day is called out with its reason, if its exposure is at least "medium".
+  const worst = options.length > 3 ? [...options].sort((a, b) => b.exposure.score - a.exposure.score)[0] : undefined;
+  const worstOk = worst && exposureClass(worst.exposure.score) !== "low" ? worst : undefined;
 
   const add = (o: PlanOption) => {
     if (!onAddFlight) return;
@@ -120,7 +122,17 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
       <section className="panel" aria-labelledby="clim-h">
         {clim.s === "loading" && <Skeleton h={120} />}
         {clim.s === "error" && <Missing part={t("climTitle", { airport: nameOf(q.from) })} onRetry={retryClim} />}
-        {clim.s === "ok" && <ClimStrip c={clim.v.data} origin={clim.v.origin} airport={nameOf(q.from)} selHour={selHour} />}
+        {clim.s === "ok" && (
+          <ClimStrip
+            c={clim.v.data}
+            origin={clim.v.origin}
+            airport={nameOf(q.from)}
+            selHour={selHour}
+            flights={options}
+            selected={selOpt}
+            onSelect={(o) => setSelected(o.flight.flightNo)}
+          />
+        )}
       </section>
 
       <section className="panel" aria-labelledby="opts-h" aria-busy={plan.s === "loading"}>
@@ -143,7 +155,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
         {plan.s === "error" && <Missing part={t("tabPlan")} onRetry={retryPlan} />}
         {plan.s === "ok" && options.length === 0 && <p>{t("planEmpty")}</p>}
         <ol className="options">
-          {(showAll ? options : options.slice(0, 6)).map((o) => (
+          {(showAll ? options : [...options.slice(0, 3), ...(worstOk && !options.slice(0, 3).includes(worstOk) ? [worstOk] : [])]).map((o) => (
             <li key={`${o.flight.flightNo}-${o.flight.depIST}-${o.rank}`} className="option" aria-current={selOpt === o}>
               <span className="rank" aria-hidden="true">
                 {o.rank}
@@ -155,12 +167,18 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
                   </button>
                   <strong className="num">{o.flight.flightNo}</strong>
                   <span className="muted small">{o.flight.airlineName}</span>
-                  {o.tag && (
-                    <span className="tag" data-t={o.tag}>
-                      {t(`tag_${o.tag.replace("-", "_")}` as StringKey)}
+                  {o === worstOk ? (
+                    <span className="tag" data-t="avoid">
+                      {t("tag_avoid")}
                     </span>
-                  )}
+                  ) : options.indexOf(o) < 3 ? (
+                    <span className="tag" data-t="fog-safest">
+                      {t("tagSafest3")}
+                    </span>
+                  ) : null}
+                  <span className={`xdot x-${exposureClass(o.exposure.score)}`} aria-hidden="true" />
                 </div>
+                {o === worstOk && o.exposure.reasons[0] && <p className="small is-risky">{o.exposure.reasons[0]}</p>}
                 <div className="exposure">
                   <span>{t("exposureLabel")}</span>
                   <span className="meter" aria-hidden="true">
@@ -196,7 +214,7 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
             </li>
           ))}
         </ol>
-        {options.length > 6 && (
+        {options.length > 4 && (
           <button type="button" className="btn btn-ghost mt-3" aria-expanded={showAll} onClick={() => setShowAll((x) => !x)}>
             {showAll ? t("showFewer") : t("showAllN", { n: options.length })}
           </button>
@@ -207,10 +225,27 @@ export function PlanStage({ onAddFlight, now }: { onAddFlight?: (l: Leg) => void
 }
 
 /** The API may add the month and a note to the on-time figure (fields outside the shared contract). */
+/** "2026-01/2026-02" -> "Jan and Feb 2026"; "2025-12" -> "Dec 2025". Months are always named. */
+export function monthsLabel(m: string, lang: "en" | "hi"): string {
+  const ms = [...m.matchAll(/(\d{4})-(\d{2})/g)].map((x) => ({ y: x[1], mo: x[2] }));
+  if (ms.length === 0) return m;
+  const name = (mo: string, y: string) =>
+    new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { month: "short", timeZone: "UTC" }).format(new Date(`${y}-${mo}-15T00:00:00Z`));
+  const sameYear = ms.every((x) => x.y === ms[0].y);
+  const and = lang === "hi" ? " और " : " and ";
+  if (sameYear) return `${ms.map((x) => name(x.mo, x.y)).join(and)} ${ms[0].y}`;
+  return ms.map((x) => `${name(x.mo, x.y)} ${x.y}`).join(and);
+}
+
+/** Fixed exposure classes for colour: low under 10, medium 10 to 24, high 25 and over. */
+export function exposureClass(score: number): "low" | "medium" | "high" {
+  return score >= 25 ? "high" : score >= 10 ? "medium" : "low";
+}
+
 function OnTimeMonth({ o }: { o: PlanOption }) {
   const { lang } = useI18n();
   const m = o.airlineOnTimeMonth;
-  return m ? <span className="muted">, {dateLabel(`${m}-15`, lang).replace(/^\d+\s/, "")}</span> : null;
+  return m ? <span className="muted">, {monthsLabel(m, lang)}</span> : null;
 }
 
 function OnTimeNote({ o }: { o: PlanOption }) {
@@ -223,7 +258,23 @@ function OnTimeNote({ o }: { o: PlanOption }) {
   );
 }
 
-function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin: Origin; airport: string; selHour: number | null }) {
+function ClimStrip({
+  c,
+  origin,
+  airport,
+  selHour,
+  flights = [],
+  selected,
+  onSelect,
+}: {
+  c: FogClimatology;
+  origin: Origin;
+  airport: string;
+  selHour: number | null;
+  flights?: PlanOption[];
+  selected?: PlanOption;
+  onSelect?: (o: PlanOption) => void;
+}) {
   const { t } = useI18n();
   const [hover, setHover] = useState<number | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -287,6 +338,28 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
             />
           </g>
         ))}
+        {/* Every scheduled flight of the day as a dot at its departure time, above the fog history,
+            coloured by its fog exposure. Dots in the same hour stack upwards. */}
+        {(() => {
+          const perHour: Record<number, number> = {};
+          return flights.map((o) => {
+            const [hh, mm] = o.flight.depIST.split(":").map(Number);
+            const n = (perHour[hh] = (perHour[hh] ?? 0) + 1) - 1;
+            const cx = (hh + mm / 60) * bw;
+            const cy = top + 2 + n * 9;
+            if (cy > base - 6) return null;
+            return (
+              <circle
+                key={`${o.flight.flightNo}-${o.flight.depIST}`}
+                cx={Math.min(W - 5, Math.max(5, cx))}
+                cy={cy}
+                r={o === selected ? 5.5 : 4}
+                className={`fdot x-${exposureClass(o.exposure.score)}${o === selected ? " sel-dot" : ""}`}
+                onClick={() => onSelect?.(o)}
+              />
+            );
+          });
+        })()}
         {focus !== null && <rect className="sel" x={focus * bw + 1} y={top - 6} width={bw - 2} height={base - top + 8} rx={3} pointerEvents="none" />}
         <line x1={0} x2={W} y1={base} y2={base} stroke="var(--line)" />
       </svg>
@@ -298,6 +371,12 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
         <span className="sw">
           <i className="sw-200" /> {t("climLegend200")}
         </span>
+        {flights.length > 0 && (
+          <span className="sw sw-wide">
+            {t("dayChartLegend")}: <i className="lg-dot x-low" /> {t("xLow")} <i className="lg-dot x-medium" /> {t("xMedium")}{" "}
+            <i className="lg-dot x-high" /> {t("xHigh")}
+          </span>
+        )}
       </div>
       {fh && (
         <p className="mt-2 lead">
@@ -305,7 +384,7 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
         </p>
       )}
       {selHour !== null && (
-        <p className="small muted mt-1">{t("yourFlightAt", { time: `${String(selHour).padStart(2, "0")}:00` })}</p>
+        <p className="small muted mt-1">{t("yourFlightAt", { time: selected?.flight.depIST ?? `${String(selHour).padStart(2, "0")}:00` })}</p>
       )}
       {worst && worst.hourIST !== fh?.hourIST && (
         <p className="muted mt-1">
