@@ -4,7 +4,7 @@ import { HOUR_MS, toMs } from "./time";
 export const BAND_ORDER: FogBand[] = ["clear", "mist", "fog", "dense"];
 
 /** Share of the row height a band fills. Height carries density, so colour is never the only cue. */
-export const BAND_HEIGHT: Record<FogBand, number> = { clear: 0.06, mist: 0.34, fog: 0.66, dense: 1 };
+export const BAND_HEIGHT: Record<FogBand, number> = { clear: 0.08, mist: 0.4, fog: 0.7, dense: 1 };
 
 export interface FogRun {
   band: FogBand;

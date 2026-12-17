@@ -113,7 +113,7 @@
   --risky-soft: #40171a;
   /* fog bands: denser fog glows paler against the night */
   --fog-clear: #2b3b48;
-  --fog-mist: #6f7f8b;
+  --fog-mist: #7f8f9b;
   --fog-fog: #a9b6bf;
   --fog-dense: #dfe6ea;
   --fog: var(--fog-fog);

@@ -185,6 +185,9 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     if (!trip) loadDelhi();
   }, [trip, loadDelhi, epoch]);
 
+  // When a control removes itself or swaps the view, put focus at the start of the new view.
+  const focusMain = () => requestAnimationFrame(() => document.getElementById("main")?.focus());
+
   const startExample = async (src: ExampleTrip, origin: Origin) => {
     setReadOnly(false);
     history.replaceState(null, "", "/");
@@ -260,10 +263,11 @@ export function App({ sharedCode }: { sharedCode?: string }) {
               <BookIcon />
               <span>{t("sourcesButton")}</span>
             </button>
-            <button type="button" className="chip-btn" onClick={() => setLang(lang === "en" ? "hi" : "en")} aria-label={t("langToggleLabel")} lang={lang === "en" ? "hi" : "en"}>
-              {t("langToggle")}
+            <button type="button" className="chip-btn" onClick={() => setLang(lang === "en" ? "hi" : "en")}>
+              <span className="sr-only">{t("langToggleLabel")}: </span>
+              <span lang={lang === "en" ? "hi" : "en"}>{t("langToggle")}</span>
             </button>
-            <button type="button" className="chip-btn" onClick={toggleTheme} aria-label={t("themeToggleLabel")} title={theme === "dark" ? t("themeLight") : t("themeDark")}>
+            <button type="button" className="chip-btn" onClick={toggleTheme} aria-label={t("themeDarkLabel")} aria-pressed={theme === "dark"} title={theme === "dark" ? t("themeLight") : t("themeDark")}>
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             </button>
           </header>
@@ -337,6 +341,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                       setTrip(legs.length ? { legs, transferMinutes: tm, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
                       setEditing(false);
                       setReadOnly(false);
+                      focusMain();
                     }}
                   />
                 )}
@@ -348,15 +353,20 @@ export function App({ sharedCode }: { sharedCode?: string }) {
                     now={now}
                     readOnly={readOnly}
                     onRetry={() => runAssess(trip)}
-                    onEdit={() => setEditing(true)}
+                    onEdit={() => {
+                      setEditing(true);
+                      focusMain();
+                    }}
                     onClear={() => {
                       setTrip(null);
                       setReadOnly(false);
                       history.replaceState(null, "", "/");
+                      focusMain();
                     }}
                     onRemove={(id) => {
                       const legs = trip.legs.filter((l) => l.id !== id);
                       setTrip(legs.length ? { ...trip, legs, example: keepExample(legs), illustrative: keepIllustrative(legs) } : null);
+                      focusMain();
                     }}
                     onShare={share}
                     shareMsg={shareMsg}
@@ -366,7 +376,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
               </>
             )}
             {tab === "plan" && <PlanStage now={now} onAddFlight={readOnly ? undefined : addFlightFromPlan} />}
-            {tab === "pulse" && <PulseStage now={now} />}
+            {tab === "pulse" && <PulseStage />}
             {tab === "rights" && <RightsStage applied={shown?.a.rights ?? []} now={now} />}
           </main>
 
@@ -526,7 +536,7 @@ function TripView({
   const { a, origin } = shown;
   const deadlines: Deadline[] = [
     ...a.actions.filter((x) => x.deadline).map((x, i) => ({ id: `a-${x.id}-${i}`, time: x.deadline!, label: x.title })),
-    ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r, i) => ({ id: `r-${r.rule.id}-${i}`, time: r.deadline!, label: r.rule.action })),
+    ...a.rights.filter((r) => r.deadline && r.applies === "now").map((r, i) => ({ id: `r-${r.rule.id}-${i}`, time: r.deadline!, label: lang === "hi" && r.rule.hi ? r.rule.hi.action : r.rule.action })),
   ];
 
   return (
@@ -548,11 +558,10 @@ function TripView({
               </button>
             </>
           )}
-          {shareMsg && (
-            <span role="status" className="small break-all">
-              {shareMsg}
-            </span>
-          )}
+          {/* Kept mounted so screen readers hear the change of text. */}
+          <span role="status" className="small break-all">
+            {shareMsg ?? ""}
+          </span>
         </div>
       </div>
 
@@ -596,7 +605,7 @@ function TripView({
                 ))}
               </ul>
               <button type="button" className="btn btn-ghost" onClick={onRights}>
-                {t("rightsTitle")}
+                {t("seeAllRights")}
               </button>
             </section>
           )}

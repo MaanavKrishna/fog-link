@@ -246,8 +246,27 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
       <p className="small muted mb-2">
         {t("climBody", { window: c.window, winters: c.winters.join(", ") })}
       </p>
-      <div ref={box}>
-      <svg className="clim" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("climTitle", { airport })}>
+      {/* One keyboard stop for the whole strip: arrow keys move the hour; the drawing itself is decorative. */}
+      <div
+        ref={box}
+        role="slider"
+        tabIndex={0}
+        aria-label={t("climTitle", { airport })}
+        aria-valuemin={0}
+        aria-valuemax={23}
+        aria-valuenow={focus}
+        aria-valuetext={fh ? t("climRead", { hour: String(fh.hourIST).padStart(2, "0"), pct: fh.pctBelow550 }) : undefined}
+        className="clim-slider"
+        onKeyDown={(e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (e.key === "Home") setHover(0);
+          else if (e.key === "End") setHover(23);
+          else if (step) setHover((focus + step + 24) % 24);
+          else return;
+          e.preventDefault();
+        }}
+      >
+      <svg className="clim" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         {c.byHour.map((h) => (
           <g key={h.hourIST}>
             <rect className="bar550" x={h.hourIST * bw + 2} y={y(h.pctBelow550)} width={bw - 4} height={base - y(h.pctBelow550)} rx={2} />
@@ -263,12 +282,8 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
               y={0}
               width={bw}
               height={H}
-              tabIndex={0}
-              aria-label={t("climRead", { hour: String(h.hourIST).padStart(2, "0"), pct: h.pctBelow550 })}
               onMouseEnter={() => setHover(h.hourIST)}
-              onFocus={() => setHover(h.hourIST)}
-              onMouseLeave={() => setHover(null)}
-              onBlur={() => setHover(null)}
+              onClick={() => setHover(h.hourIST)}
             />
           </g>
         ))}
@@ -285,9 +300,12 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
         </span>
       </div>
       {fh && (
-        <p aria-live="polite" className="mt-2 lead">
+        <p className="mt-2 lead">
           {t("climRead", { hour: String(fh.hourIST).padStart(2, "0"), pct: fh.pctBelow550 })}
         </p>
+      )}
+      {selHour !== null && (
+        <p className="small muted mt-1">{t("yourFlightAt", { time: `${String(selHour).padStart(2, "0")}:00` })}</p>
       )}
       {worst && worst.hourIST !== fh?.hourIST && (
         <p className="muted mt-1">
@@ -300,7 +318,7 @@ function ClimStrip({ c, origin, airport, selHour }: { c: FogClimatology; origin:
 
 // ---------- Airport pulse ----------
 
-export function PulseStage({ now }: { now: number }) {
+export function PulseStage() {
   const { t } = useI18n();
   const [k, setK] = useState(0);
   useEffect(() => {
@@ -325,12 +343,12 @@ export function PulseStage({ now }: { now: number }) {
       </p>
       {shown.s === "loading" && <Skeleton h={140} />}
       {shown.s === "error" && <Missing part={t("tabPulse")} onRetry={retry} />}
-      {shown.s === "ok" && <PulseChart p={shown.v.data} now={now} />}
+      {shown.s === "ok" && <PulseChart p={shown.v.data} />}
     </section>
   );
 }
 
-function PulseChart({ p, now }: { p: Pulse; now: number }) {
+function PulseChart({ p }: { p: Pulse }) {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const measured = useElementWidth(box);
@@ -342,8 +360,18 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
   const bw = W / p.buckets.length;
   const s = (n: number) => (60 * n) / max;
   const last = p.buckets[p.buckets.length - 1];
+  // Before the counter has enough positions every bucket is zero; say that instead of drawing a dead airport.
+  if (p.buckets.every((b) => b.landings === 0 && b.takeoffs === 0)) {
+    return (
+      <div className="empty" role="status">
+        <p>{t("pulseCollecting")}</p>
+        {p.note && <p className="small muted mt-2">{p.note}</p>}
+      </div>
+    );
+  }
   return (
     <>
+      <p className="small muted">{t("lastQuarter")}</p>
       <div className="conn-nums mb-3">
         <div>
           <span className="numlabel">{t("landings")}</span>
@@ -359,7 +387,7 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
         </div>
       </div>
       <div ref={box}>
-      <svg className="pulse-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${t("landings")}: ${p.buckets.map((b) => `${formatIST(b.start)} ${b.landings}`).join(", ")}`}>
+      <svg className="pulse-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${p.buckets.map((b) => `${formatIST(b.start)}: ${t("landings")} ${b.landings}, ${t("takeoffs")} ${b.takeoffs}`).join("; ")}. ${t("holding")}: ${p.holding}.`}>
         {p.buckets.map((b, i) => (
           <g key={b.start}>
             <rect className="land" x={i * bw + 6} y={mid - s(b.landings)} width={bw - 12} height={s(b.landings)} rx={3} />
@@ -377,7 +405,7 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
         <text x={4} y={12}>
           {t("landings")}
         </text>
-        <text x={4} y={mid + 76}>
+        <text x={4} y={mid + 16}>
           {t("takeoffs")}
         </text>
         <line x1={0} x2={W} y1={mid + 1} y2={mid + 1} stroke="var(--line)" />
@@ -385,7 +413,6 @@ function PulseChart({ p, now }: { p: Pulse; now: number }) {
       </div>
       {p.note && <p className="small muted mt-2">{p.note}</p>}
       {p.source?.label && <p className="small muted">{p.source.label}</p>}
-      <span className="sr-only">{formatIST(now)}</span>
     </>
   );
 }
@@ -447,12 +474,12 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
               <span className="small muted">{rule.mode === "train" ? t("train") : t("flight")}</span>
               {rule.status === "unsettled" && <span className="tag is-tight">{t("unsettled")}</span>}
             </div>
-            <h3>{sentence(rt(rule).situation)}</h3>
+            <h3 lang={lang === "hi" && !rule.hi ? "en" : undefined}>{sentence(rt(rule).situation)}</h3>
             <p>
               <strong>{sentence(rt(rule).entitlement)}</strong> {sentence(rt(rule).action)}
             </p>
             {ap?.deadline && toMs(ap.deadline) > now ? (
-              <Countdown deadline={ap.deadline} now={now} title={rule.action} />
+              <Countdown deadline={ap.deadline} now={now} title={rt(rule).action} />
             ) : ap?.deadline ? (
               <p className="small muted">{t("deadlinePassed")}</p>
             ) : rule.deadline.kind === "none" ? (
@@ -469,7 +496,7 @@ export function RightsStage({ applied, now }: { applied: { rule: Rule; applies: 
                 <summary>{t("unsettledBody")}</summary>
                 <div className="both mt-2">
                   <div>
-                    <strong className="small">{t("ruleQuote")}:</strong> {sentence(rt(rule).entitlement)} {sentence(rt(rule).action)}
+                    <strong className="small">{t("oneReading")}:</strong> {sentence(rt(rule).entitlement)} {sentence(rt(rule).action)}
                   </div>
                   {rule.caveat && (
                     <div>

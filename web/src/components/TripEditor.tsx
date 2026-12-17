@@ -188,13 +188,23 @@ function LegForm({ onLeg, prefill }: { onLeg: (l: Leg) => void; prefill?: Leg | 
   const [dep, setDep] = useState(okT(prefill?.scheduledDep) ? formatIST(prefill!.scheduledDep) : "");
   const [arr, setArr] = useState(okT(prefill?.scheduledArr) ? formatIST(prefill!.scheduledArr) : "");
   const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
+  // Which required fields are empty; each one is marked invalid and linked to the error message.
+  const empty = { n: !number.trim(), f: !from.trim(), t: !to.trim(), d: !date, dep: !dep, arr: !arr };
+  const invalid = (k: keyof typeof empty) =>
+    tried && empty[k] ? { "aria-invalid": true as const, "aria-describedby": `${id}-err` } : {};
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!number.trim() || !from.trim() || !to.trim() || !dep || !arr || !date) {
+    setTried(true);
+    const firstEmpty = (Object.keys(empty) as (keyof typeof empty)[]).find((k) => empty[k]);
+    if (firstEmpty) {
       setErr(t("formError"));
+      document.getElementById(`${id}-${firstEmpty}`)?.focus();
       return;
     }
+    setTried(false);
     const nextDay = arr < dep;
     const f = from.trim().toUpperCase();
     const tt = to.trim().toUpperCase();
@@ -209,7 +219,8 @@ function LegForm({ onLeg, prefill }: { onLeg: (l: Leg) => void; prefill?: Leg | 
       scheduledDep: istIso(date, dep),
       scheduledArr: istIso(nextDay ? addDays(date, 1) : date, arr),
     });
-    setErr(nextDay ? t("arrBeforeDep") : null);
+    setErr(null);
+    setNote(nextDay ? t("arrBeforeDep") : null);
     setNumber("");
     setFrom(tt);
     setTo("");
@@ -230,34 +241,37 @@ function LegForm({ onLeg, prefill }: { onLeg: (l: Leg) => void; prefill?: Leg | 
       <div className="form-grid">
         <div className="field wide">
           <label htmlFor={`${id}-n`}>{t("number")}</label>
-          <input id={`${id}-n`} value={number} onChange={(e) => setNumber(e.target.value)} autoComplete="off" placeholder={mode === "train" ? "12230" : "6E 2135"} />
+          <input id={`${id}-n`} {...invalid("n")} value={number} onChange={(e) => setNumber(e.target.value)} autoComplete="off" placeholder={mode === "train" ? "12230" : "6E 2135"} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-f`}>{t("fromCode")}</label>
-          <input id={`${id}-f`} value={from} onChange={(e) => setFrom(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={mode === "train" ? "LKO" : "DEL"} />
+          <input id={`${id}-f`} {...invalid("f")} value={from} onChange={(e) => setFrom(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={mode === "train" ? "LKO" : "DEL"} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-t`}>{t("toCode")}</label>
-          <input id={`${id}-t`} value={to} onChange={(e) => setTo(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={mode === "train" ? "NDLS" : "BLR"} />
+          <input id={`${id}-t`} {...invalid("t")} value={to} onChange={(e) => setTo(e.target.value)} autoCapitalize="characters" autoComplete="off" placeholder={mode === "train" ? "NDLS" : "BLR"} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-d`}>{t("date")}</label>
-          <input id={`${id}-d`} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input id={`${id}-d`} {...invalid("d")} type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-dep`}>{t("depTime")}</label>
-          <input id={`${id}-dep`} type="time" value={dep} onChange={(e) => setDep(e.target.value)} />
+          <input id={`${id}-dep`} {...invalid("dep")} type="time" value={dep} onChange={(e) => setDep(e.target.value)} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-arr`}>{t("arrTime")}</label>
-          <input id={`${id}-arr`} type="time" value={arr} onChange={(e) => setArr(e.target.value)} />
+          <input id={`${id}-arr`} {...invalid("arr")} type="time" value={arr} onChange={(e) => setArr(e.target.value)} />
         </div>
       </div>
       {err && (
-        <p className="err" role="alert">
+        <p id={`${id}-err`} className="err" role="alert">
           {err}
         </p>
       )}
+      <p className="small muted" role="status">
+        {note ?? ""}
+      </p>
       <div className="row">
         <button type="submit" className="btn btn-ghost">
           {t("addLeg")}

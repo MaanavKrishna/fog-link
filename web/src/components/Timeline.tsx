@@ -18,6 +18,7 @@ import {
   type TimeScale,
 } from "../lib/time";
 import { FreshnessBadge, shownFreshness } from "./ui";
+import { legNumber } from "./TripParts";
 
 export interface Deadline {
   id: string;
@@ -64,17 +65,14 @@ export function Timeline({ title, window: win, now, fog, origin, legs = [], stat
     if (scrolledFor.current === key) return;
     scrolledFor.current = key;
     const firstLeg = legs.length ? Math.min(...legs.map((l) => toMs(l.scheduledDep))) : now;
-    const gap = connections[0];
-    const gapLeg = gap ? legs.find((l) => l.id === gap.fromLegId) : undefined;
-    if (gapLeg) {
-      // The connection is where fog matters most: open with it a little left of centre.
-      const st = statuses.find((x) => x.legId === gapLeg.id);
-      el.scrollLeft = Math.max(0, scale.x(st?.expectedArr ?? gapLeg.scheduledArr) - container * 0.4);
+    if (legs.length) {
+      // Open on the start of the trip, so the first leg is readable and the rest scrolls into view.
+      el.scrollLeft = Math.max(0, scale.x(firstLeg) - Math.max(16, container * 0.05));
       return;
     }
     const focus = now > win.start && now < win.end && now < firstLeg + 2 * HOUR_MS ? now : firstLeg;
     el.scrollLeft = Math.max(0, scale.x(focus) - container * 0.12);
-  }, [scale, width, container, win.start, legs, now, connections, statuses]);
+  }, [scale, width, container, win.start, legs, now]);
 
   const statusOf = (id: string) => statuses.find((s) => s.legId === id);
   const nowX = scale ? scale.x(now) : -1;
@@ -295,7 +293,7 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
             return (
               <g key={`v${v.start}`} className="fog-var">
                 <rect x={xs + 1} y={top} width={xe - xs - 2} height={FOG_H - top} />
-                <title>{t("variationTitle", { band: t(`band_${v.band}` as StringKey), kind: v.kind })}</title>
+                <title>{t("variationTitle", { band: t(`band_${v.band}` as StringKey) })}</title>
               </g>
             );
           })}
@@ -314,7 +312,7 @@ function FogRow({ f, scale, origin, reduced, uid, now }: { f: AirportFog; scale:
             </g>
           );
         })()}
-        {origin === "api" && splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && (
+        {origin === "api" && splitX !== null && splitX > 0 && splitX < scale.width && anyForecast && Math.abs(splitX - scale.x(now)) > 70 && (
           <g>
             <line x1={splitX} x2={splitX} y1={0} y2={FOG_H} className="fog-divider" />
             {splitX > 200 && (
@@ -349,7 +347,7 @@ function LegBlock({ leg, status, scale, example }: { leg: Leg; status?: LegStatu
   const moved = Math.abs(eDep - sDep) > 1 || Math.abs(eArr - sArr) > 1;
   const cls = status?.state === "cancelled" ? "cancelled" : status?.state === "delayed" || (status?.delayMinutes ?? 0) > 0 ? "delayed" : "";
   const w = Math.max(4, eArr - eDep);
-  const label = `${leg.number}`;
+  const label = legNumber(leg.number, t);
   const route = `${leg.from} ${formatIST(status?.expectedDep ?? leg.scheduledDep)} → ${leg.to} ${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   const routeShort = `${formatIST(status?.expectedDep ?? leg.scheduledDep)}–${formatIST(status?.expectedArr ?? leg.scheduledArr)}`;
   return (
@@ -491,19 +489,19 @@ function Legend() {
 }
 
 function Summary({ id, fog, origin, legs, connections, deadlines }: { id: string; fog: AirportFog[]; origin: Origin; legs: Leg[]; connections: Connection[]; deadlines: Deadline[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   return (
     <div id={id} className="sr-only">
       <ul>
         {fog.map((f) => (
           <li key={f.airport.iata}>
-            {t("fogRowLabel", { airport: f.airport.city })}:{" "}
+            {t("fogRowLabel", { airport: place(f.airport.city, lang) })}:{" "}
             {fogRuns(f.timeline)
               .filter((r) => r.band !== "clear")
               .map((r) => `${t(`band_${r.band}` as StringKey)} ${formatIST(r.start)}–${formatIST(r.end)} (${t(`fresh_${shownFreshness(r.freshness, origin)}` as StringKey)})`)
               .join("; ") || t("band_clear")}
             {origin === "api" &&
-              variations(f.timeline).map((v) => ` ${formatIST(v.start)}: ${t("variationTitle", { band: t(`band_${v.band}` as StringKey), kind: v.kind })}.`)}
+              variations(f.timeline).map((v) => ` ${formatIST(v.start)}: ${t("variationTitle", { band: t(`band_${v.band}` as StringKey) })}.`)}
           </li>
         ))}
         {legs.map((l) => (

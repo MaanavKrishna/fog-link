@@ -557,6 +557,8 @@ html[lang="hi"] .verdict-word {
 }
 .tl-scroll {
   width: 100%;
+  /* Edge fades say "this scrolls" without a hint line. */
+  mask-image: linear-gradient(to right, transparent 0, #000 12px, #000 calc(100% - 24px), transparent 100%);
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
@@ -568,6 +570,7 @@ html[lang="hi"] .verdict-word {
 }
 .tl-row {
   position: relative;
+  z-index: 1; /* rows (and their text) sit above the now line */
 }
 .tl-row svg {
   display: block;
@@ -734,11 +737,12 @@ html[lang="hi"] .verdict-word {
   bottom: 0;
   width: 0;
   border-left: 2px solid var(--lamp);
-  z-index: 3;
+  z-index: 0;
   pointer-events: none;
   transition: transform var(--dur-tick) var(--ease-linear);
 }
 .now-line span {
+  z-index: 2;
   position: absolute;
   bottom: 2px;
   left: -1px;
@@ -811,7 +815,7 @@ html[lang="hi"] .verdict-word {
 }
 .conn-nums {
   display: flex;
-  gap: var(--space-6);
+  gap: var(--space-3);
   flex-wrap: wrap;
   margin-top: var(--space-2);
 }
@@ -1154,7 +1158,7 @@ details.reasons ul {
 }
 .clim .sel {
   fill: none;
-  stroke: var(--lamp);
+  stroke: var(--ink);
   stroke-width: 2;
 }
 .clim .hit {
@@ -1178,8 +1182,8 @@ details.reasons ul {
   cursor: default;
 }
 .option[aria-current="true"] {
-  border-color: var(--lamp);
-  box-shadow: inset 4px 0 0 var(--lamp);
+  border-color: var(--ink);
+  box-shadow: inset 4px 0 0 var(--ink);
 }
 .option .rank {
   font-family: var(--font-num);
@@ -1260,7 +1264,7 @@ details.reasons ul {
 }
 .rule.unsettled {
   border-style: dashed;
-  border-color: var(--tight);
+  border-color: var(--muted);
 }
 .rule blockquote {
   margin: 0;
@@ -1596,4 +1600,43 @@ footer.foot {
    control, so it shows no ring. */
 #main:focus {
   outline: none;
+}
+.conn-nums .op {
+  align-self: flex-end;
+  font-family: var(--font-num);
+  font-size: var(--step-2);
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: var(--risky);
+  border-width: 2px;
+}
+.empty {
+  padding: var(--space-5);
+  border: 1px dashed var(--line);
+  border-radius: var(--r-m);
+}
+/* Touch targets at least 24 px (WCAG 2.5.8). */
+.fresh {
+  min-height: 24px;
+}
+.linkish {
+  padding: var(--space-1) 0;
+  min-height: 24px;
+}
+.clim-slider {
+  border-radius: var(--r-s);
+}
+.clim-slider:focus-visible {
+  outline-offset: 4px;
+}
+@media (max-width: 420px) {
+  .tab {
+    padding: 0 var(--space-3);
+  }
+  .tabs {
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent 100%);
+  }
 }

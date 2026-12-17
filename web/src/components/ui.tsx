@@ -75,6 +75,8 @@ export function Countdown({ deadline, now, title }: { deadline: string; now: num
   const [hit, setHit] = useState(false);
   const units = { d: t("unitD"), h: t("unitH"), m: t("unitM"), s: t("unitS") };
   const text = formatCountdown(c, units);
+  // Screen readers get whole words ("8 hours 35 minutes"), not the compact "8h 35m".
+  const spoken = formatCountdown(c, { d: ` ${t("unitDLong")}`, h: ` ${t("unitHLong")}`, m: ` ${t("unitMLong")}`, s: ` ${t("unitSLong")}` });
 
   useEffect(() => {
     const p = prev.current;
@@ -95,7 +97,7 @@ export function Countdown({ deadline, now, title }: { deadline: string; now: num
 
   return (
     <span className="cd">
-      <span className={`countdown${hit ? " hit" : ""}`} data-u={c.urgency} role="timer" aria-label={c.past ? t("deadlinePassed") : `${t("deadlineIn")} ${text}`}>
+      <span className={`countdown${hit ? " hit" : ""}`} data-u={c.urgency} role="timer" aria-label={c.past ? t("deadlinePassed") : `${t("deadlineIn")} ${spoken}`}>
         {c.past ? t("deadlinePassed") : text}
       </span>
       <span className="muted small num">{t("deadlineAt", { time: formatIST(deadline) })}</span>

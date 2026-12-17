@@ -13,7 +13,7 @@ literal pixel values left in `src/styles.css` are hairlines (1 to 3 px) and SVG 
 |---|---|---|
 | Surfaces | `--bg`, `--surface`, `--surface-2`, `--line`, `--scrim` | Fog paper by day (cool grey), night fog after dark (deep slate). |
 | Text | `--ink`, `--muted` | `--muted` passes AA on every surface. |
-| Accent | `--lamp`, `--lamp-ink`, `--lamp-soft`, `--on-lamp` | Sodium-lamp amber: "now", urgent countdowns, focus of attention. |
+| Accent | `--lamp`, `--lamp-ink`, `--lamp-soft`, `--on-lamp` | Sodium-lamp amber is reserved for time: the now line, deadlines and urgent countdowns, and example-time legs. Selection uses `--ink`. |
 | Verdicts | `--safe`, `--tight`, `--risky` and `-soft` fills; `--lamp-green`, `--lamp-amber`, `--lamp-red`, `--lamp-off`, `--housing`, `--unlit` | A three-aspect railway signal. Lamp colours are fixed in both themes because they always sit on the dark housing. |
 | Fog bands | `--fog-clear`, `--fog-mist`, `--fog-fog`, `--fog-dense`, `--fog-hi` (wisps) | Light theme: denser is darker. Dark theme: denser glows paler. |
 | Focus | `--focus` | 3 px outline, 2 px offset. |
@@ -42,7 +42,7 @@ literal pixel values left in `src/styles.css` are hairlines (1 to 3 px) and SVG 
 | `lamp-ink` on `lamp-soft` | soon countdown | 5.38 | 8.56 | 4.5:1 |
 | `on-lamp` on `lamp` | now chip and critical countdown | 8.42 | 9.27 | 4.5:1 |
 | `focus` on `surface` | focus ring (non-text) | 6.15 | 8.72 | 3:1 |
-| `fog-mist` on `surface` | mist band (also height-coded) | 1.93 | 3.96 | none (not the only cue) |
+| `fog-mist` on `surface` | mist band (also height-coded) | 1.93 | 4.91 | none (not the only cue) |
 | `fog-fog` on `surface` | fog band (non-text) | 3.19 | 7.89 | 3:1 |
 | `fog-dense` on `surface` | dense fog band (non-text) | 5.70 | 12.96 | 3:1 |
 | `lamp` on `surface` | now line (also labelled) | 2.06 | 8.07 | none (not the only cue) |
@@ -75,7 +75,7 @@ long enough is labelled in words; the now line carries a "Now 18:40" label.
   44 px apart; days are named above the hours. On a phone the strip scrolls sideways and opens on the
   connection.
 - **Fog** is one row per airport the trip touches, ordered as the traveller meets them. Height and colour both
-  encode the band (clear is a line, mist a third, fog two thirds, dense full); runs of fog or dense fog are
+  encode the band (clear is a line, mist 40 %, fog 70 %, dense full); runs of fog or dense fog are
   labelled in words. Observed hours are solid; forecast hours are a shade lighter after a dashed
   "Observed | Forecast" divider. A dashed outline over an hour means the forecast says it may briefly get
   worse (TEMPO or PROB). Where data ends, a marker says so. Sample data is hatched.
