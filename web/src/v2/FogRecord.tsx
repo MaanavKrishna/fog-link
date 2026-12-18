@@ -48,9 +48,9 @@ export function FogRecordSection() {
   const [card, setCard] = useState<FogModelCard | null | "none">(null);
   const [rec, setRec] = useState<FogTrackRecord | null | "none">(null);
   useEffect(() => {
-    v2api.model().then(setCard, () => setCard("none"));
-    v2api.fogRecord().then(setRec, () => setRec("none"));
-  }, []);
+    v2api.model(lang).then(setCard, () => setCard("none"));
+    v2api.fogRecord(lang).then(setRec, () => setRec("none"));
+  }, [lang]);
   const city = (icao: string) => place(ICAO_CITY[icao] ?? icao, lang);
 
   // Airports shown: the model's, then any other with fog mornings in the period, in a fixed alphabetical order.
@@ -75,9 +75,13 @@ export function FogRecordSection() {
               {t("recModelAt", { cities: card.modelAirports.map(city).join(", ") })} {t("recElsewhere")}
             </p>
             {!card.gatePassed && <p>{t("recGateFailed")}</p>}
-            <p className="rec-note" lang="en">
-              {card.selectionNote}
-            </p>
+            {card.selectionNoteShort ? (
+              <p className="rec-note">{card.selectionNoteShort}</p>
+            ) : (
+              <p className="rec-note" lang="en">
+                {card.selectionNote}
+              </p>
+            )}
           </>
         ) : (
           <p>{t("recMethodsBody")}</p>
@@ -95,6 +99,7 @@ export function FogRecordSection() {
             <p>
               {t("recFogLead")} <Tag label="history" />
             </p>
+            {rec.note && <p className="rec-note">{rec.note}</p>}
             <h3 className="fogrec-group">{t("recArea")}</h3>
             <Cards rows={inArea} city={city} />
             {elsewhere.length > 0 && (
@@ -130,7 +135,7 @@ function Cards({ rows, city }: { rows: [string, FogTrackRecord["byAirport"][stri
               {miss > 0 && <span className="rec-missword"> {t("recMissed", { n: miss })}</span>}
               {fa > 0 && <> {t("recFalse", { n: fa })}</>}
             </p>
-            {verdict !== "tooFew" && <Skill s={v.summary} />}
+            {verdict !== "tooFew" && (v.summary.skillText ? <p className="fogrec-skill">{v.summary.skillText}</p> : <Skill s={v.summary} />)}
           </li>
         );
       })}

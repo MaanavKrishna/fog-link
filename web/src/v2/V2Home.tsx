@@ -77,19 +77,20 @@ export function V2Home({ now }: { now: number }) {
     }
   }, [trip]);
 
+  // Asked again on a language flip: the API writes the route and caveat sentences in the asked language. The answer
+  // in the other language is reused from the short-lived cache when flipping back. The old answer stays on screen
+  // while the new one loads.
   const assess = useCallback(
     async (tr: Saved) => {
       if (tr.sample) return setAnswer({ s: "ok", a: sampleAnswer(tr.at, tr.homeMinutes) });
-      setAnswer({ s: "loading" });
+      setAnswer((cur) => (cur.s === "ok" ? cur : { s: "loading" }));
       try {
         setAnswer({ s: "ok", a: await v2api.assess(toJourney(tr, lang)) });
       } catch {
         setAnswer({ s: "error" });
       }
     },
-    // The language a trip was first asked in is enough: the screen words the answer from its codes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
+    [lang],
   );
 
   useEffect(() => {

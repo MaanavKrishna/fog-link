@@ -60,7 +60,6 @@ export function samplePartial(now: number): ParseResult {
     ],
     notes: [],
     input: "voice",
-    recognisedText: "S-101 Lucknow se kal subah 4 baj kar 25 minute, [removed] coach C3",
     sources: [SAMPLE_SRC],
   };
 }

@@ -68,6 +68,8 @@ const HI_PLACES: Record<string, string> = {
   Rampur: "रामपुर",
   Bareilly: "बरेली",
   Hardoi: "हरदोई",
+  Shahjahanpur: "शाहजहाँपुर",
+  Alamnagar: "आलमनगर",
   "Lucknow Charbagh": "लखनऊ चारबाग",
   Chandigarh: "चंडीगढ़",
   Srinagar: "श्रीनगर",
@@ -79,6 +81,9 @@ export function place(name: string | undefined, lang: Lang): string {
   if (!name) return "";
   if (lang !== "hi") return name;
   if (Object.hasOwn(HI_PLACES, name)) return HI_PLACES[name];
+  // "Bareilly (NR)": the railway zone in brackets stays as written.
+  const z = /^(.+?)\s+(\([A-Z]{1,4}\))$/.exec(name);
+  if (z) return `${place(z[1], lang)} ${z[2]}`;
   // "Moradabad Junction": the town's Hindi name with the station word after it.
   const m = /^(.+?)\s+(Junction|Jn\.?|Central|Cantt\.?|City)$/.exec(name);
   if (m && Object.hasOwn(HI_PLACES, m[1])) return `${HI_PLACES[m[1]]} ${HI_SUFFIX[m[2].replace(".", "")]}`;

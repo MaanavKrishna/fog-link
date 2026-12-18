@@ -24,7 +24,7 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
       </h2>
       <ol className="stops">
         {a.routeFog.map((s) => (
-          <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} sample={sample} />
+          <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} apiLang={a.journey.lang} sample={sample} />
         ))}
       </ol>
       {inputs.length > 0 && (
@@ -44,8 +44,16 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
 }
 
 /** Chance of fog in the passing hour, in words, always with the method that produced it. */
-function Odds({ fp, lang, sample }: { fp: NonNullable<RouteFogStop["fogProbability"]>; lang: Lang; sample: boolean }) {
+function Odds({ fp, lang, apiLang, sample }: { fp: NonNullable<RouteFogStop["fogProbability"]>; lang: Lang; apiLang: Lang; sample: boolean }) {
   const t = usePageT(v2Strings);
+  // An official forecast or a report with fog at that hour outranks the odds: the stop's figure above says it, and
+  // the API's sentence says why.
+  if (fp.supersededBy)
+    return (
+      <p className="stop-odds" lang={apiLang}>
+        {fp.text}
+      </p>
+    );
   const n = Math.round(fp.probability * 10);
   const words = n <= 0 ? t("oddsUnder1") : n >= 10 ? t("oddsAll") : t("oddsN", { n });
   return (
@@ -60,7 +68,7 @@ function Odds({ fp, lang, sample }: { fp: NonNullable<RouteFogStop["fogProbabili
   );
 }
 
-function Stop({ s, lang, sample }: { s: RouteFogStop; lang: Lang; sample: boolean }) {
+function Stop({ s, lang, apiLang, sample }: { s: RouteFogStop; lang: Lang; apiLang: Lang; sample: boolean }) {
   const t = usePageT(v2Strings);
   const label = sample ? "sample" : s.method === "live" ? "live" : s.method === "forecast" ? "forecast" : "history";
   const fig =
@@ -73,7 +81,7 @@ function Stop({ s, lang, sample }: { s: RouteFogStop; lang: Lang; sample: boolea
           : t("noFogFigure");
   const band = s.method === "live" ? s.live?.band : s.method === "forecast" ? s.forecast?.band : undefined;
   const far = s.distanceKm != null && s.distanceKm > NEAR_KM;
-  const apName = s.airport ? place(AIRPORT_CITY[s.airport.iata] ?? s.airport.name, lang) : null;
+  const apName = s.airport ? place(s.airport.city ?? AIRPORT_CITY[s.airport.iata] ?? s.airport.name, lang) : null;
   return (
     <li className={`stop${band ? ` stop-${band}` : ""}`}>
       <span className="stop-time time">{s.passAt ? clockText(s.passAt.likely, lang) : "–"}</span>
@@ -83,8 +91,12 @@ function Stop({ s, lang, sample }: { s: RouteFogStop; lang: Lang; sample: boolea
         <p className="stop-fog">
           {fig} <Tag label={label} />
         </p>
-        {s.fogProbability && <Odds fp={s.fogProbability} lang={lang} sample={sample} />}
-        {apName && (
+        {s.fogProbability && <Odds fp={s.fogProbability} lang={lang} apiLang={apiLang} sample={sample} />}
+        {s.airportText ? (
+          <p className="stop-src" lang={apiLang}>
+            {s.airportText} {(s.caveatTexts ?? []).join(" ")}
+          </p>
+        ) : apName && (
           <p className="stop-src">
             {far ? t("airportFar", { airport: apName, km: Math.round(s.distanceKm!) }) : t("airportNear", { airport: apName })}
             {s.caveats.includes("airport-reports-rarely") && <> {t("rc_airport-reports-rarely")}</>}

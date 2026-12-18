@@ -115,7 +115,7 @@
     "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
     "url": "https://railradar.in",
     "freshness": "live",
-    "asOf": "2026-12-18T19:14:20+00:00"
+    "asOf": "2026-12-18T19:32:34+00:00"
    },
    "currentStop": {
     "code": "HPU",
@@ -165,7 +165,8 @@
    "airport": {
     "iata": "DEL",
     "icao": "VIDP",
-    "name": "Indira Gandhi International Airport"
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi"
    },
    "distanceKm": 165.8,
    "reportsEvery": "30min",
@@ -183,7 +184,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -193,7 +194,12 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Moradabad"
+   "name": "Moradabad",
+   "airportText": "Delhi airport, 166 km away.",
+   "caveatTexts": [
+    "That airport is far from this station, so its weather may differ here.",
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "RMU",
@@ -207,7 +213,8 @@
    "airport": {
     "iata": "DEL",
     "icao": "VIDP",
-    "name": "Indira Gandhi International Airport"
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi"
    },
    "distanceKm": 189.8,
    "reportsEvery": "30min",
@@ -225,7 +232,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -235,7 +242,12 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Rampur"
+   "name": "Rampur",
+   "airportText": "Delhi airport, 190 km away.",
+   "caveatTexts": [
+    "That airport is far from this station, so its weather may differ here.",
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "BE",
@@ -249,7 +261,8 @@
    "airport": {
     "iata": "DEL",
     "icao": "VIDP",
-    "name": "Indira Gandhi International Airport"
+    "name": "Indira Gandhi International Airport",
+    "city": "Delhi"
    },
    "distanceKm": 227.6,
    "reportsEvery": "30min",
@@ -267,7 +280,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -277,7 +290,12 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Bareilly (NR)"
+   "name": "Bareilly (NR)",
+   "airportText": "Delhi airport, 228 km away.",
+   "caveatTexts": [
+    "That airport is far from this station, so its weather may differ here.",
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "SPN",
@@ -291,7 +309,8 @@
    "airport": {
     "iata": "LKO",
     "icao": "VILK",
-    "name": "Chaudhary Charan Singh International Airport"
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow"
    },
    "distanceKm": 159.2,
    "reportsEvery": "30min",
@@ -309,7 +328,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -319,7 +338,12 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Shahjahanpur Jn"
+   "name": "Shahjahanpur Jn",
+   "airportText": "Lucknow airport, 159 km away.",
+   "caveatTexts": [
+    "That airport is far from this station, so its weather may differ here.",
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "HRI",
@@ -333,7 +357,8 @@
    "airport": {
     "iata": "LKO",
     "icao": "VILK",
-    "name": "Chaudhary Charan Singh International Airport"
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow"
    },
    "distanceKm": 102.2,
    "reportsEvery": "30min",
@@ -351,7 +376,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -361,7 +386,12 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Hardoi"
+   "name": "Hardoi",
+   "airportText": "Lucknow airport, 102 km away.",
+   "caveatTexts": [
+    "That airport is far from this station, so its weather may differ here.",
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "AMG",
@@ -375,7 +405,8 @@
    "airport": {
     "iata": "LKO",
     "icao": "VILK",
-    "name": "Chaudhary Charan Singh International Airport"
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow"
    },
    "distanceKm": 9.2,
    "reportsEvery": "30min",
@@ -392,7 +423,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -402,7 +433,11 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Alamnagar"
+   "name": "Alamnagar",
+   "airportText": "Lucknow airport, 9 km away.",
+   "caveatTexts": [
+    "That airport reports only now and then."
+   ]
   },
   {
    "code": "LKO",
@@ -416,7 +451,8 @@
    "airport": {
     "iata": "LKO",
     "icao": "VILK",
-    "name": "Chaudhary Charan Singh International Airport"
+    "name": "Chaudhary Charan Singh International Airport",
+    "city": "Lucknow"
    },
    "distanceKm": 8.5,
    "reportsEvery": "30min",
@@ -433,7 +469,7 @@
      "label": "Weather observations: NOAA/NWS Aviation Weather Center",
      "url": "https://aviationweather.gov",
      "freshness": "history",
-     "asOf": "2026-12-18T19:14:20+00:00"
+     "asOf": "2026-12-18T19:32:34+00:00"
     },
     {
      "id": "iem",
@@ -443,7 +479,11 @@
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
     }
    ],
-   "name": "Lucknow Charbagh"
+   "name": "Lucknow Charbagh",
+   "airportText": "Lucknow airport, 8 km away.",
+   "caveatTexts": [
+    "That airport reports only now and then."
+   ]
   }
  ],
  "temperature": {
@@ -456,16 +496,17 @@
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "history",
-   "asOf": "2026-12-18T19:14:20+00:00"
+   "asOf": "2026-12-18T19:32:34+00:00"
   }
  },
  "recommendedMove": {
   "kind": "wait-at-home",
   "rank": 1,
   "reasonCode": "running-late",
-  "text": "Wait at home until 01:12. The train is running late.",
+  "text": "Stay at home until 00:25, and leave by 01:12 at the latest. The train is running late.",
   "legId": "l1",
-  "until": "2026-12-19T01:12:00+05:30"
+  "until": "2026-12-19T00:25:00+05:30",
+  "deadline": "2026-12-19T01:12:00+05:30"
  },
  "otherMoves": [
   {
@@ -491,9 +532,9 @@
   "shareCode": null
  },
  "spoken": {
-  "en": "Leave home by 01:12. Lucknow Mail is running 47 minutes late. You will likely reach LKO at 07:31, between 07:27 and 07:59. Best move: Wait at home until 01:12. The train is running late. These are estimates, not guarantees.",
-  "hi": "घर से 01:12 तक निकलें। Lucknow Mail 47 मिनट देर से चल रही है। आप संभवतः 07:31 पर LKO पहुँचेंगे, 07:27 से 07:59 के बीच। सबसे अच्छा कदम: 01:12 तक घर पर रुकें। ट्रेन देर से चल रही है। ये अनुमान हैं, गारंटी नहीं।",
-  "audioKey": "a593d89190199e3c0f221b89"
+  "en": "Leave home by 01:12. Lucknow Mail is running 47 minutes late. You will likely reach LKO at 07:31, between 07:27 and 07:59. Best move: Stay at home until 00:25, and leave by 01:12 at the latest. The train is running late. These are estimates, not guarantees.",
+  "hi": "घर से 01:12 तक निकलें। Lucknow Mail 47 मिनट देर से चल रही है। आप संभवतः 07:31 पर LKO पहुँचेंगे, 07:27 से 07:59 के बीच। सबसे अच्छा कदम: 00:25 तक घर पर रुकें, और 01:12 तक ज़रूर निकल जाएँ। ट्रेन देर से चल रही है। ये अनुमान हैं, गारंटी नहीं।",
+  "audioKey": "4b00edbe6175c6ddf22fb3d3"
  },
  "constants": [
   {
@@ -573,14 +614,14 @@
    "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
    "url": "https://railradar.in",
    "freshness": "live",
-   "asOf": "2026-12-18T19:14:20+00:00"
+   "asOf": "2026-12-18T19:32:34+00:00"
   },
   {
    "id": "noaa-awc",
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "history",
-   "asOf": "2026-12-18T19:14:20+00:00"
+   "asOf": "2026-12-18T19:32:34+00:00"
   },
   {
    "id": "iem",

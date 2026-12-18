@@ -19,12 +19,14 @@ async function upload<T>(path: string, body: Blob): Promise<{ status: number; js
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Voice is read in the background: poll the job for up to a minute. */
+/** Voice is read in the background: ask about the job every 3 s (the poll shares a strict rate limit) and give up
+ *  after 60 s, which shows the "could not read that" state. */
 async function voice(b: Blob, lang: Lang): Promise<ParseResult> {
   const { json } = await upload<VoiceJob>(`/v2/parse/voice?lang=${lang}`, b);
   let job = json;
-  for (let i = 0; i < 30 && job.status === "pending"; i++) {
-    await wait(2000);
+  const until = Date.now() + 60_000;
+  while (job.status === "pending" && Date.now() < until) {
+    await wait(3000);
     job = await apiHttp<VoiceJob>("GET", `/v2/parse/voice/${encodeURIComponent(job.jobId)}`);
   }
   if (job.status !== "done" || !job.result) throw new ApiError(job.error ?? "voice failed", 422);
@@ -47,8 +49,8 @@ export const v2api = {
     apiHttp<ReceiverView>("GET", `/v2/share/${encodeURIComponent(code)}?lang=${lang}${travel ? `&travel=${travel}` : ""}`),
   board: (code: string, hours: 2 | 4 | 6 | 8 = 4) => apiHttp<StationBoard>("GET", `/v2/stations/${encodeURIComponent(code)}/board?hours=${hours}`),
   stations: (q: string, lang: Lang) => apiHttp<StationHit[]>("GET", `/v2/search/stations?q=${encodeURIComponent(q)}&lang=${lang}`),
-  record: () => apiHttp<TrackRecord>("GET", "/v2/track-record"),
-  model: () => apiHttp<FogModelCard>("GET", "/v2/model"),
-  fogRecord: () => apiHttp<FogTrackRecord>("GET", "/v2/track-record/fog"),
+  record: (lang: Lang) => apiHttp<TrackRecord>("GET", `/v2/track-record?lang=${lang}`),
+  model: (lang: Lang) => apiHttp<FogModelCard>("GET", `/v2/model?lang=${lang}`),
+  fogRecord: (lang: Lang) => apiHttp<FogTrackRecord>("GET", `/v2/track-record/fog?lang=${lang}`),
   pushKey: () => apiHttp<{ vapidPublicKey: string | null }>("GET", "/v2/push/key"),
 };

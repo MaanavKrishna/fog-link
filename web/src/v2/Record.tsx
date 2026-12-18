@@ -14,10 +14,10 @@ export function RecordPage() {
   const [r, setR] = useState<{ s: "loading" } | { s: "ok"; r: TrackRecord } | { s: "error" }>({ s: "loading" });
   useEffect(() => {
     v2api
-      .record()
+      .record(lang)
       .then((x) => setR({ s: "ok", r: x }))
       .catch(() => setR({ s: "error" }));
-  }, []);
+  }, [lang]);
   const said = (e: TrackRecordEntry) =>
     "probability" in e.said ? t("recProb", { pct: Math.round(e.said.probability * 100) }) : t("rangeLine", rangeText(e.said as TimeRange, lang));
   const got = (e: TrackRecordEntry) => (e.actual === null ? t("recPending") : e.actual === "fog" ? t("recFog") : e.actual === "no-fog" ? t("recNoFog") : clockText(e.actual, lang));
@@ -50,7 +50,7 @@ export function RecordPage() {
             )}
           </dl>
           {r.r.settled === 0 && <p className="rec-empty">{t("recEmpty")}</p>}
-          {r.r.note && <p lang="en">{r.r.note}</p>}
+          {r.r.note && <p>{r.r.note}</p>}
           {r.r.recentMisses.length > 0 && <Table title={t("recMissTitle")} rows={r.r.recentMisses} said={said} got={got} lang={lang} />}
           {r.r.recent.length > 0 && <Table title={t("recRecent")} rows={r.r.recent} said={said} got={got} lang={lang} />}
         </>

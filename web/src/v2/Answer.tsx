@@ -49,10 +49,10 @@ export function AnswerScreen({
   const firstStop = a.routeFog[0];
   const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
 
-  const now = recorded ? Date.parse(a.generatedAt) : Date.now();
-  const { headline, move } = headlineAndMove(a, now);
+  const { headline, move } = headlineAndMove(a);
   const state = headline.state;
   const leave = headline.state === "wait" ? clock(headline.at, lang) : null;
+  const now = recorded ? Date.parse(a.generatedAt) : Date.now();
 
   return (
     <main id="main" className="v2-answer" tabIndex={-1}>
@@ -81,10 +81,13 @@ export function AnswerScreen({
           {state === "wait" && <span className="leave-not">{t("notYet")}</span>}
           {state === "unknown" ? (
             <span className="leave-not">{t("noLeave")}</span>
-          ) : state === "late" ? (
-            <span className="leave-not">{t("late")}</span>
           ) : state === "now" ? (
             <span className="leave-big">{t("leaveNow")}</span>
+          ) : headline.state === "by" ? (
+            <>
+              <span className="leave-big">{t("leaveNow")}</span>
+              <span className="leave-not">{t("leaveByLine", { time: clockText(headline.at, lang) })}</span>
+            </>
           ) : lang === "hi" ? (
             <span className="leave-big">
               <span className="leave-part">{leave!.part}</span> <span className="leave-time time">{leave!.time}</span> <span className="leave-word">पर निकलिए</span>
@@ -96,6 +99,9 @@ export function AnswerScreen({
             </span>
           )}
         </h1>
+        {headline.state === "wait" && headline.by && (
+          <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
+        )}
         {lh && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
@@ -284,6 +290,7 @@ function MoveBlock({ m, t, lang, big }: { m: Move; t: T; lang: Lang; big?: boole
 function moveTitle(m: Move, t: T, lang: Lang): string {
   const k = `mk_${m.kind}` as keyof typeof v2Strings.en;
   if (m.kind === "wait-at-home") return t(k, { time: m.until ? clockText(m.until, lang) : "" });
+  if (m.kind === "leave-by") return t(k, { time: m.deadline ? clockText(m.deadline, lang) : "" });
   if (m.kind === "take-alternative-train") return t(k, { number: m.alternative?.number ?? "", time: m.alternative?.depart ? clockText(m.alternative.depart.likely, lang) : "" });
   if (m.kind === "cancel-and-refund") return t(k, { time: m.deadline ? clockText(m.deadline, lang) : "" });
   return t(k);

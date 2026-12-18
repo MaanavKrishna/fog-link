@@ -1,5 +1,5 @@
 {
- "code": "zkkx7rny",
+ "code": "8kkzz5c8",
  "place": "LKO",
  "arrival": {
   "earliest": "2026-12-19T07:27:00+05:30",
@@ -23,14 +23,14 @@
    "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
    "url": "https://railradar.in",
    "freshness": "live",
-   "asOf": "2026-12-18T19:14:20+00:00"
+   "asOf": "2026-12-18T19:32:34+00:00"
   },
   {
    "id": "noaa-awc",
    "label": "Weather observations: NOAA/NWS Aviation Weather Center",
    "url": "https://aviationweather.gov",
    "freshness": "history",
-   "asOf": "2026-12-18T19:14:20+00:00"
+   "asOf": "2026-12-18T19:32:34+00:00"
   },
   {
    "id": "iem",

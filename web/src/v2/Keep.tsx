@@ -31,7 +31,7 @@ export function needsHomeScreen(): boolean {
   return ios && !standalone;
 }
 
-type WState = "idle" | "working" | "done" | "stopped" | "denied" | "nopush" | "ios" | "failed" | "off";
+type WState = "idle" | "working" | "done" | "stopped" | "stopFailed" | "denied" | "nopush" | "ios" | "failed" | "off";
 
 export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; onClose: () => void; journey: Journey | null; sample: boolean }) {
   const t = usePageT(v2Strings);
@@ -79,8 +79,9 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
     if (!saved) return;
     try {
       await apiHttp<void>("DELETE", `/v2/watch/${encodeURIComponent(saved.id)}`, undefined, { "X-Watch-Token": saved.token });
-    } catch {
-      /* already gone is fine */
+    } catch (e) {
+      // Already gone (404) is fine; anything else means it may still be running, so say so and keep it.
+      if (!(e instanceof ApiError && e.status === 404)) return setSt("stopFailed");
     }
     localStorage.removeItem(watchKey(journey));
     setSaved(null);
@@ -95,6 +96,7 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
     ios: t("wIos", { app: tg("appName") }),
     failed: t("wFailed"),
     off: t("wOff"),
+    stopFailed: t("wStopFailed"),
   };
   return (
     <Sheet open={open} title={t("wTitle")} onClose={onClose}>
@@ -105,12 +107,12 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
             {msg[st]}
           </p>
         )}
-        {!sample && st !== "done" && (
+        {!sample && st !== "done" && st !== "stopFailed" && (
           <button type="button" className="board" disabled={st === "working"} onClick={turnOn}>
             <span className="label">{st === "working" ? t("wWorking") : t("wOn")}</span>
           </button>
         )}
-        {st === "done" && saved && (
+        {(st === "done" || st === "stopFailed") && saved && (
           <button type="button" className="textbtn keep-stop" onClick={stop}>
             {t("wStop")}
           </button>

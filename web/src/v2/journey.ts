@@ -18,23 +18,22 @@ export function appointmentTime(legs: JourneyLeg[], hhmm: string): string {
 }
 
 
-export type Headline = { state: "unknown" } | { state: "wait"; at: string } | { state: "now" } | { state: "late" };
+export type Headline =
+  | { state: "unknown" }
+  | { state: "wait"; at: string; by?: string }
+  | { state: "by"; at: string }
+  | { state: "now" };
 
 /**
- * The headline and the best move come from this one rule, so they can never say different things:
- * - a "stay home until T" move with T still ahead makes the headline "Not yet. Leave at T";
- * - otherwise the leave-home range decides: before it, "leave at" its likely time; inside it, "leave now"; after its
- *   latest time, "past the leave time";
- * - a "stay home until T" move whose T has passed is shown as "leave as planned", never as a wait into the past.
+ * The headline is the recommended move, so the two can never say different things. The API decides the move
+ * (plain code, from the clock when it answered): wait at home until T, leave by T, or leave now. Other moves keep the
+ * leave-home time as the headline when there is one.
  */
-export function headlineAndMove(a: JourneyAssessment, now: number): { headline: Headline; move: Move } {
-  const lh = a.leaveHome;
+export function headlineAndMove(a: JourneyAssessment): { headline: Headline; move: Move } {
   const m = a.recommendedMove;
-  const waitUntil = m.kind === "wait-at-home" && m.until ? Date.parse(m.until) : null;
-  if (waitUntil !== null && now < waitUntil) return { headline: { state: "wait", at: m.until! }, move: m };
-  const move: Move = waitUntil !== null ? { ...m, kind: "leave-as-planned", until: undefined } : m;
-  if (!lh) return { headline: { state: "unknown" }, move };
-  if (now > Date.parse(lh.range.latest)) return { headline: { state: "late" }, move };
-  if (now >= Date.parse(lh.range.earliest) || waitUntil !== null) return { headline: { state: "now" }, move };
-  return { headline: { state: "wait", at: lh.range.likely }, move };
+  if (m.kind === "wait-at-home" && m.until) return { headline: { state: "wait", at: m.until, by: m.deadline ?? undefined }, move: m };
+  if (m.kind === "leave-by" && m.deadline) return { headline: { state: "by", at: m.deadline }, move: m };
+  if (m.kind === "leave-now") return { headline: { state: "now" }, move: m };
+  if (a.leaveHome) return { headline: { state: "wait", at: a.leaveHome.range.likely }, move: m };
+  return { headline: { state: "unknown" }, move: m };
 }
