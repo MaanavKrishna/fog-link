@@ -2155,6 +2155,27 @@
     ]
   },
   {
+    "code": "ALD",
+    "name": "Allahabad Jn",
+    "state": "Uttar Pradesh",
+    "lat": 25.44624,
+    "lon": 81.82882,
+    "nearestAirportIata": "IXD",
+    "fogAirport": {
+      "icao": "VEBN",
+      "iata": "VNS",
+      "distanceKm": 103.8,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.667,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "ALGP",
     "name": "Algapur",
     "state": "Assam",
@@ -5175,13 +5196,13 @@
     "code": "BAA",
     "name": "Barala",
     "state": "West Bengal",
-    "lat": 24.30053,
-    "lon": 88.03985,
+    "lat": 24.26599,
+    "lon": 88.16174,
     "nearestAirportIata": "RDP",
     "fogAirport": {
       "icao": "VECC",
       "iata": "CCU",
-      "distanceKm": 187.7,
+      "distanceKm": 181.6,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -5189,6 +5210,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -5349,13 +5371,13 @@
     "code": "BAF",
     "name": "Bap",
     "state": "Rajasthan",
-    "lat": 27.28818,
-    "lon": 72.32741,
+    "lat": 27.37879,
+    "lon": 72.38547,
     "nearestAirportIata": "BKB",
     "fogAirport": {
       "icao": "VAUD",
       "iata": "UDR",
-      "distanceKm": 335.8,
+      "distanceKm": 342.1,
       "cadence": "sparse",
       "medianGapMinutes": 30,
       "morningCoverage": 0.595,
@@ -5363,6 +5385,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -6291,13 +6314,13 @@
     "code": "BBAR",
     "name": "Bara",
     "state": "Madhya Pradesh",
-    "lat": 24.00121,
-    "lon": 81.21186,
+    "lat": 23.97767,
+    "lon": 81.11683,
     "nearestAirportIata": "REW",
     "fogAirport": {
       "icao": "VEKO",
       "iata": "HJR",
-      "distanceKm": 159.3,
+      "distanceKm": 153.1,
       "cadence": "sparse",
       "medianGapMinutes": 30,
       "morningCoverage": 0.503,
@@ -6305,6 +6328,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -6459,6 +6483,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "BBHT",
+    "name": "Barabar Halt",
+    "state": "Bihar",
+    "lat": 25.05586,
+    "lon": 84.97437,
+    "nearestAirportIata": "GAY",
+    "fogAirport": {
+      "icao": "VEGY",
+      "iata": "GAY",
+      "distanceKm": 34.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.994,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": false,
+    "sources": [
       "datameet"
     ]
   },
@@ -11190,14 +11235,15 @@
   {
     "code": "BIC",
     "name": "Bichia",
+    "nameHi": "बिछिया",
     "state": "Uttar Pradesh",
-    "lat": 28.18307,
-    "lon": 81.27208,
-    "nearestAirportIata": "LKO",
+    "lat": 28.30624,
+    "lon": 81.15414,
+    "nearestAirportIata": "BEK",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 162.6,
+      "distanceKm": 173.8,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -11205,6 +11251,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -11313,6 +11360,27 @@
       "fogMethod": "model"
     },
     "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
+    "code": "BIH",
+    "name": "Bairagarh",
+    "state": "Madhya Pradesh",
+    "lat": 23.27361,
+    "lon": 77.33622,
+    "nearestAirportIata": "BHO",
+    "fogAirport": {
+      "icao": "VABP",
+      "iata": "BHO",
+      "distanceKm": 1.5,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
     "sources": [
       "datameet"
     ]
@@ -14866,13 +14934,13 @@
     "code": "BNG",
     "name": "Barnagar",
     "state": "Madhya Pradesh",
-    "lat": 23.03041,
-    "lon": 75.61112,
+    "lat": 23.0603,
+    "lon": 75.3769,
     "nearestAirportIata": "IDR",
     "fogAirport": {
       "icao": "VAID",
       "iata": "IDR",
-      "distanceKm": 39.5,
+      "distanceKm": 57.5,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 0.997,
@@ -14880,6 +14948,7 @@
     },
     "fogAirportDistant": false,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -16865,6 +16934,28 @@
       "fogMethod": "model"
     },
     "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "BQQ",
+    "name": "Bakhleta",
+    "state": "Madhya Pradesh",
+    "lat": 23.87543,
+    "lon": 80.06431,
+    "nearestAirportIata": "JLR",
+    "fogAirport": {
+      "icao": "VEKO",
+      "iata": "HJR",
+      "distanceKm": 105.8,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.503,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
     "sources": [
       "osm",
       "datameet"
@@ -21219,6 +21310,29 @@
     ]
   },
   {
+    "code": "BWP",
+    "name": "Bhawanipur Kalan",
+    "nameHi": "भवानीपुर कलाँ",
+    "state": "Uttar Pradesh",
+    "lat": 27.34997,
+    "lon": 82.0827,
+    "nearestAirportIata": "AYJ",
+    "fogAirport": {
+      "icao": "VILK",
+      "iata": "LKO",
+      "distanceKm": 135.1,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "BWPB",
     "name": "Bhawanipur Bihar",
     "nameHi": "भवानीपुर बिहार",
@@ -21243,15 +21357,15 @@
   },
   {
     "code": "BWPL",
-    "name": "Balwant Pura Chelasi",
+    "name": "Balwantpura Chelasi",
     "state": "Rajasthan",
-    "lat": 27.91047,
-    "lon": 75.44329,
+    "lat": 27.88358,
+    "lon": 75.24516,
     "nearestAirportIata": "JAI",
     "fogAirport": {
       "icao": "VIJP",
       "iata": "JAI",
-      "distanceKm": 126.2,
+      "distanceKm": 130.4,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -21259,6 +21373,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -23994,6 +24109,27 @@
     ]
   },
   {
+    "code": "CHKB",
+    "name": "Chakki Bank",
+    "state": "Himachal Pradesh",
+    "lat": 32.25965,
+    "lon": 75.63665,
+    "nearestAirportIata": "DHM",
+    "fogAirport": {
+      "icao": "VIGG",
+      "iata": "DHM",
+      "distanceKm": 59.9,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.5,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "CHL",
     "name": "Chola",
     "state": "Uttar Pradesh",
@@ -25973,6 +26109,28 @@
     ]
   },
   {
+    "code": "COB",
+    "name": "Cooch Behar Railway Station",
+    "state": "West Bengal",
+    "lat": 26.31863,
+    "lon": 89.45618,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 119.2,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "COD",
     "name": "Chhota Gudha",
     "state": "Rajasthan",
@@ -25991,6 +26149,27 @@
     "fogAirportDistant": false,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "COI",
+    "name": "Cheoki",
+    "state": "Uttar Pradesh",
+    "lat": 25.37967,
+    "lon": 81.86492,
+    "nearestAirportIata": "IXD",
+    "fogAirport": {
+      "icao": "VEBN",
+      "iata": "VNS",
+      "distanceKm": 100.5,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.667,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -26058,6 +26237,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "CP",
+    "name": "Kolkata",
+    "state": "West Bengal",
+    "lat": 22.56679,
+    "lon": 88.3752,
+    "nearestAirportIata": "CCU",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 12.2,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
       "datameet"
     ]
   },
@@ -29765,6 +29965,28 @@
     ]
   },
   {
+    "code": "DHH",
+    "name": "Dinhata",
+    "state": "West Bengal",
+    "lat": 26.12384,
+    "lon": 89.4681,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 129.3,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "DHK",
     "name": "Dhakuria",
     "state": "West Bengal",
@@ -30606,13 +30828,13 @@
     "code": "DJKR",
     "name": "Dolaji Ka Khera",
     "state": "Rajasthan",
-    "lat": 25.53717,
-    "lon": 73.8825,
+    "lat": 25.45345,
+    "lon": 73.93716,
     "nearestAirportIata": "UDR",
     "fogAirport": {
       "icao": "VAUD",
       "iata": "UDR",
-      "distanceKm": 102.2,
+      "distanceKm": 93.0,
       "cadence": "sparse",
       "medianGapMinutes": 30,
       "morningCoverage": 0.595,
@@ -30620,6 +30842,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -30642,6 +30865,27 @@
     "fogAirportDistant": false,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "DJRZ",
+    "name": "To Darjeeling",
+    "state": "West Bengal",
+    "lat": 26.85214,
+    "lon": 88.33323,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 19.0,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
     ]
   },
   {
@@ -32148,6 +32392,27 @@
     ]
   },
   {
+    "code": "DNH",
+    "name": "Deonagar",
+    "state": "Jharkhand",
+    "lat": 23.75869,
+    "lon": 86.16169,
+    "nearestAirportIata": "DGH",
+    "fogAirport": {
+      "icao": "VERC",
+      "iata": "IXR",
+      "distanceKm": 98.9,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "DNHK",
     "name": "Dhindhora Hukmi Kheda",
     "state": "Rajasthan",
@@ -32633,13 +32898,13 @@
     "code": "DOHM",
     "name": "Devgarh Madriya",
     "state": "Rajasthan",
-    "lat": 25.61021,
-    "lon": 73.85555,
-    "nearestAirportIata": "JDH",
+    "lat": 25.52464,
+    "lon": 73.90066,
+    "nearestAirportIata": "UDR",
     "fogAirport": {
       "icao": "VAUD",
       "iata": "UDR",
-      "distanceKm": 110.4,
+      "distanceKm": 100.8,
       "cadence": "sparse",
       "medianGapMinutes": 30,
       "morningCoverage": 0.595,
@@ -32647,6 +32912,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -35205,6 +35471,28 @@
     ]
   },
   {
+    "code": "DWT",
+    "name": "Dewanhat",
+    "state": "West Bengal",
+    "lat": 26.23564,
+    "lon": 89.48267,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 125.1,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "DWX",
     "name": "Dewas Junction",
     "nameHi": "देवास",
@@ -36134,6 +36422,27 @@
     ]
   },
   {
+    "code": "FD",
+    "name": "Faizabad Jn",
+    "state": "Uttar Pradesh",
+    "lat": 26.769,
+    "lon": 82.13557,
+    "nearestAirportIata": "AYJ",
+    "fogAirport": {
+      "icao": "VILK",
+      "iata": "LKO",
+      "distanceKm": 123.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "FDB",
     "name": "Faridabad",
     "nameHi": "फ़रीदाबाद",
@@ -36289,6 +36598,27 @@
     ]
   },
   {
+    "code": "FHT",
+    "name": "Farah Town",
+    "state": "Uttar Pradesh",
+    "lat": 27.31818,
+    "lon": 77.75809,
+    "nearestAirportIata": "GWL",
+    "fogAirport": {
+      "icao": "VIGR",
+      "iata": "GWL",
+      "distanceKm": 123.1,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.816,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "FKA",
     "name": "Fazilka Junction",
     "nameHi": "फाजिल्का",
@@ -36413,6 +36743,28 @@
       "icao": "VEBD",
       "iata": "IXB",
       "distanceKm": 87.2,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "FLM",
+    "name": "Falimari",
+    "state": "West Bengal",
+    "lat": 26.06172,
+    "lon": 89.47388,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 133.3,
       "cadence": "sparse",
       "medianGapMinutes": 60,
       "morningCoverage": 0.805,
@@ -41607,6 +41959,28 @@
     ]
   },
   {
+    "code": "GPX",
+    "name": "Gautampura Road",
+    "state": "Madhya Pradesh",
+    "lat": 23.02678,
+    "lon": 75.52877,
+    "nearestAirportIata": "IDR",
+    "fogAirport": {
+      "icao": "VAID",
+      "iata": "IDR",
+      "distanceKm": 43.9,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "GPZ",
     "name": "Gohpur",
     "state": "Assam",
@@ -45053,6 +45427,28 @@
     ]
   },
   {
+    "code": "HLD",
+    "name": "Haludpukur",
+    "state": "Jharkhand",
+    "lat": 22.60471,
+    "lon": 86.14851,
+    "nearestAirportIata": "IXR",
+    "fogAirport": {
+      "icao": "VERC",
+      "iata": "IXR",
+      "distanceKm": 115.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "HLDD",
     "name": "Haldi Road",
     "state": "Uttarakhand",
@@ -47184,6 +47580,28 @@
     ]
   },
   {
+    "code": "HYG",
+    "name": "Hooghly Ghat",
+    "state": "West Bengal",
+    "lat": 22.9049,
+    "lon": 88.39656,
+    "nearestAirportIata": "CCU",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 28.4,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "HYL",
     "name": "Hadyal",
     "state": "Rajasthan",
@@ -48976,6 +49394,28 @@
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
       "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "JDPR",
+    "name": "Oro Jagdishpur",
+    "state": "Bihar",
+    "lat": 24.90394,
+    "lon": 85.41353,
+    "nearestAirportIata": "GAY",
+    "fogAirport": {
+      "icao": "VEGY",
+      "iata": "GAY",
+      "distanceKm": 49.9,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.994,
+      "fogMethod": "model"
     },
     "fogAirportDistant": false,
     "sources": [
@@ -52302,6 +52742,28 @@
     ]
   },
   {
+    "code": "JRKN",
+    "name": "Jorkian",
+    "state": "Rajasthan",
+    "lat": 29.66262,
+    "lon": 74.2853,
+    "nearestAirportIata": "HSS",
+    "fogAirport": {
+      "icao": "VIAR",
+      "iata": "ATQ",
+      "distanceKm": 232.8,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "JRL",
     "name": "Jharli",
     "state": "Haryana",
@@ -54042,14 +54504,15 @@
   {
     "code": "KARH",
     "name": "Kakraha Rest House",
+    "nameHi": "ककरहा रेस्ट हाउस",
     "state": "Uttar Pradesh",
-    "lat": 27.99845,
-    "lon": 81.42053,
+    "lat": 28.09621,
+    "lon": 81.3196,
     "nearestAirportIata": "LKO",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 147.3,
+      "distanceKm": 154.5,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -54057,6 +54520,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -56119,6 +56583,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "KGK",
+    "name": "Kankurgachhi Road",
+    "state": "West Bengal",
+    "lat": 22.5726,
+    "lon": 88.38508,
+    "nearestAirportIata": "CCU",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 11.1,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
       "datameet"
     ]
   },
@@ -59265,20 +59750,21 @@
     "code": "KMGE",
     "name": "Kumahu",
     "state": "Bihar",
-    "lat": 24.97694,
-    "lon": 83.9463,
-    "nearestAirportIata": "GAY",
+    "lat": 25.02087,
+    "lon": 83.84919,
+    "nearestAirportIata": "VNS",
     "fogAirport": {
-      "icao": "VEGY",
-      "iata": "GAY",
-      "distanceKm": 104.6,
-      "cadence": "half-hourly",
+      "icao": "VEBN",
+      "iata": "VNS",
+      "distanceKm": 110.2,
+      "cadence": "sparse",
       "medianGapMinutes": 30,
-      "morningCoverage": 0.994,
-      "fogMethod": "model"
+      "morningCoverage": 0.667,
+      "fogMethod": "climatology"
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -59478,6 +59964,28 @@
     "fogAirportDistant": true,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "KMNN",
+    "name": "Khamanon",
+    "state": "Punjab",
+    "lat": 30.80793,
+    "lon": 76.3248,
+    "nearestAirportIata": "IXC",
+    "fogAirport": {
+      "icao": "VICG",
+      "iata": "IXC",
+      "distanceKm": 46.8,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.81,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
     ]
   },
   {
@@ -61614,6 +62122,27 @@
     ]
   },
   {
+    "code": "KRBO",
+    "name": "Karaboh",
+    "state": "Madhya Pradesh",
+    "lat": 22.05458,
+    "lon": 79.26236,
+    "nearestAirportIata": "NAG",
+    "fogAirport": {
+      "icao": "VANP",
+      "iata": "NAG",
+      "distanceKm": 109.3,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "KRBP",
     "name": "Khudiram Bose Pusa",
     "nameHi": "खुदीराम बोस पूसा",
@@ -62463,6 +62992,28 @@
       "medianGapMinutes": 30,
       "morningCoverage": 0.997,
       "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "KRTL",
+    "name": "Kartauli",
+    "state": "Uttar Pradesh",
+    "lat": 28.17127,
+    "lon": 79.24861,
+    "nearestAirportIata": "BEK",
+    "fogAirport": {
+      "icao": "VIDP",
+      "iata": "DEL",
+      "distanceKm": 215.0,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
     },
     "fogAirportDistant": true,
     "sources": [
@@ -64845,22 +65396,23 @@
   },
   {
     "code": "KVD",
-    "name": "Khurmabad Road",
+    "name": "Khurmabad",
     "state": "Bihar",
-    "lat": 25.02149,
-    "lon": 83.8483,
-    "nearestAirportIata": "VNS",
+    "lat": 24.97744,
+    "lon": 83.94608,
+    "nearestAirportIata": "GAY",
     "fogAirport": {
-      "icao": "VEBN",
-      "iata": "VNS",
-      "distanceKm": 110.1,
-      "cadence": "sparse",
+      "icao": "VEGY",
+      "iata": "GAY",
+      "distanceKm": 104.7,
+      "cadence": "half-hourly",
       "medianGapMinutes": 30,
-      "morningCoverage": 0.667,
-      "fogMethod": "climatology"
+      "morningCoverage": 0.994,
+      "fogMethod": "model"
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -66074,6 +66626,28 @@
       "fogMethod": "climatology"
     },
     "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "KZPR",
+    "name": "Kazipara",
+    "state": "West Bengal",
+    "lat": 22.72265,
+    "lon": 88.50837,
+    "nearestAirportIata": "CCU",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 9.9,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
     "sources": [
       "osm",
       "datameet"
@@ -71461,14 +72035,15 @@
   {
     "code": "MEG",
     "name": "Meleng",
+    "nameHi": "मेलेंग",
     "state": "Assam",
-    "lat": 26.79439,
-    "lon": 94.30598,
+    "lat": 26.67934,
+    "lon": 94.35699,
     "nearestAirportIata": "JRH",
     "fogAirport": {
       "icao": "VEMN",
       "iata": "DIB",
-      "distanceKm": 104.1,
+      "distanceKm": 110.8,
       "cadence": "sparse",
       "medianGapMinutes": 30,
       "morningCoverage": 0.583,
@@ -71476,6 +72051,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -73965,14 +74541,15 @@
   {
     "code": "MJPB",
     "name": "Manjhra Purab",
+    "nameHi": "मंझरा पूरब",
     "state": "Uttar Pradesh",
-    "lat": 28.30065,
-    "lon": 81.1604,
+    "lat": 28.2749,
+    "lon": 81.05165,
     "nearestAirportIata": "BEK",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 173.3,
+      "distanceKm": 169.1,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -73980,6 +74557,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -76317,6 +76895,28 @@
     ]
   },
   {
+    "code": "MOJ",
+    "name": "Mohana",
+    "state": "Madhya Pradesh",
+    "lat": 25.89733,
+    "lon": 77.76314,
+    "nearestAirportIata": "GWL",
+    "fogAirport": {
+      "icao": "VIGR",
+      "iata": "GWL",
+      "distanceKm": 64.0,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.816,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "MOM",
     "name": "Maman",
     "state": "Uttar Pradesh",
@@ -76844,6 +77444,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "MPML",
+    "name": "Mohapani Mal",
+    "state": "Madhya Pradesh",
+    "lat": 21.81214,
+    "lon": 78.91,
+    "nearestAirportIata": "NAG",
+    "fogAirport": {
+      "icao": "VANP",
+      "iata": "NAG",
+      "distanceKm": 81.3,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -78853,14 +79474,15 @@
   {
     "code": "MUH",
     "name": "Murthiha",
+    "nameHi": "मुर्तिहा",
     "state": "Uttar Pradesh",
-    "lat": 28.03046,
-    "lon": 81.37815,
+    "lat": 28.18253,
+    "lon": 81.27203,
     "nearestAirportIata": "LKO",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 149.2,
+      "distanceKm": 162.6,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -78868,6 +79490,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -81159,6 +81782,27 @@
     ]
   },
   {
+    "code": "NDAZ",
+    "name": "Naya Azadpur",
+    "state": "Delhi",
+    "lat": 28.71456,
+    "lon": 77.16688,
+    "nearestAirportIata": "DEL",
+    "fogAirport": {
+      "icao": "VIDP",
+      "iata": "DEL",
+      "distanceKm": 19.0,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "NDBT",
     "name": "Nandpur Bhatauli",
     "nameHi": "नदपुर भठौली",
@@ -81643,6 +82287,28 @@
     ]
   },
   {
+    "code": "NGB",
+    "name": "Nawabganj Gonda",
+    "state": "Uttar Pradesh",
+    "lat": 26.87011,
+    "lon": 82.14902,
+    "nearestAirportIata": "AYJ",
+    "fogAirport": {
+      "icao": "VILK",
+      "iata": "LKO",
+      "distanceKm": 125.6,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "NGC",
     "name": "New Guwahati",
     "nameHi": "नई गुवाहाटी",
@@ -81907,6 +82573,50 @@
     "fogAirportDistant": false,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "NGTG",
+    "name": "New Gitaldaha",
+    "state": "West Bengal",
+    "lat": 26.03493,
+    "lon": 89.48894,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 136.1,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "NGW",
+    "name": "Nauganwan",
+    "state": "Madhya Pradesh",
+    "lat": 23.24909,
+    "lon": 75.15706,
+    "nearestAirportIata": "IDR",
+    "fogAirport": {
+      "icao": "VAID",
+      "iata": "IDR",
+      "distanceKm": 88.2,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
     ]
   },
   {
@@ -84837,14 +85547,15 @@
   {
     "code": "NSA",
     "name": "Nishangara",
+    "nameHi": "निशानगाड़ा",
     "state": "Uttar Pradesh",
-    "lat": 28.11246,
-    "lon": 81.31127,
+    "lat": 28.24462,
+    "lon": 81.22679,
     "nearestAirportIata": "LKO",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 156.0,
+      "distanceKm": 168.3,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -84852,6 +85563,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -86354,6 +87066,28 @@
       "fogMethod": "no fog history"
     },
     "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "OSRA",
+    "name": "Osra",
+    "state": "Madhya Pradesh",
+    "lat": 23.03037,
+    "lon": 75.6113,
+    "nearestAirportIata": "IDR",
+    "fogAirport": {
+      "icao": "VAID",
+      "iata": "IDR",
+      "distanceKm": 39.4,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
     "sources": [
       "osm",
       "datameet"
@@ -88510,6 +89244,28 @@
     ]
   },
   {
+    "code": "PJH",
+    "name": "Pir Jhalar",
+    "state": "Madhya Pradesh",
+    "lat": 23.04622,
+    "lon": 75.44816,
+    "nearestAirportIata": "IDR",
+    "fogAirport": {
+      "icao": "VAID",
+      "iata": "IDR",
+      "distanceKm": 51.1,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "PJK",
     "name": "Panj Kosi",
     "state": "Punjab",
@@ -88595,6 +89351,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "PJY",
+    "name": "Para Jani Halt",
+    "state": "Uttar Pradesh",
+    "lat": 26.59693,
+    "lon": 79.6349,
+    "nearestAirportIata": "KNU",
+    "fogAirport": {
+      "icao": "VILK",
+      "iata": "LKO",
+      "distanceKm": 126.0,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -88706,6 +89483,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "PKEO",
+    "name": "Panskura East Outer",
+    "state": "West Bengal",
+    "lat": 22.39974,
+    "lon": 87.77351,
+    "nearestAirportIata": "CCU",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 74.8,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
       "datameet"
     ]
   },
@@ -92726,13 +93524,13 @@
     "code": "PTPR",
     "name": "Pratabpur",
     "state": "Uttar Pradesh",
-    "lat": 28.47642,
-    "lon": 79.81455,
+    "lat": 28.56643,
+    "lon": 79.83125,
     "nearestAirportIata": "BEK",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 218.2,
+      "distanceKm": 226.2,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -92740,6 +93538,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -93216,6 +94015,28 @@
       "fogMethod": "climatology"
     },
     "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "PVR",
+    "name": "Purandarpur",
+    "state": "Uttar Pradesh",
+    "lat": 27.18427,
+    "lon": 83.32878,
+    "nearestAirportIata": "GOP",
+    "fogAirport": {
+      "icao": "VEGK",
+      "iata": "GOP",
+      "distanceKm": 50.9,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.782,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": false,
     "sources": [
       "osm",
       "datameet"
@@ -93983,6 +94804,27 @@
     "fogAirportDistant": false,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "RAWS",
+    "name": "Rahatwas",
+    "state": "Madhya Pradesh",
+    "lat": 24.52297,
+    "lon": 77.8327,
+    "nearestAirportIata": "BHO",
+    "fogAirport": {
+      "icao": "VABP",
+      "iata": "BHO",
+      "distanceKm": 146.3,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -96496,6 +97338,27 @@
     ]
   },
   {
+    "code": "RMGJ",
+    "name": "Ramganj",
+    "state": "Uttar Pradesh",
+    "lat": 26.04917,
+    "lon": 82.02073,
+    "nearestAirportIata": "IXD",
+    "fogAirport": {
+      "icao": "VEBN",
+      "iata": "VNS",
+      "distanceKm": 107.3,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.667,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "RMH",
     "name": "Rangmahal",
     "state": "Rajasthan",
@@ -96915,15 +97778,15 @@
   },
   {
     "code": "RNB",
-    "name": "Ranpura",
+    "name": "Ranapura",
     "state": "Rajasthan",
-    "lat": 26.57943,
-    "lon": 77.44262,
+    "lat": 26.66469,
+    "lon": 77.50347,
     "nearestAirportIata": "GWL",
     "fogAirport": {
       "icao": "VIGR",
       "iata": "GWL",
-      "distanceKm": 84.4,
+      "distanceKm": 83.1,
       "cadence": "sparse",
       "medianGapMinutes": 60,
       "morningCoverage": 0.816,
@@ -96931,6 +97794,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -97117,13 +97981,13 @@
     "code": "RNJ",
     "name": "Runija",
     "state": "Madhya Pradesh",
-    "lat": 23.06077,
-    "lon": 75.37683,
+    "lat": 23.16636,
+    "lon": 75.27111,
     "nearestAirportIata": "IDR",
     "fogAirport": {
       "icao": "VAID",
       "iata": "IDR",
-      "distanceKm": 57.5,
+      "distanceKm": 73.4,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 0.997,
@@ -97131,6 +97995,7 @@
     },
     "fogAirportDistant": false,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -98998,6 +99863,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "RVG",
+    "name": "Revelganj Ghat Halt",
+    "state": "Bihar",
+    "lat": 25.78707,
+    "lon": 84.6394,
+    "nearestAirportIata": "PAT",
+    "fogAirport": {
+      "icao": "VEPT",
+      "iata": "PAT",
+      "distanceKm": 49.9,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": false,
+    "sources": [
       "datameet"
     ]
   },
@@ -102492,6 +103378,27 @@
     ]
   },
   {
+    "code": "SGRP",
+    "name": "Singhirampur",
+    "state": "Uttar Pradesh",
+    "lat": 27.26271,
+    "lon": 79.62941,
+    "nearestAirportIata": "KNU",
+    "fogAirport": {
+      "icao": "VILK",
+      "iata": "LKO",
+      "distanceKm": 136.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "SGRR",
     "name": "Sangar",
     "state": "Jammu and Kashmir",
@@ -102731,6 +103638,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "SHBL",
+    "name": "Shiblun",
+    "state": "West Bengal",
+    "lat": 23.69256,
+    "lon": 88.083,
+    "nearestAirportIata": "RDP",
+    "fogAirport": {
+      "icao": "VECC",
+      "iata": "CCU",
+      "distanceKm": 121.3,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "datameet"
     ]
   },
   {
@@ -103840,6 +104768,28 @@
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
       "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "SIRD",
+    "name": "Sird",
+    "state": "Rajasthan",
+    "lat": 27.48666,
+    "lon": 72.50906,
+    "nearestAirportIata": "BKB",
+    "fogAirport": {
+      "icao": "VIJP",
+      "iata": "JAI",
+      "distanceKm": 335.0,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
     },
     "fogAirportDistant": true,
     "sources": [
@@ -106554,6 +107504,27 @@
     ]
   },
   {
+    "code": "SNCA",
+    "name": "Sonachara",
+    "state": "Assam",
+    "lat": 25.98462,
+    "lon": 91.14313,
+    "nearestAirportIata": "GAU",
+    "fogAirport": {
+      "icao": "VEGT",
+      "iata": "GAU",
+      "distanceKm": 46.2,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "SND",
     "name": "Sondimra Railway Station",
     "state": "Jharkhand",
@@ -107316,6 +108287,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "SOH",
+    "name": "Sirohi Road",
+    "state": "Rajasthan",
+    "lat": 24.79104,
+    "lon": 73.03983,
+    "nearestAirportIata": "UDR",
+    "fogAirport": {
+      "icao": "VAUD",
+      "iata": "UDR",
+      "distanceKm": 88.6,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.595,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -108348,6 +109340,28 @@
     ]
   },
   {
+    "code": "SQK",
+    "name": "Shankar",
+    "state": "Punjab",
+    "lat": 31.14088,
+    "lon": 75.53987,
+    "nearestAirportIata": "HWR",
+    "fogAirport": {
+      "icao": "VIAR",
+      "iata": "ATQ",
+      "distanceKm": 94.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "SQL",
     "name": "Sontalai",
     "state": "Madhya Pradesh",
@@ -108826,6 +109840,27 @@
     "fogAirportDistant": true,
     "sources": [
       "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "SRK",
+    "name": "Samrau",
+    "state": "Rajasthan",
+    "lat": 26.8662,
+    "lon": 72.72115,
+    "nearestAirportIata": "JDH",
+    "fogAirport": {
+      "icao": "VAUD",
+      "iata": "UDR",
+      "distanceKm": 276.3,
+      "cadence": "sparse",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.595,
+      "fogMethod": "no fog history"
+    },
+    "fogAirportDistant": true,
+    "sources": [
       "datameet"
     ]
   },
@@ -110392,14 +111427,15 @@
   {
     "code": "SUBR",
     "name": "Subhagpur",
+    "nameHi": "सुभागपुर",
     "state": "Uttar Pradesh",
-    "lat": 27.26251,
-    "lon": 82.01764,
+    "lat": 27.17283,
+    "lon": 81.97673,
     "nearestAirportIata": "AYJ",
     "fogAirport": {
       "icao": "VILK",
       "iata": "LKO",
-      "distanceKm": 124.9,
+      "distanceKm": 117.1,
       "cadence": "half-hourly",
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
@@ -110407,6 +111443,7 @@
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -110625,6 +111662,28 @@
       "fogMethod": "no fog history"
     },
     "fogAirportDistant": false,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "SUNM",
+    "name": "Sunamai Halt",
+    "state": "Uttar Pradesh",
+    "lat": 28.02174,
+    "lon": 78.15622,
+    "nearestAirportIata": "DEL",
+    "fogAirport": {
+      "icao": "VIDP",
+      "iata": "DEL",
+      "distanceKm": 119.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
     "sources": [
       "osm",
       "datameet"
@@ -112958,6 +114017,28 @@
     ]
   },
   {
+    "code": "TELY",
+    "name": "Telia",
+    "state": "Bihar",
+    "lat": 24.90564,
+    "lon": 86.9765,
+    "nearestAirportIata": "DGH",
+    "fogAirport": {
+      "icao": "VEPT",
+      "iata": "PAT",
+      "distanceKm": 204.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
     "code": "TEO",
     "name": "Teegaon",
     "state": "Madhya Pradesh",
@@ -113266,6 +114347,29 @@
     "fogAirportDistant": true,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "THDR",
+    "name": "Thandla Road",
+    "nameHi": "थांडला रोड",
+    "state": "Madhya Pradesh",
+    "lat": 22.96307,
+    "lon": 74.58933,
+    "nearestAirportIata": "IDR",
+    "fogAirport": {
+      "icao": "VAID",
+      "iata": "IDR",
+      "distanceKm": 127.0,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 0.997,
+      "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
     ]
   },
   {
@@ -114360,6 +115464,27 @@
     "fogAirportDistant": false,
     "sources": [
       "osm"
+    ]
+  },
+  {
+    "code": "TKVR",
+    "name": "Tappa Khajuriay",
+    "state": "Bihar",
+    "lat": 25.8074,
+    "lon": 84.68889,
+    "nearestAirportIata": "PAT",
+    "fogAirport": {
+      "icao": "VEPT",
+      "iata": "PAT",
+      "distanceKm": 46.7,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
     ]
   },
   {
@@ -115752,20 +116877,21 @@
     "code": "TRE",
     "name": "Tikri",
     "state": "Uttar Pradesh",
-    "lat": 27.11613,
-    "lon": 82.07064,
+    "lat": 26.94139,
+    "lon": 82.18877,
     "nearestAirportIata": "AYJ",
     "fogAirport": {
-      "icao": "VILK",
-      "iata": "LKO",
-      "distanceKm": 123.6,
-      "cadence": "half-hourly",
-      "medianGapMinutes": 30,
-      "morningCoverage": 1.0,
-      "fogMethod": "model"
+      "icao": "VEGK",
+      "iata": "GOP",
+      "distanceKm": 127.1,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.782,
+      "fogMethod": "no fog history"
     },
     "fogAirportDistant": true,
     "sources": [
+      "osm",
       "datameet"
     ]
   },
@@ -118405,6 +119531,27 @@
     ]
   },
   {
+    "code": "VPN",
+    "name": "Vidyapatinagar",
+    "state": "Bihar",
+    "lat": 25.60197,
+    "lon": 85.80234,
+    "nearestAirportIata": "DBR",
+    "fogAirport": {
+      "icao": "VEPT",
+      "iata": "PAT",
+      "distanceKm": 71.6,
+      "cadence": "half-hourly",
+      "medianGapMinutes": 30,
+      "morningCoverage": 1.0,
+      "fogMethod": "model"
+    },
+    "fogAirportDistant": false,
+    "sources": [
+      "datameet"
+    ]
+  },
+  {
     "code": "VPO",
     "name": "Bhupia Mau",
     "state": "Uttar Pradesh",
@@ -118594,6 +119741,28 @@
       "medianGapMinutes": 30,
       "morningCoverage": 1.0,
       "fogMethod": "climatology"
+    },
+    "fogAirportDistant": true,
+    "sources": [
+      "osm",
+      "datameet"
+    ]
+  },
+  {
+    "code": "VTG",
+    "name": "Bhetaguri",
+    "state": "West Bengal",
+    "lat": 26.20127,
+    "lon": 89.48234,
+    "nearestAirportIata": "IXB",
+    "fogAirport": {
+      "icao": "VEBD",
+      "iata": "IXB",
+      "distanceKm": 126.7,
+      "cadence": "sparse",
+      "medianGapMinutes": 60,
+      "morningCoverage": 0.805,
+      "fogMethod": "no fog history"
     },
     "fogAirportDistant": true,
     "sources": [

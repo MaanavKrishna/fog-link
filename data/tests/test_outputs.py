@@ -287,7 +287,10 @@ def test_stations():
     by = {s["code"]: s for s in st}
     assert len(by) == len(st)  # one row per code
     # renamed stations under their current codes, not the 2016 ones; major stations all present
-    assert {"PRYJ", "DDU", "RKMP", "VGLJ"} <= set(by) and not {"ALD", "MGS", "HBJ", "JHS"} & set(by)
+    assert {"PRYJ", "DDU", "RKMP", "VGLJ", "COB", "DHH"} <= set(by) and not {"MGS", "HBJ", "JHS"} & set(by)
+    al = load("station_code_aliases.json")["aliases"]
+    for a in al:  # an old code is left out only in favour of a station that is in the file
+        assert a["code"] in by and a["oldCode"] not in by and a["distanceKm"] <= 0.5, a
     assert {"NDLS", "DLI", "NZM", "LKO", "CNB", "BSB", "PNBE", "HWH", "SDAH", "JP", "ASR", "JAT", "BPL", "GKP"} <= set(by)
     assert not any(re.search(r"\b(cabin|panel|block hut)\b", s["name"], re.I) for s in st)
     assert by["NDLS"]["fogAirport"]["icao"] == "VIDP" and by["NDLS"]["fogAirport"]["cadence"] == "half-hourly"

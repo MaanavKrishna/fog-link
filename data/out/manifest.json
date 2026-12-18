@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T01:31:24+05:30",
+  "generatedAt": "2026-12-19T01:34:43+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
@@ -441,9 +441,9 @@
       "sources": []
     },
     "stations.json": {
-      "rows": 5432,
-      "builtAt": "2026-12-19T01:31:24+05:30",
-      "sha256": "da69a86cacb935e060adfa97ac74d34292c968e907f6fd4e4409c6883f36a27b",
+      "rows": 5485,
+      "builtAt": "2026-12-19T01:34:22+05:30",
+      "sha256": "4e03cea3e6ac610d1a5f2f586493f0219a8f1692c8cb9cd928f225c3b439473f",
       "sources": [
         {
           "sourceId": "osm",
@@ -485,6 +485,30 @@
           "fetchedAt": "2026-12-19T00:32:25+05:30",
           "sha256": "f93df8edb39780c73adf046399bea093b2ebfbb64985afe75d4871701c2a0c4f",
           "documentDate": "2026-11-20 to 2026-12-18"
+        }
+      ]
+    },
+    "station_code_aliases.json": {
+      "rows": 2,
+      "builtAt": "2026-12-19T01:34:22+05:30",
+      "sha256": "1c1e360b2c43d4a6985fa6f63365d5d1be835414b4e8f542b7c028c1c5881602",
+      "sources": [
+        {
+          "sourceId": "datameet-railways",
+          "url": "https://github.com/datameet/railways",
+          "localFile": "raw/datameet/stations.json",
+          "fetchedAt": "2026-12-19T00:13:12+05:30",
+          "sha256": "9bd5e1da3a859e5359a95f40b6009aa468efb177da4faac57ffdcd7daeb4df18",
+          "documentDate": "2016-08-08"
+        },
+        {
+          "sourceId": "osm",
+          "url": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+          "localFile": "raw/osm/state_IN-*.json, raw/osm/tiles/*.json",
+          "files": 52,
+          "fetchedAt": "2026-12-19T01:29:50+05:30",
+          "sha256": "ab2e4e744ce83679ece813b55e289f3f5656de9b584c6245ef740ed51c22171d",
+          "documentDate": "OSM data as of 2026-12-18"
         }
       ]
     },

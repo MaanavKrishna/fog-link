@@ -24,8 +24,12 @@ light rail, monorail and tram stations are left out.
 - An OSM element is used only when its code is in datameet and the two positions agree within 10 km, or (code
   not in datameet, e.g. renamed since 2016 like PRYJ and DDU) it was returned by a state query or its tags name
   Indian Railways (network "IR" or "Indian Railways", or a zone code such as NR or ECR as operator).
-- A datameet-only station within 0.5 km of a station taken from OSM is the same place under an older code
-  (ALD became PRYJ, MGS became DDU) and is left out.
+- A datameet-only station within 0.5 km of a station taken from OSM is the same station under an older code,
+  and left out, only with evidence: the OSM element's old_ref is that code, or the names match (also against
+  OSM old_name / alt_name). Otherwise it is kept as its own station. The pairs go to
+  out/station_code_aliases.json.
+- An OSM element more than 10 km from the datameet position of its code is used (OSM position) when the names
+  match, else dropped.
 - Signal cabins, panels and block huts (by name) are left out: they are not passenger stops.
 - Position: OSM where used, else datameet. Hindi name: OSM name:hi only (datameet has none).
 
@@ -134,6 +138,24 @@ def cadence() -> dict[str, dict]:
     return out
 
 
+_DROP = {"jn", "junction", "halt", "road", "rd", "railway", "station", "cantt", "cantonment", "ph", "h", "jct", "mg",
+         "ng", "bg", "town", "the"}
+
+
+def _norm(name: str) -> str:
+    toks = re.findall(r"[a-z]+", (name or "").lower())
+    return "".join(t for t in toks if t not in _DROP)
+
+
+def similar(a: str, b: str) -> bool:
+    """Same station name, allowing spelling variants (Daliganj / Dali Ganj, Narkatiaganj / Narkatyaganj)."""
+    from difflib import SequenceMatcher
+    x, y = _norm(a), _norm(b)
+    if not x or not y:
+        return False
+    return x in y or y in x or SequenceMatcher(None, x, y).ratio() >= 0.75
+
+
 class States:
     """Point in state polygon (Natural Earth admin-1, 1:10m, public domain)."""
 
@@ -212,8 +234,10 @@ def main() -> None:
         ir = ("indian railways" in (t.get("operator", "") + t.get("network", "")).lower()
               or t.get("network", "").upper() == "IR" or t.get("operator", "").upper() in IR_ZONES)
         if d and d["lat"] is not None and km((lat, lon), (d["lat"], d["lon"])) > 10:
-            stats["osm: code in datameet but more than 10 km apart"] += 1
-            continue
+            if not similar(t["name"], d["name"]):
+                stats["osm: code in datameet, more than 10 km apart, different name"] += 1
+                continue
+            stats["osm: more than 10 km from datameet, same name: OSM position used"] += 1
         if not d and not (qstate or ir):
             stats["osm: code not in datameet, no state query, not tagged Indian Railways"] += 1
             continue
@@ -231,6 +255,8 @@ def main() -> None:
         hi = t.get("name:hi")
         hi = hi if hi and DEVANAGARI.search(hi) else None  # a few name:hi tags hold Assamese script or Latin
         rec = {"code": code, "name": t.get("name:en") or t["name"], "nameHi": hi, "state": state,
+               "oldRef": t.get("old_ref") or t.get("old_railway:ref"),
+               "oldNames": [t[k] for k in ("old_name", "alt_name", "old_name:en") if t.get(k)],
                "stateFrom": how, "lat": lat, "lon": lon, "sources": ["osm"] + (["datameet"] if d else [])}
         if code in chosen:  # keep the element nearest the datameet position, else the first
             prev = chosen[code]
@@ -244,6 +270,7 @@ def main() -> None:
             continue
         chosen[code] = rec
     stats["from osm"] = len(chosen)
+    aliases: list[dict] = []
     osm_pts = Nearest([(r["lat"], r["lon"], c) for c, r in chosen.items()])
     for code, d in dm.items():
         if code in chosen:
@@ -260,8 +287,17 @@ def main() -> None:
         if NOT_STOP.search(d["name"] or ""):
             stats["datameet: signal cabin, panel or block hut (not a passenger stop)"] += 1
             continue
-        same, _ = osm_pts.find(d["lat"], d["lon"], within_km=0.5)
-        if same:  # the same place under a newer code (e.g. ALD -> PRYJ, MGS -> DDU)
+        same, dist = osm_pts.find(d["lat"], d["lon"], within_km=0.5)
+        if same:
+            o = chosen[same]
+            evidence = (code == (o["oldRef"] or "").upper() or similar(d["name"], o["name"])
+                        or any(similar(d["name"], n) for n in o["oldNames"]))
+            if not evidence:  # a different station; datameet's position here is likely rough
+                same = None
+                stats["datameet: within 0.5 km of an OSM station with another name (kept)"] += 1
+        if same:  # the same station under a newer code (e.g. MGS -> DDU; OSM old_ref or a matching name)
+            aliases.append({"oldCode": code, "oldName": (d["name"] or code).title(), "code": same,
+                            "name": chosen[same]["name"], "distanceKm": round(dist, 2)})
             stats["datameet: same place as an OSM station with another code (renamed)"] += 1
             continue
         state, how = states.find(d["lat"], d["lon"]), "boundary"
@@ -273,6 +309,7 @@ def main() -> None:
         if state not in TARGET:
             continue
         chosen[code] = {"code": code, "name": (d["name"] or code).title(), "nameHi": None, "state": state,
+                        "oldRef": None, "oldNames": [],
                         "stateFrom": how, "lat": d["lat"], "lon": d["lon"], "sources": ["datameet"]}
         stats["from datameet only"] += 1
 
@@ -301,6 +338,11 @@ def main() -> None:
             row["stateApproximate"] = True
         out.append(row)
     write_json("stations.json", out)
+    write_json("station_code_aliases.json", {
+        "what": ("2016 datameet station codes left out as the same station as a current OSM station with another "
+                 "code: within 0.5 km, and the OSM element's old_ref is that code or the names match. Renames whose "
+                 "names differ and that OSM does not tag (for example Allahabad to Prayagraj) are not detected."),
+        "aliases": sorted((a for a in aliases if a["code"] in {r["code"] for r in out}), key=lambda a: a["oldCode"])})
     (RAW / "stations_build_log.json").write_text(json.dumps(
         {"counts": dict(stats), "cadence": cad}, indent=1, ensure_ascii=False))
     by_state = Counter(r["state"] for r in out)

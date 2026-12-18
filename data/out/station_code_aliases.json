@@ -1,0 +1,362 @@
+{
+  "what": "2016 datameet station codes left out as the same station as a current OSM station with another code: within 0.5 km, and the OSM element's old_ref is that code or the names match. Renames whose names differ and that OSM does not tag (for example Allahabad to Prayagraj) are not detected.",
+  "aliases": [
+    {
+      "oldCode": "ANTU",
+      "oldName": "Antu",
+      "code": "MCDA",
+      "name": "Antu",
+      "distanceKm": 0.0
+    },
+    {
+      "oldCode": "APCH",
+      "oldName": "Alipurduar College",
+      "code": "APDC",
+      "name": "Alipur Duar Court",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "ASSH",
+      "oldName": "Aishbagh",
+      "code": "ASH",
+      "name": "Aishbagh",
+      "distanceKm": 0.18
+    },
+    {
+      "oldCode": "BRKD",
+      "oldName": "Bharatkhand Halt",
+      "code": "BRKB",
+      "name": "Bharat Khand",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "BRY",
+      "oldName": "Bareilly",
+      "code": "BE",
+      "name": "Bareilly Junction",
+      "distanceKm": 0.11
+    },
+    {
+      "oldCode": "BTJ",
+      "oldName": "Bishnathganj",
+      "code": "SBTJ",
+      "name": "Bishnathganj",
+      "distanceKm": 0.07
+    },
+    {
+      "oldCode": "DALF",
+      "oldName": "Dali Ganj",
+      "code": "DAL",
+      "name": "Daliganj",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "DEA",
+      "oldName": "Diara",
+      "code": "DEH",
+      "name": "Diara",
+      "distanceKm": 0.08
+    },
+    {
+      "oldCode": "DKGS",
+      "oldName": "Simaria",
+      "code": "SAE",
+      "name": "Simaria",
+      "distanceKm": 0.11
+    },
+    {
+      "oldCode": "DND",
+      "oldName": "Dandupur",
+      "code": "MBDD",
+      "name": "Dandupur",
+      "distanceKm": 0.12
+    },
+    {
+      "oldCode": "ETAH",
+      "oldName": "Etah",
+      "code": "ETH",
+      "name": "Etah",
+      "distanceKm": 0.11
+    },
+    {
+      "oldCode": "FTG",
+      "oldName": "Fursatganj",
+      "code": "THWM",
+      "name": "Fursatganj",
+      "distanceKm": 0.0
+    },
+    {
+      "oldCode": "GMZ",
+      "oldName": "Gumani Hat",
+      "code": "GUZ",
+      "name": "Gumanihat",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "GWO",
+      "oldName": "Gwalior Ng",
+      "code": "GWL",
+      "name": "Gwalior Junction",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "HBD",
+      "oldName": "Hoshangabad",
+      "code": "NDPM",
+      "name": "Hoshangabad",
+      "distanceKm": 0.18
+    },
+    {
+      "oldCode": "HBJ",
+      "oldName": "Habibganj",
+      "code": "RKMP",
+      "name": "Rani Kamlapati",
+      "distanceKm": 0.12
+    },
+    {
+      "oldCode": "INDM",
+      "oldName": "Indore Junction Mg",
+      "code": "INDB",
+      "name": "Indore Junction",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "JAIS",
+      "oldName": "Jais",
+      "code": "GUGD",
+      "name": "Jais",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "JHS",
+      "oldName": "Jhansi Jn",
+      "code": "VGLJ",
+      "name": "Virangana Lakshmibai Jhansi Junction",
+      "distanceKm": 0.06
+    },
+    {
+      "oldCode": "JUD",
+      "oldName": "Yamunanagar-Jagadhri",
+      "code": "YJUD",
+      "name": "Yamunanagar Jagadhri",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "KHTU",
+      "oldName": "Khatu",
+      "code": "BKTU",
+      "name": "Khatu",
+      "distanceKm": 0.11
+    },
+    {
+      "oldCode": "KQX",
+      "oldName": "Kachujor",
+      "code": "KOX",
+      "name": "Kachujor",
+      "distanceKm": 0.14
+    },
+    {
+      "oldCode": "KRHR",
+      "oldName": "Kharar",
+      "code": "KARR",
+      "name": "Kharar",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "KSJF",
+      "oldName": "Kasganj Mg",
+      "code": "KSJ",
+      "name": "Kasganj Junction",
+      "distanceKm": 0.12
+    },
+    {
+      "oldCode": "KWF",
+      "oldName": "Katwa",
+      "code": "KWAE",
+      "name": "Katwa Junction",
+      "distanceKm": 0.03
+    },
+    {
+      "oldCode": "LCNC",
+      "oldName": "Lucknow City",
+      "code": "LC",
+      "name": "Lucknow City",
+      "distanceKm": 0.01
+    },
+    {
+      "oldCode": "LMGF",
+      "oldName": "Lumding Jn",
+      "code": "LMG",
+      "name": "Lumding Junction",
+      "distanceKm": 0.01
+    },
+    {
+      "oldCode": "MD",
+      "oldName": "Madar",
+      "code": "MDJN",
+      "name": "Madar Junction",
+      "distanceKm": 0.32
+    },
+    {
+      "oldCode": "MFL",
+      "oldName": "Misrauli",
+      "code": "MKDM",
+      "name": "Misrauli",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "MGS",
+      "oldName": "Mughal Sarai Jn",
+      "code": "DDU",
+      "name": "Pt. Deen Dayal Upadhyaya Junction",
+      "distanceKm": 0.29
+    },
+    {
+      "oldCode": "MHOW",
+      "oldName": "Mhow",
+      "code": "DADN",
+      "name": "Dr. Ambedkar Nagar",
+      "distanceKm": 0.05
+    },
+    {
+      "oldCode": "MKI",
+      "oldName": "Bapudham Motihari",
+      "code": "BMKI",
+      "name": "Bapudham Motihari",
+      "distanceKm": 0.16
+    },
+    {
+      "oldCode": "MNWL",
+      "oldName": "Manwal",
+      "code": "MNVL",
+      "name": "Manwal",
+      "distanceKm": 0.02
+    },
+    {
+      "oldCode": "MUV",
+      "oldName": "Manduadih",
+      "code": "BSBS",
+      "name": "Banaras (Manduadih)",
+      "distanceKm": 0.13
+    },
+    {
+      "oldCode": "NDIM",
+      "oldName": "Nandaigram Halt",
+      "code": "NIDM",
+      "name": "Nandai Gram",
+      "distanceKm": 0.49
+    },
+    {
+      "oldCode": "NHH",
+      "oldName": "Nihalgarh",
+      "code": "MBLP",
+      "name": "Nihalgarh",
+      "distanceKm": 0.02
+    },
+    {
+      "oldCode": "NPTY",
+      "oldName": "Nimpura Through Yard",
+      "code": "NMP",
+      "name": "Nimpura",
+      "distanceKm": 0.06
+    },
+    {
+      "oldCode": "NRKG",
+      "oldName": "Narkatiaganj Jn",
+      "code": "NKE",
+      "name": "Narkatyaganj",
+      "distanceKm": 0.1
+    },
+    {
+      "oldCode": "PBH",
+      "oldName": "Partapgarh Jn",
+      "code": "MBDP",
+      "name": "Pratapgarh Junction",
+      "distanceKm": 0.22
+    },
+    {
+      "oldCode": "PLC",
+      "oldName": "Phalodi Junction",
+      "code": "PLCJ",
+      "name": "Phalodi Junction",
+      "distanceKm": 0.11
+    },
+    {
+      "oldCode": "PPRN",
+      "oldName": "Pipran",
+      "code": "PIRN",
+      "name": "Piperan",
+      "distanceKm": 0.17
+    },
+    {
+      "oldCode": "PQE",
+      "oldName": "Pawapuri Road",
+      "code": "POE",
+      "name": "Pawapuri Road",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "QBW",
+      "oldName": "Qubarwala",
+      "code": "QWB",
+      "name": "Qabarwala",
+      "distanceKm": 0.3
+    },
+    {
+      "oldCode": "RBGJ",
+      "oldName": "Roberts Ganj",
+      "code": "SBDR",
+      "name": "Sonbhadra",
+      "distanceKm": 0.03
+    },
+    {
+      "oldCode": "RGBD",
+      "oldName": "Ramganga",
+      "code": "RGB",
+      "name": "Ramganga",
+      "distanceKm": 0.15
+    },
+    {
+      "oldCode": "RTLM",
+      "oldName": "Ratlam Jn",
+      "code": "RTM",
+      "name": "Ratlam Junction",
+      "distanceKm": 0.06
+    },
+    {
+      "oldCode": "SFM",
+      "oldName": "Sunam",
+      "code": "SFMU",
+      "name": "Sunam Udham Singh Wala",
+      "distanceKm": 0.06
+    },
+    {
+      "oldCode": "SRN",
+      "oldName": "Soron",
+      "code": "SRNK",
+      "name": "Soron Shukar Kshetra",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "SZP",
+      "oldName": "Shahjahanpur",
+      "code": "SPN",
+      "name": "Shahjahanpur",
+      "distanceKm": 0.04
+    },
+    {
+      "oldCode": "UHP",
+      "oldName": "Udhampur",
+      "code": "MCTM",
+      "name": "Udhampur",
+      "distanceKm": 0.13
+    },
+    {
+      "oldCode": "WIR",
+      "oldName": "Wair",
+      "code": "WAIR",
+      "name": "Wair",
+      "distanceKm": 0.24
+    }
+  ]
+}

@@ -28,6 +28,7 @@ Needs `pdftotext` (poppler) on the PATH. All outside requests send the user agen
 | `out/fog_model.json` | `fogmodel_*.py` | fog probability model, per-airport method, 11-winter climatology (see below) |
 | `out/track_record_fog.json` | `fetch_iem_recent.py`, `fogmodel_forward.py` | forward test, 1 to 18 Dec 2026 (`FORWARD_TEST.md`) |
 | `out/fog_blend_weights.json` | `fogmodel_blend.py` | weight on the live report by lead time |
+| `out/station_code_aliases.json` | `build_stations.py` | `{ what, aliases: { oldCode, oldName, code, name, distanceKm }[] }` |
 
 ## Sources, licences and credit lines
 
@@ -168,7 +169,7 @@ pasted ticket are the traveller's data.
 
 ## Stations (19 Dec 2026)
 
-`out/stations.json` has 5,432 stopping places with an Indian Railways code in Delhi, Punjab, Haryana,
+`out/stations.json` has 5,485 stopping places with an Indian Railways code in Delhi, Punjab, Haryana,
 Chandigarh, Rajasthan, Uttar Pradesh, Bihar, Jharkhand, West Bengal, Uttarakhand, Himachal Pradesh, Jammu and
 Kashmir, Madhya Pradesh and Assam. The selection rules are in the docstring of `build/build_stations.py`; counts of what
 was dropped and why are in `raw/stations_build_log.json`. Things to know:
@@ -177,16 +178,22 @@ was dropped and why are in `raw/stations_build_log.json`. Things to know:
   hours 00 to 11, measured from the IEM archive, 20 Nov to 18 Dec 2026. Cadence is "sparse" when fewer than 90%
   of those morning hours have a report. The archive can miss reports that aviationweather.gov serves live
   (Varanasi and Raipur are half-hourly there per the plan, sparse here), so cadence is a measured lower bound.
-- **Distance**: 3,566 of 5,432 stations (66%) are more than 75 km from their fog airport
+- **Distance**: 3,598 of 5,485 stations (66%) are more than 75 km from their fog airport
   (`fogAirportDistant`); the median is about 100 km. Fog at a far airport is a regional hint, not a reading at
   the station.
-- **Hindi names**: only 828 stations have one (OSM `name:hi`, Devanagari only). Datameet has none.
+- **Hindi names**: only 837 stations have one (OSM `name:hi`, Devanagari only). Datameet has none.
 - **State**: from the OSM state query, else the Natural Earth state polygon, else datameet. It agrees with
-  datameet's own state for 2,429 of 2,502 stations that have one; the 73 differences are all near state lines,
+  datameet's own state for 2,458 of 2,534 stations that have one; the 76 differences are all near state lines,
   and either source can be the wrong one (Baswa, BU, is in Rajasthan, datameet says Haryana). Chandigarh
   station (CDG) comes out as Haryana: the OSM Haryana query returns it. 1 row has `stateApproximate`.
-- **Renamed stations** use the current code (PRYJ, DDU, RKMP, VGLJ, AY). The 2016 codes (ALD, MGS, HBJ, JHS)
-  are dropped when they sit within 0.5 km of a current OSM station.
+- **Renamed stations**: a 2016 datameet code is dropped in favour of a current OSM station within 0.5 km only
+  with evidence (the OSM element's `old_ref` is that code, or the names match, also against OSM `old_name` /
+  `alt_name`): 51 pairs, listed in `out/station_code_aliases.json` (for example MGS to DDU, HBJ to RKMP, JHS to
+  VGLJ, MHOW to DADN). Renames that OSM does not tag and whose names differ are not detected, so a few 2016 rows
+  remain beside their current station: ALD (Allahabad Jn, now PRYJ), FD (Faizabad Jn, at AYC Ayodhya Cantt),
+  BIH (Bairagarh, at SHRN), CHKB (Chakki Bank, at PTKC). Their `sources` is `["datameet"]` only.
+- **Datameet positions can be rough**: when an OSM element sits more than 10 km from datameet's position for
+  the same code, OSM's position is used if the names match (60 stations), else the OSM element is dropped (14).
 - **Overpass**: overpass-api.de answered 502 on 19 Dec 2026, so the queries went to the public mirror
   maps.mail.ru (same OSM data, as of 18 Dec 2026). Queries for Delhi, Chandigarh, Rajasthan, Jharkhand and
   Jammu and Kashmir timed out, so those areas came in map boxes (`raw/osm/tiles/`). `build/fetch_osm_stations.py`

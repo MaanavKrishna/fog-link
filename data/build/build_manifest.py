@@ -83,6 +83,12 @@ def main() -> None:
             bundle(sorted((RAW / "iem_recent").glob("*.csv")), BY_ID["iem"]["url"], "2026-11-20 to 2026-12-18",
                    "iem", "raw/iem_recent/*.csv"),
         ],
+        "station_code_aliases.json": [
+            doc(RAW / "datameet" / "stations.json", "https://github.com/datameet/railways", "2016-08-08",
+                "datameet-railways"),
+            bundle(sorted((RAW / "osm").glob("state_IN-*.json")) + sorted((RAW / "osm" / "tiles").glob("t*.json")),
+                   "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "OSM data as of 2026-12-18", "osm",
+                   "raw/osm/state_IN-*.json, raw/osm/tiles/*.json")],
         "fog_model.json": [bundle(sorted((RAW / "iem_long").glob("*.csv")), BY_ID["iem"]["url"],
                                   "winters 2015-16 to 2025-26", "iem", "raw/iem_long/*.csv")],
         "fog_blend_weights.json": [bundle(sorted((RAW / "iem_long").glob("*.csv")), BY_ID["iem"]["url"],
