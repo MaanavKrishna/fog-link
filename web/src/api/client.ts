@@ -123,7 +123,7 @@ const CACHE_MS: [RegExp, number][] = [
   [/^\/(fog|pulse|trip\/assess)/, 60_000],
   // v2: station search and the record change slowly. Ticket reading is never cached: the pasted text can hold
   // names and PNR, and nothing personal may be kept in the browser.
-  [/^\/v2\/(search\/|track-record)/, 10 * 60_000],
+  [/^\/v2\/(search\/|track-record|model)/, 10 * 60_000],
   [/^\/v2\/(assess|stations\/|share\/)/, 60_000],
 ];
 /** POSTs whose answer depends only on the body, so an identical body may reuse it. */

@@ -1,0 +1,593 @@
+{
+ "generatedAt": "2026-12-19T00:15:00+05:30",
+ "journey": {
+  "legs": [
+   {
+    "id": "l1",
+    "number": "12230",
+    "from": "MB",
+    "to": "LKO",
+    "date": "2026-12-19",
+    "kind": "train",
+    "fromName": "Moradabad",
+    "toName": "Lucknow",
+    "scheduledDep": "2026-12-19T01:15:00+05:30",
+    "scheduledArr": "2026-12-19T06:40:00+05:30"
+   },
+   {
+    "id": "g",
+    "minutes": 40,
+    "kind": "ground",
+    "note": "Exam centre"
+   },
+   {
+    "id": "a",
+    "place": "Exam centre, Lucknow",
+    "by": "2026-12-19T10:00:00+05:30",
+    "kind": "appointment",
+    "what": "exam"
+   }
+  ],
+  "homeToFirstMinutes": 30,
+  "lang": "hi"
+ },
+ "leaveHome": {
+  "range": {
+   "earliest": "2026-12-19T00:25:00+05:30",
+   "likely": "2026-12-19T01:12:00+05:30",
+   "latest": "2026-12-19T01:12:00+05:30",
+   "label": "estimate"
+  },
+  "homeToFirstMinutes": 30,
+  "platformMarginMinutes": 20,
+  "firstLegId": "l1",
+  "text": "घर से 00:25 से 01:12 के बीच निकलें। 01:12 के बाद न निकलें: ट्रेन सबसे जल्दी 02:02 पर जा सकती है।"
+ },
+ "legs": [
+  {
+   "legId": "l1",
+   "kind": "train",
+   "state": "delayed",
+   "depart": {
+    "earliest": "2026-12-19T02:02:00+05:30",
+    "likely": "2026-12-19T02:07:00+05:30",
+    "latest": "2026-12-19T02:19:00+05:30",
+    "label": "estimate"
+   },
+   "arrive": {
+    "earliest": "2026-12-19T07:27:00+05:30",
+    "likely": "2026-12-19T07:31:00+05:30",
+    "latest": "2026-12-19T07:59:00+05:30",
+    "label": "estimate"
+   },
+   "inputs": [
+    {
+     "kind": "schedule",
+     "minutes": 0,
+     "reasonCode": "on-time-so-far",
+     "text": "तय समय 06:40",
+     "label": "schedule",
+     "source": {
+      "id": "railradar",
+      "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+      "url": "https://railradar.in",
+      "freshness": "live"
+     }
+    },
+    {
+     "kind": "live-delay",
+     "minutes": 47,
+     "reasonCode": "running-late",
+     "text": "अभी 47 मिनट देर से, Hapur के पास (लाइव)",
+     "label": "live",
+     "source": {
+      "id": "railradar",
+      "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+      "url": "https://railradar.in",
+      "freshness": "live"
+     }
+    },
+    {
+     "kind": "usual-further-loss",
+     "minutes": 4,
+     "reasonCode": "usual-further-loss",
+     "text": "आम तौर पर Lucknow Charbagh तक 4 मिनट और देर होती है (इतिहास)",
+     "label": "history",
+     "source": {
+      "id": "railradar",
+      "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+      "url": "https://railradar.in",
+      "freshness": "history"
+     }
+    },
+    {
+     "kind": "route-fog",
+     "minutes": 0,
+     "reasonCode": "fog-usual-on-route",
+     "text": "आगे के रास्ते पर कोहरा इस समय आम: सबसे देर का समय 16 मिनट बढ़ाया (अनुमान)",
+     "label": "estimate",
+     "source": null,
+     "widenMinutes": 16
+    }
+   ],
+   "source": {
+    "id": "railradar",
+    "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+    "url": "https://railradar.in",
+    "freshness": "live",
+    "asOf": "2026-12-18T19:14:20+00:00"
+   },
+   "currentStop": {
+    "code": "HPU",
+    "at": "2026-12-19T00:13:16+05:30",
+    "label": "live",
+    "name": "Hapur"
+   },
+   "platform": "1",
+   "scheduledDep": "2026-12-19T01:15:00+05:30",
+   "scheduledArr": "2026-12-19T06:40:00+05:30",
+   "name": "Lucknow Mail"
+  }
+ ],
+ "handovers": [
+  {
+   "fromLegId": "l1",
+   "toLegId": "a",
+   "verdict": "safe",
+   "bufferMinutes": {
+    "min": 81,
+    "likely": 109,
+    "max": 113
+   },
+   "neededMinutes": 0,
+   "reasonCode": "handover-safe",
+   "text": "सुरक्षित: 81 से 113 मिनट बचते हैं।"
+  }
+ ],
+ "weakestLink": {
+  "reasonCode": "handover-safe",
+  "text": "सबसे कमज़ोर कड़ी: 12230 MB-LKO से Exam centre, Lucknow का बदलाव।",
+  "handover": {
+   "fromLegId": "l1",
+   "toLegId": "a"
+  }
+ },
+ "routeFog": [
+  {
+   "code": "MB",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T02:02:00+05:30",
+    "likely": "2026-12-19T02:07:00+05:30",
+    "latest": "2026-12-19T02:19:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "DEL",
+    "icao": "VIDP",
+    "name": "Indira Gandhi International Airport"
+   },
+   "distanceKm": 165.8,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 22.8,
+   "method": "climatology",
+   "caveats": [
+    "airport-far",
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Moradabad"
+  },
+  {
+   "code": "RMU",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T02:30:00+05:30",
+    "likely": "2026-12-19T02:35:00+05:30",
+    "latest": "2026-12-19T02:47:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "DEL",
+    "icao": "VIDP",
+    "name": "Indira Gandhi International Airport"
+   },
+   "distanceKm": 189.8,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 22.8,
+   "method": "climatology",
+   "caveats": [
+    "airport-far",
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Rampur"
+  },
+  {
+   "code": "BE",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T03:21:00+05:30",
+    "likely": "2026-12-19T03:30:00+05:30",
+    "latest": "2026-12-19T03:44:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "DEL",
+    "icao": "VIDP",
+    "name": "Indira Gandhi International Airport"
+   },
+   "distanceKm": 227.6,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 28.3,
+   "method": "climatology",
+   "caveats": [
+    "airport-far",
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Bareilly (NR)"
+  },
+  {
+   "code": "SPN",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T04:29:00+05:30",
+    "likely": "2026-12-19T04:41:00+05:30",
+    "latest": "2026-12-19T04:57:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport"
+   },
+   "distanceKm": 159.2,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 41.6,
+   "method": "climatology",
+   "caveats": [
+    "airport-far",
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Shahjahanpur Jn"
+  },
+  {
+   "code": "HRI",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T05:19:00+05:30",
+    "likely": "2026-12-19T05:39:00+05:30",
+    "latest": "2026-12-19T05:59:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport"
+   },
+   "distanceKm": 102.2,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 45.3,
+   "method": "climatology",
+   "caveats": [
+    "airport-far",
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Hardoi"
+  },
+  {
+   "code": "AMG",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T07:01:00+05:30",
+    "likely": "2026-12-19T07:03:00+05:30",
+    "latest": "2026-12-19T07:13:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport"
+   },
+   "distanceKm": 9.2,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 48.8,
+   "method": "climatology",
+   "caveats": [
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Alamnagar"
+  },
+  {
+   "code": "LKO",
+   "legId": "l1",
+   "passAt": {
+    "earliest": "2026-12-19T07:27:00+05:30",
+    "likely": "2026-12-19T07:31:00+05:30",
+    "latest": "2026-12-19T07:43:00+05:30",
+    "label": "estimate"
+   },
+   "airport": {
+    "iata": "LKO",
+    "icao": "VILK",
+    "name": "Chaudhary Charan Singh International Airport"
+   },
+   "distanceKm": 8.5,
+   "reportsEvery": "30min",
+   "live": null,
+   "forecast": null,
+   "historicalPctBelow550": 48.8,
+   "method": "climatology",
+   "caveats": [
+    "airport-reports-rarely"
+   ],
+   "sources": [
+    {
+     "id": "noaa-awc",
+     "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+     "url": "https://aviationweather.gov",
+     "freshness": "history",
+     "asOf": "2026-12-18T19:14:20+00:00"
+    },
+    {
+     "id": "iem",
+     "label": "Iowa Environmental Mesonet of Iowa State University",
+     "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+     "freshness": "history",
+     "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+    }
+   ],
+   "name": "Lucknow Charbagh"
+  }
+ ],
+ "temperature": {
+  "celsius": 16.0,
+  "observedAt": "2026-12-17T18:00:00+05:30",
+  "airportIata": "DEL",
+  "label": "live",
+  "source": {
+   "id": "noaa-awc",
+   "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+   "url": "https://aviationweather.gov",
+   "freshness": "history",
+   "asOf": "2026-12-18T19:14:20+00:00"
+  }
+ },
+ "recommendedMove": {
+  "kind": "wait-at-home",
+  "rank": 1,
+  "reasonCode": "running-late",
+  "text": "01:12 तक घर पर रुकें। ट्रेन देर से चल रही है।",
+  "legId": "l1",
+  "until": "2026-12-19T01:12:00+05:30"
+ },
+ "otherMoves": [
+  {
+   "kind": "tell-receiver",
+   "rank": 2,
+   "reasonCode": "receiver-should-wait",
+   "text": "आपको लेने आने वाले को बताएँ: संभावित पहुँच 07:31 (07:27 से 07:59 के बीच)।"
+  }
+ ],
+ "waitAvoided": {
+  "minutes": 47,
+  "text": "ठंडे प्लेटफ़ॉर्म पर लगभग 47 मिनट का इंतज़ार बचा (अनुमान)।",
+  "label": "estimate"
+ },
+ "receiver": {
+  "arrival": {
+   "earliest": "2026-12-19T07:27:00+05:30",
+   "likely": "2026-12-19T07:31:00+05:30",
+   "latest": "2026-12-19T07:59:00+05:30",
+   "label": "estimate"
+  },
+  "place": "LKO",
+  "shareCode": null
+ },
+ "spoken": {
+  "en": "Leave home by 01:12. Lucknow Mail is running 47 minutes late. You will likely reach LKO at 07:31, between 07:27 and 07:59. Best move: Wait at home until 01:12. The train is running late. These are estimates, not guarantees.",
+  "hi": "घर से 01:12 तक निकलें। Lucknow Mail 47 मिनट देर से चल रही है। आप संभवतः 07:31 पर LKO पहुँचेंगे, 07:27 से 07:59 के बीच। सबसे अच्छा कदम: 01:12 तक घर पर रुकें। ट्रेन देर से चल रही है। ये अनुमान हैं, गारंटी नहीं।",
+  "audioKey": "a593d89190199e3c0f221b89"
+ },
+ "constants": [
+  {
+   "id": "spread-base",
+   "value": 10,
+   "unit": "minutes",
+   "text": "Minimum gap between likely and latest time",
+   "label": "estimate"
+  },
+  {
+   "id": "spread-share",
+   "value": 0.5,
+   "unit": "factor",
+   "text": "Share of usual further loss added to latest",
+   "label": "estimate"
+  },
+  {
+   "id": "recovery-share",
+   "value": 0.5,
+   "unit": "factor",
+   "text": "Share of a usual gain allowed in the earliest time",
+   "label": "estimate"
+  },
+  {
+   "id": "fog-observed",
+   "value": 15,
+   "unit": "minutes",
+   "text": "Widening per hour run near reported fog",
+   "label": "estimate"
+  },
+  {
+   "id": "fog-forecast",
+   "value": 10,
+   "unit": "minutes",
+   "text": "Widening per hour run near forecast fog",
+   "label": "estimate"
+  },
+  {
+   "id": "fog-usual",
+   "value": 5,
+   "unit": "minutes",
+   "text": "Widening per hour run where fog is usual",
+   "label": "estimate"
+  },
+  {
+   "id": "fog-usual-pct",
+   "value": 30.0,
+   "unit": "factor",
+   "text": "Climatology percent below 550 m counted as usual fog",
+   "label": "estimate"
+  },
+  {
+   "id": "fog-cap",
+   "value": 120,
+   "unit": "minutes",
+   "text": "Most the fog widening can add",
+   "label": "estimate"
+  },
+  {
+   "id": "platform-margin",
+   "value": 20,
+   "unit": "minutes",
+   "text": "On the platform before earliest departure",
+   "label": "estimate"
+  },
+  {
+   "id": "airport-margin",
+   "value": 90,
+   "unit": "minutes",
+   "text": "At the airport before a domestic departure",
+   "label": "estimate"
+  }
+ ],
+ "sources": [
+  {
+   "id": "railradar",
+   "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+   "url": "https://railradar.in",
+   "freshness": "live",
+   "asOf": "2026-12-18T19:14:20+00:00"
+  },
+  {
+   "id": "noaa-awc",
+   "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+   "url": "https://aviationweather.gov",
+   "freshness": "history",
+   "asOf": "2026-12-18T19:14:20+00:00"
+  },
+  {
+   "id": "iem",
+   "label": "Iowa Environmental Mesonet of Iowa State University",
+   "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+   "freshness": "history",
+   "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+  }
+ ]
+}

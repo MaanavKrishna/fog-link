@@ -6,6 +6,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
 import type { TimeRange, TrackRecord, TrackRecordEntry } from "./types";
 import { clockText, dayText, rangeText } from "./ui";
+import { FogRecordSection } from "./FogRecord";
 
 export function RecordPage() {
   const t = usePageT(v2Strings);
@@ -54,12 +55,7 @@ export function RecordPage() {
           {r.r.recent.length > 0 && <Table title={t("recRecent")} rows={r.r.recent} said={said} got={got} lang={lang} />}
         </>
       )}
-      <section className="rec-methods" aria-labelledby="rec-m">
-        <h2 id="rec-m" className="kicker">
-          {t("recMethods")}
-        </h2>
-        <p>{t("recMethodsBody")}</p>
-      </section>
+      <FogRecordSection />
     </main>
   );
 }

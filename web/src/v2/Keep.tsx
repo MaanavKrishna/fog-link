@@ -120,14 +120,28 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
   );
 }
 
-export function ShareSheet({ open, onClose, journey, sample, arrivalPlace }: { open: boolean; onClose: () => void; journey: Journey | null; sample: boolean; arrivalPlace: string }) {
+export function ShareSheet({
+  open,
+  onClose,
+  journey,
+  fixedCode,
+  arrivalPlace,
+}: {
+  open: boolean;
+  onClose: () => void;
+  journey: Journey | null;
+  /** The sample and the recorded answer have their own receiver pages; nothing is sent to the API. */
+  fixedCode?: string;
+  arrivalPlace: string;
+}) {
   const t = usePageT(v2Strings);
   const { lang } = useI18n();
   const [url, setUrl] = useState<string | null>(null);
   const [st, setSt] = useState<"idle" | "making" | "failed" | "copied">("idle");
   useEffect(() => {
-    if (!open || url || !journey) return;
-    if (sample) return setUrl(`${location.origin}/t/sample`);
+    if (!open || url) return;
+    if (fixedCode) return setUrl(`${location.origin}/t/${fixedCode}`);
+    if (!journey) return;
     setSt("making");
     v2api
       .share(journey)
@@ -136,7 +150,7 @@ export function ShareSheet({ open, onClose, journey, sample, arrivalPlace }: { o
         setSt("idle");
       })
       .catch(() => setSt("failed"));
-  }, [open, url, journey, sample]);
+  }, [open, url, journey, fixedCode]);
   const where = place(AIRPORT_CITY[arrivalPlace] ?? arrivalPlace, lang);
   const text = url ? t("sMessage", { place: where, url }) : "";
   return (

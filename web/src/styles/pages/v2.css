@@ -1058,3 +1058,12 @@ h2[tabindex="-1"]:focus {
 }
 .speak-fail { flex-basis: 100%; font-size: var(--t-15); color: var(--tight-text); }
 .v2-page { max-width: 46rem; }
+.stop-odds { font-size: var(--t-15); }
+.rec-note { font-size: var(--t-15); color: var(--ink-2); }
+.rec-fog { display: grid; gap: var(--s-3); max-width: 44rem; }
+.fogrec { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--s-3); }
+.fogrec-row { display: grid; gap: var(--s-1); align-content: start; padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); border-radius: var(--r-field); font-size: var(--t-15); }
+.fogrec-city { font-size: var(--t-17); font-weight: 650; }
+.fogrec-method { font-weight: 500; color: var(--ink-2); font-size: var(--t-15); }
+.fogrec-skill { color: var(--ink-2); }
+.rec-missword { color: var(--miss); font-weight: 620; }

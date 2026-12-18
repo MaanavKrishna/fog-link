@@ -12,6 +12,8 @@ import type { AirportFog } from "../api/types";
 import { api } from "../api/client";
 import { STRIP_AIRPORTS } from "./Tonight";
 import { appointmentTime } from "./journey";
+import recordedEn from "./recorded/assess_en.json";
+import recordedHi from "./recorded/assess_hi.json";
 import { ShareSheet, WatchSheet } from "./Keep";
 
 const KEY = "foglink.v2.trip";
@@ -42,6 +44,8 @@ export function V2Home({ now }: { now: number }) {
   const reader = useMemo(() => makeReader(lang), [lang]);
   // ?sample shows the sample answer; ?sample=read shows the "here is what I got" state of a half-read voice note.
   const sampleMode = new URLSearchParams(location.search).get("sample");
+  // ?recorded shows a real answer worked out from recorded train data (Lucknow Mail 12230, 19 Dec 00:15 IST).
+  const recordedMode = new URLSearchParams(location.search).has("recorded");
   const [trip, setTrip] = useState<Saved | null>(() =>
     sampleMode !== null && sampleMode !== "read" ? { legs: sampleParse(Date.now()).legs, homeMinutes: 35, mustBe: null, sample: true, at: Date.now() } : load(),
   );
@@ -98,6 +102,24 @@ export function V2Home({ now }: { now: number }) {
     setTimeout(() => document.getElementById(trip && !editing ? "answer-title" : "main")?.focus({ preventScroll: true }), 60);
   }, [trip, editing]);
 
+  if (recordedMode && !editing)
+    return (
+      <>
+      <AnswerScreen
+        a={(lang === "hi" ? recordedHi : recordedEn) as unknown as JourneyAssessment}
+        recorded
+        audioUrl={null}
+        onEdit={() => {
+          history.replaceState(null, "", "/");
+          location.reload();
+        }}
+        onWatch={() => setSheet("watch")}
+        onShare={() => setSheet("share")}
+      />
+      <WatchSheet open={sheet === "watch"} onClose={() => setSheet(null)} journey={null} sample />
+      <ShareSheet open={sheet === "share"} onClose={() => setSheet(null)} journey={null} fixedCode="recorded" arrivalPlace="LKO" />
+      </>
+    );
   if (!trip || editing)
     return (
       <Start
@@ -137,7 +159,7 @@ export function V2Home({ now }: { now: number }) {
           open={sheet === "share"}
           onClose={() => setSheet(null)}
           journey={journey}
-          sample={trip.sample}
+          fixedCode={trip.sample ? "sample" : undefined}
           arrivalPlace={answer.a.receiver?.place ?? ""}
         />
       </>

@@ -5,8 +5,9 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
 import { sampleBoard } from "./sample";
+import recordedBoard from "./recorded/board.json";
 import type { StationBoard, StationHit } from "./types";
-import { Tag, clockText, minutesText } from "./ui";
+import { Tag, clockText, dayText, minutesText } from "./ui";
 
 export function StationTonight({ now }: { now: number }) {
   const t = usePageT(v2Strings);
@@ -44,6 +45,7 @@ export function StationTonight({ now }: { now: number }) {
     if (!code) return;
     history.replaceState(null, "", `/station?code=${encodeURIComponent(code)}`);
     if (code === "sample") return setBoard({ s: "ok", b: sampleBoard(now) });
+    if (code === "recorded") return setBoard({ s: "ok", b: recordedBoard as StationBoard });
     let live = true;
     setBoard({ s: "loading" });
     v2api
@@ -87,8 +89,8 @@ export function StationTonight({ now }: { now: number }) {
         )}
         {searchDown && <p role="alert">{t("stSearchDown")}</p>}
         {!code && (
-          <button type="button" className="textbtn" onClick={() => setCode("sample")}>
-            {t("stSample")}
+          <button type="button" className="textbtn" onClick={() => setCode("recorded")}>
+            {t("stRecorded")}
           </button>
         )}
       </form>
@@ -98,6 +100,9 @@ export function StationTonight({ now }: { now: number }) {
       {b && (
         <section className="st-board" aria-labelledby="st-h">
           {b.label === "sample" && <p className="sample-banner">{t("sampleData")}</p>}
+          {code === "recorded" && (
+            <p className="sample-banner">{t("recordedBoard", { day: dayText(b.fetchedAt, lang), time: clockText(b.fetchedAt, lang) })}</p>
+          )}
           <h2 id="st-h" className="st-name">
             {lang === "hi" && b.station.nameHi ? b.station.nameHi : place(b.station.name, lang)}
           </h2>
@@ -109,7 +114,7 @@ export function StationTonight({ now }: { now: number }) {
             ) : (
               t("stNoneLate")
             )}{" "}
-            <Tag label={b.label} />
+            {code !== "recorded" && <Tag label={b.label} />}
           </p>
           <p className="st-count">{t("stCount", { late: b.lateCount, all: b.trains.length, h: b.windowHours })}</p>
           <ol className="st-rows">

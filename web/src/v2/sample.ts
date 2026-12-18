@@ -72,13 +72,15 @@ export function sampleAnswer(now: number, homeMinutes = 35): JourneyAssessment {
   return {
     generatedAt: t,
     journey: { legs, homeToFirstMinutes: homeMinutes, lang: "en" },
-    leaveHome: { range: range(d, "03:30", "03:40", "03:50"), homeToFirstMinutes: homeMinutes, platformMarginMinutes: 10, firstLegId: "s1", text: "" },
+    // Printed departure 04:25; the sample train is expected 04:55 at the earliest. Leave by 04:55 - 10 min on the
+    // platform - the minutes from home.
+    leaveHome: { range: range(d, "03:55", "04:05", "04:10"), homeToFirstMinutes: homeMinutes, platformMarginMinutes: 10, firstLegId: "s1", text: "" },
     legs: [
       {
         legId: "s1",
         kind: "train",
-        state: "not-started",
-        depart: range(d, "04:25", "04:30", "04:50"),
+        state: "delayed",
+        depart: range(d, "04:55", "05:20", "05:50"),
         arrive: range(d, "11:20", "12:05", "13:40"),
         inputs: [],
         scheduledDep: at(d, "04:25"),
@@ -103,13 +105,13 @@ export function sampleAnswer(now: number, homeMinutes = 35): JourneyAssessment {
     weakestLink: { handover: { fromLegId: "s1", toLegId: "s3" }, reasonCode: "handover-tight", text: "" },
     routeFog: [
       stop("LKO", "Lucknow", d, "04:30", { iata: "LKO", icao: "VILK", name: "Lucknow" }, 13, 300, null, 33),
-      stop("CNB", "Kanpur Central", d, "05:50", { iata: "KNU", icao: "VIKA", name: "Kanpur" }, 11, null, 150, 42),
-      stop("ETW", "Etawah", d, "07:25", { iata: "AGR", icao: "VIAG", name: "Agra" }, 118, null, null, 38, ["airport-far"]),
+      { ...stop("CNB", "Kanpur Central", d, "05:50", { iata: "KNU", icao: "VIKA", name: "Kanpur" }, 11, null, 150, 42), fogProbability: odds(d, "05:30", 0.6, "model") },
+      { ...stop("ETW", "Etawah", d, "07:25", { iata: "AGR", icao: "VIAG", name: "Agra" }, 118, null, null, 38, ["airport-far"]), fogProbability: odds(d, "07:30", 0.38, "climatology") },
       stop("ALJN", "Aligarh", d, "09:10", { iata: "DEL", icao: "VIDP", name: "Delhi" }, 125, null, 400, 30, ["airport-far"]),
       stop("NDLS", "New Delhi", d, "12:05", { iata: "DEL", icao: "VIDP", name: "Delhi" }, 14, null, 800, 22),
     ],
     temperature: { celsius: 7, observedAt: t, airportIata: "LKO", label: "sample", source: SAMPLE_SRC },
-    recommendedMove: { kind: "wait-at-home", rank: 1, reasonCode: "on-time-so-far", text: "", legId: "s1", until: at(d, "03:40") },
+    recommendedMove: { kind: "wait-at-home", rank: 1, reasonCode: "running-late", text: "", legId: "s1", until: at(d, "04:10") },
     otherMoves: [
       { kind: "tell-receiver", rank: 2, reasonCode: "receiver-should-wait", text: "" },
       {
@@ -133,12 +135,16 @@ export function sampleAnswer(now: number, homeMinutes = 35): JourneyAssessment {
       },
       { kind: "cancel-and-refund", rank: 4, reasonCode: "refund-open-until-departure", text: "", legId: "s1", deadline: at(d, "04:25"), ruleId: "train-late-3h" },
     ],
-    waitAvoided: { minutes: 55, text: "", label: "sample" },
+    waitAvoided: { minutes: 30, text: "", label: "sample" },
     receiver: { arrival: range(d, "17:55", "18:10", "19:15"), place: "BLR", shareCode: null },
     spoken: { en: "", hi: "", audioKey: "" },
     constants: [],
     sources: [SAMPLE_SRC],
   };
+}
+
+function odds(d: string, hm: string, p: number, method: "model" | "climatology"): NonNullable<JourneyAssessment["routeFog"][number]["fogProbability"]> {
+  return { hour: at(d, hm), probability: p, method, label: "sample", issuedAt: null, modelVersion: null, reason: "", text: "", source: SAMPLE_SRC };
 }
 
 function stop(

@@ -7,8 +7,9 @@ import { v2Strings } from "../i18n/pages/v2";
 import { Lamps } from "../components/Lamps";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
+import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Tag, boardName, clock, clockText, rangeText } from "./ui";
+import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, rangeText } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -18,6 +19,8 @@ export function Receiver({ code, now }: { code: string; now: number }) {
   const [mins, setMins] = useState<number>(() => Number(localStorage.getItem(KEY)) || 30);
   const [view, setView] = useState<{ s: "loading" } | { s: "ok"; v: ReceiverView } | { s: "gone" } | { s: "error" }>({ s: "loading" });
   const sample = code === "sample";
+  const recorded = code === "recorded";
+  const [asked, setAsked] = useState(0);
 
   useEffect(() => {
     try {
@@ -26,22 +29,25 @@ export function Receiver({ code, now }: { code: string; now: number }) {
       /* ignore */
     }
     if (sample) return setView({ s: "ok", v: sampleReceiver(now) });
+    if (recorded) return setView({ s: "ok", v: recordedView as ReceiverView });
+    // Asked on opening, on a change of minutes and on "Check again" only: train data is rationed, so the page never
+    // polls by itself.
     let live = true;
-    const load = () =>
-      v2api
-        .receiver(code, mins, lang)
-        .then((v) => live && setView({ s: "ok", v }))
-        .catch((e) => live && setView({ s: e?.status === 404 ? "gone" : "error" }));
-    const id = setTimeout(load, 250); // wait for the stepper to settle
-    const every = setInterval(load, 5 * 60_000);
+    const id = setTimeout(
+      () =>
+        v2api
+          .receiver(code, mins, lang)
+          .then((v) => live && setView({ s: "ok", v }))
+          .catch((e) => live && setView({ s: e?.status === 404 ? "gone" : "error" })),
+      250, // wait for the stepper to settle
+    );
     return () => {
       live = false;
       clearTimeout(id);
-      clearInterval(every);
     };
     // the language a link was opened in is enough; the screen words it from the fields
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, mins, sample]);
+  }, [code, mins, sample, recorded, asked]);
 
   if (view.s !== "ok")
     return (
@@ -65,6 +71,11 @@ export function Receiver({ code, now }: { code: string; now: number }) {
         {sample && (
           <p className="sample-banner">
             <span>{t("sampleData")}</span>
+          </p>
+        )}
+        {recorded && (
+          <p className="sample-banner">
+            <span>{t("recordedBanner", { day: dayText(v.updatedAt, lang), time: clockText(v.updatedAt, lang) })}</span>
           </p>
         )}
         <p className="kicker">{t("rxFor", { place: where })}</p>
@@ -104,7 +115,12 @@ export function Receiver({ code, now }: { code: string; now: number }) {
           </div>
         </div>
         <p className="checked">
-          {t("checked", { time: clockText(v.updatedAt, lang) })} {t("rxRefresh")}
+          {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
+          {!sample && !recorded && (
+            <button type="button" className="textbtn" onClick={() => setAsked((n) => n + 1)}>
+              {t("rxCheckAgain")}
+            </button>
+          )}
         </p>
         <p className="privacy-line">{t("rxPrivate")}</p>
       </section>

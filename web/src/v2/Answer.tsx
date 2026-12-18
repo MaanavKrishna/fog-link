@@ -10,7 +10,10 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
-import { AIRPORT_CITY, Tag, boardName, clock, clockText, minutesText, placeName, rangeText } from "./ui";
+import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, minutesText, placeName, rangeText } from "./ui";
+
+/** A temperature older than this is not "outside now", so it is not shown. */
+const TEMP_MAX_AGE = 3 * 3600_000;
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
 
@@ -21,7 +24,10 @@ export function AnswerScreen({
   onWatch,
   onShare,
   onRoute,
+  recorded,
 }: {
+  /** A recorded answer: shown with its time, never as live, and judged against the time it was made. */
+  recorded?: boolean;
   a: JourneyAssessment;
   /** Spoken answer for the active language, or null when the API has none. */
   audioUrl: string | null;
@@ -42,7 +48,7 @@ export function AnswerScreen({
   const firstStop = a.routeFog[0];
   const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
 
-  const now = Date.now();
+  const now = recorded ? Date.parse(a.generatedAt) : Date.now();
   const state = !lh ? "unknown" : now > Date.parse(lh.range.latest) ? "late" : now >= Date.parse(lh.range.earliest) ? "now" : "wait";
   const leave = lh ? clock(lh.range.likely, lang) : null;
 
@@ -53,6 +59,14 @@ export function AnswerScreen({
       </div>
 
       <section className="leave" aria-labelledby="answer-title">
+        {recorded && (
+          <p className="sample-banner">
+            <span>{t("recordedBanner", { day: dayText(a.generatedAt, lang), time: clockText(a.generatedAt, lang) })}</span>
+            <button type="button" className="textbtn" onClick={onEdit}>
+              {t("sampleUse")}
+            </button>
+          </p>
+        )}
         {sample && (
           <p className="sample-banner">
             <span>{t("sampleBanner")}</span>
@@ -87,7 +101,7 @@ export function AnswerScreen({
         )}
 
         <div className="leave-meta">
-          {a.temperature && (
+          {a.temperature && Math.abs(now - Date.parse(a.temperature.observedAt)) <= TEMP_MAX_AGE && (
             <p className="temp">
               <span className="temp-c time">{t("outside", { c: Math.round(a.temperature.celsius) })}</span>{" "}
               <span className="temp-at">{t("outsideAt", { place: place(AIRPORT_CITY[a.temperature.airportIata] ?? a.temperature.airportIata, lang) })}</span>{" "}

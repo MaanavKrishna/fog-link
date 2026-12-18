@@ -1,6 +1,6 @@
 // The whole-trip endpoints (/api/v2). Reading a ticket, assessing the journey, the spoken answer, sharing.
 import { API_BASE, ApiError, apiHttp } from "../api/client";
-import type { Journey, JourneyAssessment, Lang, ParseResult, ReceiverView, StationBoard, StationHit, TrackRecord, VoiceJob } from "./types";
+import type { FogModelCard, FogTrackRecord, Journey, JourneyAssessment, Lang, ParseResult, ReceiverView, StationBoard, StationHit, TrackRecord, VoiceJob } from "./types";
 import type { Reader } from "./Start";
 
 async function upload<T>(path: string, body: Blob): Promise<{ status: number; json: T }> {
@@ -48,5 +48,7 @@ export const v2api = {
   board: (code: string, hours: 2 | 4 | 6 | 8 = 4) => apiHttp<StationBoard>("GET", `/v2/stations/${encodeURIComponent(code)}/board?hours=${hours}`),
   stations: (q: string, lang: Lang) => apiHttp<StationHit[]>("GET", `/v2/search/stations?q=${encodeURIComponent(q)}&lang=${lang}`),
   record: () => apiHttp<TrackRecord>("GET", "/v2/track-record"),
+  model: () => apiHttp<FogModelCard>("GET", "/v2/model"),
+  fogRecord: () => apiHttp<FogTrackRecord>("GET", "/v2/track-record/fog"),
   pushKey: () => apiHttp<{ vapidPublicKey: string | null }>("GET", "/v2/push/key"),
 };

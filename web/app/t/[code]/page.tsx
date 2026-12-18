@@ -13,7 +13,7 @@ const hm = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(new Date(iso));
 
 async function viewFor(code: string): Promise<ReceiverView | null> {
-  if (code === "sample") return null;
+  if (code === "sample" || code === "recorded") return null;
   try {
     const res = await fetch(`${API}/api/v2/share/${encodeURIComponent(code)}?lang=en`, {
       headers: process.env.FOGLINK_PREVIEW_SECRET ? { "x-foglink-preview": process.env.FOGLINK_PREVIEW_SECRET } : {},

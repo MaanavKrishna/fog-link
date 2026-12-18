@@ -43,6 +43,23 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
   );
 }
 
+/** Chance of fog in the passing hour, in words, always with the method that produced it. */
+function Odds({ fp, lang, sample }: { fp: NonNullable<RouteFogStop["fogProbability"]>; lang: Lang; sample: boolean }) {
+  const t = usePageT(v2Strings);
+  const n = Math.round(fp.probability * 10);
+  const words = n <= 0 ? t("oddsUnder1") : n >= 10 ? t("oddsAll") : t("oddsN", { n });
+  return (
+    <p className="stop-odds">
+      {t("oddsLead", { words })} <Tag label={sample ? "sample" : fp.label} />
+      <br />
+      <span className="stop-src">
+        {fp.method === "model" ? t("oddsModel") : t("oddsHistory")}
+        {fp.blend && <> {t("oddsBlend", { time: clockText(fp.blend.liveObservedAt, lang) })}</>}
+      </span>
+    </p>
+  );
+}
+
 function Stop({ s, lang, sample }: { s: RouteFogStop; lang: Lang; sample: boolean }) {
   const t = usePageT(v2Strings);
   const label = sample ? "sample" : s.method === "live" ? "live" : s.method === "forecast" ? "forecast" : "history";
@@ -66,6 +83,7 @@ function Stop({ s, lang, sample }: { s: RouteFogStop; lang: Lang; sample: boolea
         <p className="stop-fog">
           {fig} <Tag label={label} />
         </p>
+        {s.fogProbability && <Odds fp={s.fogProbability} lang={lang} sample={sample} />}
         {apName && (
           <p className="stop-src">
             {far ? t("airportFar", { airport: apName, km: Math.round(s.distanceKm!) }) : t("airportNear", { airport: apName })}

@@ -1,0 +1,43 @@
+{
+ "code": "zkkx7rny",
+ "place": "LKO",
+ "arrival": {
+  "earliest": "2026-12-19T07:27:00+05:30",
+  "likely": "2026-12-19T07:31:00+05:30",
+  "latest": "2026-12-19T07:59:00+05:30",
+  "label": "estimate"
+ },
+ "leaveAt": {
+  "earliest": "2026-12-19T06:57:00+05:30",
+  "likely": "2026-12-19T07:01:00+05:30",
+  "latest": "2026-12-19T07:29:00+05:30",
+  "label": "estimate"
+ },
+ "state": "delayed",
+ "updatedAt": "2026-12-19T00:15:00+05:30",
+ "lang": "en",
+ "text": "Likely arrival at LKO: 07:31 (between 07:27 and 07:59). Leave between 06:57 and 07:29 to meet them.",
+ "sources": [
+  {
+   "id": "railradar",
+   "label": "Train data: RailRadar (railradar.in), not affiliated with Indian Railways",
+   "url": "https://railradar.in",
+   "freshness": "live",
+   "asOf": "2026-12-18T19:14:20+00:00"
+  },
+  {
+   "id": "noaa-awc",
+   "label": "Weather observations: NOAA/NWS Aviation Weather Center",
+   "url": "https://aviationweather.gov",
+   "freshness": "history",
+   "asOf": "2026-12-18T19:14:20+00:00"
+  },
+  {
+   "id": "iem",
+   "label": "Iowa Environmental Mesonet of Iowa State University",
+   "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+   "freshness": "history",
+   "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"
+  }
+ ]
+}

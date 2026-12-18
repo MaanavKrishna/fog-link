@@ -35,6 +35,9 @@ export type {
   TrainHit,
   VoiceJob,
   WeakestLink,
+  FogModelCard,
+  FogTrackRecord,
+  FogTrackSummary,
 } from "@contracts/types";
 
 import type { AirportFog } from "@contracts/types";
