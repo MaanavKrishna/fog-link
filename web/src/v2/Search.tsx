@@ -19,7 +19,10 @@ function Combo<T>({
   toHit,
   onPick,
   inputMode,
+  noneText,
 }: {
+  /** What to say when nothing matches. */
+  noneText: string;
   label: string;
   /** What the field shows when not being edited: the chosen station or train. */
   value: string;
@@ -117,7 +120,7 @@ function Combo<T>({
       )}
       {q !== null && state !== "idle" && (
         <p className="combo-note" role="status">
-          {state === "busy" ? t("searching") : state === "none" ? t("searchNone") : t("searchDown")}
+          {state === "busy" ? t("searching") : state === "none" ? noneText : t("searchDown")}
         </p>
       )}
     </div>
@@ -126,8 +129,10 @@ function Combo<T>({
 
 export function StationField({ label, name, code, onPick }: { label: string; name?: string; code: string; onPick: (s: StationHit) => void }) {
   const { lang } = useI18n();
+  const t = usePageT(v2Strings);
   return (
     <Combo<StationHit>
+      noneText={t("searchNone")}
       label={label}
       value={name || code}
       minChars={2}
@@ -144,8 +149,10 @@ export function StationField({ label, name, code, onPick }: { label: string; nam
 }
 
 export function TrainField({ label, number, onPick }: { label: string; number: string; onPick: (t: TrainHit) => void }) {
+  const t = usePageT(v2Strings);
   return (
     <Combo<TrainHit>
+      noneText={t("searchNoTrain")}
       label={label}
       value={number}
       minChars={3}
