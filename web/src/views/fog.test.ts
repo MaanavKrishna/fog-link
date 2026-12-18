@@ -48,6 +48,7 @@ describe("pulse", () => {
     airport: "DEL",
     windowMinutes: 120,
     buckets: [bucket("2026-12-18T18:45:00+05:30", 0), bucket("2026-12-18T19:00:00+05:30", 0)],
+    baseline: null,
     holding: 0,
     freshness: "live",
     source: { id: "adsbfi", label: "x", url: "https://adsb.fi", freshness: "live" },

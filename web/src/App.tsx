@@ -14,6 +14,7 @@ import { PlanPage } from "./views/PlanPage";
 import { FogNowPage } from "./views/FogNowPage";
 import { RightsPage } from "./views/RightsPage";
 import { HowPage } from "./views/HowPage";
+import { V2Home } from "./v2/V2Home";
 
 type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown & { key: string } } | ({ s: "ok"; key: string } & Shown) | { s: "error"; busy: boolean };
 /** Identity of a trip's legs, so a refresh can keep showing the last result but a new trip cannot. */
@@ -274,6 +275,8 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
               onUseFlight: useFlight,
             }}
           />
+        ) : V2 ? (
+          <V2Home now={now} onWatch={() => {}} onShare={() => {}} />
         ) : trip ? (
           <>
             {readOnly && <p className="sr-only">{t("sharedTrip")}</p>}
@@ -299,6 +302,9 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     </I18nContext.Provider>
   );
 }
+
+/** The whole-trip screens own the home route. */
+const V2 = true;
 
 function PageView({ view, props }: { view: Exclude<View, "home">; props: PageProps }) {
   if (view === "plan") return <PlanPage {...props} />;

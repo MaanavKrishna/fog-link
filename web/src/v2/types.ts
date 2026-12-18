@@ -1,0 +1,42 @@
+// The whole-trip screens use the shared contract (v2) directly. Re-exported here so the screens have one import point.
+export type {
+  Alternatives,
+  AppointmentLegInput,
+  EstimateInput,
+  FlightLegInput,
+  GroundLegInput,
+  Handover,
+  Journey,
+  JourneyAssessment,
+  JourneyLeg,
+  JourneyLegKind,
+  Label,
+  Lang,
+  LegEstimate,
+  LeaveHome,
+  MinutesRange,
+  Move,
+  MoveKind,
+  NightWatchCreated,
+  NightWatchView,
+  ParseResult,
+  PushSubscriptionInput,
+  ReasonCode,
+  ReceiverView,
+  RouteFogStop,
+  SourceRef,
+  StationBoard,
+  StationHit,
+  Temperature,
+  TimeRange,
+  TrackRecord,
+  TrackRecordEntry,
+  TrainAlternative,
+  TrainHit,
+  VoiceJob,
+  WeakestLink,
+} from "@contracts/types";
+
+import type { AirportFog } from "@contracts/types";
+/** Tonight's fog across the cities: the v1 fog answer, one row per airport. */
+export type CityTonight = AirportFog;

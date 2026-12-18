@@ -6,6 +6,7 @@ import "../src/styles/pages/plan.css";
 import "../src/styles/pages/fog.css";
 import "../src/styles/pages/rights.css";
 import "../src/styles/pages/how.css";
+import "../src/styles/pages/v2.css";
 
 // Link previews need absolute URLs; set FOGLINK_SITE_URL to the public origin when deploying.
 const site = process.env.FOGLINK_SITE_URL ?? "http://localhost:5173";

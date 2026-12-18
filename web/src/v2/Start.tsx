@@ -1,0 +1,434 @@
+// Start: one place to give the trip in any form. What was understood comes back as editable steps, with what is
+// missing and what personal details were thrown away, then the two numbers the answer needs from the traveller.
+import { useId, useRef, useState } from "react";
+import { place, useI18n } from "../i18n/i18n";
+import { usePageT } from "../i18n/page";
+import { v2Strings } from "../i18n/pages/v2";
+import { PlaneIcon, TrainIcon } from "../components/Icons";
+import type { JourneyLeg, ParseResult } from "./types";
+import type { AirportFog } from "../api/types";
+import { Lamps } from "../components/Lamps";
+import { vis } from "../lib/answer";
+import { TonightStrip, labelOf, worstFirst } from "./Tonight";
+import { Tag } from "./ui";
+import { clockText, dayText, placeName } from "./ui";
+
+export interface StartInput {
+  legs: JourneyLeg[];
+  homeMinutes: number;
+  mustBe: { place: string; by: string } | null;
+  sample: boolean;
+}
+
+export type Reader = {
+  text: (text: string) => Promise<ParseResult>;
+  file: (f: File) => Promise<ParseResult>;
+  voice: (audio: Blob) => Promise<ParseResult>;
+};
+
+type Status = { s: "idle" } | { s: "reading"; via: "text" | "file" | "voice" } | { s: "done"; r: ParseResult; sample: boolean } | { s: "failed"; via: "text" | "file" | "voice" };
+
+export function Start({
+  reader,
+  initial,
+  onGo,
+  onSample,
+  cities,
+}: {
+  cities: AirportFog[] | null;
+  reader: Reader;
+  initial?: { r: ParseResult; sample: boolean; homeMinutes?: number };
+  onGo: (input: StartInput) => void;
+  onSample: () => ParseResult;
+}) {
+  const t = usePageT(v2Strings);
+  const { lang } = useI18n();
+  const [text, setText] = useState("");
+  const [status, setStatus] = useState<Status>(initial ? { s: "done", r: initial.r, sample: initial.sample } : { s: "idle" });
+  const [steps, setSteps] = useState<JourneyLeg[]>(initial?.r.legs ?? []);
+  const [homeMin, setHomeMin] = useState(initial?.homeMinutes ?? 30);
+  const [mustPlace, setMustPlace] = useState("");
+  const [mustBy, setMustBy] = useState("");
+  const [editing, setEditing] = useState<string | null>(initial?.r.missing[0]?.legId ?? null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const ids = useId();
+
+  const take = (r: ParseResult, sample = false) => {
+    setStatus({ s: "done", r, sample });
+    setSteps(r.legs);
+    setEditing(r.missing[0]?.legId ?? null);
+    setTimeout(() => document.getElementById("understood")?.focus({ preventScroll: false }), 50);
+  };
+  const run = async (via: "text" | "file" | "voice", p: Promise<ParseResult>) => {
+    setStatus({ s: "reading", via });
+    try {
+      take(await p);
+    } catch {
+      setStatus({ s: "failed", via });
+    }
+  };
+
+  // ---- voice: hold to speak
+  const rec = useRef<MediaRecorder | null>(null);
+  const [listening, setListening] = useState(false);
+  const [noMic, setNoMic] = useState(false);
+  const startRec = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setNoMic(true);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks: Blob[] = [];
+      const r = new MediaRecorder(stream);
+      r.ondataavailable = (e) => chunks.push(e.data);
+      r.onstop = () => {
+        stream.getTracks().forEach((x) => x.stop());
+        const blob = new Blob(chunks, { type: r.mimeType });
+        if (blob.size > 0) run("voice", reader.voice(blob));
+      };
+      r.start();
+      rec.current = r;
+      setListening(true);
+    } catch {
+      setNoMic(true);
+    }
+  };
+  const stopRec = () => {
+    rec.current?.state === "recording" && rec.current.stop();
+    rec.current = null;
+    setListening(false);
+  };
+
+  const r = status.s === "done" ? status.r : null;
+  const sample = status.s === "done" && status.sample;
+  const missing = (r?.missing ?? []).filter((m) => m.fields.some((f) => !filled(steps.find((s) => s.id === m.legId), f)));
+  const lowConfidence = (r?.fields ?? []).some((f) => f.confidence === "low");
+  const discardedCount = (r?.discarded ?? []).reduce((n, d) => n + d.count, 0);
+  const travel = steps.filter((s) => s.kind === "train" || s.kind === "flight");
+  const ready = travel.length > 0 && missing.length === 0;
+
+  const worst = cities ? worstFirst(cities)[0] : undefined;
+  const update = (id: string, patch: Partial<JourneyLeg>) => setSteps((all) => all.map((s) => (s.id === id ? ({ ...s, ...patch } as JourneyLeg) : s)));
+
+  return (
+    <main id="main" className="v2-start" tabIndex={-1}>
+      <div className="stage-wrap start-stage">
+        <Lamps
+          visibilityM={worst?.visibilityM ?? null}
+          variant="station"
+          board={worst ? { en: worst.airport.city, hi: place(worst.airport.city, "hi") } : undefined}
+          className="stage"
+        />
+        {worst && (
+          <p className="caption">
+            <span className="cap-place">{t("capNow", { place: place(worst.airport.city, lang) })}</span>
+            <span className="cap-vis time">{vis(worst.visibilityM!, lang)}</span>
+            <span className="cap-meta">
+              <Tag label={labelOf(worst)} />
+            </span>
+          </p>
+        )}
+      </div>
+      <header className="start-head">
+        <h1 className="start-title">{t("startTitle")}</h1>
+        <p className="start-sub">{t("startSub")}</p>
+      </header>
+
+      <form
+        className="composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) run("text", reader.text(text.trim()));
+        }}
+      >
+        <label htmlFor={`${ids}-in`} className="sr-only">
+          {t("inputLabel")}
+        </label>
+        <textarea
+          id={`${ids}-in`}
+          className="composer-text"
+          rows={3}
+          value={text}
+          placeholder={t("inputPlaceholder")}
+          aria-describedby={`${ids}-hint`}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit();
+          }}
+        />
+        <p id={`${ids}-hint`} className="sr-only">
+          {t("inputHint")}
+        </p>
+        <div className="composer-tools">
+          <button type="button" className="tool-pill" onClick={() => fileRef.current?.click()}>
+            <CameraIcon />
+            <span>{t("upload")}</span>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*,application/pdf"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) run("file", reader.file(f));
+              e.target.value = "";
+            }}
+          />
+          <button
+            type="button"
+            className={`tool-pill mic${listening ? " on" : ""}`}
+            aria-pressed={listening}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              startRec();
+            }}
+            onPointerUp={stopRec}
+            onPointerLeave={() => listening && stopRec()}
+            onKeyDown={(e) => {
+              if ((e.key === " " || e.key === "Enter") && !e.repeat && !listening) {
+                e.preventDefault();
+                startRec();
+              }
+            }}
+            onKeyUp={(e) => (e.key === " " || e.key === "Enter") && stopRec()}
+          >
+            <MicIcon />
+            <span>{listening ? t("speaking") : t("speak")}</span>
+          </button>
+          <button type="submit" className="read-btn" disabled={!text.trim() || status.s === "reading"}>
+            {status.s === "reading" && status.via === "text" ? t("reading") : t("read")}
+          </button>
+        </div>
+        {noMic && <p className="composer-note">{t("speakNoMic")}</p>}
+        {status.s === "reading" && status.via !== "text" && (
+          <p className="composer-note" role="status">
+            {t("reading")}
+          </p>
+        )}
+        {status.s === "idle" && (
+          <button
+            type="button"
+            className="textbtn sample-link"
+            onClick={() => {
+              take(onSample(), true);
+            }}
+          >
+            {t("sampleBtn")}
+          </button>
+        )}
+      </form>
+
+      {status.s === "failed" && (
+        <section className="read-fail" role="alert">
+          <h2>{t("noneTitle")}</h2>
+          <p>{t("noneSub")}</p>
+        </section>
+      )}
+
+      {r && (
+        <section className="understood" aria-labelledby="understood" >
+          {r.legs.length === 0 || lowConfidence || missing.length > 0 ? (
+            <div className="read-partial">
+              <h2 id="understood" tabIndex={-1}>
+                {r.legs.length === 0 ? t("noneTitle") : t("partialTitle")}
+              </h2>
+              <p>{r.legs.length === 0 ? t("noneSub") : t("partialSub")}</p>
+              {r.recognisedText && (
+                <figure className="heard">
+                  <figcaption>{t("heard")}</figcaption>
+                  <blockquote lang={/[\u0900-\u097F]/.test(r.recognisedText) ? "hi" : undefined}>{r.recognisedText}</blockquote>
+                </figure>
+              )}
+            </div>
+          ) : (
+            <h2 id="understood" tabIndex={-1} className="understood-title">
+              {sample ? t("understoodSample") : t("understood")}
+            </h2>
+          )}
+
+          <ol className="chips">
+            {steps.map((s) => {
+              const miss = missing.find((m) => m.legId === s.id);
+              return (
+                <li key={s.id} className={`chip chip-${s.kind}${miss ? " chip-missing" : ""}`}>
+                  <div className="chip-main">
+                    <span className="chip-icon" aria-hidden="true">
+                      {s.kind === "train" ? <TrainIcon /> : s.kind === "flight" ? <PlaneIcon /> : <RoadIcon />}
+                    </span>
+                    <div className="chip-text">
+                      <span className="chip-title">{stepTitle(s, t, lang)}</span>
+                      {(s.kind === "train" || s.kind === "flight") && (
+                        <span className="chip-sub">
+                          {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
+                          {(s.kind === "train" || s.kind === "flight") && s.scheduledDep && (
+                            <>
+                              <br />
+                              {dayText(s.scheduledDep, lang)}
+                              {", "}
+                              {s.scheduledArr
+                                ? t("depArr", { dep: clockText(s.scheduledDep, lang), arr: clockText(s.scheduledArr, lang) })
+                                : t("depOnly", { dep: clockText(s.scheduledDep, lang) })}
+                            </>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <button type="button" className="chip-edit" aria-expanded={editing === s.id} onClick={() => setEditing(editing === s.id ? null : s.id)}>
+                      {editing === s.id ? t("editDone") : t("edit")}
+                    </button>
+                  </div>
+                  {miss && (
+                    <p className="chip-miss">
+                      {t("missing")}:{" "}
+                      {miss.fields
+                        .filter((f) => !filled(s, f))
+                        .map((f) => t(FIELD_KEY[f] ?? "fieldNumber"))
+                        .join(", ")}
+                    </p>
+                  )}
+                  {editing === s.id && <StepEditor step={s} onChange={(p) => update(s.id, p)} onRemove={() => setSteps((all) => all.filter((x) => x.id !== s.id))} />}
+                </li>
+              );
+            })}
+          </ol>
+
+          <p className="discarded">
+            <ShieldIcon />
+            {discardedCount > 0 ? t("discarded") : t("discardedNone")}
+          </p>
+        </section>
+      )}
+
+      {r && travel.length > 0 && (
+        <section className="start-extra">
+          <div className="must-be">
+            <label htmlFor={`${ids}-place`}>{t("mustBe")}</label>
+            <div className="must-row">
+              <input id={`${ids}-place`} className="field-in" value={mustPlace} placeholder={t("mustBePlace")} onChange={(e) => setMustPlace(e.target.value)} />
+              <label htmlFor={`${ids}-by`} className="must-by">
+                {t("by")}
+              </label>
+              <input id={`${ids}-by`} className="field-in time" type="time" value={mustBy} onChange={(e) => setMustBy(e.target.value)} />
+            </div>
+          </div>
+          <div className="home-min">
+            <span id={`${ids}-hm`}>{t("homeMinutes")}</span>
+            <div className="stepper" role="group" aria-labelledby={`${ids}-hm`}>
+              <button type="button" aria-label={t("less")} onClick={() => setHomeMin((m) => Math.max(5, m - 5))}>
+                −
+              </button>
+              <output aria-live="polite" className="time">
+                {t("minutes", { n: homeMin })}
+              </output>
+              <button type="button" aria-label={t("more")} onClick={() => setHomeMin((m) => Math.min(240, m + 5))}>
+                +
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {r && (
+        <div className="start-go">
+          <button
+            type="button"
+            className="board"
+            disabled={!ready}
+            onClick={() => onGo({ legs: steps, homeMinutes: homeMin, mustBe: mustPlace && mustBy ? { place: mustPlace, by: mustBy } : null, sample })}
+          >
+            <span className="label">{ready ? t("go") : t("goMissing")}</span>
+          </button>
+        </div>
+      )}
+      {!r && cities && <TonightStrip list={cities} />}
+      <p className="privacy-line">{t("privacyLine")}</p>
+    </main>
+  );
+}
+
+const FIELD_KEY: Record<string, keyof typeof v2Strings.en> = {
+  to: "fieldTo",
+  from: "fieldFrom",
+  scheduledDep: "fieldScheduledDep",
+  time: "fieldScheduledDep",
+  scheduledArr: "fieldScheduledArr",
+  date: "fieldDate",
+  number: "fieldNumber",
+  by: "fieldScheduledArr",
+};
+
+function filled(s: JourneyLeg | undefined, f: string): boolean {
+  if (!s) return true;
+  const v = (s as unknown as Record<string, unknown>)[f === "time" ? "scheduledDep" : f];
+  return v !== undefined && v !== null && v !== "";
+}
+
+function stepTitle(s: JourneyLeg, t: ReturnType<typeof usePageT<typeof v2Strings.en>>, lang: "en" | "hi"): string {
+  if (s.kind === "train") return t("stepTrain", { number: s.number || "?" });
+  if (s.kind === "flight") return t("stepFlight", { number: s.number || "?" });
+  if (s.kind === "ground") return t("stepGround", { min: s.minutes, place: place(s.note, lang) });
+  return t("stepAppointment", { place: s.place, time: clockText(s.by, lang) });
+}
+
+function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: (p: Partial<JourneyLeg>) => void; onRemove: () => void }) {
+  const t = usePageT(v2Strings);
+  const id = useId();
+  if (step.kind !== "train" && step.kind !== "flight") return null;
+  const timeOf = (iso?: string) => (iso ? iso.slice(11, 16) : "");
+  const setTime = (key: "scheduledDep" | "scheduledArr", v: string) => onChange({ [key]: v ? `${step.date}T${v}:00+05:30` : undefined });
+  const named = step.kind === "train";
+  return (
+    <div className="step-edit">
+      <label htmlFor={`${id}-f`}>{t("fixFrom")}</label>
+      <input
+        id={`${id}-f`}
+        className="field-in"
+        value={(named ? step.fromName : undefined) ?? step.from}
+        onChange={(e) => onChange(named ? { fromName: e.target.value } : { from: e.target.value.toUpperCase() })}
+      />
+      <label htmlFor={`${id}-t`}>{t("fixTo")}</label>
+      <input
+        id={`${id}-t`}
+        className="field-in"
+        value={(named ? step.toName : undefined) ?? step.to}
+        onChange={(e) => onChange(named ? { toName: e.target.value } : { to: e.target.value.toUpperCase() })}
+      />
+      <label htmlFor={`${id}-day`}>{t("fieldDate")}</label>
+      <input id={`${id}-day`} className="field-in" type="date" value={step.date} onChange={(e) => e.target.value && onChange({ date: e.target.value })} />
+      <label htmlFor={`${id}-d`}>{t("fixDep")}</label>
+      <input id={`${id}-d`} className="field-in time" type="time" value={timeOf(step.scheduledDep)} onChange={(e) => setTime("scheduledDep", e.target.value)} />
+      <label htmlFor={`${id}-a`}>{t("fixArr")}</label>
+      <input id={`${id}-a`} className="field-in time" type="time" value={timeOf(step.scheduledArr)} onChange={(e) => setTime("scheduledArr", e.target.value)} />
+      <button type="button" className="textbtn remove" onClick={onRemove}>
+        {t("remove")}
+      </button>
+    </div>
+  );
+}
+
+const ic = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const CameraIcon = () => (
+  <svg {...ic}>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </svg>
+);
+const MicIcon = () => (
+  <svg {...ic}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </svg>
+);
+const RoadIcon = () => (
+  <svg {...ic}>
+    <path d="M8 3 5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3" />
+  </svg>
+);
+const ShieldIcon = () => (
+  <svg {...ic} className="ico-inline">
+    <path d="M12 3 5 6v6c0 4.2 3 7.3 7 9 4-1.7 7-4.8 7-9V6z" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);

@@ -121,7 +121,12 @@ const CACHE_MS: [RegExp, number][] = [
   [/^\/(rules|sources|airports|climatology\/)/, 30 * 60_000],
   [/^\/(examples|plan|lookup)/, 5 * 60_000],
   [/^\/(fog|pulse|trip\/assess)/, 60_000],
+  // v2: reading a ticket is deterministic for the same text; the board and the record change slowly.
+  [/^\/v2\/(parse$|search\/|track-record)/, 10 * 60_000],
+  [/^\/v2\/(assess|stations\/|share\/)/, 60_000],
 ];
+/** POSTs whose answer depends only on the body, so an identical body may reuse it. */
+const CACHEABLE_POST = /^\/(trip\/assess|v2\/assess|v2\/parse$)/;
 const inflight = new Map<string, Promise<unknown>>();
 function ttlFor(path: string): number {
   return CACHE_MS.find(([re]) => re.test(path))?.[1] ?? 0;
@@ -147,7 +152,7 @@ function cachePut(key: string, v: unknown) {
 /** Ask the API, reusing a recent answer to the identical question when it is safe to. */
 function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
   const ttl = method === "DELETE" || headers ? 0 : ttlFor(path);
-  if (!ttl || (method === "POST" && !path.startsWith("/trip/assess"))) return send<T>(method, path, body, headers);
+  if (!ttl || (method === "POST" && !CACHEABLE_POST.test(path))) return send<T>(method, path, body, headers);
   const key = `foglink.api:${method} ${path} ${body ? JSON.stringify(body) : ""}`;
   const hit = cacheGet(key, ttl);
   if (hit !== undefined) return Promise.resolve(hit as T);
@@ -361,3 +366,6 @@ export const api = {
 };
 
 export type { Leg };
+
+/** The cached JSON caller, for the whole-trip endpoints in src/v2/api.ts. */
+export { http as apiHttp, BASE as API_BASE };

@@ -51,11 +51,13 @@ export function timelineEnd(timeline: FogPoint[]): number | null {
   return Math.max(...timeline.map((p) => toMs(p.time))) + HOUR_MS;
 }
 
-type Baseline = NonNullable<Pulse["buckets"][number]["baseline"]>;
-/** The API's usual level for a bucket: the bucket's own, else a top-level one for the same IST hour. Never invented. */
+type Baseline = NonNullable<Pulse["baseline"]>;
+/** The API's usual level for a bucket: one carried by the bucket (older answers), else the top-level one for the same
+ *  IST hour. Never invented. */
 export function bucketBaseline(p: Pulse, b: Pulse["buckets"][number]): Baseline | null {
-  if (b.baseline) return b.baseline;
-  const top = (p as Pulse & { baseline?: Baseline | null }).baseline;
+  const own = (b as typeof b & { baseline?: Baseline | null }).baseline;
+  if (own) return own;
+  const top = p.baseline;
   return top && top.hourIST === istHour(b.start) ? top : null;
 }
 

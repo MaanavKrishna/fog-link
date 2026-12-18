@@ -1,0 +1,359 @@
+// Answer: the time to leave home, very large, over the scene of the station tonight. Then the one move, the other
+// options, and the door-to-door timeline with the weakest link first. Every number carries its source label.
+// Wording comes from the API's codes, so a language flip needs no new request; the API's own sentences (which
+// carry numbers the codes do not) are shown with their language marked.
+import { Fragment, useRef, useState } from "react";
+import { place, useI18n } from "../i18n/i18n";
+import { usePageT } from "../i18n/page";
+import { v2Strings } from "../i18n/pages/v2";
+import { Lamps } from "../components/Lamps";
+import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
+import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
+import { AIRPORT_CITY, Tag, clock, clockText, minutesText, placeName, rangeText } from "./ui";
+
+type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
+
+export function AnswerScreen({
+  a,
+  audioUrl,
+  onEdit,
+  onWatch,
+  onShare,
+  onRoute,
+}: {
+  a: JourneyAssessment;
+  /** Spoken answer for the active language, or null when the API has none. */
+  audioUrl: string | null;
+  onEdit: () => void;
+  onWatch: () => void;
+  onShare: () => void;
+  onRoute?: () => void;
+}) {
+  const t = usePageT(v2Strings);
+  const { lang } = useI18n();
+  const sample = a.sources.some((s) => s.freshness === "sample");
+  const legs = a.journey.legs;
+  const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
+  const scene = first?.kind === "flight" ? "airport" : "station";
+  const board = first ? { en: placeName(first, "from", "en"), hi: placeName(first, "from", "hi") } : undefined;
+  const lh = a.leaveHome;
+  const weakH = a.weakestLink?.handover ? a.handovers.find((h) => h.fromLegId === a.weakestLink!.handover!.fromLegId && h.toLegId === a.weakestLink!.handover!.toLegId) : undefined;
+  const firstStop = a.routeFog[0];
+  const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
+
+  const now = Date.now();
+  const state = !lh ? "unknown" : now > Date.parse(lh.range.latest) ? "late" : now >= Date.parse(lh.range.earliest) ? "now" : "wait";
+  const leave = lh ? clock(lh.range.likely, lang) : null;
+
+  return (
+    <main id="main" className="v2-answer" tabIndex={-1}>
+      <div className="stage-wrap answer-stage">
+        <Lamps visibilityM={vis} variant={scene} board={board} at={lh ? Date.parse(lh.range.likely) : undefined} className="stage" />
+      </div>
+
+      <section className="leave" aria-labelledby="answer-title">
+        {sample && (
+          <p className="sample-banner">
+            <span>{t("sampleBanner")}</span>
+            <button type="button" className="textbtn" onClick={onEdit}>
+              {t("sampleUse")}
+            </button>
+          </p>
+        )}
+        <h1 id="answer-title" className="leave-title" tabIndex={-1}>
+          {state === "wait" && <span className="leave-not">{t("notYet")}</span>}
+          {state === "unknown" ? (
+            <span className="leave-not">{t("noLeave")}</span>
+          ) : state === "late" ? (
+            <span className="leave-not">{t("late")}</span>
+          ) : state === "now" ? (
+            <span className="leave-big">{t("leaveNow")}</span>
+          ) : lang === "hi" ? (
+            <span className="leave-big">
+              <span className="leave-part">{leave!.part}</span> <span className="leave-time time">{leave!.time}</span> <span className="leave-word">पर निकलिए</span>
+            </span>
+          ) : (
+            <span className="leave-big">
+              <span className="leave-word">Leave at</span> <span className="leave-time time">{leave!.time}</span>
+              <span className="leave-part">{leave!.part}</span>
+            </span>
+          )}
+        </h1>
+        {lh && (
+          <p className="leave-range">
+            {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
+          </p>
+        )}
+
+        <div className="leave-meta">
+          {a.temperature && (
+            <p className="temp">
+              <span className="temp-c time">{t("outside", { c: Math.round(a.temperature.celsius) })}</span>{" "}
+              <span className="temp-at">{t("outsideAt", { place: place(AIRPORT_CITY[a.temperature.airportIata] ?? a.temperature.airportIata, lang) })}</span>{" "}
+              <Tag label={a.temperature.label} />
+            </p>
+          )}
+          <Speak url={audioUrl} lang={lang} />
+        </div>
+      </section>
+
+      <section className="move" aria-labelledby="move-h">
+        <h2 id="move-h" className="kicker">
+          {t("doThis")}
+        </h2>
+        <MoveBlock m={a.recommendedMove} t={t} lang={lang} big />
+        {a.otherMoves.length > 0 && (
+          <details className="options">
+            <summary>
+              {t("otherOptions")} <span className="count">{a.otherMoves.length}</span>
+            </summary>
+            <ul>
+              {a.otherMoves.map((m) => (
+                <li key={`${m.kind}-${m.rank}`}>
+                  <MoveBlock m={m} t={t} lang={lang} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section className="door" aria-labelledby="door-h">
+        <h2 id="door-h" className="kicker">
+          {t("doorToDoor")}
+        </h2>
+        {weakH && (
+          <div className={`weak weak-${weakH.verdict}`}>
+            <p className="weak-k">{t("weakest")}</p>
+            <p className="weak-what">
+              {t("handover", { place: handoverPlace(weakH, legs, lang) })} <VerdictWord v={weakH.verdict} t={t} />
+            </p>
+            <p className="weak-sub">{t(`rc_${weakH.reasonCode}` as keyof typeof v2Strings.en)}</p>
+          </div>
+        )}
+        <ol className="line">
+          {lh && (
+            <li className="ln ln-home">
+              <span className="ln-dot" aria-hidden="true" />
+              <div>
+                <p className="ln-title">{t("leaveHome")}</p>
+                <p className="ln-time time">
+                  {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
+                </p>
+                <p className="ln-sub">{t("ground", { min: lh.homeToFirstMinutes })}</p>
+              </div>
+            </li>
+          )}
+          {legs.map((l) => {
+            const est = a.legs.find((x) => x.legId === l.id);
+            const hs = a.handovers.filter((h) => h.toLegId === l.id);
+            return (
+              <Fragment key={l.id}>
+                {hs.map((h) => (
+                  <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} />
+                ))}
+                <StepRow l={l} est={est} t={t} lang={lang} />
+              </Fragment>
+            );
+          })}
+        </ol>
+        {a.waitAvoided && a.waitAvoided.minutes > 0 && (
+          <p className="avoided">
+            {t("waitAvoided", { dur: minutesText(a.waitAvoided.minutes, lang) })} <Tag label={a.waitAvoided.label} />
+          </p>
+        )}
+        {onRoute && a.routeFog.length > 0 && (
+          <button type="button" className="textbtn route-link" onClick={onRoute}>
+            {t("fogRoute")}
+          </button>
+        )}
+        <p className="checked">
+          {t("checked", { time: clockText(a.generatedAt, lang) })}{" "}
+          <button type="button" className="textbtn" onClick={onEdit}>
+            {t("editTrip")}
+          </button>
+        </p>
+      </section>
+
+      <div className="actionbar">
+        <button type="button" className="board" onClick={onWatch}>
+          <WatchIcon />
+          <span className="label">{t("keepWatching")}</span>
+        </button>
+        <button type="button" className="tool" onClick={onShare} aria-label={t("shareReceiver")}>
+          <ShareIcon />
+          {t("shareShort")}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function handoverPlace(h: Handover, legs: JourneyLeg[], lang: Lang): string {
+  const from = legs.find((l) => l.id === h.fromLegId);
+  const to = legs.find((l) => l.id === h.toLegId);
+  if (to && (to.kind === "train" || to.kind === "flight")) return placeName(to, "from", lang);
+  if (to?.kind === "appointment") return to.place;
+  return from && (from.kind === "train" || from.kind === "flight") ? placeName(from, "to", lang) : "";
+}
+
+function Speak({ url, lang }: { url: string | null; lang: Lang }) {
+  const t = usePageT(v2Strings);
+  const ref = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  if (!url)
+    return (
+      <p className="speak speak-off">
+        <SpeakerIcon />
+        <span>{t("hearOff")}</span>
+      </p>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        className="speak"
+        aria-pressed={playing}
+        onClick={() => {
+          const el = ref.current;
+          if (!el) return;
+          if (el.paused) el.play().catch(() => setPlaying(false));
+          else el.pause();
+        }}
+      >
+        {playing ? <PauseIcon /> : <PlayIcon />}
+        <span>{t("hear")}</span>
+      </button>
+      <audio ref={ref} src={url} preload="none" lang={lang} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+    </>
+  );
+}
+
+function MoveBlock({ m, t, lang, big }: { m: Move; t: T; lang: Lang; big?: boolean }) {
+  const alt = m.alternative;
+  return (
+    <div className={`mv${big ? " mv-big" : ""}`}>
+      <p className="mv-title">{moveTitle(m, t, lang)}</p>
+      <p className="mv-reason">
+        {t(`rc_${m.reasonCode}` as keyof typeof v2Strings.en)}
+        {alt?.spareMinutes != null && (
+          <>
+            {" "}
+            <span className="time">{t("altSpare", { min: alt.spareMinutes })}</span> <Tag label={alt.label} />
+          </>
+        )}
+      </p>
+      {m.ruleId && (
+        <a className="mv-rule" href="/rights">
+          {t("rule")}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function moveTitle(m: Move, t: T, lang: Lang): string {
+  const k = `mk_${m.kind}` as keyof typeof v2Strings.en;
+  if (m.kind === "wait-at-home") return t(k, { time: m.until ? clockText(m.until, lang) : "" });
+  if (m.kind === "take-alternative-train") return t(k, { number: m.alternative?.number ?? "", time: m.alternative?.depart ? clockText(m.alternative.depart.likely, lang) : "" });
+  if (m.kind === "cancel-and-refund") return t(k, { time: m.deadline ? clockText(m.deadline, lang) : "" });
+  return t(k);
+}
+
+function VerdictWord({ v, t }: { v: Handover["verdict"]; t: T }) {
+  if (v === "unknown") return null;
+  return (
+    <span className={`vw vw-${v}`}>
+      <span className="vw-shape" aria-hidden="true" />
+      {v === "safe" ? t("vSafe") : v === "tight" ? t("vTight") : t("vMiss")}
+    </span>
+  );
+}
+
+function HandoverRow({ h, legs, weak, t, lang }: { h: Handover; legs: JourneyLeg[]; weak: boolean; t: T; lang: Lang }) {
+  const b = h.bufferMinutes;
+  return (
+    <li className={`ln ln-hand ln-${h.verdict}${weak ? " ln-weak" : ""}`}>
+      <span className="ln-dot" aria-hidden="true" />
+      <div>
+        <p className="ln-title">
+          {t("handover", { place: handoverPlace(h, legs, lang) })} <VerdictWord v={h.verdict} t={t} />
+        </p>
+        {b && (
+          <p className="ln-sub">
+            {t("spare", { min: b.likely })}; {b.min < 0 ? t("spareWorstNeg", { min: -b.min }) : t("spareWorstPos", { min: b.min })} <Tag label="estimate" />
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function StepRow({ l, est, t, lang }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang }) {
+  if (l.kind === "ground")
+    return (
+      <li className="ln ln-ground">
+        <span className="ln-dot" aria-hidden="true" />
+        <div>
+          <p className="ln-title">{l.note ? t("reachStation", { place: place(l.note, lang) }) : t("ground", { min: l.minutes })}</p>
+          {l.note && <p className="ln-sub">{t("ground", { min: l.minutes })}</p>}
+          {est?.arrive && (
+            <p className="ln-time time">
+              {t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
+            </p>
+          )}
+        </div>
+      </li>
+    );
+  if (l.kind === "appointment")
+    return (
+      <li className="ln ln-appt">
+        <span className="ln-dot" aria-hidden="true" />
+        <p className="ln-title">{t("stepAppointment", { place: l.place, time: clockText(l.by, lang) })}</p>
+      </li>
+    );
+  return (
+    <li className={`ln ln-${l.kind}`}>
+      <span className="ln-dot" aria-hidden="true">
+        {l.kind === "train" ? <TrainIcon /> : <PlaneIcon />}
+      </span>
+      <div>
+        <p className="ln-title">
+          {l.kind === "train" ? t("stepTrain", { number: l.number }) : t("stepFlight", { number: l.number })}{" "}
+          <span className="ln-route">{t("fromTo", { from: placeName(l, "from", lang), to: placeName(l, "to", lang) })}</span>
+        </p>
+        {est && (est.state === "delayed" || est.state === "on-time") && (
+          <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
+        )}
+        {est?.depart && (
+          <p className="ln-time time">
+            {t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
+          </p>
+        )}
+        {est?.arrive && (
+          <p className="ln-time time">
+            {t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const ic = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
+const PlayIcon = () => (
+  <svg {...ic}>
+    <path d="M8 5.5v13l10-6.5z" fill="currentColor" />
+  </svg>
+);
+const PauseIcon = () => (
+  <svg {...ic}>
+    <path d="M8 5v14M16 5v14" strokeWidth="3" />
+  </svg>
+);
+const SpeakerIcon = () => (
+  <svg {...ic}>
+    <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6" />
+  </svg>
+);
