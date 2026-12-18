@@ -28,7 +28,7 @@ def test_plan_credit_lines_exact(sources):
     assert by["railradar"] == "Train data: RailRadar (railradar.in), not affiliated with Indian Railways"
     assert by["aerodatabox"] == "Flight data by AeroDataBox"
     assert by["iem"] == "Iowa Environmental Mesonet of Iowa State University"
-    assert by["strands"] == "Strands Agents SDK, Apache-2.0"
+    assert "strands" not in by and "vrs-standing-data" not in by  # nothing deployed uses them
     assert "© OpenStreetMap contributors" in by["osm"]
 
 
@@ -347,10 +347,6 @@ def test_december_2025_note_is_sourced():
     for r in load("on_time.json"):
         if r["month"] == "2025-12" and r.get("kind") != "fog-season":
             assert "9.65%" in r["note"] and "6.92%" in r["note"]
-
-
-def test_strands_url_current(sources):
-    assert next(s for s in sources if s["id"] == "strands")["url"] == "https://github.com/strands-agents/harness-sdk"
 
 
 def test_rules_hindi():

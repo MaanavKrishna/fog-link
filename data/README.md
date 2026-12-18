@@ -47,7 +47,8 @@ Needs `pdftotext` (poppler) on the PATH. All outside requests send the user agen
 | Natural Earth admin-1, 1:10m | Which state a station is in | Public domain | "State boundaries: Natural Earth (public domain)" |
 
 `sources.json` also lists the live sources the backend uses (NOAA/NWS Aviation Weather Center, RailRadar,
-AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with their credit lines.
+AeroDataBox, adsb.fi) with their credit lines. Virtual Radar Server standing data and the Strands Agents SDK were
+removed on 19 Dec 2026: nothing deployed uses them.
 
 ## What each file does and does not say
 
@@ -248,7 +249,7 @@ parsers:
 - **Coordinates:** 29 of 30 within 2 km of Wikidata. Rewa (REW) has two Wikidata items; ours matches
   the one with ICAO VA1G exactly, and the other is rounded to the arc-minute.
 - **URLs:** all resolve except adsb.fi (403 to automated requests) and the Overpass endpoint (an API, not a
-  page). The Strands repository moved, and its URL is updated.
+  page). The Strands repository moved, and its URL was updated (the entry was removed on 19 Dec 2026).
 - **Lucknow** has only 695 reports in winter 2024-25, so its figures lean on the other two winters.
 
 ## Gotchas

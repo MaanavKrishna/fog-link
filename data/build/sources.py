@@ -9,13 +9,9 @@ SOURCES = [
      "url": "https://aerodatabox.com", "freshness": "live"},
     {"id": "adsbfi", "label": "Aircraft positions: adsb.fi (https://adsb.fi)",
      "url": "https://adsb.fi", "freshness": "live"},
-    {"id": "vrs-standing-data", "label": "Callsign routes: Virtual Radar Server standing data (CC0)",
-     "url": "https://github.com/vradarserver/standing-data", "freshness": "history"},
     {"id": "iem", "label": "Iowa Environmental Mesonet of Iowa State University",
      "url": "https://mesonet.agron.iastate.edu/request/download.phtml", "freshness": "history",
      "asOf": "Winters 2023-24, 2024-25, 2025-26 (10 Dec to 10 Feb)"},
-    {"id": "strands", "label": "Strands Agents SDK, Apache-2.0",
-     "url": "https://github.com/strands-agents/harness-sdk", "freshness": "history"},
     {"id": "dgca-schedule",
      "label": ("Schedule: Directorate General of Civil Aviation, Approved Winter Schedule 2026 (Domestic), "
                "published 22/10/2026. Approved seasonal plan, not daily operations."),

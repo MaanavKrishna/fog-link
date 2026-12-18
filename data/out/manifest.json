@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-19T02:12:13+05:30",
+  "generatedAt": "2026-12-19T03:01:38+05:30",
   "files": {
     "airports.json": {
       "rows": 91,
@@ -435,9 +435,9 @@
       ]
     },
     "sources.json": {
-      "rows": 17,
-      "builtAt": "2026-12-19T01:22:09+05:30",
-      "sha256": "e464cf4ef17cfdfc8e5df24932b21926afdab7cb0db03490088eb738c7225f9a",
+      "rows": 15,
+      "builtAt": "2026-12-19T03:01:37+05:30",
+      "sha256": "35d9479aca733ac3718d00393f337e2b48278f2bf14e2ac3e63475ee575061b9",
       "sources": []
     },
     "stations.json": {
