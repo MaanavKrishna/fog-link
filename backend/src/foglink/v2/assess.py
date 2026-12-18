@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
@@ -43,6 +44,7 @@ from foglink.v2.model import (
     RouteFogStop,
     Spoken,
     Temperature,
+    TemperatureNote,
     TimeRange,
     TrainLegInput,
     WaitAvoided,
@@ -430,7 +432,8 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         if work is not None and work.run is not None and work.run.live and work.run.delay_now is not None:
             first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
 
-    weakest = _weakest(handovers, estimates, journey.legs, lang)
+    names = namer(deps, trains)
+    weakest = _weakest(handovers, estimates, journey.legs, lang, names, trains)
 
     # Moves.
     facts = Facts(lang=lang, now=now, handovers=handovers)
@@ -470,7 +473,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     if final is not None:
         receiver = ReceiverSummary(final[0], final[2], None)
 
-    temperature = _temperature(first, deps, fog, points)
+    temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang)
     spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps)
 
     sources = _sources(estimates, route_fog, temperature, deps)
@@ -483,6 +486,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         weakestLink=weakest,
         routeFog=route_fog,
         temperature=temperature,
+        temperatureNote=temperature_note,
         recommendedMove=recommended,
         otherMoves=others,
         waitAvoided=wait,
@@ -700,16 +704,45 @@ def _handover(a: JourneyLeg, b: JourneyLeg, ground: int, estimates: dict[str, Le
     return Handover(a.id, b.id, verdict, rng, needed, reason, text)  # type: ignore[arg-type]
 
 
-def _label(leg: JourneyLeg) -> str:
+Namer = Callable[[str, Lang], str]
+
+
+def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
+    """Station or airport name for a code: the Hindi name from stations.json when asked for Hindi and present, else
+    the English name from stations.json, the train's schedule, or the airport's city; the code as a last resort."""
+    halts = {h.code: h.name for w in trains.values() for h in w.halts if h.name}
+
+    def name(code: str, lang: Lang) -> str:
+        st = deps.data.stations.get(code)
+        if lang == "hi" and st is not None and st.nameHi:
+            return st.nameHi
+        if code in halts:
+            return halts[code]
+        if st is not None:
+            return st.name
+        airport = deps.data.airports.get(code)
+        return airport.city if airport is not None else code
+
+    return name
+
+
+def _label(leg: JourneyLeg, lang: Lang, name: Namer, trains: dict[str, TrainWork]) -> str:
     if isinstance(leg, TrainLegInput | FlightLegInput):
-        return f"{leg.number} {leg.from_}-{leg.to}"
+        work = trains.get(leg.id)
+        title = (work.name if work is not None and work.name else None) or leg.number
+        return t(lang, "label.leg", title=title, a=name(leg.from_, lang), b=name(leg.to, lang))
     if isinstance(leg, AppointmentLegInput):
-        return leg.place
-    return "ground"
+        return name(leg.place, lang) if leg.place.isupper() else leg.place
+    return t(lang, "label.ground")
 
 
 def _weakest(
-    handovers: list[Handover], estimates: dict[str, LegEstimate], legs: list[JourneyLeg], lang: Lang
+    handovers: list[Handover],
+    estimates: dict[str, LegEstimate],
+    legs: list[JourneyLeg],
+    lang: Lang,
+    name: Namer,
+    trains: dict[str, TrainWork],
 ) -> WeakestLink | None:
     by_id = {leg.id: leg for leg in legs}
     rank = {"miss": 0, "tight": 1, "unknown": 2, "safe": 3}
@@ -717,7 +750,12 @@ def _weakest(
         h = min(handovers, key=lambda h: (rank[h.verdict], h.bufferMinutes.min if h.bufferMinutes else 0))
         return WeakestLink(
             h.reasonCode,
-            t(lang, "weak.handover", a=_label(by_id[h.fromLegId]), b=_label(by_id[h.toLegId])),
+            t(
+                lang,
+                "weak.handover",
+                a=_label(by_id[h.fromLegId], lang, name, trains),
+                b=_label(by_id[h.toLegId], lang, name, trains),
+            ),
             handover=HandoverRef(h.fromLegId, h.toLegId),
         )
     widest: tuple[int, str] | None = None
@@ -731,7 +769,7 @@ def _weakest(
     e = estimates[widest[1]]
     fallback: ReasonCode = "running-late" if e.state == "delayed" else "on-time-so-far"
     reason = next((i.reasonCode for i in e.inputs if i.kind == "route-fog"), fallback)
-    return WeakestLink(reason, t(lang, "weak.leg", a=_label(by_id[widest[1]])), legId=widest[1])
+    return WeakestLink(reason, t(lang, "weak.leg", a=_label(by_id[widest[1]], lang, name, trains)), legId=widest[1])
 
 
 def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) -> tuple[TimeRange, int, str] | None:
@@ -748,28 +786,44 @@ def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) ->
 
 
 def _temperature(
-    first: JourneyLeg | None, deps: Deps, fog: dict[str, AirportFog], points: list[StopPoint]
-) -> Temperature | None:
-    if first is None or not points:
-        return None
-    from foglink.v2.routefog import nearest_airport
-
-    p = next((p for p in points if p.leg_id == first.id), None)
-    if p is None or p.lat is None or p.lon is None:
-        return None
-    found = nearest_airport(p.lat, p.lon, list(deps.data.airports.values()))
-    if found is None:
-        return None
-    af = fog.get(found[0].iata)
-    if af is None or not af.rawObservation or not af.observedAt:
-        return None
+    first: JourneyLeg | None,
+    deps: Deps,
+    fog: dict[str, AirportFog],
+    route_fog: list[RouteFogStop],
+    now: datetime,
+    lang: Lang,
+) -> tuple[Temperature | None, TemperatureNote | None]:
+    """Temperature outside at the start, from the first stop's reporting airport, or why there is none."""
+    if first is None:
+        return None, None
+    stop = next((s for s in route_fog if s.legId == first.id), None)
+    if stop is None or stop.airport is None:
+        return None, TemperatureNote("no-airport", t(lang, "temp.no-airport"))
+    af = fog.get(stop.airport.iata)
+    if af is None or not af.rawObservation or not af.observedAt or af.source.freshness != "live":
+        return None, TemperatureNote(
+            "airport-reports-rarely", t(lang, "temp.silent", city=stop.airport.city or stop.airport.name)
+        )
+    observed = parse_iso(af.observedAt)
+    if now - observed > timedelta(hours=3):
+        return None, TemperatureNote(
+            "airport-reports-rarely", t(lang, "temp.silent", city=stop.airport.city or stop.airport.name)
+        )
     try:
-        fields = parse_fields(af.rawObservation, parse_iso(af.observedAt))
+        fields = parse_fields(af.rawObservation, observed)
     except Exception:  # an unreadable report gives no temperature, nothing else changes
-        return None
-    if fields.temperatureC is None:
-        return None
-    return Temperature(fields.temperatureC, af.observedAt, found[0].iata, "live", af.source)
+        fields = None
+    if fields is None or fields.temperatureC is None:
+        return None, TemperatureNote(
+            "no-temperature-report", t(lang, "temp.none", city=stop.airport.city or stop.airport.name)
+        )
+    temp = Temperature(fields.temperatureC, af.observedAt, stop.airport.iata, "live", af.source)
+    if "airport-far" in stop.caveats:
+        km = round(stop.distanceKm or 0)
+        return temp, TemperatureNote(
+            "airport-far", t(lang, "temp.far", city=stop.airport.city or stop.airport.name, km=km)
+        )
+    return temp, None
 
 
 def _spoken(
@@ -796,7 +850,7 @@ def _spoken(
                 t(
                     lang,
                     "say.arrive",
-                    place=final[2],
+                    place=namer(deps, trains)(final[2], lang),
                     likely=a.likely[11:16],
                     earliest=a.earliest[11:16],
                     latest=a.latest[11:16],
@@ -807,10 +861,29 @@ def _spoken(
             out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
         out[lang].append(t(lang, "say.move", text=move[lang].text))
         out[lang].append(t(lang, "say.estimate"))
-    en, hi = " ".join(out["en"]), " ".join(out["hi"])
+    en, hi = speech_times(" ".join(out["en"]), "en"), speech_times(" ".join(out["hi"]), "hi")
     key = hashlib.sha256(json.dumps([en, hi], ensure_ascii=False).encode()).hexdigest()[:24]
     deps.store.put("speak-text", key, {"en": en, "hi": hi}, SPEAK_TTL_SECONDS)
     return Spoken(en, hi, key)
+
+
+HHMM = re.compile(r"\b([01]\d|2[0-3]):([0-5]\d)\b")
+
+
+def speech_times(text: str, lang: Lang) -> str:
+    """HH:MM in a spoken sentence as a 12-hour time read naturally: "1:12 am", "7:31 am"; in Hindi with the part of
+    the day before it ("रात 1:12", "सुबह 7:31")."""
+
+    def say(m: re.Match[str]) -> str:
+        h, minute = int(m.group(1)), m.group(2)
+        twelve = h % 12 or 12
+        clock = f"{twelve}:{minute}" if minute != "00" else f"{twelve}"
+        if lang == "en":
+            return f"{clock} {'am' if h < 12 else 'pm'}"
+        part = "रात" if h < 4 or h >= 20 else "सुबह" if h < 12 else "दोपहर" if h < 16 else "शाम"
+        return f"{part} {clock} बजे" if minute == "00" else f"{part} {clock}"
+
+    return HHMM.sub(say, text)
 
 
 def _ev(stop: RouteFogStop) -> str | None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -437,3 +438,35 @@ def test_budget_exhausted_falls_back_without_calls(services: Services, transport
     a = assess(journey(MB_LKO), deps_for(services, None))
     assert not [r for r in transport.requests if r.url.host == "api.railradar.in"]
     assert a.legs[0].state == "unknown" and a.recommendedMove.kind  # answers, labelled, without live data
+
+
+# ---------- live-test findings ----------
+
+
+def test_speech_uses_names_and_12_hour_times(services: Services) -> None:
+    a = assess(
+        journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Office", "2026-12-19T09:30:00+05:30")),
+        deps_for(services, None),
+    )
+    en, hi = a.spoken.en, a.spoken.hi
+    assert "Lucknow Charbagh" in en and " LKO" not in en
+    assert re.search(r"\b\d{1,2}:\d{2} am\b", en) and not re.search(r"\b\d{1,2}:\d{2}\b(?! [ap]m)", en)
+    assert "Lucknow Mail" in hi and re.search(r"(रात|सुबह) \d{1,2}:\d{2}", hi)
+    assert a.weakestLink is not None and "MB-LKO" not in a.weakestLink.text and "Moradabad" in a.weakestLink.text
+
+
+def test_speech_time_words() -> None:
+    from foglink.v2.assess import speech_times
+
+    assert speech_times("Leave by 01:12, reach 07:31 or 13:00.", "en") == "Leave by 1:12 am, reach 7:31 am or 1 pm."
+    assert speech_times("01:12 07:31 13:05 18:00 21:40", "hi") == "रात 1:12 सुबह 7:31 दोपहर 1:05 शाम 6 बजे रात 9:40"
+
+
+def test_missing_temperature_says_why(services: Services) -> None:
+    a = assess(journey(MB_LKO), deps_for(services, None))
+    # The recorded airport reports are from 17 Dec; on 19 Dec they are too old to give a temperature.
+    assert a.temperature is None
+    assert a.temperatureNote is not None and a.temperatureNote.reasonCode == "airport-reports-rarely"
+    assert "3 hours" in a.temperatureNote.text
+    hi = assess(journey(MB_LKO, lang="hi"), deps_for(services, None))
+    assert hi.temperatureNote is not None and "तापमान" in hi.temperatureNote.text

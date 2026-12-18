@@ -78,6 +78,24 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Weakest link: the change from {a} to {b}.",
         "hi": "सबसे कमज़ोर कड़ी: {a} से {b} का बदलाव।",
     },
+    "temp.no-airport": {
+        "en": "No reporting airport near the start, so no temperature.",
+        "hi": "शुरुआत के पास कोई रिपोर्ट देने वाला हवाई अड्डा नहीं, इसलिए तापमान नहीं।",
+    },
+    "temp.silent": {
+        "en": "No temperature: {city} airport has not reported in the last 3 hours.",
+        "hi": "तापमान नहीं: {city} हवाई अड्डे ने पिछले 3 घंटों में रिपोर्ट नहीं दी।",
+    },
+    "temp.none": {
+        "en": "No temperature: {city} airport's latest report does not give one.",
+        "hi": "तापमान नहीं: {city} हवाई अड्डे की ताज़ा रिपोर्ट में तापमान नहीं है।",
+    },
+    "temp.far": {
+        "en": "Temperature from {city} airport, {km} km away; it may differ at the station.",
+        "hi": "तापमान {city} हवाई अड्डे से, {km} किमी दूर; स्टेशन पर अलग हो सकता है।",
+    },
+    "label.leg": {"en": "{title} ({a} to {b})", "hi": "{title} ({a} से {b})"},
+    "label.ground": {"en": "the ground transfer", "hi": "सड़क से जाना"},
     "weak.leg": {"en": "Weakest link: {a}.", "hi": "सबसे कमज़ोर कड़ी: {a}।"},
     # moves
     "move.leave-as-planned": {

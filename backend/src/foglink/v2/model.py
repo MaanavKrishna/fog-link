@@ -46,6 +46,8 @@ ReasonCode = Literal[
     "receiver-should-wait",
     "airport-far",
     "airport-reports-rarely",
+    "no-airport",
+    "no-temperature-report",
     "sample-data",
 ]
 InputKind = Literal["schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel"]
@@ -318,6 +320,14 @@ class Temperature:
 
 
 @dataclass
+class TemperatureNote:
+    """Why there is no temperature, or a caution about the one given."""
+
+    reasonCode: ReasonCode
+    text: str
+
+
+@dataclass
 class TrainAlternative:
     number: str
     from_: str
@@ -401,6 +411,7 @@ class JourneyAssessment:
     spoken: Spoken
     constants: list[Constant]
     sources: list[SourceRef]
+    temperatureNote: TemperatureNote | None = opt()
 
 
 @dataclass

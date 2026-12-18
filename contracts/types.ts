@@ -475,6 +475,8 @@ export type ReasonCode =
   | "receiver-should-wait"
   | "airport-far" // nearest reporting airport is far from this stop
   | "airport-reports-rarely"
+  | "no-airport" // v2.6
+  | "no-temperature-report" // v2.6
   | "sample-data";
 
 export interface EstimateInput {
@@ -727,6 +729,9 @@ export interface JourneyAssessment {
   weakestLink: WeakestLink | null;
   routeFog: RouteFogStop[];
   temperature: Temperature | null; // at the origin's nearest reporting airport
+  /** v2.6: why `temperature` is null (airport silent for 3 h, no temperature in its report, no airport), or a caution
+   *  when it comes from a far airport. */
+  temperatureNote?: { reasonCode: ReasonCode; text: string };
   recommendedMove: Move;
   otherMoves: Move[]; // ranked
   /** Scheduled departure minus advised arrival at the station; label "estimate". */

@@ -336,6 +336,7 @@ def test_api_parse_text_upload_voice_speak(services: Services) -> None:
     assert up.status_code == 200, up.text
     body = up.json()
     assert body["input"] == "pdf" and body["sources"][0]["id"] == "amazon-textract"
+    assert "recognisedText" not in body  # the read text never comes back, upload or voice
     assert "2345678901" not in up.text and "RAVI" not in up.text
     assert client.post("/api/v2/parse/upload", content=b"x", headers={"content-type": "text/html"}).status_code == 400
 
@@ -345,6 +346,7 @@ def test_api_parse_text_upload_voice_speak(services: Services) -> None:
     assert client.get(f"/api/v2/parse/voice/{job_id}").json()["status"] == "pending"
     done = client.get(f"/api/v2/parse/voice/{job_id}").json()
     assert done["status"] == "done" and done["result"]["input"] == "voice"
+    assert "recognisedText" not in done["result"]
     assert "2345678901" not in json.dumps(done)
 
     a = client.post("/api/v2/assess", json={"journey": to_json(Journey([LEG], 30, "en"))}).json()

@@ -111,3 +111,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - `MoveKind` "take-alternative-train" is not produced for now; alternatives come from `GET /v2/alternatives`.
 - A leg whose live data could not be read in time carries an input "Live train data was not read in time: this leg
   uses the timetable".
+
+## v2.6 (19 Dec 2026): live-test findings
+- `JourneyAssessment.temperatureNote?` and reason codes "no-airport", "no-temperature-report".
+- Spoken text (and the weakest-link sentence) names stations and trains instead of codes; Hindi uses the station's
+  Hindi name when stations.json has one; times in `spoken` are 12-hour ("1:12 am", "रात 1:12").
+- The HTTP API now routes `DELETE /api/v2/watch/{watchId}`.
