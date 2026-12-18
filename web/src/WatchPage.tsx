@@ -5,10 +5,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Lang, WatchView } from "./api/types";
 import { ApiError, api } from "./api/client";
-import { I18nContext, makeT, useI18n } from "./i18n/i18n";
-import type { StringKey } from "./i18n/strings";
+import { I18nContext, dateLabel, makeT, useI18n } from "./i18n/i18n";
+import { pageT } from "./i18n/page";
+import { watchStrings } from "./i18n/pages/watch";
 import { formatIST, istDate } from "./lib/time";
-import { Mark } from "./components/Icons";
+import { Mark, VerdictMark } from "./components/Icons";
+import { Loading } from "./components/State";
 
 const ID = /^[A-Za-z0-9_-]{6,80}$/;
 const TOKEN = /^[A-Za-z0-9_.~-]{16,200}$/;
@@ -89,11 +91,18 @@ export function WatchPage({ mode }: { mode: "confirm" | "stop" }) {
 
   return (
     <I18nContext.Provider value={i18n}>
-      <main className="shell page-narrow stack" aria-busy={phase.p === "loading" || phase.p === "working"}>
-        <a className="wordmark" href="/">
+      <header className="watch-top">
+        <a className="wordmark" href="/" aria-label={pageT(watchStrings, lang)("home")}>
           <Mark />
           <span>{i18n.t("appName")}</span>
         </a>
+      </header>
+      <main id="main" className="page watch" tabIndex={-1} aria-busy={phase.p === "loading" || phase.p === "working"}>
+        <div className="watch-lamps" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+            <i key={i} />
+          ))}
+        </div>
         <Body mode={mode} phase={phase} onConfirm={confirm} onStop={stop} />
       </main>
     </I18nContext.Provider>
@@ -101,68 +110,116 @@ export function WatchPage({ mode }: { mode: "confirm" | "stop" }) {
 }
 
 function Body({ mode, phase, onConfirm, onStop }: { mode: "confirm" | "stop"; phase: Phase; onConfirm: () => void; onStop: () => void }) {
-  const { t } = useI18n();
-  const when = (iso: string | null) => (iso ? `${istDate(iso)} ${formatIST(iso)}` : "");
+  const { lang } = useI18n();
+  const t = pageT(watchStrings, lang);
+  const when = (iso: string | null) => (iso ? `${dateLabel(istDate(iso), lang)}, ${formatIST(iso)}` : "");
+  const home = (
+    <p className="watch-links">
+      <a href="/">{t("open")}</a>
+    </p>
+  );
   switch (phase.p) {
     case "loading":
-      return <div className="skel" style={{ height: 120 }} />;
+      return <Loading text={t("loading")} />;
     case "bad-link":
       return (
-        <section className="panel stack-s" role="alert">
-          <h1 className="lead">{t("watchBadLink")}</h1>
-          <p className="muted">{t("watchBadLinkBody")}</p>
-        </section>
+        <div className="watch-body">
+          <h1 className="page-title watch-title">{t("badLink")}</h1>
+          <div className="state" data-kind="error" role="alert">
+            <p>{t("badLinkBody")}</p>
+          </div>
+          {home}
+        </div>
       );
     case "ready":
     case "working":
       return (
-        <section className="panel stack-s">
-          <h1 className="lead">{mode === "confirm" ? t("watchConfirmTitle") : t("watchStopTitle")}</h1>
-          <p className="muted">{mode === "confirm" ? t("watchConfirmBody") : t("watchStopBody")}</p>
-          <div className="row">
-            <button type="button" className="btn btn-primary" onClick={mode === "confirm" ? onConfirm : onStop} disabled={phase.p === "working"}>
-              {phase.p === "working" ? t("watchSending") : mode === "confirm" ? t("watchConfirmButton") : t("watchStop")}
-            </button>
-          </div>
-        </section>
+        <div className="watch-body">
+          <h1 className="page-title watch-title">{mode === "confirm" ? t("confirmTitle") : t("stopTitle")}</h1>
+          <p className="page-lead">{mode === "confirm" ? t("confirmBody") : t("stopBody")}</p>
+          <button type="button" className="board watch-action" onClick={mode === "confirm" ? onConfirm : onStop} disabled={phase.p === "working"}>
+            {phase.p === "working" ? t("sending") : mode === "confirm" ? t("confirmButton") : t("stopButton")}
+          </button>
+          <p className="note" role="status">
+            {phase.p === "working" ? "" : t("confirmNote")}
+          </p>
+        </div>
       );
-    case "confirmed":
+    case "confirmed": {
+      const v = phase.view;
       return (
-        <section className="panel stack-s" role="status">
-          <h1 className="lead">{t("watchActive")}</h1>
-          <ul className="bullets small">
-            {phase.view.legs.map((l) => (
-              <li key={l.id} className="num">
-                {l.number} {l.from} {formatIST(l.scheduledDep)} → {l.to} {formatIST(l.scheduledArr)}
-              </li>
-            ))}
-          </ul>
-          {phase.view.lastVerdict && <p>{t("watchLastVerdict", { verdict: t(`verdict_${phase.view.lastVerdict}` as StringKey) })}</p>}
-          {phase.view.nextCheckAt && <p className="small muted">{t("watchNextCheck", { time: when(phase.view.nextCheckAt) })}</p>}
-          <p className="small muted">{t("watchEnds", { time: when(phase.view.endsAt) })}</p>
-          <div className="row">
-            <button type="button" className="btn btn-ghost" onClick={onStop}>
-              {t("watchStop")}
-            </button>
+        <>
+          <div className="watch-body" role="status">
+            <h1 className="page-title watch-title">{t("active")}</h1>
+            <p className="page-lead">{t("activeBody")}</p>
+            {v.lastVerdict ? (
+              <p className="watch-verdict" data-v={v.lastVerdict}>
+                <VerdictMark v={v.lastVerdict} />
+                <span>
+                  <span className="sr-only">{t("lastCheck")}: </span>
+                  {t(`verdict_${v.lastVerdict}`)}
+                </span>
+              </p>
+            ) : (
+              <p className="note">{t("notChecked")}</p>
+            )}
+            <div className="watch-facts">
+              {v.nextCheckAt && <p>{t("nextCheck", { time: when(v.nextCheckAt) })}</p>}
+              <p>{t("ends", { time: when(v.endsAt) })}</p>
+            </div>
+            <div>
+              <button type="button" className="outline" onClick={onStop}>
+                {t("stopInstead")}
+              </button>
+            </div>
           </div>
-        </section>
+          {v.legs.length > 0 && (
+            <section className="watch-body" aria-labelledby="watch-trip-h">
+              <h2 id="watch-trip-h" className="watch-trip-h">
+                {t("yourTrip")}
+              </h2>
+              <ol className="watch-legs">
+                {v.legs.map((l) => (
+                  <li key={l.id} className="watch-leg">
+                    <span className="how-node" aria-hidden="true" />
+                    <div>
+                      <p className="watch-leg-num">{l.number}</p>
+                      <p className="watch-leg-times">
+                        {l.from} <span className="time">{formatIST(l.scheduledDep)}</span>
+                        <span aria-hidden="true"> – </span>
+                        <span className="sr-only"> to </span>
+                        {l.to} <span className="time">{formatIST(l.scheduledArr)}</span>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+        </>
       );
+    }
     case "stopped":
       return (
-        <section className="panel stack-s" role="status">
-          <h1 className="lead">{t("watchStopped")}</h1>
-          <p className="muted">{t("watchStoppedBody")}</p>
-          <p>
-            <a href="/">{t("watchBackHome")}</a>
-          </p>
-        </section>
+        <div className="watch-body" role="status">
+          <h1 className="page-title watch-title">{t("stopped")}</h1>
+          <div className="state" data-kind="empty">
+            <p>{t("stoppedBody")}</p>
+          </div>
+          {home}
+        </div>
       );
-    case "error":
+    case "error": {
+      const [title, body] = phase.kind === "gone" ? (["gone", "goneBody"] as const) : phase.kind === "busy" ? (["busy", "busyBody"] as const) : (["error", "errorBody"] as const);
       return (
-        <section className="panel stack-s" role="alert">
-          <h1 className="lead">{phase.kind === "gone" ? t("watchGone") : phase.kind === "busy" ? t("errorBusy") : t("watchError")}</h1>
-          {phase.kind === "gone" && <p className="muted">{t("watchGoneBody")}</p>}
-        </section>
+        <div className="watch-body" role="alert">
+          <h1 className="page-title watch-title">{t(title)}</h1>
+          <div className="state" data-kind="error">
+            <p>{t(body)}</p>
+          </div>
+          {home}
+        </div>
       );
+    }
   }
 }
