@@ -6,8 +6,9 @@ import { Sheet } from "./Sheet";
 
 const LINKS: { view: View; href: string; key: StringKey }[] = [
   { view: "home", href: "/", key: "navTrip" },
+  { view: "station", href: "/station", key: "navStation" },
   { view: "fog", href: "/fog", key: "navFog" },
-  { view: "plan", href: "/plan", key: "navPlan" },
+  { view: "record", href: "/record", key: "navRecord" },
   { view: "rights", href: "/rights", key: "navRights" },
   { view: "how", href: "/how", key: "navHow" },
 ];

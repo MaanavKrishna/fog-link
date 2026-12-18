@@ -9,6 +9,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
+import { RouteFog } from "./RouteFog";
 import { AIRPORT_CITY, Tag, clock, clockText, minutesText, placeName, rangeText } from "./ui";
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
@@ -162,10 +163,10 @@ export function AnswerScreen({
             {t("waitAvoided", { dur: minutesText(a.waitAvoided.minutes, lang) })} <Tag label={a.waitAvoided.label} />
           </p>
         )}
-        {onRoute && a.routeFog.length > 0 && (
-          <button type="button" className="textbtn route-link" onClick={onRoute}>
+        {a.routeFog.length > 0 && (
+          <a className="textbtn route-link" href="#route" onClick={onRoute}>
             {t("fogRoute")}
-          </button>
+          </a>
         )}
         <p className="checked">
           {t("checked", { time: clockText(a.generatedAt, lang) })}{" "}
@@ -174,6 +175,8 @@ export function AnswerScreen({
           </button>
         </p>
       </section>
+
+      <RouteFog a={a} />
 
       <div className="actionbar">
         <button type="button" className="board" onClick={onWatch}>

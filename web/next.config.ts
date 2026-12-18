@@ -26,6 +26,10 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data:",
+  // The spoken answer is an audio file served by the API.
+  `media-src 'self' blob:${api ? ` ${api}` : ""}${isDev ? " http://localhost:*" : ""}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
   `connect-src 'self'${api ? ` ${api}` : ""}${isDev ? " ws: http://localhost:*" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
@@ -39,7 +43,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 

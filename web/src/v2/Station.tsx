@@ -1,0 +1,124 @@
+// Station tonight: one station's late trains in the next few hours, worst delay first.
+import { useEffect, useState } from "react";
+import { place, useI18n } from "../i18n/i18n";
+import { usePageT } from "../i18n/page";
+import { v2Strings } from "../i18n/pages/v2";
+import { v2api } from "./api";
+import { sampleBoard } from "./sample";
+import type { StationBoard, StationHit } from "./types";
+import { Tag, clockText, minutesText } from "./ui";
+
+export function StationTonight({ now }: { now: number }) {
+  const t = usePageT(v2Strings);
+  const { lang } = useI18n();
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<StationHit[]>([]);
+  const [code, setCode] = useState<string | null>(() => new URLSearchParams(location.search).get("code"));
+  const [board, setBoard] = useState<{ s: "idle" } | { s: "loading" } | { s: "ok"; b: StationBoard } | { s: "error" }>({ s: "idle" });
+
+  useEffect(() => {
+    if (q.trim().length < 2) return setHits([]);
+    let live = true;
+    const id = setTimeout(() => {
+      v2api
+        .stations(q.trim(), lang)
+        .then((h) => live && setHits(h.slice(0, 6)))
+        .catch(() => live && setHits([]));
+    }, 300);
+    return () => {
+      live = false;
+      clearTimeout(id);
+    };
+  }, [q, lang]);
+
+  useEffect(() => {
+    if (!code) return;
+    history.replaceState(null, "", `/station?code=${encodeURIComponent(code)}`);
+    if (code === "sample") return setBoard({ s: "ok", b: sampleBoard(now) });
+    let live = true;
+    setBoard({ s: "loading" });
+    v2api
+      .board(code, 4)
+      .then((b) => live && setBoard({ s: "ok", b }))
+      .catch(() => live && setBoard({ s: "error" }));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  const b = board.s === "ok" ? board.b : null;
+  const rows = b ? [...b.trains].sort((x, y) => (y.delayMinutes ?? -1) - (x.delayMinutes ?? -1)) : [];
+  return (
+    <main id="main" className="page v2-page" tabIndex={-1}>
+      <h1 className="page-title">{t("stTitle")}</h1>
+      <p className="page-lead">{t("stLead")}</p>
+      <form className="st-search" role="search" onSubmit={(e) => e.preventDefault()}>
+        <label htmlFor="st-q" className="sr-only">
+          {t("stSearch")}
+        </label>
+        <input id="st-q" className="field-in" value={q} placeholder={t("stSearch")} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
+        {hits.length > 0 && (
+          <ul className="st-hits">
+            {hits.map((h) => (
+              <li key={h.code}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCode(h.code);
+                    setQ("");
+                    setHits([]);
+                  }}
+                >
+                  <span>{lang === "hi" && h.nameHi ? h.nameHi : h.name}</span> <span className="st-code">{h.code}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!code && (
+          <button type="button" className="textbtn" onClick={() => setCode("sample")}>
+            {t("stSample")}
+          </button>
+        )}
+      </form>
+
+      {board.s === "loading" && <p role="status">{t("working")}</p>}
+      {board.s === "error" && <p role="alert">{t("stFailed")}</p>}
+      {b && (
+        <section className="st-board" aria-labelledby="st-h">
+          {b.label === "sample" && <p className="sample-banner">{t("sampleData")}</p>}
+          <h2 id="st-h" className="st-name">
+            {lang === "hi" && b.station.nameHi ? b.station.nameHi : place(b.station.name, lang)}
+          </h2>
+          <p className="st-sum">
+            {b.worstDelayMinutes != null && b.worstDelayMinutes > 0 ? (
+              <>
+                <span className="st-worst time">{minutesText(b.worstDelayMinutes, lang)}</span> {t("stWorst")}
+              </>
+            ) : (
+              t("stNoneLate")
+            )}{" "}
+            <Tag label={b.label} />
+          </p>
+          <p className="st-count">{t("stCount", { late: b.lateCount, all: b.trains.length, h: b.windowHours })}</p>
+          <ol className="st-rows">
+            {rows.map((r) => (
+              <li key={r.number + (r.scheduledArr ?? r.scheduledDep ?? "")} className={`st-row${(r.delayMinutes ?? 0) >= 60 ? " st-late" : ""}`}>
+                <span className="st-num time">{r.number}</span>
+                <span className="st-train">{r.name}</span>
+                <span className="st-when time">{r.scheduledArr ?? r.scheduledDep ? clockText((r.scheduledArr ?? r.scheduledDep)!, lang) : ""}</span>
+                <span className="st-delay time">
+                  {r.state === "cancelled" ? t("stCancelled") : r.delayMinutes == null ? "–" : r.delayMinutes >= 15 ? `+${minutesText(r.delayMinutes, lang)}` : t("onTimeNow")}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p className="tonight-meta">
+            {t("checked", { time: clockText(b.fetchedAt, lang) })} {b.source.label}
+          </p>
+        </section>
+      )}
+    </main>
+  );
+}

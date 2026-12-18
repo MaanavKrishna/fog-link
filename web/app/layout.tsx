@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { en } from "../src/i18n/strings";
 import "@fontsource-variable/anek-latin/wdth.css";
 import "@fontsource-variable/anek-devanagari/wdth.css";
 import "../src/styles/app.css";
@@ -13,13 +14,14 @@ const site = process.env.FOGLINK_SITE_URL ?? "http://localhost:5173";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "Fog Link",
-  description: "Will fog break your trip home? See tomorrow's fog at the hour you change trains or planes in Delhi, and what to do by when.",
-  icons: { icon: "/favicon.svg" },
+  title: { default: en.appName, template: `%s | ${en.appName}` },
+  description: "On a fog night, the real time to leave home for your train or flight, what will slip along the way, and the one best move.",
+  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: en.appName, statusBarStyle: "black-translucent" },
   openGraph: {
-    title: "Fog Link",
-    description: "Tomorrow's fog at the hour you change in Delhi, and what to do by when.",
-    images: [{ url: "/share.png", width: 1200, height: 630, alt: "Fog Link: will fog break your trip home?" }],
+    title: en.appName,
+    description: "On a fog night: when to leave home, and the one best move.",
+    images: [{ url: "/share.png", width: 1200, height: 630, alt: en.appName }],
     type: "website",
   },
   twitter: { card: "summary_large_image", images: ["/share.png"] },
@@ -45,7 +47,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <noscript>
-          <p style={{ padding: 16 }}>Fog Link needs JavaScript to read live fog and your trip.</p>
+          <p style={{ padding: 16 }}>{en.appName} needs JavaScript to read live fog and your trip.</p>
         </noscript>
       </body>
     </html>

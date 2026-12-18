@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ClientApp } from "../../src/ClientApp";
 
-export const metadata: Metadata = { title: "Pick a flight | Fog Link" };
+export const metadata: Metadata = { title: "Pick a flight" };
 
 export default function Page() {
   return <ClientApp view="plan" />;

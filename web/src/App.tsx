@@ -15,6 +15,9 @@ import { FogNowPage } from "./views/FogNowPage";
 import { RightsPage } from "./views/RightsPage";
 import { HowPage } from "./views/HowPage";
 import { V2Home } from "./v2/V2Home";
+import { Receiver } from "./v2/Receiver";
+import { StationTonight } from "./v2/Station";
+import { RecordPage } from "./v2/Record";
 
 type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown & { key: string } } | ({ s: "ok"; key: string } & Shown) | { s: "error"; busy: boolean };
 /** Identity of a trip's legs, so a refresh can keep showing the last result but a new trip cannot. */
@@ -69,7 +72,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
   };
 
   // ---------- trip ----------
-  const hashTrip = useMemo(() => (sharedCode ? decodeTrip(sharedCode) : null) ?? tripFromHash(window.location.hash), [sharedCode]);
+  const hashTrip = useMemo(() => (sharedCode && view !== "receiver" ? decodeTrip(sharedCode) : null) ?? tripFromHash(window.location.hash), [sharedCode, view]);
   const [readOnly, setReadOnly] = useState(!!hashTrip);
   const [trip, setTrip] = useState<SavedTrip | null>(() => hashTrip ?? loadSavedTrip());
   const [assess, setAssess] = useState<AssessState>({ s: "idle" });
@@ -265,7 +268,13 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
           </p>
         )}
 
-        {view !== "home" ? (
+        {view === "receiver" && sharedCode ? (
+          <Receiver code={sharedCode} now={now} />
+        ) : view === "station" ? (
+          <StationTonight now={now} />
+        ) : view === "record" ? (
+          <RecordPage />
+        ) : view !== "home" && view !== "receiver" ? (
           <PageView
             view={view}
             props={{
@@ -276,7 +285,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
             }}
           />
         ) : V2 ? (
-          <V2Home now={now} onWatch={() => {}} onShare={() => {}} />
+          <V2Home now={now} />
         ) : trip ? (
           <>
             {readOnly && <p className="sr-only">{t("sharedTrip")}</p>}
@@ -306,7 +315,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
 /** The whole-trip screens own the home route. */
 const V2 = true;
 
-function PageView({ view, props }: { view: Exclude<View, "home">; props: PageProps }) {
+function PageView({ view, props }: { view: Exclude<View, "home" | "station" | "record" | "receiver">; props: PageProps }) {
   if (view === "plan") return <PlanPage {...props} />;
   if (view === "fog") return <FogNowPage {...props} />;
   if (view === "rights") return <RightsPage {...props} />;

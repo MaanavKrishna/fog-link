@@ -1,0 +1,113 @@
+// Receiver view (/t/[code]): for the person meeting the traveller. Arrival range, and their own leave-at time
+// from their minutes to the station or airport. Nothing personal: no names, no trip details beyond the place.
+import { useEffect, useState } from "react";
+import { place, useI18n } from "../i18n/i18n";
+import { usePageT } from "../i18n/page";
+import { v2Strings } from "../i18n/pages/v2";
+import { Lamps } from "../components/Lamps";
+import { v2api } from "./api";
+import { sampleReceiver } from "./sample";
+import type { ReceiverView } from "./types";
+import { AIRPORT_CITY, Tag, clock, clockText, rangeText } from "./ui";
+
+const KEY = "foglink.v2.receiverMinutes";
+
+export function Receiver({ code, now }: { code: string; now: number }) {
+  const t = usePageT(v2Strings);
+  const { lang } = useI18n();
+  const [mins, setMins] = useState<number>(() => Number(localStorage.getItem(KEY)) || 30);
+  const [view, setView] = useState<{ s: "loading" } | { s: "ok"; v: ReceiverView } | { s: "gone" } | { s: "error" }>({ s: "loading" });
+  const sample = code === "sample";
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, String(mins));
+    } catch {
+      /* ignore */
+    }
+    if (sample) return setView({ s: "ok", v: sampleReceiver(now) });
+    let live = true;
+    const load = () =>
+      v2api
+        .receiver(code, mins, lang)
+        .then((v) => live && setView({ s: "ok", v }))
+        .catch((e) => live && setView({ s: e?.status === 404 ? "gone" : "error" }));
+    const id = setTimeout(load, 250); // wait for the stepper to settle
+    const every = setInterval(load, 5 * 60_000);
+    return () => {
+      live = false;
+      clearTimeout(id);
+      clearInterval(every);
+    };
+    // the language a link was opened in is enough; the screen words it from the fields
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, mins, sample]);
+
+  if (view.s !== "ok")
+    return (
+      <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
+        <div className="v2-state" role={view.s === "loading" ? "status" : "alert"}>
+          {view.s === "loading" ? <p>{t("working")}</p> : <h1>{view.s === "gone" ? t("rxGone") : t("answerFailed")}</h1>}
+          {view.s !== "loading" && <p>{view.s === "gone" ? t("rxGoneSub") : t("answerFailedSub")}</p>}
+        </div>
+      </main>
+    );
+  const v = view.v;
+  const where = place(v.placeName ?? AIRPORT_CITY[v.place] ?? v.place, lang);
+  const isAir = v.place.length === 3 && !!AIRPORT_CITY[v.place];
+  const leave = v.leaveAt ? clock(v.leaveAt.likely, lang) : null;
+  return (
+    <main id="main" className="v2-answer rx" tabIndex={-1}>
+      <div className="stage-wrap answer-stage">
+        <Lamps visibilityM={null} variant={isAir ? "airport" : "station"} board={{ en: v.placeName ?? v.place, hi: place(v.placeName ?? v.place, "hi") }} className="stage" />
+      </div>
+      <section className="leave" aria-labelledby="answer-title">
+        {sample && (
+          <p className="sample-banner">
+            <span>{t("sampleData")}</span>
+          </p>
+        )}
+        <p className="kicker">{t("rxFor", { place: where })}</p>
+        <h1 id="answer-title" className="leave-title" tabIndex={-1}>
+          {leave ? (
+            lang === "hi" ? (
+              <span className="leave-big">
+                <span className="leave-part">{leave.part}</span> <span className="leave-time time">{leave.time}</span> <span className="leave-word">पर निकलिए</span>
+              </span>
+            ) : (
+              <span className="leave-big">
+                <span className="leave-word">Leave at</span> <span className="leave-time time">{leave.time}</span>
+                <span className="leave-part">{leave.part}</span>
+              </span>
+            )
+          ) : (
+            <span className="leave-not">{t("rxNoTime")}</span>
+          )}
+        </h1>
+        {v.arrival && (
+          <p className="leave-range">
+            {t("rxArrives", rangeText(v.arrival, lang))} <Tag label={v.arrival.label} />
+          </p>
+        )}
+        <div className="home-min rx-min">
+          <span id="rx-m">{t("rxMinutes", { place: where })}</span>
+          <div className="stepper" role="group" aria-labelledby="rx-m">
+            <button type="button" aria-label={t("less")} onClick={() => setMins((m) => Math.max(5, m - 5))}>
+              −
+            </button>
+            <output aria-live="polite" className="time">
+              {t("minutes", { n: mins })}
+            </output>
+            <button type="button" aria-label={t("more")} onClick={() => setMins((m) => Math.min(240, m + 5))}>
+              +
+            </button>
+          </div>
+        </div>
+        <p className="checked">
+          {t("checked", { time: clockText(v.updatedAt, lang) })} {t("rxRefresh")}
+        </p>
+        <p className="privacy-line">{t("rxPrivate")}</p>
+      </section>
+    </main>
+  );
+}

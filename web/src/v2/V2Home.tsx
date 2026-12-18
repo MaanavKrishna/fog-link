@@ -11,6 +11,7 @@ import type { Journey, JourneyAssessment, JourneyLeg } from "./types";
 import type { AirportFog } from "../api/types";
 import { api } from "../api/client";
 import { STRIP_AIRPORTS } from "./Tonight";
+import { ShareSheet, WatchSheet } from "./Keep";
 
 const KEY = "foglink.v2.trip";
 
@@ -38,7 +39,7 @@ export function toJourney(s: StartInput, lang: "en" | "hi"): Journey {
 
 type State = { s: "idle" } | { s: "loading" } | { s: "ok"; a: JourneyAssessment } | { s: "error" };
 
-export function V2Home({ now, onWatch, onShare }: { now: number; onWatch: (a: JourneyAssessment) => void; onShare: (a: JourneyAssessment) => void }) {
+export function V2Home({ now }: { now: number }) {
   const { lang } = useI18n();
   const t = usePageT(v2Strings);
   const reader = useMemo(() => makeReader(lang), [lang]);
@@ -49,6 +50,7 @@ export function V2Home({ now, onWatch, onShare }: { now: number; onWatch: (a: Jo
   );
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState<State>({ s: "idle" });
+  const [sheet, setSheet] = useState<"watch" | "share" | null>(null);
   const [cities, setCities] = useState<AirportFog[] | null>(null);
   const showStart = !trip || editing;
   useEffect(() => {
@@ -116,21 +118,33 @@ export function V2Home({ now, onWatch, onShare }: { now: number; onWatch: (a: Jo
         }}
       />
     );
-  if (answer.s === "ok")
+  if (answer.s === "ok") {
+    const journey = toJourney(trip, lang);
     return (
-      <AnswerScreen
-        a={answer.a}
-        audioUrl={v2api.speakUrl(answer.a.spoken.audioKey, lang)}
-        onEdit={() => {
-          if (trip.sample) {
-            setTrip(null);
-            history.replaceState(null, "", "/");
-          } else setEditing(true);
-        }}
-        onWatch={() => onWatch(answer.a)}
-        onShare={() => onShare(answer.a)}
-      />
+      <>
+        <AnswerScreen
+          a={answer.a}
+          audioUrl={v2api.speakUrl(answer.a.spoken.audioKey, lang)}
+          onEdit={() => {
+            if (trip.sample) {
+              setTrip(null);
+              history.replaceState(null, "", "/");
+            } else setEditing(true);
+          }}
+          onWatch={() => setSheet("watch")}
+          onShare={() => setSheet("share")}
+        />
+        <WatchSheet open={sheet === "watch"} onClose={() => setSheet(null)} journey={journey} sample={trip.sample} />
+        <ShareSheet
+          open={sheet === "share"}
+          onClose={() => setSheet(null)}
+          journey={journey}
+          sample={trip.sample}
+          arrivalPlace={answer.a.receiver?.place ?? ""}
+        />
+      </>
     );
+  }
   return (
     <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
       {answer.s === "error" ? (
