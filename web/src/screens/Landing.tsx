@@ -172,6 +172,7 @@ export function Landing({
               {live.at?.point.visibilityM != null && (
                 <span className="cap-big">{t("liveVis", { vis: vis(live.at.point.visibilityM, lang), band: bandWord(live.at.point.band, lang) })}</span>
               )}
+              {!live.morning && <span className="cap-meta">{t("liveWorstNote")}</span>}
               <span className="cap-meta">
                 {live.del.visibilityM != null && live.del.observedAt ? `${t("liveNow", { vis: vis(live.del.visibilityM, lang), time: formatIST(live.del.observedAt) })} ` : ""}
                 <button type="button" className="textbtn" onClick={() => setSources(true)}>
