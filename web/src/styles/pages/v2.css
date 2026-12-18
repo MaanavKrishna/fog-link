@@ -1087,3 +1087,5 @@ h2[tabindex="-1"]:focus {
 .fogrec-notShown .fogrec-verdict { color: var(--tight-text); }
 .fogrec-tooFew .fogrec-verdict { color: var(--ink-2); }
 .fogrec-counts { color: var(--ink-2); }
+/* The composer is a surface of its own: the scene never shows through what someone is typing. */
+.composer { background: var(--bg-raised); }
