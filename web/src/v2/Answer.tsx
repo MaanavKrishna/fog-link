@@ -10,7 +10,7 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
-import { AIRPORT_CITY, Tag, clock, clockText, minutesText, placeName, rangeText } from "./ui";
+import { AIRPORT_CITY, Tag, boardName, clock, clockText, minutesText, placeName, rangeText } from "./ui";
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
 
@@ -36,7 +36,7 @@ export function AnswerScreen({
   const legs = a.journey.legs;
   const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
   const scene = first?.kind === "flight" ? "airport" : "station";
-  const board = first ? { en: placeName(first, "from", "en"), hi: placeName(first, "from", "hi") } : undefined;
+  const board = first ? { en: boardName(placeName(first, "from", "en")), hi: boardName(placeName(first, "from", "hi")) } : undefined;
   const lh = a.leaveHome;
   const weakH = a.weakestLink?.handover ? a.handovers.find((h) => h.fromLegId === a.weakestLink!.handover!.fromLegId && h.toLegId === a.weakestLink!.handover!.toLegId) : undefined;
   const firstStop = a.routeFog[0];
@@ -204,6 +204,7 @@ function Speak({ url, lang }: { url: string | null; lang: Lang }) {
   const t = usePageT(v2Strings);
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
   if (!url)
     return (
       <p className="speak speak-off">
@@ -220,6 +221,7 @@ function Speak({ url, lang }: { url: string | null; lang: Lang }) {
         onClick={() => {
           const el = ref.current;
           if (!el) return;
+          setFailed(false);
           if (el.paused) el.play().catch(() => setPlaying(false));
           else el.pause();
         }}
@@ -227,7 +229,15 @@ function Speak({ url, lang }: { url: string | null; lang: Lang }) {
         {playing ? <PauseIcon /> : <PlayIcon />}
         <span>{t("hear")}</span>
       </button>
-      <audio ref={ref} src={url} preload="none" lang={lang} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} />
+      <audio ref={ref} src={url} preload="none" lang={lang} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)} onError={() => {
+        setPlaying(false);
+        setFailed(true);
+      }} />
+      {failed && (
+        <p className="speak-fail" role="alert">
+          {t("hearFailed")}
+        </p>
+      )}
     </>
   );
 }

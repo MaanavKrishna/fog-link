@@ -87,3 +87,8 @@ export const AIRPORT_CITY: Record<string, string> = {
 export function dayText(iso: string, lang: Lang): string {
   return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 }
+
+/** A station's name short enough for the name board in the scene: "Lucknow Charbagh" becomes "Lucknow". */
+export function boardName(name: string): string {
+  return name.length > 12 ? name.split(/\s+/)[0] : name;
+}

@@ -761,51 +761,6 @@ html[lang="hi"] .leave-word {
   gap: var(--s-2);
 }
 
-/* ---------- wide screens ---------- */
-@media (min-width: 1024px) {
-  .v2-start {
-    padding-top: var(--s-8);
-  }
-  .v2-answer {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    column-gap: var(--s-8);
-    padding: 0 0 var(--s-8);
-  }
-  .answer-stage {
-    grid-column: 1 / -1;
-    height: clamp(300px, 42svh, 440px);
-  }
-  .leave {
-    grid-column: 1;
-    padding-left: max(var(--gutter), 5vw);
-    margin-top: -150px;
-  }
-  .move {
-    grid-column: 1;
-    padding-left: max(var(--gutter), 5vw);
-    border-top: 0;
-  }
-  .door {
-    grid-column: 2;
-    grid-row: 2 / span 3;
-    margin-top: -40px;
-    padding: var(--s-5) max(var(--gutter), 5vw) 0 0;
-    border-top: 0;
-    position: relative;
-    align-self: start;
-  }
-  .v2-answer .actionbar {
-    grid-column: 1;
-    position: static;
-    padding: var(--s-5) 0 0 max(var(--gutter), 5vw);
-    border: 0;
-    background: none;
-    max-width: 34rem;
-  }
-  .v2-answer .actionbar::before { display: none; }
-}
-
 /* ---------- Start: the scene and tonight's strip ---------- */
 .v2-start {
   padding-top: 0;
@@ -816,11 +771,6 @@ html[lang="hi"] .leave-word {
 }
 .start-head {
   position: relative;
-}
-@media (min-width: 1024px) {
-  .v2-start { padding-top: 0; max-width: none; padding-inline: 0; }
-  .v2-start > :not(.start-stage) { width: min(40rem, 100% - 2 * var(--gutter)); margin-inline: auto; }
-  .start-stage { margin: 0 0 -120px; height: clamp(300px, 40svh, 420px); }
 }
 .tonight {
   display: grid;
@@ -951,9 +901,6 @@ h2[tabindex="-1"]:focus {
 .stop-fog { font-size: var(--t-15); }
 .stop-src { font-size: var(--t-13); color: var(--ink-2); }
 .built li { font-size: var(--t-15); }
-@media (min-width: 1024px) {
-  .route { grid-column: 2; border-top: 0; padding-right: max(var(--gutter), 5vw); padding-left: 0; }
-}
 
 /* ---------- keep watching, send ---------- */
 .keep {
@@ -1065,3 +1012,48 @@ h2[tabindex="-1"]:focus {
 
 .rx-min { margin-top: var(--s-4); }
 .rx .kicker { margin-bottom: calc(-1 * var(--s-2)); }
+
+/* Content sits above the scene. */
+.v2-start > :not(.stage-wrap),
+.v2-answer > :not(.stage-wrap):not(.actionbar) {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------- wide screens: the scene fills the window (app.css); words sit in the left column ---------- */
+@media (min-width: 1024px) {
+  .v2-start,
+  .v2-answer {
+    display: grid;
+    width: min(42rem, 46vw);
+    max-width: none;
+    margin: 0;
+    padding: 128px 0 var(--s-8) var(--gutter);
+  }
+  .start-stage,
+  .answer-stage {
+    margin: 0;
+    height: auto;
+  }
+  .leave {
+    margin-top: 0;
+    padding: 0;
+  }
+  .move,
+  .door,
+  .route {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .v2-answer .actionbar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding: var(--s-4) 0;
+    border: 0;
+    background: var(--bg);
+  }
+  .v2-answer .actionbar::before { display: block; }
+  .v2-answer .actionbar .board { flex: 0 1 22rem; }
+}
+.speak-fail { flex-basis: 100%; font-size: var(--t-15); color: var(--tight-text); }

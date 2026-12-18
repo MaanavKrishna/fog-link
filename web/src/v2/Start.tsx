@@ -222,14 +222,14 @@ export function Start({
 
       {status.s === "failed" && (
         <section className="read-fail" role="alert">
-          <h2>{t("noneTitle")}</h2>
-          <p>{t("noneSub")}</p>
+          <h2>{status.via === "file" ? t("fileFailed") : status.via === "voice" ? t("voiceFailed") : t("textFailed")}</h2>
+          <p>{t("failedSub")}</p>
         </section>
       )}
 
       {r && (
         <section className="understood" aria-labelledby="understood" >
-          {r.legs.length === 0 || lowConfidence || missing.length > 0 ? (
+          {r.legs.length === 0 || missing.length > 0 ? (
             <div className="read-partial">
               <h2 id="understood" tabIndex={-1}>
                 {r.legs.length === 0 ? t("noneTitle") : t("partialTitle")}
@@ -244,7 +244,7 @@ export function Start({
             </div>
           ) : (
             <h2 id="understood" tabIndex={-1} className="understood-title">
-              {sample ? t("understoodSample") : t("understood")}
+              {sample ? t("understoodSample") : lowConfidence ? t("understoodCheck") : t("understood")}
             </h2>
           )}
 
@@ -262,6 +262,12 @@ export function Start({
                       {(s.kind === "train" || s.kind === "flight") && (
                         <span className="chip-sub">
                           {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
+                          {(s.kind === "train" || s.kind === "flight") && !s.scheduledDep && s.date && (
+                            <>
+                              <br />
+                              {dayText(`${s.date}T12:00:00+05:30`, lang)}
+                            </>
+                          )}
                           {(s.kind === "train" || s.kind === "flight") && s.scheduledDep && (
                             <>
                               <br />

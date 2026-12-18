@@ -13,6 +13,7 @@ export function StationTonight({ now }: { now: number }) {
   const { lang } = useI18n();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<StationHit[]>([]);
+  const [searchDown, setSearchDown] = useState(false);
   const [code, setCode] = useState<string | null>(() => new URLSearchParams(location.search).get("code"));
   const [board, setBoard] = useState<{ s: "idle" } | { s: "loading" } | { s: "ok"; b: StationBoard } | { s: "error" }>({ s: "idle" });
 
@@ -22,8 +23,16 @@ export function StationTonight({ now }: { now: number }) {
     const id = setTimeout(() => {
       v2api
         .stations(q.trim(), lang)
-        .then((h) => live && setHits(h.slice(0, 6)))
-        .catch(() => live && setHits([]));
+        .then((h) => {
+          if (!live) return;
+          setHits(h.slice(0, 6));
+          setSearchDown(false);
+        })
+        .catch(() => {
+          if (!live) return;
+          setHits([]);
+          setSearchDown(true);
+        });
     }, 300);
     return () => {
       live = false;
@@ -76,6 +85,7 @@ export function StationTonight({ now }: { now: number }) {
             ))}
           </ul>
         )}
+        {searchDown && <p role="alert">{t("stSearchDown")}</p>}
         {!code && (
           <button type="button" className="textbtn" onClick={() => setCode("sample")}>
             {t("stSample")}

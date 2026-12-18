@@ -8,7 +8,7 @@ import { Lamps } from "../components/Lamps";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Tag, clock, clockText, rangeText } from "./ui";
+import { AIRPORT_CITY, Tag, boardName, clock, clockText, rangeText } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -53,13 +53,13 @@ export function Receiver({ code, now }: { code: string; now: number }) {
       </main>
     );
   const v = view.v;
-  const where = place(v.placeName ?? AIRPORT_CITY[v.place] ?? v.place, lang);
+  const where = place(v.placeName ?? AIRPORT_CITY[v.place] ?? v.place, lang) || t("rxTheStation");
   const isAir = v.place.length === 3 && !!AIRPORT_CITY[v.place];
   const leave = v.leaveAt ? clock(v.leaveAt.likely, lang) : null;
   return (
     <main id="main" className="v2-answer rx" tabIndex={-1}>
       <div className="stage-wrap answer-stage">
-        <Lamps visibilityM={null} variant={isAir ? "airport" : "station"} board={{ en: v.placeName ?? v.place, hi: place(v.placeName ?? v.place, "hi") }} className="stage" />
+        <Lamps visibilityM={null} variant={isAir ? "airport" : "station"} board={v.place ? { en: boardName(v.placeName ?? v.place), hi: boardName(place(v.placeName ?? v.place, "hi")) } : undefined} className="stage" />
       </div>
       <section className="leave" aria-labelledby="answer-title">
         {sample && (
