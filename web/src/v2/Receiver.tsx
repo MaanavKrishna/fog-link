@@ -10,7 +10,7 @@ import { sampleReceiver } from "./sample";
 import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, otherDay, rangeText } from "./ui";
+import { AIRPORT_CITY, Credits, Tag, boardName, clock, clockText, dayText, otherDay, rangeText } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -97,9 +97,18 @@ export function Receiver({ code, now }: { code: string; now: number }) {
             <span className="leave-not">{t("rxNoTime")}</span>
           )}
         </h1>
+        {v.arrival && v.leaveAt && (
+          <p className="leave-range">
+            {t("rxForLikely", { time: clockText(v.arrival.likely, lang) })} <Tag label={v.arrival.label} />
+          </p>
+        )}
+        {v.arrival && v.leaveAt && !isPoint(v.arrival) && v.leaveAt.earliest !== v.leaveAt.likely && (
+          <p className="rx-early">{t("rxEarly", { arr: clockText(v.arrival.earliest, lang), leave: clockText(v.leaveAt.earliest, lang) })}</p>
+        )}
         {v.arrival && (
           <p className="leave-range">
-            {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))} <Tag label={v.arrival.label} />
+            {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))}{" "}
+            {!v.leaveAt && <Tag label={v.arrival.label} />}
           </p>
         )}
         <div className="home-min rx-min">
@@ -125,6 +134,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
           )}
         </p>
         <p className="privacy-line">{t("rxPrivate")}</p>
+        <Credits sources={v.sources} />
       </section>
     </main>
   );

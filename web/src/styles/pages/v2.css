@@ -1094,3 +1094,8 @@ h2[tabindex="-1"]:focus {
 .temp-note { flex-basis: 100%; font-size: var(--t-15); color: var(--ink-2); }
 .read-notes { list-style: none; display: grid; gap: var(--s-1); padding-left: var(--s-3); border-left: 3px solid var(--tight); font-size: var(--t-15); }
 .leave-day { font-size: var(--t-20); font-weight: 640; color: var(--leave-ink); }
+.rx-early { font-size: var(--t-17); font-weight: 600; padding: var(--s-2) var(--s-3); border-left: 3px solid var(--tight); }
+.credits { display: grid; gap: var(--s-1); font-size: var(--t-13); color: var(--ink-2); }
+.credits-k { font-weight: 640; }
+.credits ul { list-style: none; display: grid; gap: 2px; }
+.credits a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }

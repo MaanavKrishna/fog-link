@@ -27,7 +27,7 @@ async function voice(b: Blob, lang: Lang): Promise<ParseResult> {
   const until = Date.now() + 60_000;
   while (job.status === "pending" && Date.now() < until) {
     await wait(3000);
-    job = await apiHttp<VoiceJob>("GET", `/v2/parse/voice/${encodeURIComponent(job.jobId)}`);
+    job = await apiHttp<VoiceJob>("GET", `/v2/parse/voice/${encodeURIComponent(job.jobId)}?lang=${lang}`);
   }
   if (job.status !== "done" || !job.result) throw new ApiError(job.error ?? "voice failed", 422);
   return job.result;

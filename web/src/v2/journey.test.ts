@@ -72,3 +72,18 @@ describe("Hindi station names", () => {
     expect(place("Shahjahanpur Jn", "hi")).toBe("शाहजहाँपुर जं.");
   });
 });
+
+import { readFileSync } from "node:fs";
+import { v2Strings } from "../i18n/pages/v2";
+describe("every reason code in the contract has wording", () => {
+  it("in English and Hindi", () => {
+    const src = readFileSync(new URL("../../../contracts/types.ts", import.meta.url), "utf8");
+    const union = /export type ReasonCode =([\s\S]*?);/.exec(src)![1];
+    const codes = [...union.matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
+    expect(codes.length).toBeGreaterThan(20);
+    for (const c of codes) {
+      expect(v2Strings.en, c).toHaveProperty(`rc_${c}`);
+      expect(v2Strings.hi, c).toHaveProperty(`rc_${c}`);
+    }
+  });
+});

@@ -7,7 +7,7 @@ import { v2api } from "./api";
 import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { StationBoard, StationHit } from "./types";
-import { Tag, clockText, dayText, minutesText } from "./ui";
+import { Credits, Tag, clockText, dayText, minutesText } from "./ui";
 
 export function StationTonight({ now }: { now: number }) {
   const t = usePageT(v2Strings);
@@ -130,9 +130,8 @@ export function StationTonight({ now }: { now: number }) {
               </li>
             ))}
           </ol>
-          <p className="tonight-meta">
-            {t("checked", { time: clockText(b.fetchedAt, lang) })} {b.source.label}
-          </p>
+          <p className="tonight-meta">{t("checked", { time: clockText(b.fetchedAt, lang) })}</p>
+          <Credits sources={b.sources ?? [b.source]} />
         </section>
       )}
     </main>

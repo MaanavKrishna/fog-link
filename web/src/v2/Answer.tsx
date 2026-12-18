@@ -11,7 +11,7 @@ import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons"
 import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
 import { headlineAndMove, isPoint } from "./journey";
-import { AIRPORT_CITY, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
+import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
 const TEMP_MAX_AGE = 3 * 3600_000;
@@ -230,6 +230,9 @@ export function AnswerScreen({
       </section>
 
       <RouteFog a={a} />
+      <section className="route">
+        <Credits sources={[...a.sources, ...a.routeFog.flatMap((s) => s.sources)]} />
+      </section>
 
       <div className="actionbar">
         <button type="button" className="board" onClick={onWatch}>

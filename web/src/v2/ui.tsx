@@ -1,5 +1,5 @@
 // Small pieces shared by the whole-trip screens: the source label every number carries, and time wording.
-import type { JourneyLeg, Label, Lang, TimeRange } from "./types";
+import type { JourneyLeg, Label, Lang, SourceRef, TimeRange } from "./types";
 import { place } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -110,4 +110,30 @@ export function placeLabel(p: string, legs: JourneyLeg[], lang: Lang): string {
 export function otherDay(iso: string, now: number): boolean {
   const d = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
   return d(Date.parse(iso)) !== d(now);
+}
+
+/** Every source credit the API sends, each once, linked when it has an address. Sample data is labelled elsewhere. */
+export function Credits({ sources }: { sources: SourceRef[] | undefined }) {
+  const t = usePageT(v2Strings);
+  const seen = new Set<string>();
+  const list = (sources ?? []).filter((s) => s.freshness !== "sample" && !seen.has(s.label) && seen.add(s.label));
+  if (list.length === 0) return null;
+  return (
+    <div className="credits">
+      <p className="credits-k">{t("sources")}</p>
+      <ul lang="en">
+        {list.map((s) => (
+          <li key={s.label}>
+            {s.url ? (
+              <a href={s.url} target="_blank" rel="noreferrer">
+                {s.label}
+              </a>
+            ) : (
+              s.label
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
