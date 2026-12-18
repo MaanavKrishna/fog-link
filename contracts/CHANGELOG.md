@@ -136,3 +136,7 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   side; a 5-minute keep-warm event `{ "foglink-warm": true }` to the API function makes no outside data call.
 - Renamed station codes now come from `data/out/station_code_aliases.json` (51 evidence-backed pairs), plus ALD ->
   PRYJ, which is ours and not confirmed by the data pipeline's sources.
+- `GET /v2/parse/voice/:jobId?lang=` (optional): notes follow the asked language; without it, the language heard.
+- Hindi sentences use Hindi airport city names (backend/src/foglink/v2/airport_names.py).
+- `ReceiverView.text` states the rule: leave at `leaveAt.likely` for the likely arrival (`arrival.likely`), or at
+  `leaveAt.earliest` not to miss an arrival as early as `arrival.earliest`.

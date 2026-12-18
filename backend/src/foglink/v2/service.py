@@ -344,7 +344,14 @@ def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lan
             latest=arrival.latest[11:16],
         )
         if leave_at is not None:
-            text += t(lang, "recv.leave", earliest=leave_at.earliest[11:16], latest=leave_at.latest[11:16])
+            text += t(
+                lang,
+                "recv.leave",
+                for_likely=leave_at.likely[11:16],
+                likely=arrival.likely[11:16],
+                earliest=arrival.earliest[11:16],
+                for_earliest=leave_at.earliest[11:16],
+            )
     return ReceiverView(
         code=code,
         place=r.place if r else "",

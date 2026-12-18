@@ -66,7 +66,9 @@ def test_official_forecast_supersedes_the_odds() -> None:
 @pytest.mark.parametrize("lang", ["en", "hi"])
 def test_airport_sentence_parts(lang: str) -> None:
     stop = describe(_stop("climatology"), lang)  # type: ignore[arg-type]
-    assert stop.airportText is not None and "Pantnagar" in stop.airportText and "73" in stop.airportText
+    city = "Pantnagar" if lang == "en" else "पंतनगर"  # Hindi sentences use the Hindi city name
+    assert stop.airportText is not None and city in stop.airportText and "73" in stop.airportText
+    assert "Pantnagar" not in stop.airportText or lang == "en"
     assert "Airport airport" not in stop.airportText and stop.airportText.rstrip().endswith(
         "." if lang == "en" else "।"
     )

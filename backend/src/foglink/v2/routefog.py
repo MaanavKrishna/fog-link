@@ -14,6 +14,7 @@ from datetime import datetime, timedelta
 
 from foglink.engine.contract import Airport, AirportFog, FogBand, FogClimatology, Lang, SourceRef, Station
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
+from foglink.v2.airport_names import airport_city
 from foglink.v2.estimate import USUAL_FOG_PCT
 from foglink.v2.model import AirportRef, ForecastFog, LiveFog, ReasonCode, RouteFogStop, TimeRange
 from foglink.v2.text import t
@@ -233,7 +234,8 @@ def describe(stop: RouteFogStop, lang: Lang) -> RouteFogStop:
     """Sentences the app can show as they are: where the fog figure comes from, and one per caveat."""
 
     def city(a: AirportRef) -> str:
-        return a.city or a.name.removesuffix(" Airport").removesuffix(" International")
+        english = a.city or a.name.removesuffix(" Airport").removesuffix(" International")
+        return airport_city(a.iata, english, lang)
 
     parts = []
     if stop.airport is not None and stop.distanceKm is not None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -641,3 +642,36 @@ def test_delete_stops_the_execution(services: Services) -> None:
     assert r.status_code == 204
     assert stopped == [f"arn:aws:states:ap-south-1:1:execution:x:watch-{w['id']}"]
     assert nw.check(w["id"])["done"] is True
+
+
+def test_voice_notes_follow_the_asked_language(services: Services) -> None:
+    class Silent(FakeTranscribe):
+        def get_transcription_job(self, TranscriptionJobName: str) -> dict[str, Any]:
+            job = self.jobs[TranscriptionJobName]
+            self.s3.objects[job["out"]] = json.dumps(
+                {"results": {"transcripts": [{"transcript": "hello there"}]}}
+            ).encode()
+            return {
+                "TranscriptionJob": {
+                    "TranscriptionJobStatus": "COMPLETED",
+                    "LanguageCode": "en-IN",
+                    "Media": {"MediaFileUri": job["in"]},
+                }
+            }
+
+    s3 = FakeS3()
+    media = Media(bucket="media", textract=FakeTextract(), transcribe=Silent(s3), polly=FakePolly(), s3=s3)
+    client = _client(services, media)
+    job = client.post("/api/v2/parse/voice", content=b"webm", headers={"content-type": "audio/webm"}).json()["jobId"]
+    done = client.get(f"/api/v2/parse/voice/{job}?lang=hi").json()
+    notes = done["result"]["notes"]
+    assert notes and all(re.search(r"[\u0900-\u097F]", n) for n in notes)  # heard as English, asked in Hindi
+
+
+def test_receiver_text_names_the_rule(services: Services) -> None:
+    client = _client(services, fake_media())
+    code = client.post("/api/v2/share", json={"journey": to_json(Journey([LEG], 30, "en"))}).json()["code"]
+    v = client.get(f"/api/v2/share/{code}?travel=30").json()
+    likely, earliest = v["arrival"]["likely"][11:16], v["arrival"]["earliest"][11:16]
+    assert f"likely arrival at {likely}" in v["text"] and f"as early as {earliest}" in v["text"]
+    assert v["leaveAt"]["likely"][11:16] in v["text"] and v["leaveAt"]["earliest"][11:16] in v["text"]

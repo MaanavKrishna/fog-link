@@ -23,6 +23,7 @@ from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
+from foglink.v2.airport_names import airport_city
 from foglink.v2.model import (
     AppointmentLegInput,
     Constant,
@@ -755,7 +756,7 @@ def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
         if st is not None:
             return st.name
         airport = deps.data.airports.get(code)
-        return airport.city if airport is not None else code
+        return airport_city(code, airport.city, lang) if airport is not None else code
 
     return name
 
@@ -844,7 +845,7 @@ def _temperature(
             t(lang, "temp.none-near", km=round(FAR_LIMIT_KM), hours=round(RECENT_REPORT_HOURS)),
         )
     af = fog.get(stop.airport.iata)
-    city = stop.airport.city or stop.airport.name
+    city = airport_city(stop.airport.iata, stop.airport.city or stop.airport.name, lang)
     if af is None or not af.rawObservation or not af.observedAt:
         return None, TemperatureNote("no-temperature-report", t(lang, "temp.none", city=city))
     try:

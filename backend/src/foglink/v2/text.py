@@ -222,8 +222,10 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "{place} पर संभावित पहुँच: {likely} ({earliest} से {latest} के बीच)।",
     },
     "recv.leave": {
-        "en": " Leave between {earliest} and {latest} to meet them.",
-        "hi": " मिलने के लिए {earliest} से {latest} के बीच निकलें।",
+        "en": " Leave at {for_likely} to be there for the likely arrival at {likely}; it could be as early as "
+        "{earliest}, so leave at {for_earliest} not to miss them.",
+        "hi": " {likely} की संभावित पहुँच के लिए {for_likely} पर निकलें; ट्रेन {earliest} तक भी पहुँच सकती है, "
+        "इसलिए उन्हें न चूकने के लिए {for_earliest} पर निकलें।",
     },
     "recv.unknown": {"en": "Arrival cannot be estimated yet.", "hi": "पहुँच का अनुमान अभी नहीं लग सकता।"},
     "hours": {"en": "{h} h {m} min", "hi": "{h} घंटे {m} मिनट"},

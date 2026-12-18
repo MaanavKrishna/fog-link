@@ -285,14 +285,15 @@ def register_v2(
         return JSONResponse(to_json(VoiceJob(job, "pending")), status_code=202)
 
     @app.get("/api/v2/parse/voice/{job}")
-    def parse_voice_result(job: str) -> JSONResponse:
+    def parse_voice_result(job: str, lang: Annotated[Lang | None, Query()] = None) -> JSONResponse:
         status, text, language = media().voice_result(job)
         if status == "pending":
             return JSONResponse(to_json(VoiceJob(job, "pending")))
         if status == "failed" or text is None:
             return JSONResponse(to_json(VoiceJob(job, "failed", error="could not transcribe the clip")))
-        lang: Lang = "hi" if (language or "").startswith("hi") else "en"
-        return JSONResponse(to_json(VoiceJob(job, "done", result=_parsed(text, lang, "voice"))))
+        # The asked language decides the notes; without ?lang, the language Transcribe identified.
+        heard: Lang = "hi" if (language or "").startswith("hi") else "en"
+        return JSONResponse(to_json(VoiceJob(job, "done", result=_parsed(text, lang or heard, "voice"))))
 
     @app.get("/api/v2/speak/{key}")
     def speak(key: str, request: Request, lang: LangQuery = "en") -> Response:
