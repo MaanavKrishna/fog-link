@@ -19,7 +19,7 @@ describe("appointmentTime", () => {
   });
 });
 
-import { headlineAndMove } from "./journey";
+import { headlineAndMove, isPoint } from "./journey";
 import { sampleAnswer } from "./sample";
 import recorded from "./recorded/assess_en.json";
 import type { JourneyAssessment } from "./types";
@@ -37,6 +37,14 @@ describe("headline and best move never disagree", () => {
   it("leave by: the headline says leave now, by the move's deadline", () => {
     const a = withMove({ kind: "leave-by", deadline: "2026-12-19T01:20:00+05:30" });
     expect(headlineAndMove(a).headline).toEqual({ state: "by", at: "2026-12-19T01:20:00+05:30" });
+  });
+  it("leave as planned: a calm leave time, never not yet", () => {
+    const { headline } = headlineAndMove(withMove({ kind: "leave-as-planned" }));
+    expect(headline.state).toBe("planned");
+  });
+  it("a range with equal ends is one time", () => {
+    expect(isPoint({ earliest: "2026-12-19T00:25:00+05:30", latest: "2026-12-19T00:25:00+05:30" })).toBe(true);
+    expect(isPoint({ earliest: "2026-12-19T00:25:00+05:30", latest: "2026-12-19T01:12:00+05:30" })).toBe(false);
   });
   it("leave now: the headline says leave now", () => {
     expect(headlineAndMove(withMove({ kind: "leave-now" })).headline).toEqual({ state: "now" });

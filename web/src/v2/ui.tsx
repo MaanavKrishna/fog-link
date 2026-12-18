@@ -105,3 +105,9 @@ export function placeLabel(p: string, legs: JourneyLeg[], lang: Lang): string {
   }
   return place(AIRPORT_CITY[p] ?? p, lang);
 }
+
+/** True when the time falls on a different calendar day (IST) from `now`. */
+export function otherDay(iso: string, now: number): boolean {
+  const d = (t: number) => new Date(t + 5.5 * 3600_000).toISOString().slice(0, 10);
+  return d(Date.parse(iso)) !== d(now);
+}

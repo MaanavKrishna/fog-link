@@ -8,10 +8,10 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
-import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
+import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
-import { headlineAndMove } from "./journey";
-import { AIRPORT_CITY, Tag, boardName, placeLabel, clock, clockText, dayText, minutesText, placeName, rangeText } from "./ui";
+import { headlineAndMove, isPoint } from "./journey";
+import { AIRPORT_CITY, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
 const TEMP_MAX_AGE = 3 * 3600_000;
@@ -51,7 +51,12 @@ export function AnswerScreen({
 
   const { headline, move } = headlineAndMove(a);
   const state = headline.state;
-  const leave = headline.state === "wait" ? clock(headline.at, lang) : null;
+  const leaveAt = headline.state === "wait" || headline.state === "planned" ? headline.at : null;
+  const leave = leaveAt ? clock(leaveAt, lang) : null;
+  // One time, not a range, when the window's ends are the same: then it is a "leave by".
+  const point = !!lh && isPoint(lh.range);
+  const span = (r: { earliest: string; latest: string; likely: string }) =>
+    isPoint(r) ? t("atTime", { time: clockText(r.likely, lang) }) : t("rangeLine", rangeText(r as TimeRange, lang));
   const now = recorded ? Date.parse(a.generatedAt) : Date.now();
 
   return (
@@ -77,8 +82,21 @@ export function AnswerScreen({
             </button>
           </p>
         )}
+        {!sample && !recorded && first && (
+          <p className="trip-line">
+            <span>
+              {first.kind === "train" ? t("stepTrain", { number: first.number }) : t("stepFlight", { number: first.number })},{" "}
+              {t("fromTo", { from: placeName(first, "from", lang), to: placeName(first, "to", lang) })}
+            </span>
+            <button type="button" className="textbtn" onClick={onEdit}>
+              {t("editTrip")}
+            </button>
+          </p>
+        )}
         <h1 id="answer-title" className="leave-title" tabIndex={-1}>
           {state === "wait" && <span className="leave-not">{t("notYet")}</span>}
+          {/* A leave time on another day says which day: 12:25 am is tomorrow night, not an hour ago. */}
+          {leaveAt && otherDay(leaveAt, now) && <span className="leave-day">{dayText(leaveAt, lang)}</span>}
           {state === "unknown" ? (
             <span className="leave-not">{t("noLeave")}</span>
           ) : state === "now" ? (
@@ -88,23 +106,31 @@ export function AnswerScreen({
               <span className="leave-big">{t("leaveNow")}</span>
               <span className="leave-not">{t("leaveByLine", { time: clockText(headline.at, lang) })}</span>
             </>
+          ) : !leave ? (
+            <span className="leave-big">{t("mk_leave-as-planned")}</span>
           ) : lang === "hi" ? (
             <span className="leave-big">
-              <span className="leave-part">{leave!.part}</span> <span className="leave-time time">{leave!.time}</span> <span className="leave-word">पर निकलिए</span>
+              <span className="leave-part">{leave.part}</span> <span className="leave-time time">{leave.time}</span>{" "}
+              <span className="leave-word">{point ? "तक निकलिए" : "पर निकलिए"}</span>
             </span>
           ) : (
             <span className="leave-big">
-              <span className="leave-word">Leave at</span> <span className="leave-time time">{leave!.time}</span>
-              <span className="leave-part">{leave!.part}</span>
+              <span className="leave-word">{point ? "Leave by" : "Leave at"}</span> <span className="leave-time time">{leave.time}</span>
+              <span className="leave-part">{leave.part}</span>
             </span>
           )}
         </h1>
         {headline.state === "wait" && headline.by && (
           <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
         )}
-        {lh && (
+        {lh && !point && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
+          </p>
+        )}
+        {lh && point && (
+          <p className="leave-range">
+            <Tag label={lh.range.label} />
           </p>
         )}
 
@@ -114,6 +140,11 @@ export function AnswerScreen({
               <span className="temp-c time">{t("outside", { c: Math.round(a.temperature.celsius) })}</span>{" "}
               <span className="temp-at">{t("outsideAt", { place: place(AIRPORT_CITY[a.temperature.airportIata] ?? a.temperature.airportIata, lang) })}</span>{" "}
               <Tag label={a.temperature.label} />
+            </p>
+          )}
+          {a.temperatureNote && (
+            <p className="temp-note" lang={a.journey.lang}>
+              {a.temperatureNote.text}
             </p>
           )}
           <Speak url={audioUrl} lang={lang} />
@@ -161,7 +192,7 @@ export function AnswerScreen({
               <div>
                 <p className="ln-title">{t("leaveHome")}</p>
                 <p className="ln-time time">
-                  {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
+                  {span(lh.range)} <Tag label={lh.range.label} />
                 </p>
                 <p className="ln-sub">{t("ground", { min: lh.homeToFirstMinutes })}</p>
               </div>
@@ -335,7 +366,7 @@ function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; 
           {l.note && <p className="ln-sub">{t("ground", { min: l.minutes })}</p>}
           {est?.arrive && (
             <p className="ln-time time">
-              {t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
+              {isPoint(est.arrive) ? t("arrAt", { time: clockText(est.arrive.likely, lang) }) : t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
             </p>
           )}
         </div>
@@ -363,12 +394,12 @@ function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; 
         )}
         {est?.depart && (
           <p className="ln-time time">
-            {t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
+            {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
           </p>
         )}
         {est?.arrive && (
           <p className="ln-time time">
-            {t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
+            {isPoint(est.arrive) ? t("arrAt", { time: clockText(est.arrive.likely, lang) }) : t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
           </p>
         )}
       </div>

@@ -22,7 +22,8 @@ export type Headline =
   | { state: "unknown" }
   | { state: "wait"; at: string; by?: string }
   | { state: "by"; at: string }
-  | { state: "now" };
+  | { state: "now" }
+  | { state: "planned"; at: string | null };
 
 /**
  * The headline is the recommended move, so the two can never say different things. The API decides the move
@@ -31,9 +32,16 @@ export type Headline =
  */
 export function headlineAndMove(a: JourneyAssessment): { headline: Headline; move: Move } {
   const m = a.recommendedMove;
-  if (m.kind === "wait-at-home" && m.until) return { headline: { state: "wait", at: m.until, by: m.deadline ?? undefined }, move: m };
+  if (m.kind === "wait-at-home" && m.until)
+    return { headline: { state: "wait", at: m.until, by: m.deadline && m.deadline !== m.until ? m.deadline : undefined }, move: m };
   if (m.kind === "leave-by" && m.deadline) return { headline: { state: "by", at: m.deadline }, move: m };
   if (m.kind === "leave-now") return { headline: { state: "now" }, move: m };
-  if (a.leaveHome) return { headline: { state: "wait", at: a.leaveHome.range.likely }, move: m };
+  // Leave as planned (and every other move): a calm "leave at", never "not yet".
+  if (a.leaveHome || m.kind === "leave-as-planned") return { headline: { state: "planned", at: a.leaveHome?.range.likely ?? null }, move: m };
   return { headline: { state: "unknown" }, move: m };
+}
+
+/** A range whose ends are the same time is one time, never "from 12:25 to 12:25". */
+export function isPoint(r: { earliest: string; latest: string }): boolean {
+  return Date.parse(r.earliest) === Date.parse(r.latest);
 }

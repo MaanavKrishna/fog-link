@@ -7,9 +7,10 @@ import { v2Strings } from "../i18n/pages/v2";
 import { Lamps } from "../components/Lamps";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
+import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, rangeText } from "./ui";
+import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, otherDay, rangeText } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -80,6 +81,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
         )}
         <p className="kicker">{t("rxFor", { place: where })}</p>
         <h1 id="answer-title" className="leave-title" tabIndex={-1}>
+          {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="leave-day">{dayText(v.leaveAt.likely, lang)}</span>}
           {leave ? (
             lang === "hi" ? (
               <span className="leave-big">
@@ -97,7 +99,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
         </h1>
         {v.arrival && (
           <p className="leave-range">
-            {t("rxArrives", rangeText(v.arrival, lang))} <Tag label={v.arrival.label} />
+            {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))} <Tag label={v.arrival.label} />
           </p>
         )}
         <div className="home-min rx-min">

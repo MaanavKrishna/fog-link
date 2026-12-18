@@ -88,9 +88,12 @@ function Stop({ s, lang, apiLang, sample }: { s: RouteFogStop; lang: Lang; apiLa
       <span className="stop-dot" aria-hidden="true" />
       <div className="stop-body">
         <p className="stop-name">{place(s.name ?? s.code, lang)}</p>
-        <p className="stop-fog">
-          {fig} <Tag label={label} />
-        </p>
+        {/* Past winters' share and the odds are the same fact: when the odds are shown, the share is not. */}
+        {!(s.fogProbability && !s.fogProbability.supersededBy && (s.method === "climatology" || s.method === "none")) && (
+          <p className="stop-fog">
+            {fig} <Tag label={label} />
+          </p>
+        )}
         {s.fogProbability && <Odds fp={s.fogProbability} lang={lang} apiLang={apiLang} sample={sample} />}
         {s.airportText ? (
           <p className="stop-src" lang={apiLang}>

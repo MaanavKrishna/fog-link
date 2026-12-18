@@ -320,6 +320,13 @@ export function Start({
             })}
           </ol>
 
+          {r.notes.length > 0 && (
+            <ul className="read-notes">
+              {r.notes.map((n, i) => (
+                <li key={i}>{n}</li>
+              ))}
+            </ul>
+          )}
           <p className="discarded">
             <ShieldIcon />
             {discardedCount > 0 ? t("discarded") : t("discardedNone")}
