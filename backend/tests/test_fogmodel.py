@@ -32,14 +32,14 @@ def sigmoid(z: float) -> float:
     return 1 / (1 + math.exp(-z))
 
 
-def test_trees_sum_leaves_and_split_left_on_equal():
+def test_trees_sum_leaves_and_split_left_on_equal() -> None:
     s = read_scorer(GBT, 2)
     assert s.raw([1.0, 90.0]) == pytest.approx(sigmoid(-0.5 + 1.0 + 0.75), abs=1e-15)
     assert s.raw([2.0, 80.0]) == pytest.approx(sigmoid(-0.5 + 1.0 - 0.25), abs=1e-15)  # <= goes left
     assert s.raw([NAN, None]) == pytest.approx(sigmoid(-0.5 - 1.0 - 0.25), abs=1e-15)
 
 
-def test_logistic_imputes_medians_adds_indicators_and_standardises():
+def test_logistic_imputes_medians_adds_indicators_and_standardises() -> None:
     spec = {
         "kind": "lr",
         "medians": [10.0, 3.0],
@@ -55,7 +55,7 @@ def test_logistic_imputes_medians_adds_indicators_and_standardises():
     assert s.raw([14.0, NAN]) == pytest.approx(sigmoid(z), abs=1e-15)
 
 
-def test_isotonic_interpolates_and_clamps():
+def test_isotonic_interpolates_and_clamps() -> None:
     s = read_scorer({**GBT, "calibration": {"x": [0.1, 0.5, 0.5, 0.9], "y": [0.0, 0.2, 0.4, 0.8]}}, 2)
     raw = s.raw([1.0, 90.0])
     assert s.probability([1.0, 90.0]) == pytest.approx(0.4 + 0.4 * (raw - 0.5) / 0.4, abs=1e-15)
@@ -63,7 +63,7 @@ def test_isotonic_interpolates_and_clamps():
     assert low.probability([3.0, 50.0]) == 0.3
 
 
-def test_wrong_feature_count_is_refused():
+def test_wrong_feature_count_is_refused() -> None:
     with pytest.raises(ModelFormatError):
         read_scorer(GBT, 2).raw([1.0])
 
@@ -84,12 +84,12 @@ def test_wrong_feature_count_is_refused():
         {"calibration": {"x": [0.1, 0.5], "y": [0.1, 1.5]}},
     ],
 )
-def test_malformed_model_is_refused(change):
+def test_malformed_model_is_refused(change) -> None:
     with pytest.raises(ModelFormatError):
         read_scorer({**GBT, **change}, 2)
 
 
-def test_a_cycle_is_refused_when_walked():
+def test_a_cycle_is_refused_when_walked() -> None:
     looped = {
         **GBT,
         "trees": [[{"leaf": False, "feature": 0, "threshold": 1, "left": 0, "right": 0, "missingLeft": True}]],
@@ -143,7 +143,7 @@ def _calibration(rng: random.Random) -> dict:
     return {"x": x, "y": y}
 
 
-def test_matches_the_reference_bit_for_bit_on_random_models():
+def test_matches_the_reference_bit_for_bit_on_random_models() -> None:
     ref = _reference()
     rng = random.Random(7)
     n = 9

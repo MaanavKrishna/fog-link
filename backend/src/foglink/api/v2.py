@@ -2,21 +2,29 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from datetime import date, datetime
-from typing import Annotated
+from functools import lru_cache
+from typing import Annotated, Any
 
 from fastapi import FastAPI, Query, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
+from foglink.adapters.aws_media import MAX_UPLOAD_BYTES, TEXTRACT_SOURCE, TRANSCRIBE_SOURCE, Media, MediaError
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.api import requests as req
 from foglink.api.requests import BadRequest
 from foglink.engine.contract import Lang, Leg, LegStatus, to_json
 from foglink.engine.timeutil import IST, parse_iso
-from foglink.service import Services
+from foglink.service import NotFound, Services
 from foglink.v2 import service as v2
+from foglink.v2 import track
 from foglink.v2.assess import Deps
+from foglink.v2.model import VoiceJob
+from foglink.v2.nightwatch import NightWatch, WatchError, WatchNotFound, vapid_public_key
+from foglink.v2.parse import parse_text
+from foglink.watch.crypto import normalise_address
 
 LangQuery = Annotated[Lang, Query()]
 
@@ -62,7 +70,169 @@ async def _body(request: Request) -> dict[str, object]:
     return body
 
 
-def register_v2(app: FastAPI, services: Callable[[], Services]) -> None:
+def media_from_env() -> Media:
+    from foglink.data import BACKEND_DIR
+
+    bucket = os.environ.get("FOGLINK_MEDIA_BUCKET") or None
+    return Media(bucket=bucket, local_dir=None if bucket else BACKEND_DIR / ".local")
+
+
+async def _bytes(request: Request) -> bytes:
+    declared = request.headers.get("content-length")
+    if declared is not None and (not declared.isdigit() or int(declared) > MAX_UPLOAD_BYTES):
+        raise MediaError("file must be at most 4 MB")
+    chunks, size = [], 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_UPLOAD_BYTES:
+            raise MediaError("file must be at most 4 MB")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def _default_nightwatch() -> NightWatch:
+    from foglink.v2.nightwatch import from_env
+
+    return from_env()
+
+
+def register_v2(
+    app: FastAPI,
+    services: Callable[[], Services],
+    media_factory: Callable[[], Media] = media_from_env,
+    nightwatch_factory: Callable[[], NightWatch] = _default_nightwatch,
+    vapid_key: Callable[[], str | None] = vapid_public_key,
+) -> None:
+    media = lru_cache(maxsize=1)(media_factory)
+    nightwatch = lru_cache(maxsize=1)(nightwatch_factory)
+
+    @app.exception_handler(WatchError)
+    async def watch_error(_: Request, e: WatchError) -> JSONResponse:
+        status = 429 if "limit" in str(e) else 400
+        return JSONResponse({"error": "watch", "detail": str(e)[:200]}, status_code=status)
+
+    @app.exception_handler(WatchNotFound)
+    async def watch_missing(_: Request, e: WatchNotFound) -> JSONResponse:
+        return JSONResponse({"error": "not-found", "detail": "watch not found"}, status_code=404)
+
+    @app.get("/api/v2/track-record")
+    def track_record() -> JSONResponse:
+        s = services()
+        return JSONResponse(to_json(track.summary(s.store, s.clock())))
+
+    @app.get("/api/v2/push/key")
+    def push_key() -> JSONResponse:
+        return JSONResponse({"vapidPublicKey": vapid_key()})
+
+    @app.post("/api/v2/watch", status_code=201)
+    async def watch_create(request: Request) -> JSONResponse:
+        s = services()
+        body = await _body(request)
+        if set(body) - {"journey", "push", "email", "thresholdMinutes"}:
+            raise BadRequest("Body must be { journey, push?, email?, thresholdMinutes? }")
+        journey = v2.journey_from_body({"journey": body.get("journey")}, s.clock().astimezone(IST).date())
+        push = body.get("push")
+        if push is not None and not isinstance(push, dict):
+            raise BadRequest("push must be an object")
+        email = body.get("email")
+        if email is not None:
+            if not isinstance(email, str):
+                raise BadRequest("email must be a string")
+            try:
+                email = normalise_address(email)
+            except ValueError as e:
+                raise BadRequest("email: expected an address") from e
+        threshold = body.get("thresholdMinutes", 20)
+        if not isinstance(threshold, int) or isinstance(threshold, bool):
+            raise BadRequest("thresholdMinutes must be a whole number")
+        code = v2.create_share(s.store, journey)
+        created = nightwatch().create(journey, push, email, threshold, code, _client(request))
+        return JSONResponse(to_json(created), status_code=201)
+
+    @app.post("/api/v2/watch/{watch_id}/confirm")
+    async def watch_confirm(watch_id: str, request: Request) -> JSONResponse:
+        body = await _body(request)
+        if set(body) != {"token"} or not isinstance(body["token"], str):
+            raise BadRequest("Body must be { token }")
+        return JSONResponse(to_json(nightwatch().confirm_email(watch_id, body["token"])))
+
+    @app.get("/api/v2/watch/{watch_id}")
+    def watch_view(watch_id: str, request: Request) -> JSONResponse:
+        token = request.headers.get("x-watch-token", "")
+        return JSONResponse(to_json(nightwatch().view(watch_id, token)))
+
+    @app.delete("/api/v2/watch/{watch_id}", status_code=204)
+    def watch_stop(watch_id: str, request: Request) -> Response:
+        nightwatch().stop(watch_id, request.headers.get("x-watch-token", ""))
+        return Response(status_code=204)
+
+    @app.exception_handler(MediaError)
+    async def media_error(_: Request, e: MediaError) -> JSONResponse:
+        status = 413 if "4 MB" in str(e) else 400
+        return JSONResponse({"error": "media", "detail": str(e)[:200]}, status_code=status)
+
+    def _parsed(text: str, lang: Lang, kind: str) -> Any:
+        s = services()
+        result = parse_text(
+            text,
+            s.clock().astimezone(IST).date(),
+            s.data.stations,
+            s.data.airports,
+            lang,
+            kind,  # type: ignore[arg-type]
+        )
+        if kind in ("image", "pdf"):
+            result.sources = [TEXTRACT_SOURCE]
+        elif kind == "voice":
+            result.sources = [TRANSCRIBE_SOURCE]
+        return result
+
+    @app.post("/api/v2/parse")
+    async def parse(request: Request) -> JSONResponse:
+        body = await _body(request)
+        if set(body) - {"text", "lang"} or not isinstance(body.get("text"), str):
+            raise BadRequest("Body must be { text, lang? }")
+        lang = body.get("lang", "en")
+        if lang not in ("en", "hi"):
+            raise BadRequest("lang must be en or hi")
+        text = str(body["text"])
+        if len(text) > 5000:
+            raise BadRequest("text must be at most 5000 characters")
+        return JSONResponse(to_json(_parsed(text, lang, "text")))
+
+    @app.post("/api/v2/parse/upload")
+    async def parse_upload(request: Request, lang: LangQuery = "en") -> JSONResponse:
+        body = await _bytes(request)
+        text, kind = media().read_document(body, request.headers.get("content-type", ""))
+        del body  # the file is not kept
+        return JSONResponse(to_json(_parsed(text, lang, kind)))
+
+    @app.post("/api/v2/parse/voice", status_code=202)
+    async def parse_voice(request: Request) -> JSONResponse:
+        body = await _bytes(request)
+        job = media().start_voice(body, request.headers.get("content-type", ""))
+        return JSONResponse(to_json(VoiceJob(job, "pending")), status_code=202)
+
+    @app.get("/api/v2/parse/voice/{job}")
+    def parse_voice_result(job: str) -> JSONResponse:
+        status, text, language = media().voice_result(job)
+        if status == "pending":
+            return JSONResponse(to_json(VoiceJob(job, "pending")))
+        if status == "failed" or text is None:
+            return JSONResponse(to_json(VoiceJob(job, "failed", error="could not transcribe the clip")))
+        lang: Lang = "hi" if (language or "").startswith("hi") else "en"
+        return JSONResponse(to_json(VoiceJob(job, "done", result=_parsed(text, lang, "voice"))))
+
+    @app.get("/api/v2/speak/{key}")
+    def speak(key: str, lang: LangQuery = "en") -> Response:
+        if not key.isalnum() or len(key) > 64:
+            raise NotFound("not found")
+        texts = services().store.get("speak-text", key)
+        if texts is None:
+            raise NotFound("summary not found; assess the trip again")
+        audio = media().speak(str(texts[lang]), lang)
+        return Response(audio, media_type="audio/mpeg", headers={"cache-control": "private, max-age=3600"})
+
     @app.post("/api/v2/assess")
     async def assess(request: Request) -> JSONResponse:
         s = services()

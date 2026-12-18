@@ -25,6 +25,8 @@ ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 MAX_BODY_BYTES = 64 * 1024
 MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is larger
+MAX_MEDIA_BODY_BYTES = 4 * 1024 * 1024  # a ticket photo, PDF or voice clip (v2); Lambda's 6 MB payload fits it base64
+MEDIA_UPLOAD_PATHS = {"/api/v2/parse/upload", "/api/v2/parse/voice"}
 # Requests per client per minute, by route group. A client is one IPv4 address or one IPv6 /64 (see client_key).
 # - read: static data plus cached airport weather (aviationweather.gov is free, cached 5 minutes per airport, and kept
 #   warm by the weather job; the pulse polls adsb.fi at most once a minute per tracked airport whatever the traffic).
@@ -141,7 +143,13 @@ class GuardMiddleware:
             await self._app(scope, receive, send)
             return
         path: str = scope.get("path", "")
-        limit = MAX_EXPLAIN_BODY_BYTES if path == "/api/explain" else MAX_BODY_BYTES
+        limit = (
+            MAX_EXPLAIN_BODY_BYTES
+            if path == "/api/explain"
+            else MAX_MEDIA_BODY_BYTES
+            if path in MEDIA_UPLOAD_PATHS
+            else MAX_BODY_BYTES
+        )
         declared = dict(scope.get("headers") or []).get(b"content-length")
         if declared is not None and (not declared.isdigit() or int(declared) > limit):
             await _reply(send, 413, b'{"error":"too-large","detail":"request body is too large"}')

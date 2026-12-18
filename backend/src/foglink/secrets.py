@@ -5,6 +5,7 @@ is set, they are read once per container from SSM Parameter Store SecureString p
     <prefix>/aerodatabox-rapidapi-key   -> AERODATABOX_RAPIDAPI_KEY
     <prefix>/watch-key                  -> FOGLINK_WATCH_KEY        (only when "Watch my trip" is deployed)
     <prefix>/watch-hmac-key             -> FOGLINK_WATCH_HMAC_KEY   (only when "Watch my trip" is deployed)
+    <prefix>/vapid-private-key          -> FOGLINK_VAPID_PRIVATE_KEY (web push for the night watch)
 
 Only the names listed in FOGLINK_SSM_PARAMETERS are requested. The infrastructure sets that list from the same names
 it grants `ssm:GetParameters` on, so the function never asks for a parameter its role may not read. Without the list
@@ -34,7 +35,10 @@ WATCH_PARAMETERS = {
     "watch-key": "FOGLINK_WATCH_KEY",  # base64 of 32 random bytes: AES-GCM key for stored email addresses
     "watch-hmac-key": "FOGLINK_WATCH_HMAC_KEY",  # separate secret for the per-address caps
 }
-PARAMETERS = {**SOURCE_PARAMETERS, **WATCH_PARAMETERS}
+WEBPUSH_PARAMETERS = {
+    "vapid-private-key": "FOGLINK_VAPID_PRIVATE_KEY",  # base64url raw P-256 private key for web push (VAPID)
+}
+PARAMETERS = {**SOURCE_PARAMETERS, **WATCH_PARAMETERS, **WEBPUSH_PARAMETERS}
 
 
 def requested_parameters(values: Mapping[str, str]) -> list[str]:

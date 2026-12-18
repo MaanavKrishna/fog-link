@@ -7,7 +7,7 @@ from typing import Any
 
 from foglink.engine.contract import Lang
 
-APP_NAME = "Fog Link"  # the one place the product name lives
+APP_NAME = "Fog Link"  # the one place the product name lives ; templates use {app}
 
 _T: dict[str, dict[Lang, str]] = {
     # estimate inputs
@@ -124,6 +124,25 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "These are estimates, not guarantees.",
         "hi": "ये अनुमान हैं, गारंटी नहीं।",
     },
+    # night watch
+    "nw.title": {"en": "{app}: your trip changed", "hi": "{app}: आपकी यात्रा में बदलाव"},
+    "nw.leave_later": {
+        "en": "You can leave later: by {time} ({minutes} min later than before).",
+        "hi": "आप देर से निकल सकते हैं: {time} तक (पहले से {minutes} मिनट बाद)।",
+    },
+    "nw.leave_earlier": {
+        "en": "Leave earlier: by {time} ({minutes} min earlier than before).",
+        "hi": "जल्दी निकलें: {time} तक (पहले से {minutes} मिनट पहले)।",
+    },
+    "nw.cancelled": {"en": "A leg is cancelled. {move}", "hi": "एक हिस्सा रद्द है। {move}"},
+    "nw.move": {"en": "New best move: {move}", "hi": "नया सबसे अच्छा कदम: {move}"},
+    "nw.confirm_subject": {"en": "Confirm {app} alerts", "hi": "{app} अलर्ट की पुष्टि करें"},
+    "nw.confirm_body": {
+        "en": "Someone asked for {app} trip alerts at this address. To get them, open: {link}\n"
+        "If it was not you, ignore this email; nothing more will be sent.",
+        "hi": "इस पते पर {app} यात्रा अलर्ट माँगे गए हैं। पाने के लिए खोलें: {link}\n"
+        "अगर यह आपने नहीं माँगा, तो इसे अनदेखा करें; आगे कुछ नहीं भेजा जाएगा।",
+    },
     # receiver
     "recv.text": {
         "en": "Likely arrival at {place}: {likely} (between {earliest} and {latest}).",
@@ -140,7 +159,7 @@ _T: dict[str, dict[Lang, str]] = {
 
 
 def t(lang: Lang, key: str, **values: Any) -> str:
-    return _T[key][lang].format(**values)
+    return _T[key][lang].format(app=APP_NAME, **values)
 
 
 def both(key: str, **values: Any) -> dict[Lang, str]:

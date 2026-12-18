@@ -38,7 +38,7 @@ def make(now: datetime, store: SqliteStore | None = None) -> tuple[AviationWeath
     return AviationWeather(make_client(httpx.MockTransport(upstream)), store or SqliteStore(":memory:")), upstream
 
 
-def test_cold_start_fetches_each_airport_alone_over_seven_days():
+def test_cold_start_fetches_each_airport_alone_over_seven_days() -> None:
     weather, upstream = make(NOW)
     assert record_history(weather, ["vidp", "VILK"], NOW) == ["VIDP", "VILK"]
     assert [(r.url.params["ids"], r.url.params["hours"]) for r in upstream.seen] == [
@@ -53,7 +53,7 @@ def test_cold_start_fetches_each_airport_alone_over_seven_days():
     assert history.refreshedAt == "2026-12-18T18:00:00+00:00"
 
 
-def test_refresh_is_hourly_and_later_refreshes_ask_in_small_groups():
+def test_refresh_is_hourly_and_later_refreshes_ask_in_small_groups() -> None:
     weather, _ = make(NOW)
     airports = ["VIDP", "VILK", "VIJP", "VIAR", "VEBN", "VEPT", "VICG", "VECC", "VOBL"]
     record_history(weather, airports, NOW)
@@ -68,7 +68,7 @@ def test_refresh_is_hourly_and_later_refreshes_ask_in_small_groups():
     assert len(read_history(weather._store, "VIDP").reports) == BOOTSTRAP_HOURS * 2 + 2
 
 
-def test_reports_older_than_the_window_are_dropped():
+def test_reports_older_than_the_window_are_dropped() -> None:
     weather, _ = make(NOW - timedelta(hours=HISTORY_KEEP_HOURS))
     record_history(weather, ["VIDP"], NOW - timedelta(hours=HISTORY_KEEP_HOURS))
     weather2, _ = make(NOW, weather._store)
@@ -77,7 +77,7 @@ def test_reports_older_than_the_window_are_dropped():
     assert oldest >= NOW.timestamp() - HISTORY_KEEP_HOURS * 3600
 
 
-def test_a_gap_since_the_last_report_is_refilled_over_seven_days():
+def test_a_gap_since_the_last_report_is_refilled_over_seven_days() -> None:
     weather, _ = make(NOW)
     record_history(weather, ["VIDP"], NOW)
     later = NOW + timedelta(hours=48)  # the job did not run for two days

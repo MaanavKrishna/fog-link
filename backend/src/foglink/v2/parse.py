@@ -1,0 +1,1405 @@
+"""Read pasted travel text (a booking SMS, an email, free text or a voice transcript) into the v2 trip shape.
+
+Plain code only: regular expressions and lookup tables, no text model and no network. English, Hindi (Devanagari)
+and Hinglish (Hindi in Latin letters) are understood. Personal data (PNR, booking references, names, phone numbers,
+emails) is removed by `scrub` before anything else reads the text, and only counts of what was removed are returned.
+"""
+
+from __future__ import annotations
+
+import itertools
+import re
+import unicodedata
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from typing import Literal, Protocol
+
+from foglink.engine.contract import Lang
+from foglink.engine.timeutil import IST, to_ist_iso
+from foglink.v2.model import (
+    AppointmentLegInput,
+    Discarded,
+    FlightLegInput,
+    GroundLegInput,
+    JourneyLeg,
+    MissingFields,
+    ParseField,
+    ParseResult,
+    TrainLegInput,
+)
+
+__all__ = ["AirportLike", "StationLike", "parse_text", "scrub"]
+
+Conf = Literal["high", "medium", "low"]
+Mode = Literal["train", "flight"]
+What = Literal["check-in", "exam", "interview", "event", "other"]
+InputKind = Literal["text", "image", "pdf", "voice"]
+DiscardKind = Literal["name", "pnr", "booking-ref", "phone", "email"]
+
+
+class StationLike(Protocol):
+    """Anything with a station code and an English name (foglink.engine.contract.Station fits)."""
+
+    @property
+    def code(self) -> str: ...
+
+    @property
+    def name(self) -> str: ...
+
+
+class AirportLike(Protocol):
+    """Anything with an IATA code and a city (foglink.engine.contract.Airport fits)."""
+
+    @property
+    def iata(self) -> str: ...
+
+    @property
+    def city(self) -> str: ...
+
+
+MAX_CHARS = 5000
+REMOVED = "[removed]"
+MAX_GROUND_MINUTES = 600
+YEARS_AHEAD = 2
+_DISCARD_ORDER: tuple[DiscardKind, ...] = ("pnr", "booking-ref", "name", "phone", "email")
+_RANK: dict[Conf, int] = {"low": 0, "medium": 1, "high": 2}
+
+_DEVA = "\u0900-\u097f"
+_L = rf"(?<![\w{_DEVA}])"  # word start that also works for Devanagari (vowel signs are not \w)
+_R = rf"(?![\w{_DEVA}])"
+
+
+def _words(text: str) -> list[str]:
+    return text.split()
+
+
+_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+# Spoken and written names of a few cities: alias -> (English city as in the airport table, station code).
+# A station code is used only when it is in the station table passed in; the city only when an airport has it.
+CITY_ALIASES: dict[str, tuple[str, str | None]] = {
+    "delhi": ("Delhi", "NDLS"),
+    "new delhi": ("Delhi", "NDLS"),
+    "dilli": ("Delhi", "NDLS"),
+    "nai dilli": ("Delhi", "NDLS"),
+    "दिल्ली": ("Delhi", "NDLS"),
+    "नई दिल्ली": ("Delhi", "NDLS"),
+    "lucknow": ("Lucknow", "LKO"),
+    "lakhnau": ("Lucknow", "LKO"),
+    "लखनऊ": ("Lucknow", "LKO"),
+    "kanpur": ("Kanpur", "CNB"),
+    "कानपुर": ("Kanpur", "CNB"),
+    "prayagraj": ("Prayagraj", "PRYJ"),
+    "allahabad": ("Prayagraj", "PRYJ"),
+    "प्रयागराज": ("Prayagraj", "PRYJ"),
+    "इलाहाबाद": ("Prayagraj", "PRYJ"),
+    "varanasi": ("Varanasi", "BSB"),
+    "banaras": ("Varanasi", "BSB"),
+    "benares": ("Varanasi", "BSB"),
+    "वाराणसी": ("Varanasi", "BSB"),
+    "बनारस": ("Varanasi", "BSB"),
+    "patna": ("Patna", "PNBE"),
+    "पटना": ("Patna", "PNBE"),
+    "jaipur": ("Jaipur", "JP"),
+    "जयपुर": ("Jaipur", "JP"),
+    "agra": ("Agra", "AGC"),
+    "आगरा": ("Agra", "AGC"),
+    "moradabad": ("Moradabad", "MB"),
+    "मुरादाबाद": ("Moradabad", "MB"),
+    "gorakhpur": ("Gorakhpur", "GKP"),
+    "गोरखपुर": ("Gorakhpur", "GKP"),
+    "amritsar": ("Amritsar", "ASR"),
+    "अमृतसर": ("Amritsar", "ASR"),
+    "chandigarh": ("Chandigarh", "CDG"),
+    "चंडीगढ़": ("Chandigarh", "CDG"),
+    "चण्डीगढ़": ("Chandigarh", "CDG"),
+    "mumbai": ("Mumbai", None),
+    "bombay": ("Mumbai", None),
+    "मुंबई": ("Mumbai", None),
+    "kolkata": ("Kolkata", None),
+    "calcutta": ("Kolkata", None),
+    "कोलकाता": ("Kolkata", None),
+    "bengaluru": ("Bengaluru", None),
+    "bangalore": ("Bengaluru", None),
+    "बेंगलुरु": ("Bengaluru", None),
+    "chennai": ("Chennai", None),
+    "चेन्नई": ("Chennai", None),
+    "hyderabad": ("Hyderabad", None),
+    "हैदराबाद": ("Hyderabad", None),
+}
+# Place names that are also everyday Hinglish words; matched only when written with a capital letter.
+_COMMON_WORDS = frozenset({"gaya", "rewa", "goa"})
+# Capital-letter words in booking text that are never station or airport codes.
+_STOP_CODES = frozenset(
+    _words(
+        "PNR TRN DOJ DP DEP ARR STD STA IST AM PM HRS HR TO AND FOR THE CNF RAC WL GN TQ PQ SL CC EC AC GEN "
+        "NO MR MRS MS DR SMT SHRI DEAR FARE SC PG CHGS OK ID BY AT ON IN OF MOB PH INR RS TTE GST "
+    )
+)
+
+# ---------------------------------------------------------------- personal data patterns
+
+_EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
+_SEP = r"[\s:#.\-()]*"
+_PNR_RE = re.compile(rf"(?:\b(?i:pnr)\b|पीएनआर){_SEP}(?:(?i:no|number){_SEP})?(\d{{10}})(?!\d)")
+_REF_RE = re.compile(
+    r"(?:\b(?i:pnr|booking\s*(?:ref(?:erence)?|id|code|no)|confirmation(?:\s*(?:no|number|code))?)\b"
+    r"|पीएनआर|बुकिंग(?:\s*(?:संदर्भ|नंबर|आईडी|कोड))?)"
+    rf"{_SEP}(?:(?i:no|number|pnr|is){_SEP})?"
+    r"((?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}(?![A-Za-z0-9])|\d{6,9}(?!\d))"
+)
+_PHONE_LABEL_RE = re.compile(
+    r"(?:\b(?i:mob(?:ile)?|ph(?:one)?|contact|tel|cell|whatsapp)\b|मोबाइल|फ़ोन|फोन)"
+    r"[\s:#.\-]*(?:(?i:no|number)[\s:#.\-]*)?(\+?\d[\d\s\-]{8,14}\d)(?!\d)"
+)
+_PHONE_RE = re.compile(
+    r"(?<![\w+])(?:(?:\+|00)?91[\s\-]?)?[6-9]\d{9}(?!\d)"
+    r"|\+91[\s\-]?[6-9]\d{4}[\s\-]\d{5}(?!\d)"
+    r"|(?<![\w])[6-9]\d{4}-\d{5}(?!\d)"
+    r"|(?<![\w])0[6-9]\d{9}(?!\d)"
+)
+_TEN_DIGITS_RE = re.compile(r"(?<!\d)\d{10}(?!\d)")
+_NAME_TOKEN = rf"(?:[A-Za-z][A-Za-z'\-]*\.?|[{_DEVA}]+)"
+_TOKEN_RE = re.compile(rf"[ \t]+({_NAME_TOKEN})|({_NAME_TOKEN})")
+_NAME_LABEL_RE = re.compile(
+    r"(?:(?<![A-Za-z])(?i:passengers?(?:\s*names?)?|pax(?:\s*names?)?|travell?ers?(?:\s*names?)?|guest\s*names?"
+    r"|names?|naam)\b|यात्री(?:\s*का)?(?:\s*नाम)?|नाम)"
+    r"(?:\s*\(s\))?[ \t]*[:\-]?[ \t]*(?:\d[.)][ \t]*)?"
+)
+_TITLE_RE = re.compile(
+    r"(?:(?<![A-Za-z])(?i:mrs|mr|ms|miss|mstr|master|shri|smt|kumari|dr|dear)\b\.?|श्रीमती|श्री|सुश्री|कुमारी)[ \t]*"
+)
+_PLUS_NAME_RE = re.compile(r"(?<![A-Za-z])([A-Z][A-Za-z]*(?:[ \t]+[A-Z][A-Za-z]*){0,3})\+\d(?!\d)")
+_NAME_STOP = frozenset(
+    _words(
+        "age gender sex male female m f seat berth coach status from to train flight pnr date doj class fare "
+        "mobile phone email se ko ka ki ke hai h hoon hu and aur is on in at by for with then phir details "
+        "detail list info no number adult child cnf rac wl booking ref dep arr boarding quota customer sir "
+        "madam passenger passengers traveller traveler user guest all mail express exp of the your our name "
+        "naam mr mrs ms miss shri smt dr "
+    )
+) | frozenset({"से", "को", "का", "की", "के", "है", "हूँ", "हूं", "और", "उम्र", "जी"})
+_NAME_MAX_TOKENS = 4
+_NAME_BEFORE_SKIP = re.compile(r"(?i:\b(?:train|station|flight|airline|hotel|airport|user|file|domain|stn)\s*)$")
+
+# ---------------------------------------------------------------- travel patterns
+
+_AIRLINES = r"6[Ee]|AI|UK|SG|QP|IX|I5|G8|9I|S5"
+_FLIGHT_RE = re.compile(rf"(?<![A-Za-z0-9])({_AIRLINES})[ \t]?-?[ \t]?(\d{{1,4}})(?![\d:]|\.\d)")
+_TRAIN_LABEL_RE = re.compile(
+    r"(?:\b(?i:trn|train|gaadi|gadi)\b(?:\s*(?i:no\.?|number|num|#))?(?:\s*/\s*(?i:name))?"
+    r"|ट्रेन(?:\s*(?:नंबर|संख्या|नं\.?))?|गाड़ी(?:\s*(?:नंबर|संख्या))?)"
+    r"\s*[:#.\-]?\s*(\d{5})(?!\d)"
+)
+_TRAIN_BARE_RE = re.compile(r"(?<![\w.])(\d{5})(?!\d|[./:]\d)")
+_MONEY_BEFORE_RE = re.compile(
+    r"(?i:\b(?:fare|rs|inr|amount|amt|total|price|paid|pin(?:code)?|otp|sc|charges?|id|txn|transaction)\b\.?|₹)"
+    r"\s*[:\-]?\s*$"
+)
+_TRAIN_NAME_RE = re.compile(
+    r"\b((?:[A-Z][A-Za-z]+|[A-Z]{2,})(?:[ \t]+(?:[A-Z][A-Za-z]+|[A-Z]{2,})){0,2})[ \t]+"
+    r"(?i:(mail|express|exp|superfast|rajdhani|shatabdi|duronto|vande bharat|humsafar|garib rath|tejas))\b"
+)
+_FLIGHT_WORD_RE = re.compile(r"(?i:\b(?:flight|fly|flying|plane|airport|udaan|hawai\s*jahaz)\b)|उड़ान|फ्लाइट|हवाई")
+_CODE_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2,5})(?![A-Za-z0-9])")
+
+_FROM_LABEL_RE = re.compile(
+    r"(?i:\b(?:from|frm|origin|source|boarding(?:\s+(?:at|from|station|point|stn))?|dep(?:arture)?\s+from)\b)"
+    r"\s*[:\-]?\s*$"
+)
+_BOARDING_RE = re.compile(r"(?i:\bboarding(?:\s+(?:at|from|station|point|stn))?\b)\s*[:\-]?\s*$")
+_TO_LABEL_RE = re.compile(
+    r"(?i:\b(?:to|destination|dest|upto|up\s+to|till|arriving\s+at|reservation\s+upto)\b)\s*[:\-]?\s*$"
+)
+_CONNECTORS = frozenset(
+    {"to", "-", "\u2013", "\u2014", "→", "->", ">", "=>", "se", "से", "till", "upto", "up to", "to:"}
+)
+
+# Splits between legs: lines, semicolons, the Hindi full stop, "then", "phir", "फिर", numbered items.
+_SPLIT_RE = re.compile(
+    r"\n|;|।|(?i:\b(?:and\s+then|after\s+that|then|phir|fir|uske\s+baad|iske\s+baad)\b)|फिर|उसके बाद|इसके बाद"
+    r"|(?<!\S)[1-8]\)(?=\s)"
+)
+_LINE_NUMBER_RE = re.compile(r"^\s*[1-8][.)]\s+")
+
+# ---------------------------------------------------------------- dates
+
+_MONTHS_EN = (
+    ("jan", r"jan(?:uary)?"),
+    ("feb", r"feb(?:ruary)?"),
+    ("mar", r"mar(?:ch)?"),
+    ("apr", r"apr(?:il)?"),
+    ("may", r"may"),
+    ("jun", r"june?"),
+    ("jul", r"july?"),
+    ("aug", r"aug(?:ust)?"),
+    ("sep", r"sep(?:t(?:ember)?)?"),
+    ("oct", r"oct(?:ober)?"),
+    ("nov", r"nov(?:ember)?"),
+    ("dec", r"dec(?:ember)?"),
+)
+_MONTHS_HI: dict[str, int] = {
+    "जनवरी": 1,
+    "फ़रवरी": 2,
+    "फरवरी": 2,
+    "मार्च": 3,
+    "अप्रैल": 4,
+    "मई": 5,
+    "जून": 6,
+    "जुलाई": 7,
+    "अगस्त": 8,
+    "सितंबर": 9,
+    "सितम्बर": 9,
+    "अक्टूबर": 10,
+    "अक्तूबर": 10,
+    "नवंबर": 11,
+    "नवम्बर": 11,
+    "दिसंबर": 12,
+    "दिसम्बर": 12,
+}
+_MON = (
+    "(?:"
+    + "|".join(rf"(?i:{p})\.?(?![A-Za-z])" for _, p in _MONTHS_EN)
+    + "|"
+    + "|".join(sorted((unicodedata.normalize("NFC", k) for k in _MONTHS_HI), key=len, reverse=True))
+    + ")"
+)
+_NOT_CLOCK = r"(?!\s*(?:[AaPp]\.?\s?[Mm]\b|(?i:hrs?|hours|h)\b|baje|bje|बजे))"
+_ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
+_NUM_DATE_RE = re.compile(r"(?<!\d)(?<!\d:)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)")
+_DAY_MON_RE = re.compile(
+    rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s\-/.]*({_MON})(?:[\s\-/,.']+(\d{{4}}|\d{{2}})(?![\d:.]){_NOT_CLOCK})?"
+)
+_MON_DAY_RE = re.compile(rf"({_MON})[\s\-]+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.])(?:,?\s+(\d{{4}})(?!\d){_NOT_CLOCK})?")
+_RELATIVE: dict[str, int] = {
+    "today": 0,
+    "tonight": 0,
+    "aaj": 0,
+    "आज": 0,
+    "tomorrow": 1,
+    "tmrw": 1,
+    "kal": 1,
+    "कल": 1,
+    "day after tomorrow": 2,
+    "parso": 2,
+    "parson": 2,
+    "परसों": 2,
+}
+_RELATIVE_RE = re.compile(
+    _L + "(" + "|".join(sorted(map(re.escape, _RELATIVE), key=len, reverse=True)) + ")" + _R, re.IGNORECASE
+)
+_WEEKDAYS: dict[str, int] = {}
+for _i, _names in enumerate(
+    (
+        "monday somvar somwar सोमवार",
+        "tuesday mangalvar mangalwar मंगलवार",
+        "wednesday budhvar budhwar बुधवार",
+        "thursday guruvar guruwar veervar गुरुवार",
+        "friday shukravar shukrawar शुक्रवार",
+        "saturday shanivar shaniwar शनिवार",
+        "sunday ravivar raviwar itvaar रविवार",
+    )
+):
+    for _n in _names.split():
+        _WEEKDAYS[_n] = _i
+_WEEKDAY_RE = re.compile(_L + "(" + "|".join(sorted(_WEEKDAYS, key=len, reverse=True)) + ")" + _R, re.IGNORECASE)
+_BOOKING_DATE_RE = re.compile(r"(?i:\b(?:book(?:ed|ing)?|issued|transaction|generated|printed|purchased)\b)")
+_DATE_LABEL_RE = re.compile(
+    r"(?i:\b(?:doj|date\s+of\s+journey|journey\s+date|travel\s+date|departure\s+date|flight\s+date|date)\b)"
+)
+
+# ---------------------------------------------------------------- times
+
+_PERIODS: dict[str, str] = {
+    "subah": "morning",
+    "subha": "morning",
+    "savere": "morning",
+    "sawere": "morning",
+    "सुबह": "morning",
+    "सवेरे": "morning",
+    "dopahar": "afternoon",
+    "dopehar": "afternoon",
+    "dophar": "afternoon",
+    "दोपहर": "afternoon",
+    "shaam": "evening",
+    "sham": "evening",
+    "शाम": "evening",
+    "raat": "night",
+    "rat": "night",
+    "रात": "night",
+}
+_PERIOD_ALT = "|".join(sorted(_PERIODS, key=len, reverse=True))
+_BAJE = r"(?:baje|bje|बजे)"
+_NOT_AFTER_NUMBER = r"(?<!\d)(?<!\d[:.])"
+_TIME_PARTS = (
+    rf"{_L}(?P<p1>{_PERIOD_ALT})\s*(?:(?:ko|को|ke|के)\s+)?(?P<h1>\d{{1,2}})(?:[:.](?P<m1>[0-5]\d))?"
+    rf"(?:\s*{_BAJE})?(?![\d:])",
+    rf"{_NOT_AFTER_NUMBER}(?P<h3>\d{{1,2}})(?:[:.](?P<m3>[0-5]\d))?\s*(?P<ap>[AaPp])\.?\s?[Mm]\.?(?![A-Za-z])",
+    rf"{_NOT_AFTER_NUMBER}(?P<h4>[01]\d|2[0-3])[:.]?(?P<m4>[0-5]\d)\s*(?:(?i:hrs?|hours|h))(?![A-Za-z])",
+    rf"{_NOT_AFTER_NUMBER}(?P<h5>[01]?\d|2[0-3]):(?P<m5>[0-5]\d)(?!\d|[:.]\d)",
+    rf"{_NOT_AFTER_NUMBER}(?P<h2>\d{{1,2}})(?:[:.](?P<m2>[0-5]\d))?\s*{_BAJE}(?:\s*(?P<p2>{_PERIOD_ALT}){_R})?",
+    r"\b(?P<noon>(?i:noon|midday))\b",
+)
+_TIME_RE = re.compile("|".join(_TIME_PARTS), re.IGNORECASE)
+_TIME_NC = "(?:" + re.sub(r"\?P<\w+>", "", "|".join(f"(?:{p})" for p in _TIME_PARTS)) + ")"
+_DEP_LABEL_RE = re.compile(
+    r"(?i:\b(?:dep(?:arture|arts?|t)?|dp|std|etd|leaves?|leaving|chal(?:egi|ti|ega)|boarding\s+time)\b)|छूट|प्रस्थान"
+)
+_ARR_LABEL_RE = re.compile(r"(?i:\b(?:arr(?:ival|ives?)?|sta|eta|reach(?:es)?|pahunch\w*)\b)|पहुँच|पहुंच|आगमन")
+_LABEL_WINDOW = 30
+
+# ---------------------------------------------------------------- appointments and ground legs
+
+_WHAT_WORDS = (
+    r"exam(?:ination)?|pariksha|परीक्षा|interview|इंटरव्यू|साक्षात्कार|wedding|shaadi|shadi|शादी|meeting|event"
+    r"|function|ceremony|party|appointment|reporting"
+    r"|check[\s\-]?in(?:\s+counter)?(?:\s+(?:closes|close|closing|ends))?|boarding\s+gate\s+closes|gate\s+closes"
+)
+_APPT_RES = (
+    re.compile(
+        r"(?:\b(?:must|need\s+to|needs\s+to|have\s+to|has\s+to|should|got\s+to|want\s+to|will)\s+)?"
+        r"\b(?:be|reach|get|arrive|report)\b(?:\s+(?:to|at|in))?(?:\s+the)?"
+        r"(?:\s+(?P<place>[^,;\n]{1,60}?))?\s+(?:by|before|latest\s+by|no\s+later\s+than)\s+"
+        rf"(?P<time>{_TIME_NC})",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"(?<![\w{_DEVA}])(?P<what>{_WHAT_WORDS})(?:\s+(?:centre|center|hall|venue))?"
+        r"(?:\s+(?:at|in)\s+(?P<place>[^,;\n\d]{1,60}?))?"
+        r"(?:\s+(?:kal|aaj|कल|आज|tomorrow|today))?"
+        r"\s*(?:is\s+)?(?:at|by|on|from|starts(?:\s+at)?|closes(?:\s+at)?|:|-)?\s*"
+        rf"(?P<time>{_TIME_NC})",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"(?P<time>{_TIME_NC})\s*(?:tak|तक|se\s+pehle|से\s+पहले)\s*(?P<place>[^,;\n।\d]{{0,40}}?)\s*"
+        r"(?:pahunchna|pahuchna|pohonchna|pahunchana|pahunch\w*|पहुँच|पहुंच|reach\w*)",
+        re.IGNORECASE,
+    ),
+)
+_WHAT_MAP: tuple[tuple[re.Pattern[str], What], ...] = (
+    (re.compile(r"(?i:check|gate)"), "check-in"),
+    (re.compile(r"(?i:exam|pariksha)|परीक्षा"), "exam"),
+    (re.compile(r"(?i:interview)|इंटरव्यू|साक्षात्कार"), "interview"),
+    (re.compile(r"(?i:wedding|shaadi|shadi|meeting|event|function|ceremony|party)|शादी"), "event"),
+)
+_DURATION_RE = re.compile(
+    r"(?<![\d:.])(?:(?P<h>\d{1,2}(?:\.\d)?)\s*(?:hours?|hrs?|ghante|ghanta|घंटे|घंटा)"
+    r"(?:\s*(?:and\s+|aur\s+|और\s+)?(?P<hm>\d{1,2})\s*(?:minutes?|mins?|मिनट))?"
+    r"|(?P<m>\d{1,3})\s*(?:minutes?|mins?|मिनट)"
+    rf"|(?P<half>half\s+an\s+hour|aadha\s+ghanta|आधा\s+घंटा)){_R}",
+    re.IGNORECASE,
+)
+_GROUND_MODE_RE = re.compile(
+    rf"{_L}(?P<mode>taxi|cab|auto|rickshaw|walk(?:ing)?|metro|bus|drive|car|ola|uber|by\s+road"
+    rf"|टैक्सी|कैब|ऑटो|मेट्रो|बस|पैदल){_R}",
+    re.IGNORECASE,
+)
+_NOT_GROUND_RE = re.compile(
+    r"(?i:\b(?:late|delay(?:ed)?|journey|safar|flight|train|before|early|duration)\b)|लेट|देर|सफर|यात्रा|पहले"
+)
+_GROUND_FILLER = frozenset(
+    _words(
+        "then phir fir about around approx approximately lagbhag ka ki ke rasta transfer travel ride gap "
+        "ground and aur hai lagenge lagega takes take by the a to se "
+    )
+) | frozenset({"लगभग", "का", "की", "के", "रास्ता", "और", "लगेंगे", "लगेगा", "है", "फिर", "से"})
+
+
+# ---------------------------------------------------------------- scrub
+
+
+def scrub(text: str) -> tuple[str, list[Discarded]]:
+    """Text with PNRs, booking references, names, phone numbers and emails replaced by "[removed]".
+
+    Returns the cleaned text and how many of each kind were removed (counts only, never the values).
+    """
+    counts: dict[DiscardKind, int] = dict.fromkeys(_DISCARD_ORDER, 0)
+    cleaned = _normalise(text)
+
+    def sub(pattern: re.Pattern[str], kind: DiscardKind, value: str, group: int = 0) -> str:
+        def repl(m: re.Match[str]) -> str:
+            counts[kind] += 1
+            if group == 0:
+                return REMOVED
+            whole = m.group(0)
+            return whole[: m.start(group) - m.start()] + REMOVED + whole[m.end(group) - m.start() :]
+
+        return pattern.sub(repl, value)
+
+    cleaned = sub(_EMAIL_RE, "email", cleaned)
+    cleaned = sub(_PNR_RE, "pnr", cleaned, 1)
+    cleaned = sub(_REF_RE, "booking-ref", cleaned, 1)
+    cleaned = sub(_PHONE_LABEL_RE, "phone", cleaned, 1)
+    cleaned = sub(_PHONE_RE, "phone", cleaned)
+    cleaned = sub(_TEN_DIGITS_RE, "pnr", cleaned)
+    cleaned, names = _scrub_names(cleaned)
+    counts["name"] += names
+    return cleaned, [Discarded(kind, counts[kind]) for kind in _DISCARD_ORDER if counts[kind]]
+
+
+def _normalise(text: str) -> str:
+    return unicodedata.normalize("NFC", text).translate(_DIGITS).replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _scrub_names(text: str) -> tuple[str, int]:
+    """Names after a label ("Name:", "Passenger", "यात्री"), after a title ("Mr", "Smt") or before "+1"."""
+    spans: list[tuple[int, int]] = []
+    for m in _TITLE_RE.finditer(text):
+        end = _name_end(text, m.end(), need_capital=True)
+        if end is not None:
+            spans.append((m.end(), end))
+    for m in _NAME_LABEL_RE.finditer(text):
+        if _NAME_BEFORE_SKIP.search(text[max(0, m.start() - 12) : m.start()]):
+            continue  # "Train Name", "Station name": not a person
+        end = _name_end(text, m.end(), need_capital=False)
+        if end is not None:
+            spans.append((m.end(), end))
+    for m in _PLUS_NAME_RE.finditer(text):
+        if not any(_is_alias(tok) for tok in m.group(1).split()):
+            spans.append((m.start(1), m.end(1)))
+    merged = _merge_spans(spans)
+    out: list[str] = []
+    last = 0
+    for start, end in merged:
+        out.append(text[last:start])
+        out.append(REMOVED)
+        last = end
+    out.append(text[last:])
+    return "".join(out), len(merged)
+
+
+def _is_alias(token: str) -> bool:
+    return _key(token) in CITY_ALIASES
+
+
+def _name_end(text: str, pos: int, need_capital: bool) -> int | None:
+    """End of up to four name words starting at `pos`; None when no name is there."""
+    end: int | None = None
+    count = 0
+    cursor = pos
+    while count < _NAME_MAX_TOKENS:
+        m = _TOKEN_RE.match(text, cursor)
+        if m is None:
+            break
+        token = m.group(1) or m.group(2) or ""
+        bare = token.rstrip(".").lower()
+        if bare in _NAME_STOP or _is_alias(bare) or text.startswith(REMOVED, m.start(1) if m.group(1) else cursor):
+            break
+        if count == 0 and need_capital and token[0].isascii() and not token[0].isupper():
+            return None
+        if count > 0 and re.fullmatch(r"[A-Z]{2,5}", token) and not _all_upper(text[pos:end]):
+            break  # a station code after a mixed-case name
+        count += 1
+        end = m.end()
+        cursor = m.end()
+        if token.endswith(".") and len(token) > 2:
+            break  # "Verma." ends a sentence; "K." is an initial
+    return end
+
+
+def _all_upper(fragment: str) -> bool:
+    letters = [c for c in fragment if c.isalpha() and c.isascii()]
+    return bool(letters) and all(c.isupper() for c in letters)
+
+
+def _merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    merged: list[tuple[int, int]] = []
+    for start, end in sorted(spans):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+# ---------------------------------------------------------------- places
+
+
+@dataclass(frozen=True)
+class _Place:
+    station: str | None
+    station_conf: Conf
+    airport: str | None
+    airport_conf: Conf
+
+    def code(self, mode: Mode) -> str | None:
+        return self.station if mode == "train" else self.airport
+
+    def conf(self, mode: Mode) -> Conf:
+        return self.station_conf if mode == "train" else self.airport_conf
+
+
+@dataclass(frozen=True)
+class _Mention:
+    start: int
+    end: int
+    place: _Place
+
+
+class _Places:
+    """Station and airport names, codes and aliases, matched in text."""
+
+    def __init__(self, stations: Mapping[str, StationLike], airports: Mapping[str, AirportLike]) -> None:
+        self.stations = stations
+        self.airports = airports
+        entries: dict[str, dict[str, tuple[str, Conf]]] = {}
+
+        def add(name: str, kind: str, code: str, conf: Conf) -> None:
+            key = _key(name)
+            if not key:
+                return
+            slot = entries.setdefault(key, {})
+            if kind not in slot or _RANK[conf] > _RANK[slot[kind][1]]:
+                slot[kind] = (code, conf)
+
+        for station in stations.values():
+            add(station.name, "station", station.code, "high")
+        city_iata: dict[str, str] = {}
+        for airport in airports.values():
+            city_iata.setdefault(_key(airport.city), airport.iata)
+            add(airport.city, "airport", airport.iata, "high")
+        for alias, (city, code) in CITY_ALIASES.items():
+            if code is not None and code in stations:
+                add(alias, "station", code, "medium")
+            iata = city_iata.get(_key(city))
+            if iata is not None:
+                add(alias, "airport", iata, "high" if _key(alias) == _key(city) else "medium")
+        self.lookup: dict[str, _Place] = {}
+        for key, slot in entries.items():
+            st = slot.get("station")
+            ap = slot.get("airport")
+            self.lookup[key] = _Place(
+                st[0] if st else None, st[1] if st else "low", ap[0] if ap else None, ap[1] if ap else "low"
+            )
+        names = sorted(self.lookup, key=len, reverse=True)
+        alternation = "|".join(re.escape(n).replace(r"\ ", r"\s+") for n in names)
+        self.name_re = re.compile(f"{_L}(?:{alternation}){_R}", re.IGNORECASE) if names else None
+
+    def mentions(self, text: str) -> list[_Mention]:
+        found: list[_Mention] = []
+        taken: list[tuple[int, int]] = []
+        if self.name_re is not None:
+            for m in self.name_re.finditer(text):
+                key = _key(m.group(0))
+                if key in _COMMON_WORDS and m.group(0).islower():
+                    continue
+                place = self.lookup.get(key)
+                if place is not None:
+                    found.append(_Mention(m.start(), m.end(), place))
+                    taken.append((m.start(), m.end()))
+        for m in _CODE_RE.finditer(text):
+            code = m.group(1)
+            if code in _STOP_CODES or any(s < m.end() and m.start() < e for s, e in taken):
+                continue
+            station = code if code in self.stations else None
+            airport = code if len(code) == 3 and code in self.airports else None
+            if station or airport:
+                found.append(_Mention(m.start(), m.end(), _Place(station, "high", airport, "high")))
+        found.sort(key=lambda x: x.start)
+        return _merge_brackets(text, found)
+
+    def station_name(self, code: str) -> str | None:
+        station = self.stations.get(code)
+        return station.name if station is not None else None
+
+
+def _merge_brackets(text: str, mentions: list[_Mention]) -> list[_Mention]:
+    """ "Delhi (DEL)" and "NEW DELHI (NDLS)" are one place: the code in brackets wins where it applies."""
+    out: list[_Mention] = []
+    for m in mentions:
+        if out and re.fullmatch(r"\s*\(\s*", text[out[-1].end : m.start]):
+            prev = out[-1]
+            end = m.end
+            close = re.match(r"\s*\)", text[end:])
+            if close:
+                end += close.end()
+            a, b = prev.place, m.place
+            merged = _Place(
+                b.station or a.station,
+                b.station_conf if b.station else a.station_conf,
+                b.airport or a.airport,
+                b.airport_conf if b.airport else a.airport_conf,
+            )
+            out[-1] = _Mention(prev.start, end, merged)
+        else:
+            out.append(m)
+    return out
+
+
+def _key(text: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text).casefold()).strip()
+
+
+# ---------------------------------------------------------------- dates and times
+
+
+@dataclass(frozen=True)
+class _DateHit:
+    start: int
+    end: int
+    raw: str
+    value: date | None
+    kind: Literal["explicit", "relative", "weekday"]
+    conf: Conf
+    labelled: bool
+
+
+def _find_dates(text: str, today: date) -> list[_DateHit]:
+    hits: list[_DateHit] = []
+    taken: list[tuple[int, int]] = []
+
+    def add(m: re.Match[str], value: date | None, kind: Literal["explicit", "relative", "weekday"], conf: Conf) -> None:
+        if any(s < m.end() and m.start() < e for s, e in taken):
+            return
+        before = text[max(0, text.rfind("\n", 0, m.start()) + 1, m.start() - 30) : m.start()]
+        if _BOOKING_DATE_RE.search(before):
+            return  # the day the ticket was booked, not the journey
+        taken.append((m.start(), m.end()))
+        labelled = bool(_DATE_LABEL_RE.search(before[-25:]))
+        hits.append(_DateHit(m.start(), m.end(), m.group(0).strip(), value, kind, conf, labelled))
+
+    for m in _ISO_DATE_RE.finditer(text):
+        add(m, _make_date(int(m.group(3)), int(m.group(2)), m.group(1), today), "explicit", "high")
+    for m in _NUM_DATE_RE.finditer(text):
+        add(m, _make_date(int(m.group(1)), int(m.group(2)), m.group(3), today), "explicit", "high")
+    for m in _DAY_MON_RE.finditer(text):
+        year = m.group(3)
+        add(m, _make_date(int(m.group(1)), _month(m.group(2)), year, today), "explicit", "high" if year else "medium")
+    for m in _MON_DAY_RE.finditer(text):
+        year = m.group(3)
+        add(m, _make_date(int(m.group(2)), _month(m.group(1)), year, today), "explicit", "high" if year else "medium")
+    for m in _RELATIVE_RE.finditer(text):
+        offset = _RELATIVE[m.group(1).lower()]
+        add(m, today + timedelta(days=offset), "relative", "medium")
+    for m in _WEEKDAY_RE.finditer(text):
+        weekday = _WEEKDAYS[m.group(1).lower()]
+        add(m, today + timedelta(days=(weekday - today.weekday()) % 7), "weekday", "medium")
+    hits.sort(key=lambda h: h.start)
+    return hits
+
+
+def _month(token: str) -> int:
+    token = unicodedata.normalize("NFC", token.strip(". "))
+    if token in _MONTHS_HI:
+        return _MONTHS_HI[token]
+    low = token.lower()[:3]
+    return next(i for i, (abbr, _) in enumerate(_MONTHS_EN, start=1) if abbr == low)
+
+
+def _make_date(day: int, month: int, year_text: str | None, today: date) -> date | None:
+    """A calendar date; without a year, the next time that day comes round on or after `today`."""
+    if year_text is not None:
+        year = int(year_text) + (2000 if len(year_text) == 2 else 0)
+        if not today.year - 1 <= year <= today.year + YEARS_AHEAD:
+            return None
+        return _safe_date(year, month, day)
+    for year in range(today.year, today.year + 5):
+        candidate = _safe_date(year, month, day)
+        if candidate is not None and candidate >= today:
+            return candidate
+    return None
+
+
+def _safe_date(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+@dataclass(frozen=True)
+class _TimeHit:
+    start: int
+    end: int
+    value: time
+    conf: Conf
+
+
+def _find_times(text: str) -> list[_TimeHit]:
+    hits: list[_TimeHit] = []
+    for m in _TIME_RE.finditer(text):
+        parsed = _time_value(m)
+        if parsed is not None:
+            hits.append(_TimeHit(m.start(), m.end(), parsed[0], parsed[1]))
+    return hits
+
+
+def _time_value(m: re.Match[str]) -> tuple[time, Conf] | None:
+    g = m.groupdict()
+    try:
+        if g["p1"] is not None:
+            return time(_period_hour(g["p1"], int(g["h1"])), int(g["m1"] or 0)), "medium"
+        if g["h3"] is not None:
+            hour = int(g["h3"])
+            if not 1 <= hour <= 12:
+                return None
+            return time(hour % 12 + (12 if g["ap"] in "Pp" else 0), int(g["m3"] or 0)), "medium"
+        if g["h4"] is not None:
+            return time(int(g["h4"]), int(g["m4"])), "medium"
+        if g["h5"] is not None:
+            return time(int(g["h5"]), int(g["m5"])), "medium"
+        if g["h2"] is not None:
+            hour = int(g["h2"])
+            if g["p2"] is not None:
+                return time(_period_hour(g["p2"], hour), int(g["m2"] or 0)), "medium"
+            if 1 <= hour <= 6:
+                hour += 12  # "3 baje" with no part of the day: afternoon is the usual reading
+            return time(hour, int(g["m2"] or 0)), "low"
+        if g["noon"] is not None:
+            return time(12, 0), "medium"
+    except ValueError:
+        return None
+    return None
+
+
+def _period_hour(word: str, hour: int) -> int:
+    period = _PERIODS.get(word.lower(), _PERIODS.get(word, "morning"))
+    if period == "morning":
+        return hour if hour < 12 else 0
+    if period == "afternoon":
+        return hour + 12 if 1 <= hour <= 6 else hour
+    if period == "evening":
+        return hour + 12 if hour < 12 else hour
+    if hour == 12:
+        return 0
+    return hour + 12 if 6 <= hour <= 11 else hour
+
+
+def _label_of(text: str, start: int) -> Literal["dep", "arr"] | None:
+    """Which label ("Dep", "Arrival", "पहुँच"...) stands right before a time on its line, if any."""
+    line_start = text.rfind("\n", 0, start) + 1
+    window = text[max(line_start, start - _LABEL_WINDOW) : start]
+    dep = [m.end() for m in _DEP_LABEL_RE.finditer(window)]
+    arr = [m.end() for m in _ARR_LABEL_RE.finditer(window)]
+    if not dep and not arr:
+        return None
+    return "dep" if max(dep, default=-1) > max(arr, default=-1) else "arr"
+
+
+# ---------------------------------------------------------------- reading a transport leg
+
+
+@dataclass
+class _Value:
+    value: str
+    conf: Conf
+
+
+@dataclass
+class _Transport:
+    start: int
+    text: str
+    mode: Mode = "train"
+    number: _Value | None = None
+    from_: _Value | None = None
+    to: _Value | None = None
+    date: date | None = None
+    date_conf: Conf = "low"
+    dep: tuple[time, Conf] | None = None
+    arr: tuple[time, Conf] | None = None
+    notes: list[str] = field(default_factory=list)
+
+
+def _numbers(text: str) -> list[tuple[int, int, Mode, str, Conf]]:
+    """Train and flight numbers in order: (start, end, mode, number, confidence)."""
+    out: list[tuple[int, int, Mode, str, Conf]] = []
+    for m in _FLIGHT_RE.finditer(text):
+        out.append((m.start(), m.end(), "flight", f"{m.group(1).upper()} {m.group(2)}", "high"))
+    for m in _TRAIN_LABEL_RE.finditer(text):
+        out.append((m.start(), m.end(), "train", m.group(1), "high"))
+    for m in _TRAIN_BARE_RE.finditer(text):
+        if any(s <= m.start() < e for s, e, *_ in out):
+            continue
+        if _MONEY_BEFORE_RE.search(text[max(0, m.start() - 14) : m.start()]):
+            continue
+        out.append((m.start(), m.end(), "train", m.group(1), "medium"))
+    out.sort(key=lambda n: n[0])
+    return out
+
+
+def _has_pair(text: str, places: _Places) -> bool:
+    mentions = places.mentions(text)
+    return any(_is_connector(text[a.end : b.start]) and (a.place != b.place) for a, b in itertools.pairwise(mentions))
+
+
+def _is_connector(gap: str) -> bool:
+    cleaned = _TIME_RE.sub(" ", gap)
+    cleaned = cleaned.strip(" \t\n:()[]").lower()
+    return re.sub(r"\s+", " ", cleaned) in _CONNECTORS
+
+
+def _mask(text: str, spans: list[tuple[int, int]]) -> str:
+    chars = list(text)
+    for start, end in spans:
+        for i in range(start, min(end, len(chars))):
+            if chars[i] != "\n":
+                chars[i] = " "
+    return "".join(chars)
+
+
+def _read_transport(piece_start: int, text: str, places: _Places, today: date) -> _Transport:
+    leg = _Transport(start=piece_start, text=text)
+    numbers = _numbers(text)
+    train_name = _TRAIN_NAME_RE.search(text)
+    if numbers:
+        first = numbers[0]
+        leg.mode = first[2]
+        leg.number = _Value(first[3], first[4])
+        if len({n[3] for n in numbers}) > 1:
+            leg.notes.append(f"Two numbers found ({numbers[0][3]}, {numbers[1][3]}); used the first")
+    elif _FLIGHT_WORD_RE.search(text):
+        leg.mode = "flight"
+    masked = _mask(text, [(n[0], n[1]) for n in numbers] + ([train_name.span()] if train_name else []))
+    mentions = places.mentions(masked)
+    if not numbers and not _FLIGHT_WORD_RE.search(text):
+        has_station = any(m.place.station for m in mentions)
+        has_airport = any(m.place.airport for m in mentions)
+        if has_airport and not has_station:
+            leg.mode = "flight"
+        elif mentions:
+            leg.notes.append("No train or flight number; read as a train")
+    if leg.mode == "train" and leg.number is None and train_name is not None:
+        leg.notes.append(f"Train named '{train_name.group(0).strip()}' but no number; add the train number")
+    _read_route(leg, masked, mentions)
+    _read_date(leg, masked, today)
+    _read_times(leg, masked)
+    return leg
+
+
+def _read_route(leg: _Transport, text: str, mentions: list[_Mention]) -> None:
+    mode = leg.mode
+    valid = [m for m in mentions if m.place.code(mode)]
+    pairs = [
+        (a, b)
+        for a, b in itertools.pairwise(valid)
+        if _is_connector(text[a.end : b.start]) and a.place.code(mode) != b.place.code(mode)
+    ]
+    if pairs:
+        a, b = pairs[0]
+        leg.from_ = _Value(a.place.code(mode) or "", a.place.conf(mode))
+        leg.to = _Value(b.place.code(mode) or "", b.place.conf(mode))
+        if len({(p.place.code(mode), q.place.code(mode)) for p, q in pairs}) > 1:
+            leg.notes.append("Two routes found; used the first")
+    else:
+        for m in valid:
+            code = m.place.code(mode) or ""
+            before = text[max(0, m.start - 30) : m.start]
+            after = text[m.end : m.end + 14]
+            if leg.from_ is None and _FROM_LABEL_RE.search(before):
+                leg.from_ = _Value(code, "high")
+            elif leg.to is None and _TO_LABEL_RE.search(before):
+                leg.to = _Value(code, "high")
+            elif leg.from_ is None and re.match(rf"\s*(?:se|से){_R}", after, re.IGNORECASE):
+                leg.from_ = _Value(code, "medium")
+            elif leg.to is None and re.match(rf"\s*(?:tak|तक|ko|को|jaana|jana|जाना){_R}", after, re.IGNORECASE):
+                leg.to = _Value(code, "medium")
+            elif leg.from_ is None and re.match(r"\s*(?:to\b|-|\u2192)", after, re.IGNORECASE):
+                leg.from_ = _Value(code, "medium")
+        codes = list(dict.fromkeys(m.place.code(mode) or "" for m in valid))
+        if leg.from_ is None and leg.to is None and len(codes) == 2:
+            leg.from_ = _Value(codes[0], "low")
+            leg.to = _Value(codes[1], "low")
+            leg.notes.append(f"Read {codes[0]} as the start and {codes[1]} as the end; please check")
+    for m in valid:
+        if _BOARDING_RE.search(text[max(0, m.start - 25) : m.start]):
+            code = m.place.code(mode) or ""
+            if leg.from_ is not None and leg.from_.value != code:
+                leg.notes.append(
+                    f"Boarding station {code} differs from the ticket start {leg.from_.value}; used {code}"
+                )
+            leg.from_ = _Value(code, "high")
+            break
+    if leg.from_ is not None and leg.to is not None and leg.from_.value == leg.to.value:
+        leg.notes.append("Start and end are the same place; please check")
+
+
+def _read_date(leg: _Transport, text: str, today: date) -> None:
+    hits = _find_dates(text, today)
+    for bad in (h for h in hits if h.value is None):
+        leg.notes.append(f"Could not read the date '{bad.raw}'")
+    good = [h for h in hits if h.value is not None]
+    explicit = [h for h in good if h.kind == "explicit"]
+    pool = explicit or [h for h in good if h.kind == "relative"] or [h for h in good if h.kind == "weekday"]
+    if not pool:
+        return
+    labelled = [h for h in pool if h.labelled]
+    chosen = labelled[0] if labelled else pool[0]
+    if len({h.value for h in pool}) > 1:
+        leg.notes.append(
+            "Two dates found; used the one labelled as the journey date"
+            if labelled
+            else "Two dates found; used the first"
+        )
+    leg.date = chosen.value
+    leg.date_conf = "high" if chosen.labelled and chosen.conf == "high" else chosen.conf
+    if leg.date is not None and leg.date < today:
+        leg.notes.append(f"The date {leg.date.isoformat()} is in the past")
+
+
+def _read_times(leg: _Transport, text: str) -> None:
+    hits = _find_times(text)
+    dep: tuple[time, Conf] | None = None
+    arr: tuple[time, Conf] | None = None
+    unlabelled: list[_TimeHit] = []
+    for hit in hits:
+        label = _label_of(text, hit.start)
+        if label == "dep" and dep is None:
+            dep = (hit.value, "high")
+        elif label == "arr" and arr is None:
+            arr = (hit.value, "high")
+        elif label is None:
+            unlabelled.append(hit)
+    if dep is None and unlabelled:
+        first = unlabelled.pop(0)
+        dep = (first.value, first.conf)
+        if arr is None and len(unlabelled) == 1:
+            arr = (unlabelled[0].value, "medium" if leg.mode == "flight" else "low")
+        elif unlabelled:
+            leg.notes.append("Several times found; used the first as the departure")
+    leg.dep = dep
+    leg.arr = arr
+
+
+# ---------------------------------------------------------------- appointments and ground
+
+
+@dataclass
+class _Appointment:
+    start: int
+    place_text: str
+    at: time
+    time_conf: Conf
+    what: What
+    clause: str
+    place_before: str = ""
+    extra: list[str] = field(default_factory=list)
+
+
+@dataclass
+class _Ground:
+    start: int
+    minutes: int
+    note: str | None
+
+
+def _find_appointments(chunk: str) -> list[tuple[int, int, _Appointment]]:
+    found: list[tuple[int, int, _Appointment]] = []
+    for pattern in _APPT_RES:
+        for m in pattern.finditer(chunk):
+            if any(s < m.end() and m.start() < e for s, e, _ in found):
+                continue
+            times = _find_times(m.group("time"))
+            if not times:
+                continue
+            groups = m.groupdict()
+            what_text = groups.get("what") or ""
+            what: What = next((w for rx, w in _WHAT_MAP if rx.search(what_text)), "other")
+            clause_start = max(chunk.rfind(",", 0, m.start()) + 1, 0)
+            clause_end = chunk.find(",", m.end())
+            clause = chunk[clause_start : clause_end if clause_end != -1 else len(chunk)]
+            before = chunk[clause_start : m.start()]
+            place = (groups.get("place") or "").strip()
+            found.append(
+                (
+                    m.start(),
+                    m.end(),
+                    _Appointment(m.start(), place, times[0].value, times[0].conf, what, clause, before),
+                )
+            )
+    found.sort(key=lambda f: f[0])
+    return found
+
+
+def _find_grounds(chunk: str) -> list[tuple[int, int, _Ground]]:
+    found: list[tuple[int, int, _Ground]] = []
+    for m in _DURATION_RE.finditer(chunk):
+        minutes = _minutes(m)
+        if minutes is None or not 0 < minutes <= MAX_GROUND_MINUTES:
+            continue
+        clause_start = chunk.rfind(",", 0, m.start()) + 1
+        clause_end = chunk.find(",", m.end())
+        clause_end = len(chunk) if clause_end == -1 else clause_end
+        clause = chunk[clause_start:clause_end]
+        if _NOT_GROUND_RE.search(clause):
+            continue
+        mode = _GROUND_MODE_RE.search(chunk, clause_start, clause_end)
+        if mode is not None:
+            start, end = min(m.start(), mode.start()), max(m.end(), mode.end())
+            found.append((start, end, _Ground(start, minutes, mode.group("mode").lower())))
+            continue
+        rest = (chunk[clause_start : m.start()] + " " + chunk[m.end() : clause_end]).lower()
+        words = re.findall(rf"[a-z{_DEVA}]+", rest)
+        if all(w in _GROUND_FILLER for w in words) and not _numbers(rest) and not _find_times(rest):
+            found.append((clause_start, clause_end, _Ground(m.start(), minutes, None)))
+    return found
+
+
+def _minutes(m: re.Match[str]) -> int | None:
+    if m.group("half"):
+        return 30
+    if m.group("m"):
+        return int(m.group("m"))
+    if m.group("h"):
+        return round(float(m.group("h")) * 60) + int(m.group("hm") or 0)
+    return None
+
+
+# ---------------------------------------------------------------- splitting into pieces
+
+
+@dataclass
+class _Piece:
+    kind: Literal["transport", "context", "appt", "ground"]
+    start: int
+    text: str = ""
+    appt: _Appointment | None = None
+    ground: _Ground | None = None
+
+
+def _chunks(text: str) -> list[tuple[int, str]]:
+    out: list[tuple[int, str]] = []
+    last = 0
+    for m in _SPLIT_RE.finditer(text):
+        out.append((last, text[last : m.start()]))
+        last = m.end()
+    out.append((last, text[last:]))
+    cleaned: list[tuple[int, str]] = []
+    for start, chunk in out:
+        numbered = _LINE_NUMBER_RE.match(chunk)
+        if numbered:
+            chunk = " " * numbered.end() + chunk[numbered.end() :]
+        if chunk.strip():
+            cleaned.append((start, chunk))
+    return cleaned
+
+
+def _pieces(text: str, places: _Places) -> list[_Piece]:
+    pieces: list[_Piece] = []
+    for start, chunk in _chunks(text):
+        appts = _find_appointments(chunk)
+        rest = _mask(chunk, [(s, e) for s, e, _ in appts])
+        grounds = _find_grounds(rest)
+        rest = _mask(rest, [(s, e) for s, e, _ in grounds])
+        chunk_pieces = [_Piece("appt", start + s, appt=a) for s, _, a in appts]
+        chunk_pieces += [_Piece("ground", start + g.start, ground=g) for _, _, g in grounds]
+        for offset, part in _split_numbers(rest):
+            if not re.search(rf"[\w{_DEVA}]", part.replace(REMOVED, "")):
+                continue
+            first = next((i for i, c in enumerate(part) if not c.isspace()), 0)
+            kind: Literal["transport", "context"] = (
+                "transport" if _numbers(part) or _has_pair(part, places) else "context"
+            )
+            if kind == "context" and appts and not _numbers(part):
+                for _, _, a in appts:
+                    a.extra.append(part)
+                continue
+            chunk_pieces.append(_Piece(kind, start + offset + first, text=part))
+        pieces.extend(chunk_pieces)
+    pieces.sort(key=lambda p: p.start)
+    return pieces
+
+
+def _split_numbers(text: str) -> list[tuple[int, str]]:
+    """One part per train or flight number when a line holds several ("12230 NDLS-LKO, 15007 LKO-BSB")."""
+    numbers = _numbers(text)
+    cuts = [0]
+    seen: set[str] = set()
+    prev_end = 0
+    for start, end, _, number, _ in numbers:
+        if seen and number not in seen:
+            comma = text.rfind(",", prev_end, start)
+            cuts.append(comma + 1 if comma != -1 else start)
+        seen.add(number)
+        prev_end = end
+    cuts.append(len(text))
+    return [(cuts[i], text[cuts[i] : cuts[i + 1]]) for i in range(len(cuts) - 1)]
+
+
+def _attach_context(pieces: list[_Piece]) -> list[_Piece]:
+    """Lines with only a date, a time or a single labelled place belong to the leg before them (or the first)."""
+    out: list[_Piece] = []
+    pending: list[str] = []
+    for piece in pieces:
+        if piece.kind != "context":
+            if piece.kind in ("transport", "appt") and pending:
+                _add_text(piece, pending)
+                pending = []
+            out.append(piece)
+            continue
+        target = next((p for p in reversed(out) if p.kind in ("transport", "appt")), None)
+        if target is None:
+            pending.append(piece.text)
+        else:
+            _add_text(target, [piece.text])
+    return out
+
+
+def _add_text(piece: _Piece, texts: list[str]) -> None:
+    if piece.kind == "transport":
+        piece.text = "\n".join([piece.text, *texts])
+    elif piece.appt is not None:
+        piece.appt.extra.extend(texts)
+
+
+def _merge_transport(pieces: list[_Piece], places: _Places, today: date) -> list[_Piece]:
+    """Join neighbouring transport parts that complete each other ("Flight 6E 2135" then "DEL to LKO")."""
+    out: list[_Piece] = []
+    for piece in pieces:
+        if out and piece.kind == "transport" and out[-1].kind == "transport":
+            a = _read_transport(out[-1].start, out[-1].text, places, today)
+            b = _read_transport(piece.start, piece.text, places, today)
+            if _complementary(a, b):
+                out[-1].text = out[-1].text + "\n" + piece.text
+                continue
+        out.append(piece)
+    return out
+
+
+def _complementary(a: _Transport, b: _Transport) -> bool:
+    if a.number is not None and b.number is not None:
+        return False
+    for x, y in ((a.from_, b.from_), (a.to, b.to)):
+        if x is not None and y is not None and x.value != y.value:
+            return False
+    return not (a.date is not None and b.date is not None and a.date != b.date)
+
+
+# ---------------------------------------------------------------- building the result
+
+_Item = _Transport | _Appointment | _Ground
+
+
+@dataclass
+class _Built:
+    leg: JourneyLeg
+    fields: list[tuple[str, str, Conf]]
+    missing: list[str]
+
+
+def parse_text(
+    text: str,
+    today: date,
+    stations: Mapping[str, StationLike],
+    airports: Mapping[str, AirportLike],
+    lang: Lang = "en",
+    input_kind: InputKind = "text",
+) -> ParseResult:
+    """Legs, per-field confidence, missing fields and notes read from pasted travel text. Never raises."""
+    notes: list[str] = []
+    raw = text if isinstance(text, str) else ""
+    if len(raw) > MAX_CHARS:
+        cut = raw[:MAX_CHARS]
+        space = max(cut.rfind(" "), cut.rfind("\n"))
+        raw = cut[:space] if space > MAX_CHARS // 2 else cut
+        notes.append(f"Text was longer than {MAX_CHARS} characters; only the start was read")
+    try:
+        cleaned, discarded = scrub(raw)
+    except Exception:  # pragma: no cover - a safety net: never return text that was not scrubbed
+        return ParseResult([], [], [], [], [*notes, "Could not read this text"], input_kind, [], None)
+    try:
+        legs, fields, missing, more = _parse(cleaned, today, stations, airports)
+    except Exception:  # pragma: no cover - odd input must never break the caller
+        legs, fields, missing, more = [], [], [], ["Could not read this text"]
+    notes.extend(more)
+    return ParseResult(
+        legs=legs,
+        fields=fields,
+        missing=missing,
+        discarded=discarded,
+        notes=list(dict.fromkeys(notes)),
+        input=input_kind,
+        sources=[],
+        recognisedText=cleaned,
+    )
+
+
+def _parse(
+    text: str, today: date, stations: Mapping[str, StationLike], airports: Mapping[str, AirportLike]
+) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
+    places = _Places(stations, airports)
+    pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today)
+    notes: list[str] = []
+    items: list[_Transport | _Appointment | _Ground] = []
+    for piece in pieces:
+        if piece.kind == "transport":
+            leg = _read_transport(piece.start, piece.text, places, today)
+            notes.extend(leg.notes)
+            items.append(leg)
+        elif piece.appt is not None:
+            items.append(piece.appt)
+        elif piece.ground is not None:
+            items.append(piece.ground)
+    items = _order_check_in(items, notes)
+    if not any(isinstance(i, _Transport | _Appointment) for i in items):
+        notes.append("No train, flight or appointment found")
+    built = _build(items, today, places, notes)
+    legs: list[JourneyLeg] = []
+    fields: list[ParseField] = []
+    missing: list[MissingFields] = []
+    for index, b in enumerate(built, start=1):
+        leg_id = f"l{index}"
+        b.leg.id = leg_id
+        legs.append(b.leg)
+        fields.extend(ParseField(leg_id, name, value, conf) for name, value, conf in b.fields)
+        if b.missing:
+            missing.append(MissingFields(leg_id, b.missing))
+    return legs, fields, missing, notes
+
+
+def _order_check_in(
+    items: list[_Transport | _Appointment | _Ground], notes: list[str]
+) -> list[_Transport | _Appointment | _Ground]:
+    """A check-in written after its flight is put before it: the traveller must be there first."""
+    out = list(items)
+    for i in range(1, len(out)):
+        cur, prev = out[i], out[i - 1]
+        is_check_in = isinstance(cur, _Appointment) and cur.what == "check-in"
+        if is_check_in and isinstance(prev, _Transport) and prev.mode == "flight":
+            out[i - 1], out[i] = cur, prev
+            notes.append("Check-in placed before its flight")
+    return out
+
+
+def _build(
+    items: list[_Transport | _Appointment | _Ground], today: date, places: _Places, notes: list[str]
+) -> list[_Built]:
+    built: list[_Built] = []
+    last_date: tuple[date, time | None] | None = None
+    for index, item in enumerate(items):
+        if isinstance(item, _Transport):
+            if item.date is None and last_date is not None:
+                item.date = last_date[0]
+                item.date_conf = "low"
+                notes.append(f"No date for {item.number.value if item.number else 'a leg'}; used the date before it")
+            built.append(_build_transport(item, places))
+            if item.date is not None:
+                last_date = (item.date, item.dep[0] if item.dep else None)
+        elif isinstance(item, _Appointment):
+            built.append(_build_appointment(item, items, index, last_date, today, places, notes))
+        else:
+            fields: list[tuple[str, str, Conf]] = [("minutes", str(item.minutes), "high" if item.note else "medium")]
+            built.append(_Built(GroundLegInput(id="", minutes=item.minutes, note=item.note), fields, []))
+    return built
+
+
+def _build_transport(t: _Transport, places: _Places) -> _Built:
+    number = t.number.value if t.number else ""
+    from_ = t.from_.value if t.from_ else ""
+    to = t.to.value if t.to else ""
+    day = t.date.isoformat() if t.date else ""
+    dep = arr = None
+    if t.date is not None and t.dep is not None:
+        dep_dt = datetime.combine(t.date, t.dep[0], IST)
+        dep = to_ist_iso(dep_dt)
+        if t.arr is not None:
+            arr_dt = datetime.combine(t.date, t.arr[0], IST)
+            if arr_dt <= dep_dt:
+                arr_dt += timedelta(days=1)
+                t.notes.append("Arrival read as the next day")
+            arr = to_ist_iso(arr_dt)
+    fields: list[tuple[str, str, Conf]] = []
+    for name, value in (("number", t.number), ("from", t.from_), ("to", t.to)):
+        if value is not None and value.value:
+            fields.append((name, value.value, value.conf))
+    if t.date is not None:
+        fields.append(("date", day, t.date_conf))
+    if t.dep is not None:
+        fields.append(("time", t.dep[0].strftime("%H:%M"), t.dep[1]))
+    if t.arr is not None:
+        fields.append(("arrivalTime", t.arr[0].strftime("%H:%M"), t.arr[1]))
+    missing = [name for name, value in (("number", number), ("from", from_), ("to", to), ("date", day)) if not value]
+    leg: JourneyLeg
+    if t.mode == "flight":
+        leg = FlightLegInput(id="", number=number, from_=from_, to=to, date=day, scheduledDep=dep, scheduledArr=arr)
+    else:
+        leg = TrainLegInput(
+            id="",
+            number=number,
+            from_=from_,
+            to=to,
+            date=day,
+            fromName=places.station_name(from_),
+            toName=places.station_name(to),
+            scheduledDep=dep,
+            scheduledArr=arr,
+        )
+    return _Built(leg, fields, missing)
+
+
+def _build_appointment(
+    a: _Appointment,
+    items: list[_Transport | _Appointment | _Ground],
+    index: int,
+    last_date: tuple[date, time | None] | None,
+    today: date,
+    places: _Places,
+    notes: list[str],
+) -> _Built:
+    prev = next((i for i in reversed(items[:index]) if isinstance(i, _Transport)), None)
+    nxt = next((i for i in items[index + 1 :] if isinstance(i, _Transport)), None)
+    right_after = index > 0 and items[index - 1] is prev
+    hits = [h for h in _find_dates(" , ".join([a.clause, *a.extra]), today) if h.value is not None]
+    explicit = [h for h in hits if h.kind == "explicit"] or hits
+    day: date
+    date_conf: Conf
+    if explicit and explicit[0].value is not None:
+        day, date_conf = explicit[0].value, explicit[0].conf
+    elif a.what == "check-in" and nxt is not None and nxt.date is not None:
+        day, date_conf = nxt.date, "medium"
+    elif last_date is not None:
+        day, date_conf = last_date[0], "medium"
+        if last_date[1] is not None and a.at <= last_date[1]:
+            day += timedelta(days=1)
+            notes.append("Appointment time is before the departure; read it as the next day")
+    elif nxt is not None and nxt.date is not None:
+        day, date_conf = nxt.date, "medium"
+    else:
+        day, date_conf = today, "low"
+        notes.append("No date for the appointment; assumed today")
+    mode: Mode = "flight" if (a.what == "check-in" or (prev is not None and prev.mode == "flight")) else "train"
+    place, place_conf = _appointment_place(a, places, mode)
+    if not place:
+        anchor = nxt if a.what == "check-in" and nxt is not None else (prev if right_after else None)
+        if anchor is not None:
+            ref = anchor.from_ if a.what == "check-in" and anchor is nxt else anchor.to
+            if ref is not None and ref.value:
+                place, place_conf = ref.value, "medium"
+    by = to_ist_iso(datetime.combine(day, a.at, IST))
+    fields: list[tuple[str, str, Conf]] = []
+    if place:
+        fields.append(("place", place, place_conf))
+    fields.append(("by", by, _min_conf(a.time_conf, date_conf)))
+    fields.append(("what", a.what, "high" if a.what != "other" else "medium"))
+    leg = AppointmentLegInput(id="", place=place, by=by, what=a.what)
+    return _Built(leg, fields, [] if place else ["place"])
+
+
+def _appointment_place(a: _Appointment, places: _Places, mode: Mode) -> tuple[str, Conf]:
+    text = re.sub(r"(?i)^(?:the|my|apne|apna)\s+|\s+(?:hai|है)$", "", a.place_text.strip()).strip(" .:-")
+    if REMOVED in text:
+        text = ""
+    if text:
+        mentions = places.mentions(text)
+        if len(mentions) == 1 and mentions[0].start == 0 and mentions[0].end >= len(text.rstrip(") ")):
+            return _place_code(mentions[0].place, mode)
+        return text[:60], "medium"
+    before = a.place_before
+    tail = re.sub(r"(?:\s+(?:mein|me|में|par|पर))?\s*$", "", before, flags=re.IGNORECASE)
+    mentions = places.mentions(tail)
+    if mentions and not tail[mentions[-1].end :].strip():
+        return _place_code(mentions[-1].place, mode)
+    return "", "low"
+
+
+def _place_code(place: _Place, mode: Mode) -> tuple[str, Conf]:
+    other: Mode = "train" if mode == "flight" else "flight"
+    code = place.code(mode)
+    if code:
+        return code, place.conf(mode)
+    return place.code(other) or "", place.conf(other)
+
+
+def _min_conf(a: Conf, b: Conf) -> Conf:
+    return a if _RANK[a] <= _RANK[b] else b

@@ -175,21 +175,21 @@ def _tr(earliest: str, likely: str, latest: str) -> TimeRange:
 
 
 def test_moves_table() -> None:
-    base = dict(lang="en", now=NOW, first_train_id="l1", first_train_number="12230")
+    base: dict[str, Any] = dict(lang="en", now=NOW, first_train_id="l1", first_train_number="12230")
     # Nothing wrong: leave as planned.
-    m, others = choose(Facts(**base, first_train_delay_at_board=5))  # type: ignore[arg-type]
+    m, others = choose(Facts(**base, first_train_delay_at_board=5))
     assert m.kind == "leave-as-planned" and others == []
     # Running late: wait at home until the leave time.
     later = NOW + timedelta(hours=1)
-    m, _ = choose(Facts(**base, first_train_delay_at_board=50, leave_home_latest=later))  # type: ignore[arg-type]
+    m, _ = choose(Facts(**base, first_train_delay_at_board=50, leave_home_latest=later))
     assert m.kind == "wait-at-home" and m.until is not None
     # Cancelled train: refund first.
-    m, _ = choose(Facts(**base, cancelled_train=("l1", "12230")))  # type: ignore[arg-type]
+    m, _ = choose(Facts(**base, cancelled_train=("l1", "12230")))
     assert m.kind == "cancel-and-refund" and m.reasonCode == "cancelled"
     # 3+ hours late and a handover would be missed: refund before departure is the headline, with its deadline.
     dep = NOW + timedelta(hours=4)
     f = Facts(
-        **base,  # type: ignore[arg-type]
+        **base,
         first_train_delay_at_board=200,
         first_train_earliest_departure=dep,
         leave_home_latest=dep - timedelta(minutes=50),
@@ -208,17 +208,17 @@ def test_moves_table() -> None:
     assert m.kind != "cancel-and-refund"
     # Missed handover with a better train: take it.
     alt = TrainAlternative("12004", "NDLS", "LKO", None, None, 0, 40, "l2", "live", None)
-    m, _ = choose(Facts(**base, handovers=[_h("miss")], alternative=alt))  # type: ignore[arg-type]
+    m, _ = choose(Facts(**base, handovers=[_h("miss")], alternative=alt))
     assert m.kind == "take-alternative-train" and m.alternative is alt
     # Flight in trouble.
-    m, _ = choose(Facts(**base, flight_trouble=("f1", "6E 2135")))  # type: ignore[arg-type]
+    m, _ = choose(Facts(**base, flight_trouble=("f1", "6E 2135")))
     assert m.kind == "rebook-or-refund-flight"
     # Ranks are 1..n.
     m, others = choose(
         Facts(
             **base,
             first_train_delay_at_board=50,
-            leave_home_latest=later,  # type: ignore[arg-type]
+            leave_home_latest=later,
             final_arrival=_tr(*(NOW.isoformat(),) * 3),
             final_arrival_late_minutes=60,
         )

@@ -139,4 +139,4 @@ def test_names_match_infra() -> None:
 
     assert names("SOURCE_KEY_PARAMETERS") == list(SOURCE_PARAMETERS)
     assert names("WATCH_KEY_PARAMETERS") == list(WATCH_PARAMETERS)
-    assert secrets.PARAMETERS == {**SOURCE_PARAMETERS, **WATCH_PARAMETERS}
+    assert secrets.PARAMETERS == {**SOURCE_PARAMETERS, **WATCH_PARAMETERS, **secrets.WEBPUSH_PARAMETERS}

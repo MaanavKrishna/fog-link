@@ -20,6 +20,7 @@ from foglink.engine.metar_fields import parse_fields
 from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
+from foglink.v2 import track
 from foglink.v2.model import (
     AppointmentLegInput,
     CurrentStop,
@@ -319,6 +320,15 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     route_fog = [stop_fog(p, airports, fog, deps.data.climatology, now) for p in points]
     fog_by_leg_code = {(s.legId, s.code): s for s in route_fog}
 
+    # Keep score: settle earlier estimates from arrivals the live feed has observed (no extra calls).
+    for w in trains.values():
+        if w.run is None:
+            continue
+        for h in w.halts:
+            observed = w.run.observed.get(h.code)
+            if observed and observed[0] is not None and h.arr is not None:
+                track.settle(deps.store, w.leg.number, h.code, to_ist_iso(h.arr), observed[0])
+
     # Per-leg estimates.
     estimates: dict[str, LegEstimate] = {}
     first_train_delay: int | None = None
@@ -327,6 +337,17 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
             estimates[leg.id] = _train_estimate(trains[leg.id], fog_by_leg_code, lang)
         elif isinstance(leg, FlightLegInput):
             estimates[leg.id] = _flight_estimate(deps, leg, flights[leg.id], fog, now, lang)
+
+    for leg in journey.legs:
+        e_log = estimates.get(leg.id)
+        if (
+            isinstance(leg, TrainLegInput)
+            and e_log
+            and e_log.arrive
+            and e_log.scheduledArr
+            and e_log.arrive.label != "live"
+        ):
+            track.log_estimate(deps.store, leg.number, leg.to, e_log.scheduledArr, e_log.arrive, now)
 
     timed = [leg for leg in journey.legs if not isinstance(leg, GroundLegInput)]
     handovers = _handovers(journey.legs, estimates, lang)

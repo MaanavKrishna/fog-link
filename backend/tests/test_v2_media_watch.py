@@ -1,0 +1,378 @@
+"""v2 ways in (Textract, Transcribe, Polly with fake AWS clients), web push, night watch and track record."""
+
+from __future__ import annotations
+
+import base64
+import io
+import json
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from typing import Any
+
+import pytest
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from fastapi.testclient import TestClient
+
+from foglink.adapters.aws_media import Media, MediaError
+from foglink.api.app import create_app
+from foglink.api.v2 import deps_for
+from foglink.engine.contract import to_json
+from foglink.engine.timeutil import IST
+from foglink.service import Services
+from foglink.store.local import SqliteStore
+from foglink.v2 import track, webpush
+from foglink.v2.assess import assess
+from foglink.v2.model import Journey, TimeRange, TrainLegInput
+from foglink.v2.nightwatch import RECHECK_SECONDS, NightWatch, WatchError, WatchNotFound
+
+NOW = datetime(2026, 12, 19, 0, 15, tzinfo=IST)
+LEG = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-19")
+PUSH: dict[str, Any] = {
+    "endpoint": "https://fcm.googleapis.com/fcm/send/abc123",
+    "keys": {
+        "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+        "auth": "BTBZMqHH6r4Tts7J_aSIgg",
+    },
+}
+
+
+# ---------- fake AWS clients ----------
+
+
+class FakeTextract:
+    def __init__(self) -> None:
+        self.calls: list[int] = []
+
+    def detect_document_text(self, Document: dict[str, bytes]) -> dict[str, Any]:
+        self.calls.append(len(Document["Bytes"]))
+        lines = [
+            "IRCTC E-Ticket",
+            "PNR No: 2345678901",
+            "Passenger Name: RAVI KUMAR",
+            "Train No: 12230",
+            "From: MB To: LKO",
+            "Date of Journey: 19-12-2026",
+            "Departure 01:15",
+        ]
+        return {"Blocks": [{"BlockType": "LINE", "Text": x} for x in lines] + [{"BlockType": "PAGE"}]}
+
+
+class FakeS3:
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+
+    def put_object(self, Bucket: str, Key: str, Body: bytes, **_: Any) -> None:
+        self.objects[Key] = Body
+
+    def get_object(self, Bucket: str, Key: str) -> dict[str, Any]:
+        if Key not in self.objects:
+            raise KeyError(Key)
+        return {"Body": io.BytesIO(self.objects[Key])}
+
+    def delete_object(self, Bucket: str, Key: str) -> None:
+        self.objects.pop(Key, None)
+
+
+class FakeTranscribe:
+    def __init__(self, s3: FakeS3) -> None:
+        self.s3, self.jobs, self.deleted = s3, {}, []  # type: ignore[var-annotated]
+
+    def start_transcription_job(self, **kw: Any) -> None:
+        assert kw["IdentifyLanguage"] is True and set(kw["LanguageOptions"]) == {"hi-IN", "en-IN"}
+        self.jobs[kw["TranscriptionJobName"]] = {"in": kw["Media"]["MediaFileUri"], "out": kw["OutputKey"], "n": 0}
+
+    def get_transcription_job(self, TranscriptionJobName: str) -> dict[str, Any]:
+        job = self.jobs[TranscriptionJobName]
+        job["n"] += 1
+        if job["n"] == 1:
+            return {"TranscriptionJob": {"TranscriptionJobStatus": "IN_PROGRESS"}}
+        text = "kal raat Lucknow Mail 12230 se Moradabad se Lucknow jaana hai, mera PNR 2345678901 hai"
+        self.s3.objects[job["out"]] = json.dumps({"results": {"transcripts": [{"transcript": text}]}}).encode()
+        return {
+            "TranscriptionJob": {
+                "TranscriptionJobStatus": "COMPLETED",
+                "LanguageCode": "hi-IN",
+                "Media": {"MediaFileUri": job["in"]},
+            }
+        }
+
+    def delete_transcription_job(self, TranscriptionJobName: str) -> None:
+        self.deleted.append(TranscriptionJobName)
+
+
+class FakePolly:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    def synthesize_speech(self, **kw: Any) -> dict[str, Any]:
+        self.calls.append(kw)
+        return {"AudioStream": io.BytesIO(b"ID3-mp3-" + kw["LanguageCode"].encode())}
+
+
+def fake_media() -> Media:
+    s3 = FakeS3()
+    return Media(bucket="media", textract=FakeTextract(), transcribe=FakeTranscribe(s3), polly=FakePolly(), s3=s3)
+
+
+# ---------- media adapter ----------
+
+
+def test_textract_reads_lines_and_refuses_bad_input() -> None:
+    m = fake_media()
+    text, kind = m.read_document(b"%PDF-1.4 ...", "application/pdf")
+    assert kind == "pdf" and "Train No: 12230" in text
+    with pytest.raises(MediaError):
+        m.read_document(b"x", "text/html")
+    with pytest.raises(MediaError):
+        m.read_document(b"x" * (4 * 1024 * 1024 + 1), "image/png")
+
+
+def test_voice_job_round_trip_deletes_everything() -> None:
+    m = fake_media()
+    job = m.start_voice(b"webm-bytes", "audio/webm;codecs=opus")
+    assert any(k.startswith("voice/in/") for k in m.s3.objects)
+    assert m.voice_result(job)[0] == "pending"
+    status, text, lang = m.voice_result(job)
+    assert status == "done" and lang == "hi-IN" and text and "12230" in text
+    assert m.s3.objects == {} and m.transcribe.deleted == [job]  # clip, transcript and job are gone
+    with pytest.raises(MediaError):
+        m.voice_result("../../etc")
+
+
+def test_polly_kajal_cached_by_text() -> None:
+    m = fake_media()
+    a = m.speak("Leave home by 01:12.", "en")
+    b = m.speak("Leave home by 01:12.", "en")
+    assert a == b and len(m.polly.calls) == 1
+    call = m.polly.calls[0]
+    assert call["VoiceId"] == "Kajal" and call["Engine"] == "neural" and call["LanguageCode"] == "en-IN"
+    m.speak("घर से 01:12 तक निकलें।", "hi")
+    assert m.polly.calls[1]["LanguageCode"] == "hi-IN"
+
+
+# ---------- web push ----------
+
+
+def test_push_encryption_matches_rfc8291_vector() -> None:
+    server = ec.derive_private_key(
+        int.from_bytes(webpush.b64u_decode("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), "big"), ec.SECP256R1()
+    )
+    body = webpush.encrypt(
+        b"When I grow up, I want to be a watermelon",
+        PUSH["keys"]["p256dh"],
+        PUSH["keys"]["auth"],
+        salt=webpush.b64u_decode("DGv6ra1nlYgDCS1FRnbzlw"),
+        server_key=server,
+    )
+    assert webpush.b64u(body) == (
+        "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_"
+        "yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN"
+    )
+
+
+def test_vapid_header_is_a_valid_es256_jwt() -> None:
+    key = ec.generate_private_key(ec.SECP256R1())
+    raw = key.private_numbers().private_value.to_bytes(32, "big")
+    vapid = webpush.Vapid.from_raw(webpush.b64u(raw), "mailto:alerts@example.invalid")
+    header = vapid.header("https://fcm.googleapis.com/fcm/send/x", now=1_000_000)
+    token = header.split("t=")[1].split(",")[0]
+    head, claims, sig = token.split(".")
+    assert json.loads(webpush.b64u_decode(claims)) == {
+        "aud": "https://fcm.googleapis.com",
+        "exp": 1_000_000 + 12 * 3600,
+        "sub": "mailto:alerts@example.invalid",
+    }
+    raw_sig = webpush.b64u_decode(sig)
+    der = encode_dss_signature(int.from_bytes(raw_sig[:32], "big"), int.from_bytes(raw_sig[32:], "big"))
+    key.public_key().verify(der, f"{head}.{claims}".encode(), ec.ECDSA(hashes.SHA256()))
+    pub = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    assert header.endswith(f"k={webpush.b64u(pub)}")
+
+
+def test_push_endpoints_are_allow_listed() -> None:
+    assert webpush.allowed_endpoint("https://fcm.googleapis.com/fcm/send/x")
+    assert webpush.allowed_endpoint("https://web.push.apple.com/abc")
+    assert not webpush.allowed_endpoint("http://fcm.googleapis.com/x")
+    assert not webpush.allowed_endpoint("https://169.254.169.254/latest")
+    assert not webpush.allowed_endpoint("https://evil.example/fcm.googleapis.com")
+
+
+# ---------- night watch ----------
+
+
+@pytest.fixture
+def services(make_services: Callable[..., Services]) -> Services:
+    return make_services(now=NOW, train_key="test-key")
+
+
+def _watch(services: Services, clock: list[datetime], pushed: list[dict[str, str]]) -> NightWatch:
+    started: list[str] = []
+
+    def push(sub: dict[str, str], message: dict[str, str]) -> int:
+        pushed.append(message)
+        return 201
+
+    return NightWatch(
+        store=services.store,
+        assess=lambda j: assess(j, deps_for(services, "nightwatch")),
+        clock=lambda: clock[0],
+        starter=lambda wid: started.append(wid) or f"arn:exec:{wid}",  # type: ignore[func-returns-value]
+        push=push,
+    )
+
+
+def test_night_watch_lifecycle(services: Services) -> None:
+    clock, pushed = [NOW], []  # type: ignore[var-annotated]
+    nw = _watch(services, clock, pushed)
+    created = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "abcd2345", "client-1")
+    assert created.status == "active" and created.shareCode == "abcd2345"
+    view = nw.view(created.id, created.token)
+    assert view.channels.push and not view.channels.email and view.lastLeaveHome is not None
+    raw = json.dumps(services.store.get("nightwatch", created.id))
+    assert created.token not in raw  # only its hash is stored
+    with pytest.raises(WatchNotFound):
+        nw.view(created.id, "wrong")
+
+    # Inside the window: re-check every 30 minutes; nothing changed, so no alert.
+    step = nw.check(created.id)
+    assert step == {"watchId": created.id, "done": False, "waitSeconds": RECHECK_SECONDS}
+    assert pushed == []
+
+    # Leave time moves by more than the threshold: one push with the new time.
+    record = services.store.get("nightwatch", created.id)
+    assert record is not None
+    record["lastLeave"] = to_json(
+        TimeRange("2026-12-19T00:00:00+05:30", "2026-12-19T00:30:00+05:30", "2026-12-19T00:30:00+05:30", "estimate")
+    )
+    services.store.put("nightwatch", created.id, record, 3600)
+    nw.check(created.id)
+    assert len(pushed) == 1 and "01:12" in pushed[0]["body"] and pushed[0]["share"] == "abcd2345"
+    assert nw.view(created.id, created.token).alerts[0].reasonCode == "running-late"
+
+    # After the journey ends the run finishes and the push subscription is dropped.
+    clock[0] = NOW + timedelta(days=1)
+    assert nw.check(created.id)["done"] is True
+    ended = services.store.get("nightwatch", created.id)
+    assert ended is not None and ended["push"] is None
+
+    # Stop: next check ends the run.
+    other = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "zzzz2345", "client-1")
+    clock[0] = NOW
+    nw.stop(other.id, other.token)
+    assert nw.check(other.id)["done"] is True
+
+
+def test_night_watch_refusals(services: Services) -> None:
+    nw = _watch(services, [NOW], [])
+    j = Journey([LEG], 30, "en")
+    with pytest.raises(WatchError):
+        nw.create(j, None, None, 20, "c", None)
+    with pytest.raises(WatchError):
+        nw.create(j, {**PUSH, "endpoint": "https://attacker.example/x"}, None, 20, "c", None)
+    with pytest.raises(WatchError):
+        nw.create(j, None, "someone@example.com", 20, "c", None)  # no mailer configured: refuse, never store
+    with pytest.raises(WatchError):
+        nw.create(j, PUSH, None, 5, "c", None)
+    for _ in range(5):
+        nw.create(j, PUSH, None, 20, "c", "busy")
+    with pytest.raises(WatchError):
+        nw.create(j, PUSH, None, 20, "c", "busy")
+
+
+def test_waits_until_the_window_opens(services: Services) -> None:
+    nw = _watch(services, [NOW], [])
+    far = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-25", scheduledDep="2026-12-25T01:15:00+05:30")
+    created = nw.create(Journey([far], 30, "en"), PUSH, None, 20, "c", None)
+    step = nw.check(created.id)
+    assert step["done"] is False and step["waitSeconds"] > RECHECK_SECONDS
+
+
+# ---------- track record ----------
+
+
+def test_track_record_logs_and_settles(tmp_path: Any) -> None:
+    store = SqliteStore(tmp_path / "t.db")
+    said = TimeRange("2026-12-19T07:27:00+05:30", "2026-12-19T07:31:00+05:30", "2026-12-19T07:55:00+05:30", "estimate")
+    track.log_estimate(store, "12230", "LKO", "2026-12-19T06:40:00+05:30", said, NOW)
+    track.log_estimate(store, "12230", "LKO", "2026-12-19T06:40:00+05:30", said, NOW + timedelta(minutes=5))  # too soon
+    track.log_estimate(store, "12302", "CNB", "2026-12-19T05:00:00+05:30", said, NOW)
+    pending = track.summary(store, NOW)
+    assert pending.total == 2 and pending.settled == 0
+    track.settle(store, "12230", "LKO", "2026-12-19T06:40:00+05:30", datetime(2026, 12, 19, 8, 10, tzinfo=IST))
+    track.settle(store, "12302", "CNB", "2026-12-19T05:00:00+05:30", datetime(2026, 12, 19, 7, 40, tzinfo=IST))
+    done = track.summary(store, NOW)
+    assert done.settled == 2 and done.misses == 1 and done.within == 1
+    assert done.recentMisses[0].outcome == "late" and done.recentMisses[0].errorMinutes == 39
+
+
+def test_assessment_logs_an_estimate(services: Services) -> None:
+    assess(Journey([LEG], 30, "en"), deps_for(services, None))
+    record = track.summary(services.store, NOW)
+    assert record.total == 1 and record.recent[0].subject == "12230 at LKO"
+
+
+# ---------- API ----------
+
+
+def _client(services: Services, media: Media) -> TestClient:
+    options = {
+        "media_factory": lambda: media,
+        "nightwatch_factory": lambda: _watch(services, [NOW], []),
+        "vapid_key": lambda: "PUBKEY",
+    }
+    return TestClient(create_app(lambda: services, v2_options=options))
+
+
+def test_api_parse_text_upload_voice_speak(services: Services) -> None:
+    media = fake_media()
+    client = _client(services, media)
+    r = client.post("/api/v2/parse", json={"text": "Train 12230 MB to LKO on 19 Dec, PNR 2345678901", "lang": "en"})
+    assert r.status_code == 200, r.text
+    assert "2345678901" not in r.text and r.json()["input"] == "text"
+
+    up = client.post("/api/v2/parse/upload", content=b"%PDF-1.4", headers={"content-type": "application/pdf"})
+    assert up.status_code == 200, up.text
+    body = up.json()
+    assert body["input"] == "pdf" and body["sources"][0]["id"] == "amazon-textract"
+    assert "2345678901" not in up.text and "RAVI" not in up.text
+    assert client.post("/api/v2/parse/upload", content=b"x", headers={"content-type": "text/html"}).status_code == 400
+
+    job = client.post("/api/v2/parse/voice", content=b"webm", headers={"content-type": "audio/webm"})
+    assert job.status_code == 202
+    job_id = job.json()["jobId"]
+    assert client.get(f"/api/v2/parse/voice/{job_id}").json()["status"] == "pending"
+    done = client.get(f"/api/v2/parse/voice/{job_id}").json()
+    assert done["status"] == "done" and done["result"]["input"] == "voice"
+    assert "2345678901" not in json.dumps(done)
+
+    a = client.post("/api/v2/assess", json={"journey": to_json(Journey([LEG], 30, "en"))}).json()
+    audio = client.get(f"/api/v2/speak/{a['spoken']['audioKey']}?lang=hi")
+    assert audio.status_code == 200 and audio.headers["content-type"] == "audio/mpeg"
+    assert client.get("/api/v2/speak/unknownkey").status_code == 404
+
+
+def test_api_watch_and_track_record(services: Services) -> None:
+    client = _client(services, fake_media())
+    assert client.get("/api/v2/push/key").json() == {"vapidPublicKey": "PUBKEY"}
+    j = to_json(Journey([LEG], 30, "en"))
+    r = client.post("/api/v2/watch", json={"journey": j, "push": PUSH})
+    assert r.status_code == 201, r.text
+    created = r.json()
+    view = client.get(f"/api/v2/watch/{created['id']}", headers={"x-watch-token": created["token"]})
+    assert view.status_code == 200 and view.json()["status"] == "active"
+    assert client.get(f"/api/v2/watch/{created['id']}", headers={"x-watch-token": "no"}).status_code == 404
+    assert client.post("/api/v2/watch", json={"journey": j}).status_code == 400
+    assert client.post("/api/v2/watch", json={"journey": j, "push": PUSH, "extra": 1}).status_code == 400
+    assert (
+        client.delete(f"/api/v2/watch/{created['id']}", headers={"x-watch-token": created["token"]}).status_code == 204
+    )
+    share = client.get(f"/api/v2/share/{created['shareCode']}")
+    assert share.status_code == 200
+    assert client.get("/api/v2/track-record").json()["total"] >= 1
+
+
+def test_b64(tmp_path: Any) -> None:
+    assert webpush.b64u_decode(webpush.b64u(b"\x00\xff")) == b"\x00\xff"
+    assert base64.urlsafe_b64encode(b"x")

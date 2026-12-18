@@ -23,7 +23,7 @@ def history(vis_at, hours=200, end=datetime(2026, 12, 18, 17, 30)) -> Reports:
     return Reports.from_raw(items)
 
 
-def test_parse_report_matches_the_training_rules():
+def test_parse_report_matches_the_training_rules() -> None:
     p = parse_report("METAR VIDP 180230Z 27003KT 0400 FG 09/08 Q1018 NOSIG")
     assert (p.vis, p.t, p.td, p.wspd, p.wdir, p.p, p.fg, p.br) == (400, 9, 8, 3, 270, 1018, 1, 0)
     cavok = parse_report("METAR VIDP 180230Z VRB02MPS CAVOK M01/M03 A3001")
@@ -33,7 +33,7 @@ def test_parse_report_matches_the_training_rules():
     assert trend.fg == 0 and trend.hz == 1 and math.isnan(trend.t)
 
 
-def test_features_for_a_foggy_previous_morning():
+def test_features_for_a_foggy_previous_morning() -> None:
     fog_hours = {3, 4, 5}
     reps = history(lambda t: "0300" if t.date() == date(2026, 12, 18) and t.hour in fog_hours else "2000")
     f = build_features(reps, DAY, 18)
@@ -52,12 +52,12 @@ def test_features_for_a_foggy_previous_morning():
     assert v[1:] == [0.0, 0.0, 1.0]
 
 
-def test_no_fog_in_the_window_uses_the_cap():
+def test_no_fog_in_the_window_uses_the_cap() -> None:
     f = build_features(history(lambda t: "9999"), DAY, 18)
     assert f[0]["hours_since_fog"] == 168.0 and f[0]["fog_frac_7d"] == 0.0
 
 
-def test_reports_at_or_after_issue_time_are_not_read():
+def test_reports_at_or_after_issue_time_are_not_read() -> None:
     reps = history(lambda t: "9999", end=datetime(2026, 12, 18, 23, 0))
     late_fog = history(
         lambda t: "0100" if t.hour >= 18 and t.date() == date(2026, 12, 18) else "9999",
@@ -76,13 +76,13 @@ def test_reports_at_or_after_issue_time_are_not_read():
         (Reports([], []), DAY, "short_history"),
     ],
 )
-def test_refusals_say_why(reports, day, reason):
+def test_refusals_say_why(reports, day, reason) -> None:
     with pytest.raises(NoFeatures) as e:
         build_features(reports, day, 18)
     assert e.value.reason == reason
 
 
-def test_missing_values_become_none():
+def test_missing_values_become_none() -> None:
     reps = history(lambda t: "9999", hours=200)
     f = build_features(reps, DAY, 18)[0]
     names = ["t_now", "p_trend_24h"]
@@ -109,7 +109,7 @@ def _random_report(rng: random.Random, t: datetime) -> str:
     return " ".join(p for p in parts if p)
 
 
-def test_features_match_the_reference_on_random_histories():
+def test_features_match_the_reference_on_random_histories() -> None:
     if not REFERENCE.exists():
         pytest.skip("data pipeline reference implementation not present")
     spec = importlib.util.spec_from_file_location("fog_model_reference", REFERENCE)

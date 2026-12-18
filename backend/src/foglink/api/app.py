@@ -77,6 +77,7 @@ REFUSAL_STATUS = {"bad-lang": 400, "bad-trip": 400, "bad-address": 400, "trip-ov
 def create_app(
     services_factory: Callable[[], Services] = services_from_env,
     watch_factory: Callable[[], WatchService] = default_watch_service,
+    v2_options: dict[str, Any] | None = None,
 ) -> FastAPI:
     docs = os.environ.get("FOGLINK_DOCS", "1") == "1"
     app = FastAPI(
@@ -246,5 +247,5 @@ def create_app(
     def sources() -> JSONResponse:
         return _ok(services().sources())
 
-    register_v2(app, services)
+    register_v2(app, services, **(v2_options or {}))
     return app
