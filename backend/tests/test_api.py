@@ -244,3 +244,19 @@ def test_what_if_delay_via_api(client: TestClient) -> None:
     assert worse["headline"]["verdict"] == "risky"
     assert client.post("/api/trip/assess", json={**TRIP, "assumeDelayMinutes": {"nope": 5}}).status_code == 400
     assert client.post("/api/trip/assess", json={**TRIP, "assumeDelayMinutes": {"leg-1": 2000}}).status_code == 400
+
+
+def test_sources_leave_out_what_is_not_used(make_services: Callable[..., Services]) -> None:
+    from fastapi.testclient import TestClient
+
+    from foglink.api.app import create_app
+    from foglink.engine.contract import SourceRef
+
+    s = make_services()
+    extra = [
+        SourceRef("strands", "Strands", "https://x", "history"),
+        SourceRef("vrs-standing-data", "VRS", "https://x", "history"),
+    ]
+    object.__setattr__(s.data, "sources", [*s.data.sources, *extra])
+    ids = {x["id"] for x in TestClient(create_app(lambda: s)).get("/api/sources").json()}
+    assert "strands" not in ids and "vrs-standing-data" not in ids and ids

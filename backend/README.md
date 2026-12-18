@@ -13,6 +13,10 @@ uv run python scripts/capture_fixtures.py   # with the server running: refresh f
 
 Port 8787. CORS allows `http://localhost:5173`. Runs fully on a laptop with no keys and no cloud access.
 
+The app uses the **v2 engine** (`/api/v2`, section "v2" below; how the pieces fit: [docs/architecture.md](../docs/architecture.md)).
+The v1 endpoints (`/api/trip/assess`, `/api/plan`, `/api/fog`, `/api/watch`, ...) stay for compatibility; the sections
+"How the numbers are made" and "Watch my trip" describe them. No v2 path uses a text model.
+
 ## Layout
 
 | Path | What | I/O |
@@ -38,7 +42,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 |---|---|---|
 | `RAILRADAR_API_KEY` | empty | Live train status. Empty: timetable only, `freshness: "schedule"` with a note. |
 | `AERODATABOX_RAPIDAPI_KEY` | empty | Delhi departures board. Empty: schedule only, with a note. |
-| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | Optional text model for ticket reading and rephrasing explanations. Needs `uv sync --extra aws`. |
+| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | v1 only, off and not deployed: an optional text model for the v1 ticket reader and explanation wording. Needs `uv sync --extra aws`. |
 | `FOGLINK_STORE` | `local` | `local` (SQLite) or `dynamodb`. |
 | `FOGLINK_TABLE` | `foglink` | DynamoDB table: partition key `pk` (string), TTL attribute `expires_at`. |
 | `FOGLINK_LOCAL_DB` | `backend/.local/foglink.db` | SQLite path. |
@@ -57,7 +61,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_PUBLIC_BASE_URL` | `http://localhost:5173` | Host of the confirm and stop links in emails. |
 | `FOGLINK_CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` | Comma-separated origins allowed to call the API. |
 
-## How the numbers are made
+## How the numbers are made (v1 trip check)
 
 All of this is plain code. A text model never sets a rule, score, verdict or deadline.
 
@@ -153,7 +157,7 @@ Shapes are in `contracts/types.ts` after "v2 (19 Dec 2026)". Plain code decides 
 - Local: without a media bucket, speech is cached in `.local/`; voice needs the bucket. Without a state machine,
   run a check with `uv run python -m foglink.v2.nightwatch check <id>`.
 
-## Watch my trip
+## Watch my trip (v1 email watch, off by default)
 
 `POST /api/watch` `{ trip: { legs, transferMinutes? }, email, lang? }` stores the trip and emails a confirmation link;
 nothing else is sent until the address owner confirms (`POST /api/watch/{id}/confirm` `{ token }`). The trip is then
@@ -238,7 +242,7 @@ anyone else):
 Plan, fog and lookup are reads: static data plus airport weather cached 5 minutes per airport. The 300 total is
 5 requests/s, a fifth of the stage-wide API Gateway throttle (25/s, burst 50) on AWS.
 
-**Text model.** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data. Only lines with journey facts (times,
+**Text model (v1 only).** Off unless `BEDROCK_MODEL_ID` is set; not set in the deployed stack. Pasted text is data. Only lines with journey facts (times,
 dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced
 by placeholders. The model's answer is cut to 4,000 characters and parsed as JSON; it may only fill fields the parser
 left empty, only with values written in the message, and the result is always marked for the traveller to check.
@@ -295,12 +299,13 @@ on 17 Dec 2026 it reported "No known vulnerabilities found" for the 57 locked ru
 
 ## Not verified
 
-- v2: Amazon Transcribe with real audio, Textract on a real ticket photo, Web Push to a real browser, the Step
-  Functions night watch end to end. Polly Kajal en-IN and hi-IN with the exact call parameters was checked in the
-  account on 19 Dec 2026.
+Checked on the deployed stack (19 Dec 2026): RailRadar with a key (schedule, live run, delay history, station board),
+the weather job for 91 airports, the report backfill, Polly in both voices, Textract on a one-page PDF ticket,
+Transcribe on a real Hindi clip, a night-watch execution (check, then wait), stopping a watch, receiver share,
+station search. Still not checked:
 
-- RailRadar and AeroDataBox have not been called with a key. Their adapters are built and tested against their
-  published OpenAPI specs: RailRadar's recorded response is assembled from the spec's example values, AeroDataBox's
-  is written by hand to the spec's field names (the spec has no example).
-- The Bedrock and Strands text-model clients have never made a call (no AWS credentials yet).
-- Ticket formats in the tests are illustrative, written for the tests, not checked against real messages.
+- Web Push delivered to a real browser, and a night watch running to its end.
+- AeroDataBox with a key: its adapter follows the published spec, and its recorded responses are written by hand
+  to the spec's field names (the spec has no example).
+- The v1 text-model clients (Bedrock, Strands): never called; not deployed.
+- Ticket layouts in the tests are realistic but invented; real tickets vary.

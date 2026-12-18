@@ -126,7 +126,13 @@ class Services:
         return [localise_rule(r, lang) for r in self.data.rules]
 
     def sources(self) -> list[SourceRef]:
-        return self.data.sources
+        """Credits for what this deployment can show: entries in sources.json for software or data it does not use
+        (the optional text-model SDK, callsign standing data) are left out; the text-model SDK is credited only when
+        a text model is configured."""
+        unused = set(UNUSED_SOURCE_IDS)
+        if self.text_model is not None:
+            unused.discard("strands")
+        return [s for s in self.data.sources if s.id not in unused]
 
     def health(self) -> dict[str, Any]:
         return {
@@ -329,6 +335,9 @@ class Services:
                 alternative_sources=[s for s in (self.data.source(i) for i in PLAN_SOURCE_IDS) if s is not None],
             )
         )
+
+
+UNUSED_SOURCE_IDS = ("strands", "vrs-standing-data")
 
 
 def services_from_env() -> Services:

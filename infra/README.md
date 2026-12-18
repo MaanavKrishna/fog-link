@@ -18,11 +18,11 @@ and CDK documentation and has not been run against an account yet. See "Not veri
 
 | Resource | Settings | Why |
 |---|---|---|
-| HTTP API (API Gateway v2) | Route `GET, POST /api/{proxy+}` to the API function; `$default` stage throttled to 25 requests/s, burst 50; CORS from `corsOrigins` (no wildcard, methods GET and POST, header `content-type`) | See "Limits" |
+| HTTP API (API Gateway v2) | Routes `GET, POST /api/{proxy+}` and `DELETE /api/v2/watch/{watchId}` to the API function; `$default` stage throttled to 25 requests/s, burst 50; CORS from `corsOrigins` (no wildcard, methods GET, POST and DELETE, headers `content-type` and `x-watch-token`) | See "Limits". A backend test checks every method it serves has a route |
 | API function | `foglink.api.lambda_handler.handler`, Python 3.12, arm64, 512 MB, 25 s | One outside call can take up to 12 s (the backend's HTTP timeout) and a live trip assessment takes about 8 s; 25 s leaves room and stays under the HTTP API's 30 s integration limit |
-| Weather job | `foglink.jobs.weather_handler`, 256 MB, 60 s, every 5 minutes | Two outside calls at most (reports and forecasts for the whole airport set); the backend caches them 5 minutes |
+| Weather job | `foglink.jobs.weather_handler`, 256 MB, 60 s, every 5 minutes | Refreshes the stored weather copy for every airport in `airports.json` (91: 3 batches, 6 calls, one retry each), which requests read; `{"job": "backfill"}` fills the fog model's report history |
 | Pulse job | `foglink.jobs.pulse_handler`, 256 MB, 30 s, every minute | One adsb.fi snapshot per airport; adsb.fi allows 1 request/s and the backend polls each airport at most once a minute |
-| Schedules | EventBridge Scheduler (not EventBridge rules), flexible time window off. Pulse: no retry, event dropped after 60 s (the next minute replaces it). Weather: 2 retries, dropped after 240 s | Each schedule has its own role that may only `lambda:InvokeFunction` its own function, trusted only by Scheduler in this account for the `default` schedule group (Scheduler sets `aws:SourceArn` to the group ARN, not the schedule ARN) |
+| Schedules | EventBridge Scheduler (not EventBridge rules), flexible time window off. Weather: every 5 minutes, 2 retries, dropped after 240 s. Keep-warm: every 5 minutes, the API function with `{"foglink-warm": true}`, no retry. Pulse: every minute, off by default. A custom resource also sends the warm-up event once at the end of every deployment | Each schedule has its own role that may only `lambda:InvokeFunction` its own function, trusted only by Scheduler in this account for the `default` schedule group (Scheduler sets `aws:SourceArn` to the group ARN, not the schedule ARN) |
 | DynamoDB table | Partition key `pk` (string), TTL on `expires_at`, on-demand, encrypted with the DynamoDB-owned key (the default; no KMS cost), point-in-time recovery off, deleted with the stack. Defined with CDK `TableV2`, so the template type is `AWS::DynamoDB::GlobalTable` with one region | It only holds caches, API budgets and 3 hours of pulse history, all rebuilt on use. Deleting it resets the monthly budget counters (see "Limits") |
 | Media bucket (`MediaBucket`) | Private (all four public-access blocks on), S3-managed encryption (SSE-S3), SSL only (bucket policy denies plain HTTP), versioning off. Lifecycle: `voice/` objects expire after 1 day, `speak/` after 7 days, incomplete multipart uploads aborted after 1 day. **Deleted with the stack, objects included** (`autoDeleteObjects`, which adds a small CDK-managed Lambda that empties the bucket on delete). Its name reaches the API and the night watch check as `FOGLINK_MEDIA_BUCKET` | Voice clips and transcripts (`voice/in/`, `voice/out/`) only live while a transcription runs; spoken answers (`speak/`) are a cache |
 | Night watch check function | `foglink.v2.nightwatch.check_handler`, 512 MB, 60 s, same bundle, own role and log group. Env: the API's base env plus `FOGLINK_SSM_PREFIX`, `FOGLINK_SSM_PARAMETERS`, `FOGLINK_PULSE_AIRPORTS`, `FOGLINK_MEDIA_BUCKET`, `FOGLINK_VAPID_SUBJECT`. No `BEDROCK_MODEL_ID` | One re-check of one watched trip, then a web push if something changed |
@@ -158,7 +158,7 @@ npx cdk deploy \
   -c alertEmail=<your email>
 ```
 
-Optional text model: add `-c bedrockModelId=<model or inference profile id>`. In Mumbai, some text models run
+Optional text model (v1 only; the deployed v2 app does not use one): add `-c bedrockModelId=<model or inference profile id>`. In Mumbai, some text models run
 only through cross-region inference profiles, so use the profile id (the `apac.` form), and test one call early:
 whether cross-region inference works on a free-plan account is untested. A model may also need to be enabled once
 in the Bedrock console. Add `-c bundleStrands=true` to use Strands instead of the plain Converse client.
@@ -420,8 +420,9 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
 
 ## Not verified
 
-- Never deployed: bootstrap, deploy, the curl checks, IAM policies in a real account, the schedules running, the
-  budget and alarm emails.
+- Deployed and checked (19 Dec 2026): bootstrap, deploy, the API, the weather and keep-warm schedules, the backfill,
+  the v2 IAM policies in use (Textract, Polly, Transcribe with the `foglink-voice-*` scope and the S3 prefixes, Step
+  Functions start and stop). Not checked: the budget and alarm emails (no `alertEmail` set).
 - The bundle's dependencies were checked by importing the API handler and answering a `GET /api/health` HTTP API
   v2 event with the same locked requirements installed for macOS. The Linux arm64 wheels themselves were not
   loaded (Docker was not running), and the Docker bundling fallback was not run.
@@ -435,18 +436,10 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
   `AWS/SES` `Send` and `Reputation.BounceRate` metrics appear without dimensions; that the 2 % bounce threshold is a
   sensible early warning (a choice, not an SES figure). The `FOGLINK_MAIL_CONFIGURATION_SET` name is set here; the
   backend wiring must read that exact name.
-- v2 resources (media bucket, night watch, Textract, Polly, Transcribe): nothing deployed or called. In particular:
-  - whether `transcribe:StartTranscriptionJob` accepts the `transcription-job/foglink-voice-*` resource scope at
-    runtime; if it is refused, that one action may need `*` (keep Get and Delete scoped);
-  - whether Transcribe needs more than `s3:GetObject` (clip) and `s3:PutObject` (transcript) from the caller, for
-    example `s3:ListBucket` on the output bucket; without `s3:ListBucket` a missing object reads as 403, not 404;
-  - that Polly `SynthesizeSpeech` without lexicons and Textract `DetectDocumentText` have no narrower resource than
-    `*` (from the service authorization reference as remembered, not re-read for this change);
-  - whether Textract, Polly and Transcribe (with language identification for the backend's languages) are
-    available in the deploy region and on a free-plan account;
-  - the Step Functions price per state transition and free-tier coverage;
-  - the night watch state machine running end to end (start, wait, check, done) and the `ExecutionsFailed` alarm
-    firing.
+- v2 resources, still not checked: a night watch running to its end and the `ExecutionsFailed` alarm firing; that
+  Polly `SynthesizeSpeech` without lexicons and Textract `DetectDocumentText` have no narrower resource than `*`
+  (from the service authorization reference as remembered); the Step Functions price per transition and free-tier
+  coverage. Transcribe worked with the `foglink-voice-*` scope and the `voice/` S3 grants on the deployed stack.
 - The VAPID key one-liner was run locally (it prints a 43-character key); storing it in SSM was not.
 
 ## Known limits
