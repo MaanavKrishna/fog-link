@@ -8,7 +8,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -19,7 +19,7 @@ from foglink.data import DataSet
 from foglink.engine.contract import Airport, AirportFog, Lang, Leg, LegStatus, SourceRef
 from foglink.engine.lookup import lookup_flight
 from foglink.engine.metar_fields import parse_fields
-from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso
+from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso, utc_now
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
@@ -114,6 +114,7 @@ class TrainWork:
     notes: list[str]
     live_fetched_at: str | None = None
     problem: tuple[str, dict[str, str]] | None = None  # why this leg cannot be timed (reason code, details)
+    now: datetime = field(default_factory=utc_now)
     station_name: Callable[[str, Lang], str] | None = None
 
 
@@ -267,6 +268,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
         except (SourceUnavailable, ValueError) as e:
             notes.append(str(e)[:160])
     work = TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
+    work.now = now
     work.station_name = _station_namer(deps, halts)
     work.problem = problem if (board is None or alight is None or problem is not None) else None
     if work.problem is None and (board is None or alight is None):
@@ -721,12 +723,26 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
             state = "departed"
         elif run.live and run.delay_now is not None:
             state = "delayed" if run.delay_now >= 15 else "on-time"
+    # A run that has not left its source yet is not a failure to read: say so, from the timetable and usual running.
+    source_dep = w.halts[0].dep if w.halts else None
+    not_started = (
+        state in ("unknown", "not-started")
+        and source_dep is not None
+        and source_dep > w.now
+        and (run is None or run.status == "not-started")
+        and "live-limit" not in w.notes
+    )
+    if not_started:
+        state = "not-started"
     if state == "cancelled":
         dep = arr = None
     inputs = _train_inputs(w, w.alight, arr, lang, arr_kind) if arr else []
+    if not_started:
+        inputs = [i for i in inputs if i.reasonCode != "no-live-data"]
+        inputs.insert(0, EstimateInput("schedule", None, "not-started-yet", t(lang, "in.not_started"), "schedule", src))
     if "out-of-time" in w.notes:
         inputs.insert(0, EstimateInput("schedule", None, "no-live-data", t(lang, "in.out_of_time"), "schedule", None))
-    elif w.schedule_label == "timetable" or "live-limit" in w.notes:
+    elif (w.schedule_label == "timetable" or "live-limit" in w.notes) and not not_started:
         inputs.insert(
             0, EstimateInput("schedule", None, "timetable-not-live", t(lang, "in.timetable"), "schedule", None)
         )
@@ -953,16 +969,17 @@ def _weakest(
     rank = {"miss": 0, "tight": 1, "unknown": 2, "safe": 3}
     if handovers:
         h = min(handovers, key=lambda h: (rank[h.verdict], h.bufferMinutes.min if h.bufferMinutes else 0))
-        return WeakestLink(
-            h.reasonCode,
-            t(
+        target = by_id[h.toLegId]
+        if isinstance(target, AppointmentLegInput):
+            text = t(lang, "weak.appointment", place=_label(target, lang, name, trains), time=target.by[11:16])
+        else:
+            text = t(
                 lang,
                 "weak.handover",
                 a=_label(by_id[h.fromLegId], lang, name, trains),
-                b=_label(by_id[h.toLegId], lang, name, trains),
-            ),
-            handover=HandoverRef(h.fromLegId, h.toLegId),
-        )
+                b=_label(target, lang, name, trains),
+            )
+        return WeakestLink(h.reasonCode, text, handover=HandoverRef(h.fromLegId, h.toLegId))
     widest: tuple[int, str] | None = None
     for leg_id, e in estimates.items():
         if e.arrive:
@@ -1064,7 +1081,10 @@ def _spoken(
         kinds = [k for k in ("observed", "forecast") if any(_ev(s) == k for s in route_fog)]
         if kinds:
             out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
-        out[lang].append(t(lang, "say.move", text=move[lang].text))
+        if move[lang].kind == "cannot-assess":
+            out[lang].append(move[lang].text)  # no "Best move:" before "we could not read the train"
+        else:
+            out[lang].append(t(lang, "say.move", text=move[lang].text))
         if move[lang].kind != "cannot-assess":  # no "estimates" tail after "we could not read the train"
             out[lang].append(t(lang, "say.estimate"))
     en, hi = speech_times(" ".join(out["en"]), "en"), speech_times(" ".join(out["hi"]), "hi")

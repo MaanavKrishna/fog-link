@@ -181,3 +181,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 ## v2.14 (19 Dec 2026)
 - `StationHit.note?` in the contract (returned since v2.13), now in the asked language.
 - A "cannot-assess" spoken summary no longer ends with "These are estimates, not guarantees."
+
+## v2.15 (19 Dec 2026)
+- A run that has not left its source yet: leg state "not-started" with the input reason "not-started-yet" ("This
+  train has not started its run yet; times are from the timetable and its usual running"), never "could not be read".
+- A cannot-assess spoken summary has no "Best move:" lead-in.
+- Weakest link into an appointment: "reaching <place> by <time>".

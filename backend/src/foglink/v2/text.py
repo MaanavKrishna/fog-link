@@ -100,6 +100,10 @@ _T: dict[str, dict[Lang, str]] = {
     },
     "label.leg": {"en": "{title} ({a} to {b})", "hi": "{title} ({a} से {b})"},
     "label.ground": {"en": "the ground transfer", "hi": "सड़क से जाना"},
+    "weak.appointment": {
+        "en": "Weakest link: reaching {place} by {time}.",
+        "hi": "सबसे कमज़ोर कड़ी: {time} तक {place} पहुँचना।",
+    },
     "weak.leg": {"en": "Weakest link: {a}.", "hi": "सबसे कमज़ोर कड़ी: {a}।"},
     # moves
     "move.leave-as-planned": {
@@ -205,6 +209,10 @@ _T: dict[str, dict[Lang, str]] = {
     "cant.no-leave-time": {
         "en": "No leave time is given until the train can be read.",
         "hi": "ट्रेन की जानकारी मिलने तक निकलने का समय नहीं बताया जाएगा।",
+    },
+    "in.not_started": {
+        "en": "This train has not started its run yet; times are from the timetable and its usual running",
+        "hi": "यह ट्रेन अभी अपनी यात्रा पर नहीं निकली है; समय समय-सारणी और इसके आम चलने से हैं",
     },
     "in.timetable": {
         "en": "Timetable, not live: live train data could not be read",

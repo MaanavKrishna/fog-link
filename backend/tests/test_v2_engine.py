@@ -455,7 +455,8 @@ def test_speech_uses_names_and_12_hour_times(services: Services) -> None:
     assert "Lucknow Charbagh" in en and " LKO" not in en
     assert re.search(r"\b\d{1,2}:\d{2} am\b", en) and not re.search(r"\b\d{1,2}:\d{2}\b(?! [ap]m)", en)
     assert "Lucknow Mail" in hi and re.search(r"(रात|सुबह) \d{1,2}:\d{2}", hi)
-    assert a.weakestLink is not None and "MB-LKO" not in a.weakestLink.text and "Moradabad" in a.weakestLink.text
+    # Into an appointment the weakest link is "reaching <place> by <time>", not "the change from ... to ...".
+    assert a.weakestLink is not None and a.weakestLink.text == "Weakest link: reaching Office by 09:30."
 
 
 def test_speech_time_words() -> None:
@@ -501,6 +502,7 @@ def _cant(a: Any) -> str:
     assert a.recommendedMove.text in a.spoken.en or a.recommendedMove.text.split(".")[0] in a.spoken.en
     assert "Leave as planned" not in a.spoken.en
     assert "estimates, not guarantees" not in a.spoken.en and "गारंटी नहीं" not in a.spoken.hi
+    assert "Best move" not in a.spoken.en and "सबसे अच्छा कदम" not in a.spoken.hi
     return str(a.recommendedMove.reasonCode)
 
 
@@ -577,3 +579,25 @@ def test_budget_block_logs_one_warning(services: Services, caplog: pytest.LogCap
     with caplog.at_level(logging.WARNING, "foglink.budget"):
         assess(journey(MB_LKO), deps_for(services, "visitor"))
     assert any("blocked a call" in r.getMessage() for r in caplog.records)
+
+
+def test_run_not_started_is_not_a_failure(services: Services) -> None:
+    """A run days ahead has no live data yet: "not-started", from the timetable and usual running, never "could not
+    be read"."""
+    later = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-25")
+    a = assess(journey(later), deps_for(services, None))
+    leg = a.legs[0]
+    assert leg.state == "not-started" and leg.depart is not None and a.recommendedMove.kind != "cannot-assess"
+    assert leg.inputs[0].reasonCode == "not-started-yet" and "has not started its run yet" in leg.inputs[0].text
+    assert all(i.reasonCode not in ("no-live-data", "timetable-not-live", "source-down") for i in leg.inputs)
+    assert all("could not be read" not in i.text for i in leg.inputs)
+    hi = assess(journey(later, lang="hi"), deps_for(services, None))
+    assert "नहीं निकली" in hi.legs[0].inputs[0].text
+
+
+def test_hindi_appointment_wording(services: Services) -> None:
+    j = journey(
+        MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Office", "2026-12-19T09:30:00+05:30"), lang="hi"
+    )
+    a = assess(j, deps_for(services, None))
+    assert a.weakestLink is not None and a.weakestLink.text == "सबसे कमज़ोर कड़ी: 09:30 तक Office पहुँचना।"
