@@ -1,0 +1,434 @@
+{
+  "what": "Weight on the live report (persistence) against hour-of-day climatology when blending a fog probability, by lead time. Derived from training winters 2015-16 to 2024-25 only.",
+  "method": "- Data: archived airport reports, winters 2015-16 to 2024-25 (1 Nov to 28 Feb), at the 22 airports the fog model\n  covers. The held-out winter 2025-26 and December 2026 are not used.\n- Hourly label (same as the model): fog in hour [H, H+1) IST = 1 if any report in it shows visibility below 550 m,\n  0 if reports exist and none does; hours without a report are dropped.\n- Live persistence at an observation time T (every full hour): 1 if the latest report in [T-1 h, T) shows\n  visibility below 550 m, else 0; skipped when that hour has no report.\n- Base: hour-of-day climatology for the airport (share of fog hours at that IST hour), from the same training\n  winters.\n- Lead k = hours from T to the start of the target hour, k = 0..17. Only target hours 00 to 11 IST are used, the\n  hours the product forecasts.\n- Blend: p = (1 - w) * base + w * persistence. The weight w that minimises the Brier score over all\n  (airport, T, k) pairs in a lead bucket has a closed form: w = sum((y - base) * (pers - base)) / sum((pers - base)^2),\n  clipped to [0, 1]. Buckets: 0-3 h (k = 0, 1, 2), 3-9 h (k = 3..8), 9-18 h (k = 9..17).\n- Reported per bucket and per lead hour: w, pairs, fog rate, and the Brier score of base, persistence and blend.\n  Also per airport group (the airports where the model is in use, and all covered airports).\n- Caveat: the base here is climatology. Where the product's base is the fog model (which already uses the\n  latest report at 18:00 issue), the right weight on a newer live report is lower than this table says; that\n  weight was not derived. Use this table as an upper bound there.",
+  "trainingWinters": [
+    "2015-16",
+    "2016-17",
+    "2017-18",
+    "2018-19",
+    "2019-20",
+    "2020-21",
+    "2021-22",
+    "2022-23",
+    "2023-24",
+    "2024-25"
+  ],
+  "formula": "p = (1 - w) * base + w * live, live = 1 if the latest report (within the last hour) is below 550 m else 0",
+  "groups": {
+    "modelAirports": {
+      "airports": [
+        "VEGY",
+        "VEPT",
+        "VIAR",
+        "VIDP",
+        "VILK"
+      ],
+      "byBucket": {
+        "0-3 h": {
+          "weightPersistence": 0.741,
+          "pairs": 190176,
+          "fogRate": 0.1682,
+          "brierClimatology": 0.13183,
+          "brierPersistence": 0.06851,
+          "brierBlend": 0.05974
+        },
+        "3-9 h": {
+          "weightPersistence": 0.476,
+          "pairs": 371023,
+          "fogRate": 0.1691,
+          "brierClimatology": 0.13247,
+          "brierPersistence": 0.13706,
+          "brierBlend": 0.11101
+        },
+        "9-18 h": {
+          "weightPersistence": 0.252,
+          "pairs": 571430,
+          "fogRate": 0.1697,
+          "brierClimatology": 0.13293,
+          "brierPersistence": 0.16464,
+          "brierBlend": 0.12889
+        }
+      },
+      "byLeadHour": [
+        {
+          "leadHours": 0,
+          "weightPersistence": 0.872,
+          "pairs": 63987,
+          "fogRate": 0.1687,
+          "brierClimatology": 0.13217,
+          "brierPersistence": 0.03515,
+          "brierBlend": 0.03303
+        },
+        {
+          "leadHours": 1,
+          "weightPersistence": 0.726,
+          "pairs": 63323,
+          "fogRate": 0.1682,
+          "brierClimatology": 0.13182,
+          "brierPersistence": 0.07201,
+          "brierBlend": 0.06203
+        },
+        {
+          "leadHours": 2,
+          "weightPersistence": 0.625,
+          "pairs": 62866,
+          "fogRate": 0.1676,
+          "brierClimatology": 0.1315,
+          "brierPersistence": 0.09894,
+          "brierBlend": 0.08052
+        },
+        {
+          "leadHours": 3,
+          "weightPersistence": 0.56,
+          "pairs": 62367,
+          "fogRate": 0.1674,
+          "brierClimatology": 0.13141,
+          "brierPersistence": 0.11666,
+          "brierBlend": 0.09274
+        },
+        {
+          "leadHours": 4,
+          "weightPersistence": 0.523,
+          "pairs": 61992,
+          "fogRate": 0.1679,
+          "brierClimatology": 0.13172,
+          "brierPersistence": 0.12656,
+          "brierBlend": 0.10142
+        },
+        {
+          "leadHours": 5,
+          "weightPersistence": 0.487,
+          "pairs": 61645,
+          "fogRate": 0.1685,
+          "brierClimatology": 0.13213,
+          "brierPersistence": 0.13466,
+          "brierBlend": 0.10878
+        },
+        {
+          "leadHours": 6,
+          "weightPersistence": 0.449,
+          "pairs": 61410,
+          "fogRate": 0.1698,
+          "brierClimatology": 0.13296,
+          "brierPersistence": 0.14198,
+          "brierBlend": 0.11531
+        },
+        {
+          "leadHours": 7,
+          "weightPersistence": 0.402,
+          "pairs": 61590,
+          "fogRate": 0.1703,
+          "brierClimatology": 0.13328,
+          "brierPersistence": 0.14858,
+          "brierBlend": 0.12058
+        },
+        {
+          "leadHours": 8,
+          "weightPersistence": 0.351,
+          "pairs": 62019,
+          "fogRate": 0.1704,
+          "brierClimatology": 0.13336,
+          "brierPersistence": 0.15415,
+          "brierBlend": 0.12472
+        },
+        {
+          "leadHours": 9,
+          "weightPersistence": 0.303,
+          "pairs": 62336,
+          "fogRate": 0.1706,
+          "brierClimatology": 0.13352,
+          "brierPersistence": 0.15842,
+          "brierBlend": 0.12774
+        },
+        {
+          "leadHours": 10,
+          "weightPersistence": 0.257,
+          "pairs": 62745,
+          "fogRate": 0.1705,
+          "brierClimatology": 0.1334,
+          "brierPersistence": 0.16126,
+          "brierBlend": 0.12961
+        },
+        {
+          "leadHours": 11,
+          "weightPersistence": 0.222,
+          "pairs": 63141,
+          "fogRate": 0.1702,
+          "brierClimatology": 0.13316,
+          "brierPersistence": 0.16268,
+          "brierBlend": 0.13055
+        },
+        {
+          "leadHours": 12,
+          "weightPersistence": 0.209,
+          "pairs": 63413,
+          "fogRate": 0.17,
+          "brierClimatology": 0.13303,
+          "brierPersistence": 0.16258,
+          "brierBlend": 0.13081
+        },
+        {
+          "leadHours": 13,
+          "weightPersistence": 0.218,
+          "pairs": 63703,
+          "fogRate": 0.1697,
+          "brierClimatology": 0.1329,
+          "brierPersistence": 0.16235,
+          "brierBlend": 0.13043
+        },
+        {
+          "leadHours": 14,
+          "weightPersistence": 0.237,
+          "pairs": 63882,
+          "fogRate": 0.1696,
+          "brierClimatology": 0.13285,
+          "brierPersistence": 0.16329,
+          "brierBlend": 0.12961
+        },
+        {
+          "leadHours": 15,
+          "weightPersistence": 0.25,
+          "pairs": 63913,
+          "fogRate": 0.1694,
+          "brierClimatology": 0.13274,
+          "brierPersistence": 0.16662,
+          "brierBlend": 0.1285
+        },
+        {
+          "leadHours": 16,
+          "weightPersistence": 0.258,
+          "pairs": 64071,
+          "fogRate": 0.1692,
+          "brierClimatology": 0.13261,
+          "brierPersistence": 0.17168,
+          "brierBlend": 0.12726
+        },
+        {
+          "leadHours": 17,
+          "weightPersistence": 0.278,
+          "pairs": 64226,
+          "fogRate": 0.1686,
+          "brierClimatology": 0.13218,
+          "brierPersistence": 0.17259,
+          "brierBlend": 0.12513
+        }
+      ]
+    },
+    "allCoveredAirports": {
+      "airports": [
+        "VAAH",
+        "VABB",
+        "VANP",
+        "VEBS",
+        "VECC",
+        "VEGY",
+        "VEPT",
+        "VERC",
+        "VIAR",
+        "VIDP",
+        "VIJP",
+        "VILK",
+        "VOBL",
+        "VOCB",
+        "VOCI",
+        "VOCL",
+        "VOHS",
+        "VOMD",
+        "VOML",
+        "VOMM",
+        "VOTR",
+        "VOTV"
+      ],
+      "byBucket": {
+        "0-3 h": {
+          "weightPersistence": 0.702,
+          "pairs": 887086,
+          "fogRate": 0.0432,
+          "brierClimatology": 0.03498,
+          "brierPersistence": 0.02128,
+          "brierBlend": 0.01826
+        },
+        "3-9 h": {
+          "weightPersistence": 0.444,
+          "pairs": 1754980,
+          "fogRate": 0.0429,
+          "brierClimatology": 0.03476,
+          "brierPersistence": 0.03733,
+          "brierBlend": 0.03025
+        },
+        "9-18 h": {
+          "weightPersistence": 0.236,
+          "pairs": 2660996,
+          "fogRate": 0.0436,
+          "brierClimatology": 0.03534,
+          "brierPersistence": 0.04328,
+          "brierBlend": 0.0345
+        }
+      },
+      "byLeadHour": [
+        {
+          "leadHours": 0,
+          "weightPersistence": 0.854,
+          "pairs": 297151,
+          "fogRate": 0.0434,
+          "brierClimatology": 0.03518,
+          "brierPersistence": 0.01127,
+          "brierBlend": 0.01055
+        },
+        {
+          "leadHours": 1,
+          "weightPersistence": 0.681,
+          "pairs": 295487,
+          "fogRate": 0.0431,
+          "brierClimatology": 0.03496,
+          "brierPersistence": 0.02251,
+          "brierBlend": 0.01902
+        },
+        {
+          "leadHours": 2,
+          "weightPersistence": 0.569,
+          "pairs": 294448,
+          "fogRate": 0.0429,
+          "brierClimatology": 0.03481,
+          "brierPersistence": 0.03016,
+          "brierBlend": 0.02387
+        },
+        {
+          "leadHours": 3,
+          "weightPersistence": 0.503,
+          "pairs": 293385,
+          "fogRate": 0.0427,
+          "brierClimatology": 0.03466,
+          "brierPersistence": 0.03449,
+          "brierBlend": 0.02667
+        },
+        {
+          "leadHours": 4,
+          "weightPersistence": 0.477,
+          "pairs": 292631,
+          "fogRate": 0.0427,
+          "brierClimatology": 0.03463,
+          "brierPersistence": 0.0359,
+          "brierBlend": 0.02836
+        },
+        {
+          "leadHours": 5,
+          "weightPersistence": 0.455,
+          "pairs": 292156,
+          "fogRate": 0.0427,
+          "brierClimatology": 0.0346,
+          "brierPersistence": 0.03673,
+          "brierBlend": 0.02972
+        },
+        {
+          "leadHours": 6,
+          "weightPersistence": 0.426,
+          "pairs": 291814,
+          "fogRate": 0.0429,
+          "brierClimatology": 0.03474,
+          "brierPersistence": 0.03777,
+          "brierBlend": 0.03102
+        },
+        {
+          "leadHours": 7,
+          "weightPersistence": 0.387,
+          "pairs": 292100,
+          "fogRate": 0.0431,
+          "brierClimatology": 0.03488,
+          "brierPersistence": 0.03894,
+          "brierBlend": 0.03218
+        },
+        {
+          "leadHours": 8,
+          "weightPersistence": 0.341,
+          "pairs": 292894,
+          "fogRate": 0.0433,
+          "brierClimatology": 0.03505,
+          "brierPersistence": 0.04015,
+          "brierBlend": 0.03319
+        },
+        {
+          "leadHours": 9,
+          "weightPersistence": 0.294,
+          "pairs": 293468,
+          "fogRate": 0.0434,
+          "brierClimatology": 0.03517,
+          "brierPersistence": 0.04109,
+          "brierBlend": 0.03394
+        },
+        {
+          "leadHours": 10,
+          "weightPersistence": 0.249,
+          "pairs": 294471,
+          "fogRate": 0.0435,
+          "brierClimatology": 0.03523,
+          "brierPersistence": 0.04174,
+          "brierBlend": 0.03443
+        },
+        {
+          "leadHours": 11,
+          "weightPersistence": 0.215,
+          "pairs": 295308,
+          "fogRate": 0.0436,
+          "brierClimatology": 0.03528,
+          "brierPersistence": 0.0421,
+          "brierBlend": 0.03472
+        },
+        {
+          "leadHours": 12,
+          "weightPersistence": 0.203,
+          "pairs": 295807,
+          "fogRate": 0.0436,
+          "brierClimatology": 0.03532,
+          "brierPersistence": 0.04213,
+          "brierBlend": 0.03485
+        },
+        {
+          "leadHours": 13,
+          "weightPersistence": 0.212,
+          "pairs": 296208,
+          "fogRate": 0.0437,
+          "brierClimatology": 0.03536,
+          "brierPersistence": 0.04217,
+          "brierBlend": 0.03484
+        },
+        {
+          "leadHours": 14,
+          "weightPersistence": 0.229,
+          "pairs": 296459,
+          "fogRate": 0.0437,
+          "brierClimatology": 0.03541,
+          "brierPersistence": 0.04258,
+          "brierBlend": 0.03472
+        },
+        {
+          "leadHours": 15,
+          "weightPersistence": 0.235,
+          "pairs": 296429,
+          "fogRate": 0.0437,
+          "brierClimatology": 0.03541,
+          "brierPersistence": 0.04389,
+          "brierBlend": 0.03452
+        },
+        {
+          "leadHours": 16,
+          "weightPersistence": 0.232,
+          "pairs": 296452,
+          "fogRate": 0.0437,
+          "brierClimatology": 0.03545,
+          "brierPersistence": 0.04624,
+          "brierBlend": 0.03437
+        },
+        {
+          "leadHours": 17,
+          "weightPersistence": 0.243,
+          "pairs": 296394,
+          "fogRate": 0.0437,
+          "brierClimatology": 0.03543,
+          "brierPersistence": 0.04758,
+          "brierBlend": 0.03402
+        }
+      ]
+    }
+  }
+}
