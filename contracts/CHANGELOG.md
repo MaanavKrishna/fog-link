@@ -106,3 +106,8 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 ## v2.5 (19 Dec 2026): review fixes
 - `ParseResult.recognisedText` is never returned: only the fields the parser read come back.
 - Night watch: email is refused for now ("push only"); a watch starts at most 7 days before the first departure.
+- Media: `POST /v2/parse/voice` takes at most 512 KB (about 30 s); upload, voice and speech have daily caps and answer
+  429 `{ error: "media-limit" }` when one is reached. Polling `GET /v2/parse/voice/:jobId` is a read (240/min).
+- `MoveKind` "take-alternative-train" is not produced for now; alternatives come from `GET /v2/alternatives`.
+- A leg whose live data could not be read in time carries an input "Live train data was not read in time: this leg
+  uses the timetable".
