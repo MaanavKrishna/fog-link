@@ -39,9 +39,13 @@ export function FogTonight({ now }: { now: number }) {
   const [cities, setCities] = useState<AirportFog[] | null | "error">(null);
   const [card, setCard] = useState<FogModelCard | null>(null);
   useEffect(() => {
-    Promise.all(GROUPS.map((g) => api.fog(g).then((r) => r.data)))
-      .then((all) => setCities(all.flat()))
-      .catch(() => setCities("error"));
+    // Only real answers: a group that fell back to saved or sample data is left out, never mixed in with live cities.
+    Promise.all(GROUPS.map((g) => api.fog(g).then((r) => (r.origin === "api" ? r.data : []), () => [] as AirportFog[])))
+      .then((all) => {
+        const seen = new Set<string>();
+        const list = all.flat().filter((c) => !seen.has(c.airport.iata) && seen.add(c.airport.iata));
+        setCities(list.length ? list : "error");
+      });
     v2api.model(lang).then(setCard, () => setCard(null));
     // the model card's method list is the same in both languages
     // eslint-disable-next-line react-hooks/exhaustive-deps
