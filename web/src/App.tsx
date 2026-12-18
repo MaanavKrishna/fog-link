@@ -102,6 +102,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
   // Health: every 20 s; re-check the trip every five minutes and as soon as the service comes back.
   const [epoch, setEpoch] = useState(0);
   const [health, setHealth] = useState<Health | null>(null);
+  const [healthChecked, setHealthChecked] = useState(false);
   const [watchOff, setWatchOff] = useState(false);
   const tripRef = useRef(trip);
   tripRef.current = trip;
@@ -110,6 +111,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     const tick = async () => {
       const h = await api.health();
       setHealth(h);
+      setHealthChecked(true);
       if (h && wasDown) {
         resetOrigins();
         setEpoch((e) => e + 1);
@@ -254,6 +256,11 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
         </header>
+        {healthChecked && !health && (
+          <p className="service-note" role="status">
+            {t("serviceNote")}
+          </p>
+        )}
 
         {view !== "home" ? (
           <PageView

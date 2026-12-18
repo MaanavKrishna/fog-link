@@ -61,6 +61,7 @@ export const en = {
   arrives: "Arrives",
   continue: "Continue",
   serviceDown: "The fog service isn't answering. Try again in a minute.",
+  serviceNote: "The live fog service isn't answering. Anything you see is saved or sample data, and says so.",
   busy: "Too many checks at once. Wait a minute, then try again.",
   tryAgain: "Try again",
 
@@ -309,6 +310,7 @@ export const hi: Record<StringKey, string> = {
   arrives: "पहुँचने का समय",
   continue: "आगे बढ़ें",
   serviceDown: "कोहरे की सेवा अभी जवाब नहीं दे रही। एक मिनट बाद फिर कोशिश करें।",
+  serviceNote: "लाइव कोहरा सेवा जवाब नहीं दे रही। जो दिख रहा है वह सहेजा हुआ या नमूना डेटा है, और यह लिखा भी है।",
   busy: "एक साथ बहुत जाँच हो गईं। एक मिनट रुककर फिर कोशिश करें।",
   tryAgain: "फिर कोशिश करें",
 

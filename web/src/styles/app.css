@@ -150,6 +150,23 @@ a {
   }
 }
 
+/* App-wide notice when the live service is down */
+.service-note {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  top: calc(60px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 2 * var(--gutter)));
+  padding: var(--s-2) var(--s-4);
+  border-radius: var(--r-field);
+  background: var(--board);
+  color: var(--on-board);
+  font-size: var(--t-15);
+  font-weight: 560;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+}
+
 /* Navigation: links on wide screens, a menu sheet on phones */
 .nav-links {
   display: none;
