@@ -1,0 +1,10 @@
+AIR INDIA
+E-Ticket Itinerary / Receipt
+Booking Reference: ZQ4M7B
+Ticket Number: 098-2412345678
+Passenger Name: MEHTA/ARJUN MR
+Flight AI 2833 New Delhi (DEL) - Lucknow (LKO)
+Date: 21-Dec-2026
+Departure: 14:10 Arrival: 15:25
+Baggage: 15 Kg
+Email: arjun.mehta@example.net Mobile: 9988776655

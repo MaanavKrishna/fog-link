@@ -6,6 +6,7 @@ import itertools
 import json
 import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -26,6 +27,7 @@ STATIONS: dict[str, Station] = {
         Station("BSB", "Varanasi Junction", 25.33, 82.99, "VNS"),
         Station("GKP", "Gorakhpur Junction", 26.76, 83.38, "GOP"),
         Station("MB", "Moradabad Junction", 28.83, 78.77, "PGH"),
+        Station("MMCT", "Mumbai Central", 18.97, 72.82, "BOM"),
     )
 }
 _SRC = SourceRef("test", "test airport table", "https://example.org", "sample")
@@ -555,3 +557,322 @@ def test_privacy_free_text_is_never_returned(text: str) -> None:
     for bad in ("RAVI", "KUMAR", "Sunita", "Sharma", "TK1234567", "5678 9012", "okaxis", "ravikumar", "ybl", "CNF/B2"):
         assert bad not in out, bad
     assert "recognisedText" not in out
+
+
+# ---------------------------------------------------------------- train numbers as spoken or grouped
+
+TRANSCRIBE_HI = "मुझे कल सुबह ट्रेन 12,230 से मुरादाबाद से लखनऊ जाना है । 10:00 तक परीक्षा में पहुंचना है ।"
+
+
+def test_transcribe_hindi_trip_with_exam() -> None:
+    """Real Amazon Transcribe (hi-IN) output from the deployed app."""
+    r = parse(TRANSCRIBE_HI, input_kind="voice")
+    assert [leg.kind for leg in r.legs] == ["train", "appointment"]
+    train, exam = r.legs
+    assert isinstance(train, TrainLegInput) and isinstance(exam, AppointmentLegInput)
+    assert (train.number, train.from_, train.to, train.date) == ("12230", "MB", "LKO", "2026-12-20")
+    assert (exam.place, exam.by, exam.what) == ("LKO", "2026-12-20T10:00:00+05:30", "exam")
+    assert r.missing == []
+
+
+@pytest.mark.parametrize(
+    "spoken",
+    [
+        "12,230",
+        "12 230",
+        "1 2 2 3 0",
+        "122 30",
+        "one two two three zero",
+        "one two two three oh",
+        "one double two three zero",
+        "twelve two thirty",
+        "twelve thousand two hundred and thirty",
+        "ek do do teen shunya",
+        "एक दो दो तीन शून्य",
+        "एक दो दो तीन ज़ीरो",
+        "एक दो दो तीन जीरो",
+        "एक डबल दो तीन शून्य",
+        "बारह हज़ार दो सौ तीस",
+        "बारह हजार दो सौ तीस",
+    ],
+)
+def test_train_number_spoken_or_grouped(spoken: str) -> None:
+    leg = parse(f"train {spoken} NDLS to LKO 20 Dec").legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("12230", "NDLS", "LKO", "2026-12-20")
+
+
+@pytest.mark.parametrize(
+    ("spoken", "number"),
+    [
+        ("गाड़ी नंबर बारह हज़ार चार सौ उनतीस", "12429"),
+        ("ट्रेन पंद्रह हज़ार सात", "15007"),
+        ("ट्रेन चौदह हज़ार दो सौ पैंतीस", "14235"),
+        ("ट्रेन बाईस हज़ार चार सौ पचपन", "22455"),
+        ("ट्रेन एक पाँच शून्य शून्य सात", "15007"),
+        ("ट्रेन एक पांच शून्य शून्य सात", "15007"),
+        ("ट्रेन नौ आठ छह चार तीन", "98643"),
+        ("train number one five zero zero seven", "15007"),
+        ("train no. 15 007", "15007"),
+        ("Train No./Name: 1 5 0 0 7", "15007"),
+    ],
+)
+def test_train_number_other_spoken_numbers(spoken: str, number: str) -> None:
+    leg = parse(f"{spoken} दिल्ली से लखनऊ 20 दिसंबर").legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert leg.number == number
+
+
+def test_grouped_number_alone_on_its_line() -> None:
+    leg = parse("NDLS to LKO 20 Dec\n1 2 2 3 0").legs[0]
+    assert isinstance(leg, TrainLegInput) and leg.number == "12230"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "train NDLS to LKO on 1 12 26",  # a date in groups, not right after the cue
+        "NDLS to LKO\n1 12 26",  # a date alone on its line
+        "NDLS to LKO 20 Dec, seat 12 230",  # no train cue
+        "train NDLS to LKO 20 Dec 10:00 11 230",  # a time is never joined to a group
+        "train NDLS to LKO 20 Dec, kal do baje",  # a single number word stays a word
+    ],
+)
+def test_groups_and_words_not_joined_without_a_train_reading(text: str) -> None:
+    leg = parse(text).legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert leg.number == ""
+
+
+def test_dates_and_times_are_not_merged_into_groups() -> None:
+    r = parse("train 12 230 NDLS to LKO 19-12-2026 10:00")
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.number, leg.date, leg.scheduledDep) == ("12230", "2026-12-19", "2026-12-19T10:00:00+05:30")
+
+
+def test_pnr_read_in_groups_is_removed_and_never_a_train_number() -> None:
+    r = parse("PNR no. 23 456 78901, train 12230 NDLS to LKO 20 Dec")
+    assert discarded(r) == {"pnr": 1}
+    assert r.legs[0].number == "12230"  # type: ignore[union-attr]
+    for secret in ("23456", "78901", "2345678901"):
+        assert secret not in dumped(r)
+
+
+def test_spoken_pnr_digits_are_not_a_train_number() -> None:
+    """Ten spoken digits make no five-digit number, so nothing is read from them."""
+    r = parse("no. one two three four five six seven eight nine zero, NDLS to LKO 20 Dec")
+    assert r.legs[0].number == ""  # type: ignore[union-attr]
+    assert "12345" not in dumped(r)
+
+
+def test_fare_with_thousands_comma_is_not_a_train_number() -> None:
+    r = parse("Fare: Rs 12,230, train 15007 NDLS to LKO 20 Dec")
+    assert r.legs[0].number == "15007"  # type: ignore[union-attr]
+    assert not any("Two numbers" in n for n in r.notes)
+
+
+# ---------------------------------------------------------------- appointments in Hindi
+
+
+@pytest.mark.parametrize(
+    ("clause", "what"),
+    [
+        ("10:00 तक परीक्षा में पहुंचना है", "exam"),
+        ("10 बजे तक इम्तिहान के लिए पहुँचना है", "exam"),
+        ("10 बजे तक एग्ज़ाम पर पहुँचना है", "exam"),
+        ("परीक्षा के लिए 10 बजे तक पहुँचना है", "exam"),
+        ("10 बजे तक इंटरव्यू में पहुँचना है", "interview"),
+        ("10 बजे तक साक्षात्कार के लिए पहुँचना है", "interview"),
+        ("इंटरव्यू सुबह 10 बजे है", "interview"),
+        ("10 बजे तक शादी में पहुँचना है", "event"),
+        ("10 बजे तक समारोह में पहुँचना है", "event"),
+        ("10 बजे तक function mein pahunchna hai", "event"),
+        ("must be at the wedding by 10 am", "event"),
+        ("must be at the exam by 10 am", "exam"),
+        ("must reach the interview by 10:00", "interview"),
+    ],
+)
+def test_hindi_appointment_purpose_uses_the_destination(clause: str, what: str) -> None:
+    r = parse(f"12230 मुरादाबाद से लखनऊ 20 दिसंबर सुबह 6 बजे। {clause}")
+    assert [leg.kind for leg in r.legs] == ["train", "appointment"]
+    appt = r.legs[1]
+    assert isinstance(appt, AppointmentLegInput)
+    assert (appt.place, appt.what, appt.by) == ("LKO", what, "2026-12-20T10:00:00+05:30")
+
+
+@pytest.mark.parametrize(
+    "clause",
+    ["10 बजे तक फ्लाइट के लिए पहुँचना है", "10 बजे तक फ़्लाइट के लिए पहुँचना है", "उड़ान के लिए 10 बजे तक पहुँचना है"],
+)
+def test_hindi_flight_words_mean_check_in(clause: str) -> None:
+    r = parse(f"{clause}, 20 दिसंबर")
+    appt = r.legs[0]
+    assert isinstance(appt, AppointmentLegInput)
+    assert appt.what == "check-in"
+
+
+def test_hindi_check_in_before_its_flight() -> None:
+    r = parse("6E 2135 DEL to LKO 21 Dec 07:30, चेक-इन 06:45")
+    assert [leg.kind for leg in r.legs] == ["appointment", "flight"]
+    check_in = r.legs[0]
+    assert isinstance(check_in, AppointmentLegInput)
+    assert (check_in.what, check_in.place) == ("check-in", "DEL")
+
+
+@pytest.mark.parametrize(
+    ("clause", "place"),
+    [
+        ("10 बजे तक परीक्षा केंद्र में पहुँचना है", "परीक्षा केंद्र"),
+        ("10 बजे तक लखनऊ विश्वविद्यालय पर पहुँचना है", "लखनऊ विश्वविद्यालय"),
+        ("10 बजे तक ऑफिस को पहुँचना है", "ऑफिस"),
+    ],
+)
+def test_place_keeps_no_trailing_postposition(clause: str, place: str) -> None:
+    r = parse(f"12230 मुरादाबाद से लखनऊ 20 दिसंबर। {clause}")
+    appt = r.legs[1]
+    assert isinstance(appt, AppointmentLegInput)
+    assert appt.place == place
+
+
+def test_flight_word_with_a_time_is_not_a_check_in() -> None:
+    r = parse("उड़ान 6E 2135 दिल्ली से लखनऊ 20 दिसंबर सुबह 6 बजे")
+    assert [leg.kind for leg in r.legs] == ["flight"]
+
+
+# ---------------------------------------------------------------- ticket layouts (Textract lines, SMS, itineraries)
+
+_FIXTURES = Path(__file__).parent / "fixtures_parse"
+
+
+def fixture(name: str) -> str:
+    return (_FIXTURES / name).read_text(encoding="utf-8")
+
+
+def test_upload_from_and_to_on_one_line() -> None:
+    """Real upload text from the deployed app (Textract lines joined with newlines)."""
+    r = parse("Train No./Name: 12952 MUMBAI RAJDHANI\nFrom: NDLS To: MMCT Date: 20-Dec-2026\nDeparture 16:55 Class: 3A")
+    assert len(r.legs) == 1
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("12952", "NDLS", "MMCT", "2026-12-20")
+    assert leg.scheduledDep == "2026-12-20T16:55:00+05:30"
+    assert r.missing == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "From: NDLS To: MMCT Date: 20-Dec-2026",
+        "From: NDLS   To: MMCT   Date: 20-Dec-2026",
+        "From: NEW DELHI To: MUMBAI CENTRAL Date: 20-Dec-2026",
+        "From: NEW DELHI (NDLS) To: MUMBAI CENTRAL (MMCT) Date: 20-Dec-2026",
+    ],
+)
+def test_from_and_to_on_one_line_variants(line: str) -> None:
+    leg = parse(f"Train No: 12952\n{line}").legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.from_, leg.to, leg.date) == ("NDLS", "MMCT", "2026-12-20")
+
+
+def test_irctc_eticket_textract() -> None:
+    r = parse(fixture("irctc_eticket_textract.txt"), input_kind="pdf")
+    assert len(r.legs) == 1
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("12952", "NDLS", "MMCT", "2026-12-20")
+    assert leg.scheduledDep == "2026-12-20T16:55:00+05:30"
+    assert leg.scheduledArr == "2026-12-21T08:35:00+05:30"
+    assert (leg.fromName, leg.toName) == ("New Delhi", "Mumbai Central")
+    assert field(r, "l1", "date") == ("2026-12-20", "high")
+    assert r.missing == []
+    assert discarded(r) == {"pnr": 1, "name": 2}
+
+
+def test_irctc_booking_sms() -> None:
+    r = parse(fixture("irctc_sms.txt"))
+    assert len(r.legs) == 1
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("12952", "NDLS", "MMCT", "2026-12-20")
+    assert leg.scheduledDep == "2026-12-20T16:55:00+05:30"
+    assert discarded(r) == {"pnr": 1, "name": 1}
+
+
+def test_indigo_itinerary() -> None:
+    r = parse(fixture("indigo_itinerary.txt"), input_kind="image")
+    assert len(r.legs) == 1
+    leg = r.legs[0]
+    assert isinstance(leg, FlightLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("6E 2171", "DEL", "LKO", "2026-12-20")
+    assert (leg.scheduledDep, leg.scheduledArr) == ("2026-12-20T07:45:00+05:30", "2026-12-20T09:00:00+05:30")
+    assert r.missing == []
+    assert {"booking-ref", "name", "phone", "email"} <= set(discarded(r))
+
+
+def test_air_india_itinerary() -> None:
+    r = parse(fixture("air_india_itinerary.txt"), input_kind="pdf")
+    assert len(r.legs) == 1
+    leg = r.legs[0]
+    assert isinstance(leg, FlightLegInput)
+    assert (leg.number, leg.from_, leg.to, leg.date) == ("AI 2833", "DEL", "LKO", "2026-12-21")
+    assert (leg.scheduledDep, leg.scheduledArr) == ("2026-12-21T14:10:00+05:30", "2026-12-21T15:25:00+05:30")
+    assert r.missing == []
+    assert {"booking-ref", "name", "phone", "email"} <= set(discarded(r))
+
+
+# Every invented personal value in the fixtures above.
+FIXTURE_SECRETS = (
+    "4412345678",
+    "4412345679",
+    "ROHAN",
+    "MEERA",
+    "KAPOOR",
+    "K4T8WP",
+    "Arjun",
+    "ARJUN",
+    "Mehta",
+    "MEHTA",
+    "Kavya",
+    "Rao",
+    "99887",
+    "76655",
+    "9988776655",
+    "arjun.mehta",
+    "example.net",
+    "ZQ4M7B",
+    "2412345678",
+)
+
+
+@pytest.mark.parametrize(
+    "name", ["irctc_eticket_textract.txt", "irctc_sms.txt", "indigo_itinerary.txt", "air_india_itinerary.txt"]
+)
+def test_privacy_ticket_fixtures(name: str) -> None:
+    text = fixture(name)
+    assert any(secret in text for secret in FIXTURE_SECRETS)
+    for kind, lang in itertools.product(("text", "image", "pdf"), ("en", "hi")):
+        out = dumped(parse(text, input_kind=kind, lang=lang))
+        for secret in FIXTURE_SECRETS:
+            assert secret not in out, secret
+
+
+def test_scrub_removes_ticket_names_and_references() -> None:
+    joined = "\n".join(
+        fixture(n)
+        for n in ("irctc_eticket_textract.txt", "irctc_sms.txt", "indigo_itinerary.txt", "air_india_itinerary.txt")
+    )
+    cleaned, _ = scrub(joined)
+    for secret in FIXTURE_SECRETS:
+        assert secret not in cleaned, secret
+
+
+def test_labelled_code_missing_from_the_station_list() -> None:
+    """The deployed station list may not have every code (MMCT was missing): a code right after "To:" still counts."""
+    small = {k: v for k, v in STATIONS.items() if k != "MMCT"}
+    text = "Train No./Name: 12952 MUMBAI RAJDHANI\nFrom: NDLS To: MMCT Date: 20-Dec-2026\nDeparture 16:55 Class: 3A"
+    r = parse_text(text, TODAY, small, AIRPORTS, "en", "image")
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput) and (leg.number, leg.from_, leg.to) == ("12952", "NDLS", "MMCT")
+    assert any("MMCT" in n and "not in our station list" in n for n in r.notes)
+    assert r.missing == []

@@ -1,0 +1,23 @@
+Electronic Reservation Slip (ERS)
+IRCTC E-Ticketing
+PNR No.: 4412345678
+Train No./Name: 12952/MUMBAI RAJDHANI
+Quota: GENERAL (GN)
+Class: AC 3 TIER (3A)
+Distance: 1386 KM
+Date of Booking: 15-Dec-2026 10:12:45 HRS
+Booked From
+NEW DELHI (NDLS)
+To
+MUMBAI CENTRAL (MMCT)
+Boarding At: NEW DELHI (NDLS)
+Reservation Upto: MUMBAI CENTRAL (MMCT)
+Date of Journey: 20-Dec-2026
+Scheduled Departure*: 20-Dec-2026 16:55
+Scheduled Arrival: 21-Dec-2026 08:35
+Passenger Details:
+Sl. No. Name Age Gender Booking Status Current Status
+1 ROHAN KAPOOR 34 M CNF/B2/34/LOWER CNF/B2/34/LOWER
+2 MEERA KAPOOR 31 F CNF/B2/37/LOWER CNF/B2/37/LOWER
+Transaction ID: 100012345678
+Total Fare: Rs 5,750.00

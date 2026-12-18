@@ -1,0 +1,12 @@
+IndiGo
+Your booking is confirmed
+PNR/Booking Ref.: K4T8WP
+Booking Date: 15 Dec 2026
+Mr. Arjun Mehta
+6E 2171
+Delhi (DEL) → Lucknow (LKO)
+Sun, 20 Dec 2026
+Departs 07:45 Terminal 1
+Arrives 09:00
+Passenger(s): Mr Arjun Mehta, Ms Kavya Rao
+Contact: +91 99887 76655, arjun.mehta@example.net

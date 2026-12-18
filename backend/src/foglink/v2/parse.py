@@ -100,6 +100,10 @@ NOTES: dict[str, dict[Lang, str]] = {
         "en": "Boarding station {code} differs from the ticket start {start}; used {code}",
         "hi": "बोर्डिंग स्टेशन {code} टिकट के शुरुआती स्टेशन {start} से अलग है; {code} लिया गया",
     },
+    "unlisted_code": {
+        "en": "Station {code} is not in our station list; please check it",
+        "hi": "स्टेशन {code} हमारी स्टेशन सूची में नहीं है; कृपया जाँच लें",
+    },
     "same_place": {
         "en": "Start and end are the same place; please check",
         "hi": "शुरुआत और मंज़िल एक ही जगह है; कृपया जाँच लें",
@@ -238,7 +242,8 @@ _STOP_CODES = frozenset(
 
 _EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+")
 _SEP = r"[\s:#.\-()]*"
-_PNR_RE = re.compile(rf"(?:\b(?i:pnr)\b|पीएनआर){_SEP}(?:(?i:no|number){_SEP})?(\d{{10}})(?!\d)")
+# Ten digits after "PNR", also when read out in groups ("PNR 23456 78901").
+_PNR_RE = re.compile(rf"(?:\b(?i:pnr)\b|पीएनआर){_SEP}(?:(?i:no|number){_SEP})?(\d(?:[ \-]?\d){{9}})(?!\d)")
 _REF_RE = re.compile(
     r"(?:\b(?i:pnr|booking\s*(?:ref(?:erence)?|id|code|no)|confirmation(?:\s*(?:no|number|code))?)\b"
     r"|पीएनआर|बुकिंग(?:\s*(?:संदर्भ|नंबर|आईडी|कोड))?)"
@@ -257,7 +262,7 @@ _PHONE_RE = re.compile(
 )
 _TEN_DIGITS_RE = re.compile(r"(?<!\d)\d{10}(?!\d)")
 _NAME_TOKEN = rf"(?:[A-Za-z][A-Za-z'\-]*\.?|[{_DEVA}]+)"
-_TOKEN_RE = re.compile(rf"[ \t]+({_NAME_TOKEN})|({_NAME_TOKEN})")
+_TOKEN_RE = re.compile(rf"(?:[ \t]+|/)({_NAME_TOKEN})|({_NAME_TOKEN})")  # "/" for "MEHTA/ARJUN"
 _NAME_LABEL_RE = re.compile(
     r"(?:(?<![A-Za-z])(?i:passengers?(?:\s*names?)?|pax(?:\s*names?)?|travell?ers?(?:\s*names?)?|guest\s*names?"
     r"|names?|naam)\b|यात्री(?:\s*का)?(?:\s*नाम)?|नाम)"
@@ -265,6 +270,11 @@ _NAME_LABEL_RE = re.compile(
 )
 _TITLE_RE = re.compile(
     r"(?:(?<![A-Za-z])(?i:mrs|mr|ms|miss|mstr|master|shri|smt|kumari|dr|dear)\b\.?|श्रीमती|श्री|सुश्री|कुमारी)[ \t]*"
+)
+# A passenger table row on a ticket: "1 RAVI KUMAR 34 M CNF/B2/34" or "2. Asha Rao 29 Female RAC 12".
+_PASSENGER_ROW_RE = re.compile(
+    r"(?m)^[ \t]*\d{1,2}[.)]?[ \t]+([A-Za-z][A-Za-z.'\-]*(?:[ \t]+[A-Za-z][A-Za-z.'\-]*){0,3})[ \t]+\d{1,3}[ \t]+"
+    r"(?i:m|f|t|male|female|transgender)(?![A-Za-z])"
 )
 _PLUS_NAME_RE = re.compile(r"(?<![A-Za-z])([A-Z][A-Za-z]*(?:[ \t]+[A-Z][A-Za-z]*){0,3})\+\d(?!\d)")
 _NAME_STOP = frozenset(
@@ -307,6 +317,9 @@ _FROM_LABEL_RE = re.compile(
 _BOARDING_RE = re.compile(r"(?i:\bboarding(?:\s+(?:at|from|station|point|stn))?\b)\s*[:\-]?\s*$")
 _TO_LABEL_RE = re.compile(
     r"(?i:\b(?:to|destination|dest|upto|up\s+to|till|arriving\s+at|reservation\s+upto)\b)\s*[:\-]?\s*$"
+)
+_LABELLED_CODE_RE = re.compile(
+    r"(?P<label>\b(?:From|To|Boarding\s+At|Reservation\s+Upto|Booked\s+From))\s*:\s*(?P<code>[A-Z]{2,5})\b"
 )
 _CONNECTORS = frozenset(
     {"to", "-", "\u2013", "\u2014", "→", "->", ">", "=>", "se", "से", "till", "upto", "up to", "to:"}
@@ -447,10 +460,12 @@ _LABEL_WINDOW = 30
 
 # ---------------------------------------------------------------- appointments and ground legs
 
-_WHAT_WORDS = (
-    r"exam(?:ination)?|pariksha|परीक्षा|interview|इंटरव्यू|साक्षात्कार|wedding|shaadi|shadi|शादी|meeting|event"
-    r"|function|ceremony|party|appointment|reporting"
-    r"|check[\s\-]?in(?:\s+counter)?(?:\s+(?:closes|close|closing|ends))?|boarding\s+gate\s+closes|gate\s+closes"
+_WHAT_WORDS = unicodedata.normalize(
+    "NFC",
+    r"exam(?:ination)?|pariksha|परीक्षा|इम्तिहान|एग्ज़ाम|एग्जाम|interview|इंटरव्यू|साक्षात्कार"
+    r"|wedding|shaadi|shadi|शादी|समारोह|meeting|event|function|ceremony|party|appointment|reporting"
+    r"|check[\s\-]?in(?:\s+counter)?(?:\s+(?:closes|close|closing|ends))?|चेक[\s\-]?इन"
+    r"|boarding\s+gate\s+closes|gate\s+closes",
 )
 _APPT_RES = (
     re.compile(
@@ -474,11 +489,29 @@ _APPT_RES = (
         re.IGNORECASE,
     ),
 )
-_WHAT_MAP: tuple[tuple[re.Pattern[str], What], ...] = (
-    (re.compile(r"(?i:check|gate)"), "check-in"),
-    (re.compile(r"(?i:exam|pariksha)|परीक्षा"), "exam"),
-    (re.compile(r"(?i:interview)|इंटरव्यू|साक्षात्कार"), "interview"),
-    (re.compile(r"(?i:wedding|shaadi|shadi|meeting|event|function|ceremony|party)|शादी"), "event"),
+# What an appointment is for, read from its "what" word or, when the clause has none, from its place words.
+# Flight words count only here (never as a "what" word): "उड़ान सुबह 6 बजे" is the flight, not a check-in.
+_PURPOSES: tuple[tuple[str, What], ...] = (
+    (r"(?i:\bcheck[\s\-]?in\b|\bgate\b)|चेक[\s\-]?इन|फ़्लाइट|फ्लाइट|उड़ान", "check-in"),
+    (r"(?i:\b(?:exam(?:ination)?s?|pariksha)\b)|परीक्षा|इम्तिहान|एग्ज़ाम|एग्जाम", "exam"),
+    (r"(?i:\binterview\b)|इंटरव्यू|साक्षात्कार", "interview"),
+    (r"(?i:\b(?:wedding|shaadi|shadi|meeting|event|function|ceremony|party)\b)|शादी|समारोह", "event"),
+)
+_WHAT_MAP: tuple[tuple[re.Pattern[str], What], ...] = tuple(
+    (re.compile(unicodedata.normalize("NFC", rx)), what) for rx, what in _PURPOSES
+)
+_ANY_PURPOSE_RE = re.compile("|".join(f"(?:{rx.pattern})" for rx, _ in _WHAT_MAP))
+# Words that only join a purpose to the sentence ("परीक्षा में", "for the exam", "shaadi ke liye").
+_PLACE_FILLER = frozenset(
+    _words("the my a an for at in to on mein me par tak ko se ke ki ka liye lie apna apni apne")
+) | frozenset(unicodedata.normalize("NFC", w) for w in _words("में पर तक को से के की का लिए मेरी मेरा मेरे अपनी अपना अपने"))
+_PURPOSE_BEFORE_RE = re.compile(
+    f"(?:{_ANY_PURPOSE_RE.pattern})"
+    + unicodedata.normalize("NFC", r"(?:\s+(?:के\s+लिए|में|पर|को|(?i:ke\s+liye|mein|me|par|ko|for)))?\s*$")
+)
+_TRAILING_POSTPOSITION_RE = re.compile(
+    unicodedata.normalize("NFC", r"(?:^|\s+)(?:में|पर|तक|के\s+लिए|को|से|mein|me|par|tak|ko|se|ke\s+liye)$"),
+    re.IGNORECASE,
 )
 _DURATION_RE = re.compile(
     r"(?<![\d:.])(?:(?P<h>\d{1,2}(?:\.\d)?)\s*(?:hours?|hrs?|ghante|ghanta|घंटे|घंटा)"
@@ -552,6 +585,8 @@ def _scrub_names(text: str) -> tuple[str, int]:
         end = _name_end(text, m.end(), need_capital=False)
         if end is not None:
             spans.append((m.end(), end))
+    for m in _PASSENGER_ROW_RE.finditer(text):
+        spans.append((m.start(1), m.end(1)))
     for m in _PLUS_NAME_RE.finditer(text):
         if not any(_is_alias(tok) for tok in m.group(1).split()):
             spans.append((m.start(1), m.end(1)))
@@ -608,6 +643,323 @@ def _merge_spans(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
         else:
             merged.append((start, end))
     return merged
+
+
+# ---------------------------------------------------------------- spoken and grouped train numbers
+#
+# Voice transcripts and people write a train number as "12,230", "12 230", "1 2 2 3 0", "one two two three zero",
+# "एक दो दो तीन शून्य" or "बारह हज़ार दो सौ तीस". These are rewritten as plain digits before the number matching runs.
+# Only a result of exactly five digits is written back, so dates, times, fares and PNRs are left as they are.
+
+_EN_NUMBER_WORDS: dict[str, int] = {
+    "zero": 0,
+    "oh": 0,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "thirteen": 13,
+    "fourteen": 14,
+    "fifteen": 15,
+    "sixteen": 16,
+    "seventeen": 17,
+    "eighteen": 18,
+    "nineteen": 19,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "sixty": 60,
+    "seventy": 70,
+    "eighty": 80,
+    "ninety": 90,
+}
+_EN_TENS = frozenset({"twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"})
+# Hindi in Latin letters, digits only (as people read a number out one digit at a time).
+_HINGLISH_DIGITS: dict[str, int] = {
+    "shunya": 0,
+    "shoonya": 0,
+    "ek": 1,
+    "do": 2,
+    "teen": 3,
+    "char": 4,
+    "chaar": 4,
+    "paanch": 5,
+    "panch": 5,
+    "chhe": 6,
+    "chhah": 6,
+    "saat": 7,
+    "aath": 8,
+    "nau": 9,
+}
+_HI_NUMBER_WORDS: dict[str, int] = {
+    unicodedata.normalize("NFC", word): value
+    for value, words in (
+        (0, "शून्य ज़ीरो जीरो"),
+        (1, "एक"),
+        (2, "दो"),
+        (3, "तीन"),
+        (4, "चार"),
+        (5, "पाँच पांच"),
+        (6, "छह छः छे"),
+        (7, "सात"),
+        (8, "आठ"),
+        (9, "नौ"),
+        (10, "दस"),
+        (11, "ग्यारह"),
+        (12, "बारह"),
+        (13, "तेरह"),
+        (14, "चौदह"),
+        (15, "पंद्रह पन्द्रह"),
+        (16, "सोलह"),
+        (17, "सत्रह"),
+        (18, "अठारह"),
+        (19, "उन्नीस"),
+        (20, "बीस"),
+        (21, "इक्कीस"),
+        (22, "बाईस"),
+        (23, "तेईस"),
+        (24, "चौबीस"),
+        (25, "पच्चीस"),
+        (26, "छब्बीस"),
+        (27, "सत्ताईस"),
+        (28, "अट्ठाईस अठाईस"),
+        (29, "उनतीस"),
+        (30, "तीस"),
+        (31, "इकतीस इकत्तीस"),
+        (32, "बत्तीस"),
+        (33, "तैंतीस"),
+        (34, "चौंतीस"),
+        (35, "पैंतीस"),
+        (36, "छत्तीस"),
+        (37, "सैंतीस"),
+        (38, "अड़तीस"),
+        (39, "उनतालीस"),
+        (40, "चालीस"),
+        (41, "इकतालीस"),
+        (42, "बयालीस"),
+        (43, "तैंतालीस"),
+        (44, "चवालीस"),
+        (45, "पैंतालीस"),
+        (46, "छियालीस"),
+        (47, "सैंतालीस"),
+        (48, "अड़तालीस"),
+        (49, "उनचास"),
+        (50, "पचास"),
+        (51, "इक्यावन"),
+        (52, "बावन"),
+        (53, "तिरपन"),
+        (54, "चौवन"),
+        (55, "पचपन"),
+        (56, "छप्पन"),
+        (57, "सत्तावन"),
+        (58, "अट्ठावन"),
+        (59, "उनसठ"),
+        (60, "साठ"),
+        (61, "इकसठ"),
+        (62, "बासठ"),
+        (63, "तिरसठ"),
+        (64, "चौंसठ"),
+        (65, "पैंसठ"),
+        (66, "छियासठ"),
+        (67, "सड़सठ"),
+        (68, "अड़सठ"),
+        (69, "उनहत्तर"),
+        (70, "सत्तर"),
+        (71, "इकहत्तर"),
+        (72, "बहत्तर"),
+        (73, "तिहत्तर"),
+        (74, "चौहत्तर"),
+        (75, "पचहत्तर"),
+        (76, "छिहत्तर"),
+        (77, "सतहत्तर"),
+        (78, "अठहत्तर"),
+        (79, "उन्यासी"),
+        (80, "अस्सी"),
+        (81, "इक्यासी"),
+        (82, "बयासी"),
+        (83, "तिरासी"),
+        (84, "चौरासी"),
+        (85, "पचासी"),
+        (86, "छियासी"),
+        (87, "सत्तासी"),
+        (88, "अट्ठासी"),
+        (89, "नवासी"),
+        (90, "नब्बे"),
+        (91, "इक्यानबे"),
+        (92, "बानबे"),
+        (93, "तिरानबे"),
+        (94, "चौरानबे"),
+        (95, "पचानबे"),
+        (96, "छियानबे"),
+        (97, "सत्तानबे"),
+        (98, "अट्ठानबे"),
+        (99, "निन्यानबे"),
+    )
+    for word in words.split()
+}
+_NUMBER_WORDS: dict[str, int] = {**_EN_NUMBER_WORDS, **_HINGLISH_DIGITS, **_HI_NUMBER_WORDS}
+_MULTIPLIERS: dict[str, int] = {
+    "hundred": 100,
+    "sau": 100,
+    unicodedata.normalize("NFC", "सौ"): 100,
+    "thousand": 1000,
+    "hazaar": 1000,
+    "hazar": 1000,
+    unicodedata.normalize("NFC", "हज़ार"): 1000,
+    unicodedata.normalize("NFC", "हजार"): 1000,
+}
+_REPEATERS: dict[str, int] = {
+    "double": 2,
+    "triple": 3,
+    unicodedata.normalize("NFC", "डबल"): 2,
+    unicodedata.normalize("NFC", "ट्रिपल"): 3,
+}
+_NUMBER_WORD_RE = re.compile(
+    _L
+    + "("
+    + "|".join(sorted(map(re.escape, {**_NUMBER_WORDS, **_MULTIPLIERS, **_REPEATERS}), key=len, reverse=True))
+    + ")"
+    + _R,
+    re.IGNORECASE,
+)
+_NUMBER_WORD_GAP_RE = re.compile(r"[\s,\-]*|\s+(?:and|aur|और)\s+", re.IGNORECASE)
+TRAIN_NUMBER_DIGITS = 5
+_PNR_DIGITS = 10
+# Digit groups ("12,230", "12 230", "1 2 2 3 0") not glued to a time, a date or a coach ("B2 34").
+_DIGIT_GROUPS_RE = re.compile(r"(?<![\w:./\-])\d{1,4}(?:(?:, ?| )\d{1,4})+(?!\d|[:./\-]\d)")
+_GROUP_SPLIT_RE = re.compile(r", ?| ")
+_COMMA_NUMBER_RE = re.compile(r"\d{1,2},\d{3}")
+# A train cue right before the digits: "train 12 230", "Train No./Name: 1 2 9 5 2", "गाड़ी नंबर 12 230", "no. 12 230".
+_NUMBER_CUE_RE = re.compile(
+    unicodedata.normalize(
+        "NFC",
+        r"(?:(?i:\b(?:trn|train|gaadi|gadi)\b)|ट्रेन|गाड़ी)?"
+        r"(?:\s*(?:(?i:\b(?:no|number|num)\b)|नंबर|संख्या|नं)\.?)?(?:\s*/\s*(?i:name))?\s*[:#.\-]?\s*$",
+    )
+)
+_CUE_WINDOW = 25
+
+
+def _normalise_numbers(text: str) -> str:
+    """Spoken, written-out and grouped train numbers rewritten as five plain digits; everything else unchanged."""
+    return _join_digit_groups(_spoken_numbers(text))
+
+
+def _spoken_numbers(text: str) -> str:
+    runs: list[list[re.Match[str]]] = []
+    for m in _NUMBER_WORD_RE.finditer(text):
+        if runs and _NUMBER_WORD_GAP_RE.fullmatch(text, runs[-1][-1].end(), m.start()):
+            runs[-1].append(m)
+        else:
+            runs.append([m])
+    out: list[str] = []
+    last = 0
+    for run in runs:
+        if len(run) < 2:
+            continue
+        value = _spoken_value([unicodedata.normalize("NFC", m.group(1)).lower() for m in run])
+        if value is None or len(value) != TRAIN_NUMBER_DIGITS:
+            continue
+        out.append(text[last : run[0].start()])
+        out.append(value)
+        last = run[-1].end()
+    out.append(text[last:])
+    return "".join(out)
+
+
+def _spoken_value(tokens: list[str]) -> str | None:
+    """The digits a run of number words stands for, or None when the run is not one number."""
+    if any(t in _MULTIPLIERS for t in tokens):
+        total = current = 0
+        for token in tokens:
+            if token in _REPEATERS:
+                return None
+            if token in _MULTIPLIERS:
+                if _MULTIPLIERS[token] == 1000:
+                    total += (current or 1) * 1000
+                    current = 0
+                else:
+                    current = (current or 1) * 100
+            else:
+                current += _NUMBER_WORDS[token]
+        return str(total + current)
+    parts: list[str] = []
+    repeat = 1
+    prev_tens = False
+    for token in tokens:
+        if token in _REPEATERS:
+            if repeat != 1:
+                return None
+            repeat = _REPEATERS[token]
+            prev_tens = False
+            continue
+        value = _NUMBER_WORDS[token]
+        if prev_tens and repeat == 1 and 1 <= value <= 9:
+            parts[-1] = str(int(parts[-1]) + value)  # "twenty two" is 22
+            prev_tens = False
+            continue
+        if repeat != 1 and value > 9:
+            return None
+        parts.append(str(value) * repeat)
+        prev_tens = token in _EN_TENS and repeat == 1
+        repeat = 1
+    if repeat != 1:
+        return None
+    return "".join(parts)
+
+
+def _join_digit_groups(text: str) -> str:
+    out: list[str] = []
+    last = 0
+    for m in _DIGIT_GROUPS_RE.finditer(text):
+        span = _train_number_span(text, m)
+        if span is None:
+            continue
+        start, end = span
+        out.append(text[last:start])
+        out.append(re.sub(r"\D", "", text[start:end]))
+        last = end
+    out.append(text[last:])
+    return "".join(out)
+
+
+def _train_number_span(text: str, m: re.Match[str]) -> tuple[int, int] | None:
+    """Where the leading groups of `m` make exactly five digits and read as a train number, else None."""
+    whole = m.group(0)
+    if len(re.sub(r"\D", "", whole)) >= _PNR_DIGITS:
+        return None  # a PNR read out in groups: never turned into anything
+    count = 0
+    end = m.start()
+    groups = 0
+    for g in re.finditer(r"\d+", whole):
+        count += len(g.group(0))
+        groups += 1
+        end = m.start() + g.end()
+        if count >= TRAIN_NUMBER_DIGITS:
+            break
+    if count != TRAIN_NUMBER_DIGITS or groups < 2:
+        return None
+    joined = text[m.start() : end]
+    line_start = text.rfind("\n", 0, m.start()) + 1
+    line_end = text.find("\n", end)
+    line_end = len(text) if line_end == -1 else line_end
+    before = text[max(line_start, m.start() - _CUE_WINDOW) : m.start()]
+    parts = re.findall(r"\d+", joined)
+    date_shaped = len(parts) == 3 and int(parts[0]) <= 31 and 1 <= int(parts[1]) <= 12 and len(parts[2]) in (2, 4)
+    alone = not date_shaped and not re.search(rf"[\w{_DEVA}]", text[line_start : m.start()] + text[end:line_end])
+    cue = _NUMBER_CUE_RE.search(before)
+    if _COMMA_NUMBER_RE.fullmatch(joined) or (cue is not None and cue.group(0).strip()) or alone:
+        return m.start(), end
+    return None
 
 
 # ---------------------------------------------------------------- places
@@ -1006,6 +1358,19 @@ def _read_route(leg: _Transport, text: str, mentions: list[_Mention]) -> None:
                 leg.notes.append(_note(leg.lang, "boarding_differs", code=code, start=leg.from_.value))
             leg.from_ = _Value(code, "high")
             break
+    if mode == "train":
+        # A station code our station list does not have yet, but written right after an explicit "From:" or "To:"
+        # label (an e-ticket line such as "From: NDLS To: MMCT"): taken at medium confidence, with a note. The
+        # assessment checks it against the train's schedule.
+        for lm in _LABELLED_CODE_RE.finditer(text):
+            label, code = lm.group("label"), lm.group("code")
+            is_to = _TO_LABEL_RE.search(label + " ") is not None and _FROM_LABEL_RE.search(label + " ") is None
+            if is_to and leg.to is None:
+                leg.to = _Value(code, "medium")
+                leg.notes.append(_note(leg.lang, "unlisted_code", code=code))
+            elif not is_to and leg.from_ is None:
+                leg.from_ = _Value(code, "medium")
+                leg.notes.append(_note(leg.lang, "unlisted_code", code=code))
     if leg.from_ is not None and leg.to is not None and leg.from_.value == leg.to.value:
         leg.notes.append(_note(leg.lang, "same_place"))
 
@@ -1085,12 +1450,15 @@ def _find_appointments(chunk: str) -> list[tuple[int, int, _Appointment]]:
             if not times:
                 continue
             groups = m.groupdict()
-            what_text = groups.get("what") or ""
+            what_text = groups.get("what") or groups.get("place") or ""
             what: What = next((w for rx, w in _WHAT_MAP if rx.search(what_text)), "other")
             clause_start = max(chunk.rfind(",", 0, m.start()) + 1, 0)
             clause_end = chunk.find(",", m.end())
             clause = chunk[clause_start : clause_end if clause_end != -1 else len(chunk)]
             before = chunk[clause_start : m.start()]
+            lead = _PURPOSE_BEFORE_RE.search(before) if what == "other" and not groups.get("what") else None
+            if lead is not None:  # "परीक्षा के लिए 10 बजे तक पहुँचना है": the purpose comes before the time
+                what = next((w for rx, w in _WHAT_MAP if rx.search(lead.group(0))), "other")
             place = (groups.get("place") or "").strip()
             found.append(
                 (
@@ -1316,6 +1684,7 @@ def _parse(
     lang: Lang = "en",
 ) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
     places = _Places(stations, airports)
+    text = _normalise_numbers(text)
     pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today, lang)
     notes: list[str] = []
     items: list[_Transport | _Appointment | _Ground] = []
@@ -1484,8 +1853,10 @@ def _build_appointment(
 
 def _appointment_place(a: _Appointment, places: _Places, mode: Mode) -> tuple[str, Conf]:
     text = re.sub(r"(?i)^(?:the|my|apne|apna)\s+|\s+(?:hai|है)$", "", a.place_text.strip()).strip(" .:-")
-    if REMOVED in text:
+    if REMOVED in text or _only_purpose(text):
         text = ""
+    while text and _TRAILING_POSTPOSITION_RE.search(text):
+        text = _TRAILING_POSTPOSITION_RE.sub("", text).strip(" .:-")
     if text:
         mentions = places.mentions(text)
         if len(mentions) == 1 and mentions[0].start == 0 and mentions[0].end >= len(text.rstrip(") ")):
@@ -1497,6 +1868,14 @@ def _appointment_place(a: _Appointment, places: _Places, mode: Mode) -> tuple[st
     if mentions and not tail[mentions[-1].end :].strip():
         return _place_code(mentions[-1].place, mode)
     return "", "low"
+
+
+def _only_purpose(text: str) -> bool:
+    """True when a place text names only what the appointment is ("परीक्षा में", "the exam"), not where."""
+    if not _ANY_PURPOSE_RE.search(text):
+        return False
+    rest = _ANY_PURPOSE_RE.sub(" ", text)
+    return all(w.lower() in _PLACE_FILLER for w in re.findall(rf"[\w{_DEVA}]+", rest))
 
 
 def _place_code(place: _Place, mode: Mode) -> tuple[str, Conf]:
