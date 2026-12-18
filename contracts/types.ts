@@ -407,6 +407,8 @@ export interface TrainLegInput {
   date: string; // YYYY-MM-DD, the day the user boards (not the train's source day)
   fromName?: string;
   toName?: string;
+  fromNameHi?: string; // v2.11
+  toNameHi?: string; // v2.11
   scheduledDep?: string; // filled by the server from the schedule when absent
   scheduledArr?: string;
 }

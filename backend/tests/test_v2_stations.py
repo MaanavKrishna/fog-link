@@ -91,6 +91,9 @@ def test_parse_fits_a_city_to_the_train_stops(services: Services) -> None:
     r = v2.fit_to_schedule(r, rail_for(services), stations, "en")
     leg = r.legs[0]
     assert isinstance(leg, TrainLegInput) and (leg.from_, leg.to) == ("NDLS", "LKO")
+    # The names change with the codes, in both languages.
+    assert (leg.fromName, leg.toName) == ("New Delhi", "Lucknow Charbagh")
+    assert leg.toNameHi == stations["LKO"].nameHi and leg.fromNameHi == stations["NDLS"].nameHi
     assert any("changed to Lucknow Charbagh, where train 12230 stops" in n for n in r.notes)
     assert not [x for x in services.store.get("budget", "railradar:x") or []]  # no call, no budget
 
@@ -102,3 +105,33 @@ def test_fit_without_a_cached_schedule_changes_nothing(services: Services, trans
     r = v2.fit_to_schedule(r, rail_for(services), stations, "en")
     assert [(getattr(x, "from_", None), getattr(x, "to", None)) for x in r.legs] == before
     assert not [q for q in transport.requests if q.url.host == "api.railradar.in"]
+
+
+def test_parse_sets_hindi_names(services: Services) -> None:
+    stations = services.data.stations
+    r = parse_text("Train 12230 NDLS to LKO 19 Dec", date(2026, 12, 19), stations, services.data.airports)
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput) and leg.fromNameHi == stations["NDLS"].nameHi
+
+
+def test_renamed_code_drops_a_stale_name() -> None:
+    body = {
+        "journey": {
+            "legs": [
+                {
+                    "kind": "train",
+                    "id": "l1",
+                    "number": "12302",
+                    "from": "MGS",
+                    "fromName": "Mughal Sarai",
+                    "to": "NDLS",
+                    "date": "2026-12-20",
+                }
+            ],
+            "homeToFirstMinutes": 30,
+            "lang": "en",
+        }
+    }
+    j = v2.journey_from_body(body, date(2026, 12, 19), {"MGS": "DDU"})
+    leg = j.legs[0]
+    assert isinstance(leg, TrainLegInput) and leg.from_ == "DDU" and leg.fromName is None

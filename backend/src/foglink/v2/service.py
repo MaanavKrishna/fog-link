@@ -76,7 +76,11 @@ def journey_from_body(body: Any, today: date, aliases: Mapping[str, str] | None 
                 if leg.get("kind") == "train":
                     for k in ("from", "to"):
                         if isinstance(leg.get(k), str):
-                            leg[k] = current_code(leg[k], OUR_ALIASES if aliases is None else aliases)
+                            renamed = current_code(leg[k], OUR_ALIASES if aliases is None else aliases)
+                            if renamed != leg[k]:
+                                leg.pop(f"{k}Name", None)  # a name sent with the old code no longer applies
+                                leg.pop(f"{k}NameHi", None)
+                            leg[k] = renamed
     journey = from_json(Journey, raw, "$.journey", strict=True)
     if not 1 <= len(journey.legs) <= MAX_LEGS:
         raise BadRequest(f"journey.legs must have 1 to {MAX_LEGS} legs")
@@ -399,6 +403,11 @@ def fit_to_schedule(
             if better is None:
                 continue
             setattr(leg, attr, better)
+            # The names travel with the code: never "LJN" shown as "Lucknow Charbagh".
+            new_station = stations.get(better)
+            prefix = "from" if attr == "from_" else "to"
+            setattr(leg, f"{prefix}Name", new_station.name if new_station is not None else None)
+            setattr(leg, f"{prefix}NameHi", getattr(new_station, "nameHi", None) or None)
             for f in result.fields:
                 if f.legId == leg.id and f.field == field:
                     f.value, f.confidence = better, "medium"

@@ -91,6 +91,8 @@ class TrainLegInput:
     kind: Literal["train"] = "train"
     fromName: str | None = opt()
     toName: str | None = opt()
+    fromNameHi: str | None = opt()
+    toNameHi: str | None = opt()
     scheduledDep: str | None = opt()
     scheduledArr: str | None = opt()
 

@@ -1053,6 +1053,11 @@ class _Places:
         station = self.stations.get(code)
         return station.name if station is not None else None
 
+    def station_name_hi(self, code: str) -> str | None:
+        station = self.stations.get(code)
+        value = getattr(station, "nameHi", None) if station is not None else None
+        return value if isinstance(value, str) and value else None
+
 
 def _merge_brackets(text: str, mentions: list[_Mention]) -> list[_Mention]:
     """ "Delhi (DEL)" and "NEW DELHI (NDLS)" are one place: the code in brackets wins where it applies."""
@@ -1800,6 +1805,8 @@ def _build_transport(t: _Transport, places: _Places) -> _Built:
             date=day,
             fromName=places.station_name(from_),
             toName=places.station_name(to),
+            fromNameHi=places.station_name_hi(from_),
+            toNameHi=places.station_name_hi(to),
             scheduledDep=dep,
             scheduledArr=arr,
         )

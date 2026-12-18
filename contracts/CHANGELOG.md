@@ -156,3 +156,7 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   "Train 12003 leaves from Lucknow Junction, not Lucknow Charbagh. Use Lucknow Junction?". Sentences name stations.
 - Parse results: when the train's schedule is cached, a station of the right city replaces the one the text named,
   with a note; no RailRadar call is made for it.
+
+## v2.11 (19 Dec 2026)
+- `TrainLegInput.fromNameHi?`, `toNameHi?`. When the server changes a station code (same-city fit, renamed code), the
+  names change with it; a name sent with an old code is dropped.
