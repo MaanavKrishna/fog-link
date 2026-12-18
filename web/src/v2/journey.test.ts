@@ -97,3 +97,13 @@ describe("one-tap station fix", () => {
     expect(withStation(legs, "other", { code: "LJN", name: "x", role: "from" })).toEqual(legs);
   });
 });
+
+import { boardTime } from "./ui";
+describe("board times", () => {
+  it("reads timetable HH:MM and ISO, never NaN", () => {
+    expect(boardTime("23:35", "en")).toBe("11:35 pm");
+    expect(boardTime("2026-12-19T00:02:00+05:30", "en")).toBe("12:02 am");
+    expect(boardTime(null, "en")).toBe("");
+    expect(boardTime("bad", "en")).toBe("");
+  });
+});

@@ -137,3 +137,11 @@ export function Credits({ sources }: { sources: SourceRef[] | undefined }) {
     </div>
   );
 }
+
+/** A board time as the API sends it: a full ISO time, or a timetable "HH:MM". */
+export function boardTime(v: string | null | undefined, lang: Lang): string {
+  if (!v) return "";
+  const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+  if (m) return clockText(`2000-01-01T${m[1].padStart(2, "0")}:${m[2]}:00+05:30`, lang);
+  return Number.isNaN(Date.parse(v)) ? "" : clockText(v, lang);
+}

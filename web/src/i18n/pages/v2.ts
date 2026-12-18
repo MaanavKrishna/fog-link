@@ -232,6 +232,7 @@ const en = {
   stNoneLate: "No train is running late right now",
   stCount: "{late} of {all} trains in the next {h} hours are 15 min or more late.",
   stCancelled: "Cancelled",
+  stExpected: "now expected {time}",
   // ---- track record
   recTitle: "Track record",
   recLead: "Every estimate we give is logged and later checked against what happened. Misses are shown, not hidden.",
@@ -536,6 +537,7 @@ const hi: { [K in keyof typeof en]: string } = {
   stNoneLate: "अभी कोई ट्रेन लेट नहीं",
   stCount: "अगले {h} घंटों की {all} में से {late} ट्रेनें 15 मिनट या ज़्यादा लेट हैं।",
   stCancelled: "रद्द",
+  stExpected: "अब {time} पर",
   recTitle: "हमारा रिकॉर्ड",
   recLead: "हर अनुमान दर्ज होता है और बाद में असल से मिलाया जाता है। चूक भी दिखाई जाती है, छिपाई नहीं जाती।",
   recFailed: "अभी रिकॉर्ड नहीं मिल पाया।",

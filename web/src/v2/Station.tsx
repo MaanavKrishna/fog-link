@@ -7,7 +7,7 @@ import { v2api } from "./api";
 import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { StationBoard, StationHit } from "./types";
-import { Credits, Tag, clockText, dayText, minutesText } from "./ui";
+import { Credits, Tag, boardTime, clockText, dayText, minutesText } from "./ui";
 
 export function StationTonight({ now }: { now: number }) {
   const t = usePageT(v2Strings);
@@ -123,7 +123,10 @@ export function StationTonight({ now }: { now: number }) {
               <li key={r.number + (r.scheduledArr ?? r.scheduledDep ?? "")} className={`st-row${(r.delayMinutes ?? 0) >= 60 ? " st-late" : ""}`}>
                 <span className="st-num time">{r.number}</span>
                 <span className="st-train">{r.name}</span>
-                <span className="st-when time">{r.scheduledArr ?? r.scheduledDep ? clockText((r.scheduledArr ?? r.scheduledDep)!, lang) : ""}</span>
+                <span className="st-when time">
+                  {boardTime(r.scheduledArr ?? r.scheduledDep, lang)}
+                  {(r.expectedArr ?? r.expectedDep) && (r.delayMinutes ?? 0) >= 15 && <> {t("stExpected", { time: boardTime(r.expectedArr ?? r.expectedDep, lang) })}</>}
+                </span>
                 <span className="st-delay time">
                   {r.state === "cancelled" ? t("stCancelled") : r.delayMinutes == null ? "–" : r.delayMinutes >= 15 ? `+${minutesText(r.delayMinutes, lang)}` : t("onTimeNow")}
                 </span>
