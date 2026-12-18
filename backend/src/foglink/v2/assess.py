@@ -20,7 +20,7 @@ from foglink.engine.metar_fields import parse_fields
 from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
-from foglink.v2 import track
+from foglink.v2 import fogprob, track
 from foglink.v2.model import (
     AppointmentLegInput,
     CurrentStop,
@@ -66,6 +66,7 @@ class Deps:
     flight_status: Callable[[Leg, datetime, Lang], LegStatus]
     clock: Callable[[], datetime]
     client: str | None = None
+    fog_model: Callable[[], fogprob.FogModel | None] | None = None
 
 
 @dataclass
@@ -317,7 +318,21 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         except SourceUnavailable:
             fog_list = []
     fog = {f.airport.iata: f for f in fog_list}
-    route_fog = [stop_fog(p, airports, fog, deps.data.climatology, now) for p in points]
+    route_fog = [stop_fog(p, airports, fog, deps.data.climatology, now, deps.data.stations) for p in points]
+    model = deps.fog_model() if deps.fog_model else None
+    if model is not None:
+        for stop in route_fog:
+            if stop.airport is None or stop.passAt is None:
+                continue
+            fp = fogprob.probability(model, deps.store, stop.airport.icao, parse_iso(stop.passAt.likely), now, lang)
+            if fp is not None:
+                stop.fogProbability = fp
+                stop.sources = [*stop.sources, fp.source]
+                if fp.method == "climatology" or stop.historicalPctBelow550 is None:
+                    # The 11-winter figure (1 Nov to 28 Feb) replaces the 3-winter one where both exist.
+                    clim = model.climatology(stop.airport.icao, parse_iso(stop.passAt.likely).astimezone(IST).hour)
+                    if clim is not None:
+                        stop.historicalPctBelow550 = round(clim * 100, 1)
     fog_by_leg_code = {(s.legId, s.code): s for s in route_fog}
 
     # Keep score: settle earlier estimates from arrivals the live feed has observed (no extra calls).

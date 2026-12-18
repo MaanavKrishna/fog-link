@@ -204,6 +204,55 @@ class ForecastFog:
 
 
 @dataclass
+class FogSkill:
+    bssVsClimatology: float
+    ci95: list[float]
+    testWinter: str
+    note: str  # the selection note: airports were chosen after seeing held-out results, so this is optimistic
+
+
+@dataclass
+class FogProbability:
+    hour: str
+    probability: float
+    method: Literal["model", "climatology"]
+    label: Label
+    issuedAt: str | None
+    modelVersion: str | None
+    reason: str
+    text: str
+    source: SourceRef
+    skill: FogSkill | None = opt()
+
+
+@dataclass
+class FogModelAirport:
+    icao: str
+    method: Literal["model", "climatology"]
+    reason: str
+    bssVsClimatology: float | None = opt()
+    ci95: list[float] | None = opt()
+    testFogRows: int | None = opt()
+
+
+@dataclass
+class FogModelCard:
+    version: str
+    predicts: str
+    notFor: list[str]
+    issuedAtIST: str
+    hoursIST: str
+    modelAirports: list[str]
+    trainingWinters: list[str]
+    testWinter: str
+    heldOut: dict[str, float]
+    selectionNote: str
+    gatePassed: bool
+    airports: list[FogModelAirport]
+    sources: list[SourceRef]
+
+
+@dataclass
 class RouteFogStop:
     code: str
     legId: str
@@ -218,6 +267,7 @@ class RouteFogStop:
     caveats: list[ReasonCode]
     sources: list[SourceRef]
     name: str | None = opt()
+    fogProbability: FogProbability | None = opt()
 
 
 @dataclass

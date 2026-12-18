@@ -30,8 +30,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = BACKEND_DIR.parent / "data" / "out"
 STAND_IN_DIR = BACKEND_DIR / "tests" / "data"
 
-FILES = ("airports", "fog_climatology", "schedule", "on_time", "rules", "sources", "stations", "trains")
-OPTIONAL = {"trains"}  # not every build has a train timetable; without one, train lookups say so
+FILES = ("airports", "fog_climatology", "schedule", "on_time", "rules", "sources", "stations", "trains", "fog_model")
+OPTIONAL = {"trains", "fog_model"}  # not every build has a train timetable; without one, train lookups say so
 Origin = Literal["data/out", "stand-in", "missing"]
 
 
@@ -90,6 +90,12 @@ class DataSet:
     @cached_property
     def stations(self) -> dict[str, Station]:
         return {s.code: s for s in from_json(list[Station], self._load("stations"))}
+
+    @cached_property
+    def fog_model(self) -> dict[str, Any] | None:
+        """data/out/fog_model.json as shipped (read by foglink.v2.fogprob), or None when absent."""
+        raw = self._load("fog_model")
+        return raw if isinstance(raw, dict) and raw else None
 
     def airport_by_icao(self, icao: str) -> Airport | None:
         return next((a for a in self.airports.values() if a.icao == icao.upper()), None)

@@ -55,6 +55,13 @@ def _number(value: Any, what: str) -> float:
     return float(value)
 
 
+def _threshold(value: Any, what: str) -> float:
+    """A split threshold may be +/-infinity (every present value goes one way), never NaN."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or math.isnan(value):
+        raise ModelFormatError(f"{what} must be a number")
+    return float(value)
+
+
 def _index(value: Any, size: int, what: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < size:
         raise ModelFormatError(f"{what} must be an index below {size}")
@@ -98,7 +105,7 @@ def _read_tree(nodes: Any, n_features: int, where: str) -> tuple[_Node, ...]:
             _Node(
                 False,
                 feature=_index(n.get("feature"), n_features, f"{at}.feature"),
-                threshold=_number(n.get("threshold"), f"{at}.threshold"),
+                threshold=_threshold(n.get("threshold"), f"{at}.threshold"),
                 left=_index(n.get("left"), len(nodes), f"{at}.left"),
                 right=_index(n.get("right"), len(nodes), f"{at}.right"),
                 missing_left=n["missingLeft"],

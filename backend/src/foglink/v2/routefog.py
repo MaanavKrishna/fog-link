@@ -12,12 +12,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from foglink.engine.contract import Airport, AirportFog, FogBand, FogClimatology, SourceRef
+from foglink.engine.contract import Airport, AirportFog, FogBand, FogClimatology, SourceRef, Station
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 from foglink.v2.estimate import USUAL_FOG_PCT
 from foglink.v2.model import AirportRef, ForecastFog, LiveFog, ReasonCode, RouteFogStop, TimeRange
 
-FAR_KM = 80.0  # our estimate: beyond this an airport's report says little about the station's fog
+FAR_KM = 75.0  # beyond this an airport's report says little about the station's fog (same as the data pipeline)
 STALE_REPORT_HOURS = 3.0  # no report this recent: the airport "reports rarely" for our purpose
 LIVE_WINDOW_MINUTES = 90  # a report counts for a passing time this close to it
 # Airports that report every 30 minutes (checked on aviationweather.gov, 18 Dec 2026; plan notes).
@@ -56,25 +56,42 @@ def _hour_ist(value: datetime) -> int:
     return value.astimezone(IST).hour
 
 
+CADENCE = {"half-hourly": "30min", "hourly": "hourly", "sparse": "patchy"}
+MODEL_FOG_LIKELY = 0.5  # our threshold: a model probability this high counts as forecast fog for widening
+
+
 def stop_fog(
     stop: StopPoint,
     airports: Sequence[Airport],
     fog: Mapping[str, AirportFog],
     climatology: Mapping[str, FogClimatology],
     now: datetime,
+    stations: Mapping[str, Station] | None = None,
 ) -> RouteFogStop:
     if stop.lat is None or stop.lon is None:
         return RouteFogStop(
             stop.code, stop.leg_id, stop.pass_at, None, None, "unknown", None, None, None, "none", [], [], stop.name
         )
+    station = (stations or {}).get(stop.code)
+    measured = station.fogAirport if station is not None else None
     found = nearest_airport(stop.lat, stop.lon, airports)
+    if measured is not None:
+        # The data pipeline's nearest airport that actually reports, with its measured cadence.
+        chosen = next((a for a in airports if a.icao == measured.icao), None)
+        if chosen is not None:
+            found = (chosen, measured.distanceKm)
     if found is None:
         return RouteFogStop(
             stop.code, stop.leg_id, stop.pass_at, None, None, "unknown", None, None, None, "none", [], [], stop.name
         )
     airport, dist = found
     caveats: list[ReasonCode] = []
-    if dist > FAR_KM:
+    far = (
+        station.fogAirportDistant
+        if (measured is not None and station is not None and station.fogAirportDistant is not None)
+        else dist > FAR_KM
+    )
+    if far:
         caveats.append("airport-far")
     af = fog.get(airport.iata)
     when = parse_iso(stop.pass_at.likely) if stop.pass_at else now
@@ -127,7 +144,9 @@ def stop_fog(
         passAt=stop.pass_at,
         airport=AirportRef(airport.iata, airport.icao, airport.name),
         distanceKm=round(dist, 1),
-        reportsEvery="30min" if airport.icao in HALF_HOURLY else "unknown",
+        reportsEvery=CADENCE.get(measured.cadence, "unknown")
+        if measured is not None
+        else ("30min" if airport.icao in HALF_HOURLY else "unknown"),  # type: ignore[arg-type]
         live=live,
         forecast=forecast,
         historicalPctBelow550=pct,
@@ -145,6 +164,9 @@ def evidence(stop: RouteFogStop) -> str | None:
     if stop.method == "live" and stop.live is not None and stop.live.band in FOGGY:
         return "usual" if far else "observed"
     if stop.method in ("live", "forecast") and stop.forecast is not None and stop.forecast.band in FOGGY:
+        return "usual" if far else "forecast"
+    p = stop.fogProbability
+    if p is not None and p.method == "model" and p.probability >= MODEL_FOG_LIKELY:
         return "usual" if far else "forecast"
     if stop.historicalPctBelow550 is not None and stop.historicalPctBelow550 >= USUAL_FOG_PCT:
         return "usual"

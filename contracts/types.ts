@@ -534,6 +534,42 @@ export interface RouteFogStop {
   method: "live" | "forecast" | "climatology" | "none";
   caveats: ReasonCode[]; // "airport-far", "airport-reports-rarely"
   sources: SourceRef[];
+  /** v2.1: chance of fog below 550 m in the passing hour, 00-11 IST only. Separate from any score; never a verdict. */
+  fogProbability?: FogProbability;
+}
+
+/** v2.1. "model" only at the fog model's airports (GET /v2/model `modelAirports`), after its 18:00 IST issue and with
+ *  7 days of reports; otherwise the 11-winter climatology (1 Nov to 28 Feb) with `reason` saying why. */
+export interface FogProbability {
+  hour: string; // start of the IST hour
+  probability: number; // 0-1: chance that at least one airport report in that hour is below 550 m
+  method: "model" | "climatology";
+  label: Label; // "forecast" for the model, "history" for climatology
+  issuedAt: string | null; // model: 18:00 IST the evening before
+  modelVersion: string | null;
+  reason: string;
+  text: string; // "about 6 mornings in 10", in the asked language, with the method's limit
+  source: SourceRef;
+  /** Model only: held-out skill. Always show `note` with it: the airports were chosen after seeing held-out
+   *  results, so the figure is optimistic. */
+  skill?: { bssVsClimatology: number; ci95: number[]; testWinter: string; note: string };
+}
+
+/** v2.1: GET /v2/model (404 when no model is shipped). */
+export interface FogModelCard {
+  version: string;
+  predicts: string;
+  notFor: string[];
+  issuedAtIST: string; // "18:00"
+  hoursIST: string; // "00-11"
+  modelAirports: string[]; // ICAO
+  trainingWinters: string[];
+  testWinter: string;
+  heldOut: Record<string, number>; // overall held-out metrics, model and baselines (Brier, log loss, BSS, ...)
+  selectionNote: string;
+  gatePassed: boolean; // false: the configuration as a whole failed its gate; per-airport use only
+  airports: { icao: string; method: "model" | "climatology"; reason: string; bssVsClimatology?: number; ci95?: number[]; testFogRows?: number }[];
+  sources: SourceRef[];
 }
 
 export interface Temperature {
@@ -758,6 +794,7 @@ export interface NightWatchView {
 //   GET  /v2/search/trains?q=                  -> TrainHit[]
 //   GET  /v2/alternatives?from=&to=&date=&after=ISO[&legId=] -> Alternatives
 //   GET  /v2/track-record                      -> TrackRecord
+//   GET  /v2/model                             -> FogModelCard (v2.1; 404 when none is shipped)
 //   POST /v2/share           { journey: Journey }                       -> { code: string }
 //   GET  /v2/share/:code?travel=minutes&lang=  -> ReceiverView (no personal data)
 //   GET  /v2/push/key                          -> { vapidPublicKey: string | null }

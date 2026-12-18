@@ -196,12 +196,28 @@ class Rule:
 
 
 @dataclass(frozen=True)
+class FogAirportRef:
+    """v2.1: the nearest airport that actually reports, with its measured reporting cadence."""
+
+    icao: str
+    iata: str
+    distanceKm: float
+    cadence: Literal["half-hourly", "hourly", "sparse"]
+    medianGapMinutes: float | None = opt()
+
+
+@dataclass(frozen=True)
 class Station:
     code: str
     name: str
     lat: float
     lon: float
     nearestAirportIata: str
+    nameHi: str | None = opt()
+    state: str | None = opt()
+    fogAirport: FogAirportRef | None = opt()
+    fogAirportDistant: bool | None = opt()
+    sources: list[str] | None = opt()
 
 
 @dataclass(frozen=True)

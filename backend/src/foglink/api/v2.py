@@ -18,8 +18,8 @@ from foglink.api.requests import BadRequest
 from foglink.engine.contract import Lang, Leg, LegStatus, to_json
 from foglink.engine.timeutil import IST, parse_iso
 from foglink.service import NotFound, Services
+from foglink.v2 import fogprob, track
 from foglink.v2 import service as v2
-from foglink.v2 import track
 from foglink.v2.assess import Deps
 from foglink.v2.model import VoiceJob
 from foglink.v2.nightwatch import NightWatch, WatchError, WatchNotFound, vapid_public_key
@@ -39,6 +39,14 @@ def rail_for(services: Services) -> RailRadarData:
     return cached
 
 
+def model_for(services: Services) -> fogprob.FogModel | None:
+    """The shipped fog model, read once per Services (None when data/out/fog_model.json is absent)."""
+    if not hasattr(services, "_fog_model"):
+        object.__setattr__(services, "_fog_model", fogprob.FogModel.load(services.data.fog_model))
+    found: fogprob.FogModel | None = services._fog_model  # type: ignore[attr-defined]
+    return found
+
+
 def deps_for(services: Services, client: str | None) -> Deps:
     def flight_status(leg: Leg, now: datetime, lang: Lang) -> LegStatus:
         return services.status(leg, services.clock(), lang, client)
@@ -51,6 +59,7 @@ def deps_for(services: Services, client: str | None) -> Deps:
         flight_status=flight_status,
         clock=services.clock,
         client=client,
+        fog_model=lambda: model_for(services),
     )
 
 
@@ -114,6 +123,13 @@ def register_v2(
     @app.exception_handler(WatchNotFound)
     async def watch_missing(_: Request, e: WatchNotFound) -> JSONResponse:
         return JSONResponse({"error": "not-found", "detail": "watch not found"}, status_code=404)
+
+    @app.get("/api/v2/model")
+    def model_card() -> JSONResponse:
+        found = fogprob.card(model_for(services()))
+        if found is None:
+            raise NotFound("no fog model is shipped; fog odds come from climatology")
+        return JSONResponse(to_json(found))
 
     @app.get("/api/v2/track-record")
     def track_record() -> JSONResponse:

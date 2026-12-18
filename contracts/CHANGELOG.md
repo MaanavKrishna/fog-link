@@ -63,3 +63,14 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Night watch: `PushSubscriptionInput`, `NightWatchCreated`, `NightWatchView` (web push and/or verified email).
 - Correction: `Pulse.baseline`, `baselineNote` were written inside the `buckets` item type by mistake; they are
   fields of `Pulse` (the JSON was always that way).
+
+## v2.1 (19 Dec 2026): fog probability
+- `RouteFogStop.fogProbability?: FogProbability` for stops passed 00-11 IST: the fog model (fog-model-1.1) at its five
+  airports after its 18:00 IST issue with 7 days of reports, otherwise the 11-winter climatology with the reason.
+  Model figures carry held-out skill with the selection note (optimistic). Exposure scores are unchanged and are still
+  never called a probability.
+- `GET /api/v2/model` -> `FogModelCard` (404 when no model is shipped).
+- `stations.json` rows gain optional `nameHi`, `state`, `fogAirport { icao, iata, distanceKm, cadence,
+  medianGapMinutes? }`, `fogAirportDistant`, `sources`. When `fogAirport` is present, route fog uses it (and its
+  cadence and distance flag) instead of the nearest airport. The far-airport distance is now 75 km, as in the data.
+- `GET /api/health` `dataFiles` also lists `fog_model`.
