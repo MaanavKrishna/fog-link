@@ -345,3 +345,54 @@ def test_one_instruction_before_inside_after_the_leave_window(
     assert all(m.kind != "wait-at-home" for m in [a.recommendedMove, *a.otherMoves]) or clock.minute == 15
     hi = assess(journey(MB_LKO, lang="hi"), deps_for(s, None))
     assert hi.recommendedMove.kind == kind and "01:12" in hi.recommendedMove.text
+
+
+# ---------- review fixes: answers that must come from the right inputs ----------
+
+
+def test_usual_delay_never_says_running_late_or_refund(services: Services) -> None:
+    """No live run (the trip is days ahead) and a usual delay of 200 min at the boarding stop: no "running late",
+    no 3-hour refund. Both rest on a live delay only."""
+    hist = _load("12230/delay.json")
+    hist = {
+        **hist,
+        "route": [
+            {**r, "delayDeparture": 200, "departureDelayMinutes": 200} if r["stationCode"] == "MB" else r
+            for r in hist["route"]
+        ],
+    }
+    services.store.put("rr-delay", "12230", {"value": hist, "fetchedAt": "2026-12-19T00:00:00+00:00"}, 3600)
+    later = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-25")
+    a = assess(journey(later), deps_for(services, None))
+    dep = a.legs[0].depart
+    assert dep is not None and dep.label == "history"
+    assert (parse_iso(dep.likely) - parse_iso(a.legs[0].scheduledDep or "")).total_seconds() / 60 == 200
+    kinds = [m.kind for m in [a.recommendedMove, *a.otherMoves]]
+    assert "cancel-and-refund" not in kinds and "wait-at-home" not in kinds
+    assert all("running late" not in m.text for m in [a.recommendedMove, *a.otherMoves])
+
+
+def test_flight_leave_home_keeps_the_scheduled_departure(services: Services) -> None:
+    from foglink.engine.contract import LegStatus
+    from foglink.v2.model import FlightLegInput
+
+    deps = deps_for(services, None)
+    sched = "2026-12-20T06:00:00+05:30"
+    deps.flight_status = lambda leg, now, lang: LegStatus(  # shown 3 hours late on the airline board
+        leg.id, "live", "delayed", 180, "2026-12-20T09:00:00+05:30", "2026-12-20T11:45:00+05:30", None
+    )
+    flight = FlightLegInput(
+        "f1", "AI 2409", "DEL", "BLR", "2026-12-20", scheduledDep=sched, scheduledArr="2026-12-20T08:45:00+05:30"
+    )
+    a = assess(journey(flight, home=45), deps)
+    assert a.legs[0].depart is not None and a.legs[0].depart.earliest == sched
+    assert a.legs[0].depart.likely == "2026-12-20T09:00:00+05:30"
+    assert a.leaveHome is not None and a.leaveHome.range.latest == "2026-12-20T03:45:00+05:30"  # 06:00 - 90 - 45
+
+
+def test_leading_ground_leg_counts_towards_leaving_home(services: Services) -> None:
+    plain = assess(journey(MB_LKO, home=30), deps_for(services, None))
+    taxi = assess(journey(GroundLegInput("g0", 60), MB_LKO, home=30), deps_for(services, None))
+    assert plain.leaveHome is not None and taxi.leaveHome is not None
+    assert taxi.leaveHome.homeToFirstMinutes == 90
+    assert parse_iso(plain.leaveHome.range.latest) - parse_iso(taxi.leaveHome.range.latest) == timedelta(minutes=60)

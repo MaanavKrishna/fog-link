@@ -388,7 +388,9 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         dep = estimates[first.id].depart
         assert dep is not None
         margin = est.PLATFORM_MARGIN_MINUTES if isinstance(first, TrainLegInput) else est.AIRPORT_MARGIN_MINUTES
-        travel = journey.homeToFirstMinutes
+        # Ground legs before the first train or flight (taxi, metro) add to the time from home.
+        before = journey.legs[: journey.legs.index(first)]
+        travel = journey.homeToFirstMinutes + sum(g.minutes for g in before if isinstance(g, GroundLegInput))
         sched_dep = parse_iso(estimates[first.id].scheduledDep or dep.earliest)
         advised = parse_iso(dep.earliest) - timedelta(minutes=margin + travel)
         by_schedule = sched_dep - timedelta(minutes=margin + travel)
@@ -412,7 +414,9 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         saved = round((advised - by_schedule).total_seconds() / 60)
         if saved > 0:
             wait = WaitAvoided(saved, t(lang, "wait.text", hours=duration(lang, saved)), "estimate")
-        if isinstance(first, TrainLegInput):
+        # "Running late" and the 3-hour refund rest on a live delay only, never on the usual (history) delay.
+        work = trains.get(first.id) if isinstance(first, TrainLegInput) else None
+        if work is not None and work.run is not None and work.run.live and work.run.delay_now is not None:
             first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
 
     weakest = _weakest(handovers, estimates, journey.legs, lang)
@@ -562,8 +566,9 @@ def _flight_estimate(
                 break
     widen = est.fog_widen_minutes(4.0, kind) if kind else 0  # a fogged-in departure: up to 4 h of hold-ups
     label: Label = "live" if status.freshness == "live" else "schedule"
+    # Earliest stays at the scheduled departure: an airline can still close check-in on schedule.
     dep = TimeRange(
-        to_ist_iso(likely),
+        to_ist_iso(min(sched_dep, likely)),
         to_ist_iso(likely),
         to_ist_iso(likely + timedelta(minutes=est.SPREAD_BASE_MINUTES + widen)),
         label,

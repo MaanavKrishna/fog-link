@@ -376,3 +376,88 @@ def test_api_watch_and_track_record(services: Services) -> None:
 def test_b64(tmp_path: Any) -> None:
     assert webpush.b64u_decode(webpush.b64u(b"\x00\xff")) == b"\x00\xff"
     assert base64.urlsafe_b64encode(b"x")
+
+
+# ---------- review fixes: night watch ----------
+
+
+def _shifted(base: Any, minutes: int, live: bool = True) -> Any:
+    """`base` assessment with the leave window moved by `minutes`; with live=False, as if the live read was lost."""
+    from dataclasses import replace as dc_replace
+
+    from foglink.engine.timeutil import parse_iso, to_ist_iso
+
+    d = timedelta(minutes=minutes)
+    r = base.leaveHome.range
+    moved = TimeRange(
+        to_ist_iso(parse_iso(r.earliest) + d),
+        to_ist_iso(parse_iso(r.likely) + d),
+        to_ist_iso(parse_iso(r.latest) + d),
+        r.label,
+    )
+    legs = base.legs
+    if not live:
+        legs = [dc_replace(x, inputs=[i for i in x.inputs if i.kind != "live-delay"]) for x in base.legs]
+    return dc_replace(base, leaveHome=dc_replace(base.leaveHome, range=moved), legs=legs)
+
+
+def _scripted_watch(services: Services, script: list[Any], pushed: list[dict[str, str]]) -> NightWatch:
+    real = assess(Journey([LEG], 30, "en"), deps_for(services, None))
+    steps = iter(script)
+
+    def scripted(_: Journey) -> Any:
+        step = next(steps)
+        if isinstance(step, Exception):
+            raise step
+        return _shifted(real, *step) if isinstance(step, tuple) else real
+
+    return NightWatch(
+        store=services.store,
+        assess=scripted,
+        clock=lambda: NOW,
+        push=lambda sub, msg: pushed.append(msg) or 201,  # type: ignore[func-returns-value]
+    )
+
+
+def test_slow_drift_still_alerts(services: Services) -> None:
+    pushed: list[dict[str, str]] = []
+    nw = _scripted_watch(services, ["create", (15,), (30,), (45,)], pushed)
+    w = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "c", None)
+    nw.check(w.id)  # +15 min against the baseline: below 20, no alert
+    assert pushed == []
+    nw.check(w.id)  # +30 against the same baseline: alert
+    assert len(pushed) == 1 and "30 min" in pushed[0]["body"]
+    nw.check(w.id)  # +15 against the new baseline: no alert
+    assert len(pushed) == 1
+
+
+def test_losing_the_live_read_is_not_an_alert(services: Services) -> None:
+    pushed: list[dict[str, str]] = []
+    nw = _scripted_watch(services, ["create", (-60, False), (-60, False), (0,)], pushed)
+    w = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "c", None)
+    nw.check(w.id)
+    nw.check(w.id)
+    assert pushed == []  # history-only estimates moved the window by an hour: not a change in the trip
+    nw.check(w.id)  # live again, same as before
+    assert pushed == []
+
+
+def test_failing_checks_retry_then_end_with_status(services: Services) -> None:
+    from foglink.v2.nightwatch import MAX_FAILURES, RETRY_SECONDS
+
+    nw = _scripted_watch(services, ["create", *[RuntimeError("source down")] * MAX_FAILURES], [])
+    w = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "c", None)
+    for _ in range(MAX_FAILURES - 1):
+        assert nw.check(w.id) == {"watchId": w.id, "done": False, "waitSeconds": RETRY_SECONDS}
+    assert nw.check(w.id)["done"] is True
+    view = nw.view(w.id, w.token)
+    assert view.status == "ended" and not view.channels.push
+
+
+def test_watch_refuses_email_and_far_trips(services: Services) -> None:
+    nw = _watch(services, [NOW], [])
+    with pytest.raises(WatchError, match="push only"):
+        nw.create(Journey([LEG], 30, "en"), PUSH, "someone@example.com", 20, "c", None)
+    far = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-28", scheduledDep="2026-12-28T01:15:00+05:30")
+    with pytest.raises(WatchError, match="7 days"):
+        nw.create(Journey([far], 30, "en"), PUSH, None, 20, "c", None)

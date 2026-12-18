@@ -54,6 +54,9 @@ DEFAULT_THRESHOLD = 20
 MAX_ALERTS = 20
 PER_CLIENT_DAILY_WATCHES = 5
 MAX_WAIT_SECONDS = 3 * 24 * 3600
+RETRY_SECONDS = 10 * 60
+MAX_FAILURES = 6  # about an hour of failed checks in a row ends the watch, with its status set
+MAX_DAYS_AHEAD = 7  # a watch starts at most this many days before the first departure
 
 
 class WatchError(Exception):
@@ -99,6 +102,9 @@ class NightWatch:
             raise WatchError("give a push subscription, an email address, or both")
         if not 10 <= threshold <= 120:
             raise WatchError("thresholdMinutes must be 10 to 120")
+        first_dep = _first_departure(journey)
+        if first_dep is not None and first_dep - self.clock() > timedelta(days=MAX_DAYS_AHEAD):
+            raise WatchError(f"a night watch can start at most {MAX_DAYS_AHEAD} days before the trip")
         if push is not None:
             if set(push) - {"endpoint", "keys", "expirationTime"} or not isinstance(push.get("keys"), dict):
                 raise WatchError("push must be a PushSubscription (endpoint, keys)")
@@ -108,7 +114,7 @@ class NightWatch:
             if not isinstance(keys.get("p256dh"), str) or not isinstance(keys.get("auth"), str):
                 raise WatchError("push keys must have p256dh and auth")
         if email is not None and (self.cipher is None or self.mail is None):
-            raise WatchError("email alerts are not available here; use push")
+            raise WatchError("email alerts are not available yet; night watch alerts are push only")
         if client is not None:
             day = f"{self.clock():%Y-%m-%d}"
             if self.store.incr("nightwatch-cap", f"{day}:{client}", 1, 2 * 24 * 3600) > PER_CLIENT_DAILY_WATCHES:
@@ -133,6 +139,8 @@ class NightWatch:
             "lastLeave": to_json(a.leaveHome.range) if a.leaveHome else None,
             "lastMove": a.recommendedMove.kind,
             "lastCancelled": sorted(e.legId for e in a.legs if e.state == "cancelled"),
+            "lastLive": _live(a),
+            "failures": 0,
             "lastCheckedAt": to_ist_iso(now),
             "nextCheckAt": None,
             "endsAt": to_ist_iso(ends),
@@ -240,14 +248,40 @@ class NightWatch:
             self._save(record, ends)
             return {"watchId": watch_id, "done": False, "waitSeconds": wait}
 
-        a = self.assess(journey)
-        alerts = self._changes(record, a, journey)
+        # A failure (a source down, a bug) never ends the watch silently: count it, retry, and end the watch with
+        # its status set once it keeps failing.
+        record["failures"] = int(record.get("failures") or 0) + 1
+        self._save(record, ends)
+        try:
+            a = self.assess(journey)
+        except Exception as e:
+            log.warning("night watch check failed: %s", type(e).__name__)
+            if record["failures"] >= MAX_FAILURES:
+                record["status"] = "ended"
+                record["email"] = None
+                record["push"] = None
+                self._save(record, ends)
+                return {"watchId": watch_id, "done": True, "waitSeconds": 0}
+            record["nextCheckAt"] = to_ist_iso(now + timedelta(seconds=RETRY_SECONDS))
+            self._save(record, ends)
+            return {"watchId": watch_id, "done": False, "waitSeconds": RETRY_SECONDS}
+        record["failures"] = 0
+        live_now = _live(a)
+        # Losing the live read (budget, source down) is not a change in the trip: no leave or move alert then, and
+        # the baseline stays as it was so the next live read is compared with the last live one.
+        lost_live = bool(record.get("lastLive")) and not live_now
+        alerts = self._changes(record, a, journey, lost_live)
         for alert in alerts:
             self._notify(record, alert, journey)
         record["alerts"] = (record.get("alerts", []) + [to_json(x) for x in alerts])[-MAX_ALERTS:]
-        record["lastLeave"] = to_json(a.leaveHome.range) if a.leaveHome else record.get("lastLeave")
-        record["lastMove"] = a.recommendedMove.kind
+        # The baseline moves only when an alert went out, so slow drift (15 min a check) still adds up to an alert.
+        if any(x.reasonCode == "running-late" for x in alerts) or record.get("lastLeave") is None:
+            record["lastLeave"] = to_json(a.leaveHome.range) if a.leaveHome else record.get("lastLeave")
+        if alerts or record.get("lastMove") is None:
+            record["lastMove"] = a.recommendedMove.kind
         record["lastCancelled"] = sorted(e.legId for e in a.legs if e.state == "cancelled")
+        if not lost_live:
+            record["lastLive"] = live_now
         record["lastCheckedAt"] = to_ist_iso(now)
         new_end = _ends_at(a, now)
         if new_end > ends:
@@ -257,13 +291,17 @@ class NightWatch:
         self._save(record, ends)
         return {"watchId": watch_id, "done": False, "waitSeconds": RECHECK_SECONDS}
 
-    def _changes(self, record: dict[str, Any], a: JourneyAssessment, journey: Journey) -> list[WatchAlert]:
+    def _changes(
+        self, record: dict[str, Any], a: JourneyAssessment, journey: Journey, lost_live: bool = False
+    ) -> list[WatchAlert]:
         lang = journey.lang
         now = to_ist_iso(self.clock())
         out: list[WatchAlert] = []
         cancelled = sorted(e.legId for e in a.legs if e.state == "cancelled")
         if set(cancelled) - set(record.get("lastCancelled") or []):
             out.append(WatchAlert(now, "cancelled", t(lang, "nw.cancelled", move=a.recommendedMove.text)))
+        if lost_live:
+            return out
         if a.leaveHome and record.get("lastLeave"):
             before = parse_iso(record["lastLeave"]["latest"])
             after = parse_iso(a.leaveHome.range.latest)
@@ -296,6 +334,11 @@ class NightWatch:
                 self.mail(address, message["title"], alert.text)
             except Exception as e:
                 log.warning("email failed: %s", type(e).__name__)
+
+
+def _live(a: JourneyAssessment) -> bool:
+    """Whether a train's estimate rests on a live delay from the live feed."""
+    return any(i.kind == "live-delay" and i.label == "live" for leg in a.legs for i in leg.inputs)
 
 
 def _first_departure(journey: Journey) -> datetime | None:
@@ -361,7 +404,6 @@ def from_env() -> NightWatch:
     from foglink.secrets import load_keys
     from foglink.service import services_from_env
     from foglink.v2.assess import assess
-    from foglink.watch.wiring import watch_available
 
     services = services_from_env()
     keys = load_keys()
@@ -370,17 +412,9 @@ def from_env() -> NightWatch:
     arn = os.environ.get("FOGLINK_NIGHTWATCH_ARN")
     if arn:
         starter, stopper = step_functions_starter(arn)
+    # Email alerts stay off until the check function has mail settings and an SES grant (infra); the API refuses an
+    # address rather than confirming one it could never write to.
     mail = cipher = None
-    if watch_available():
-        try:
-            from foglink.watch.crypto import AddressCipher
-            from foglink.watch.wiring import _keys, _mailer
-
-            aes, _ = _keys()
-            cipher = AddressCipher(aes)
-            mail = _mailer().send
-        except Exception as e:  # email is optional; push still works
-            log.warning("email alerts unavailable: %s", type(e).__name__)
     return NightWatch(
         store=services.store,
         assess=lambda j: assess(j, deps_for(services, "nightwatch")),
