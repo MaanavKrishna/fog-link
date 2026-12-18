@@ -15,13 +15,13 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from foglink.adapters.aviationweather import read_history
+from foglink.adapters.aviationweather import history_status, read_history
 from foglink.engine.contract import Lang, SourceRef
 from foglink.engine.fogfeatures import NoFeatures, Reports, build_features, vector
 from foglink.engine.fogmodel import ModelFormatError, Scorer, read_scorer
 from foglink.engine.timeutil import IST, to_ist_iso
 from foglink.store.base import Store
-from foglink.v2.model import FogBlend, FogModelAirport, FogModelCard, FogProbability, FogSkill
+from foglink.v2.model import FogBlend, FogHistoryStatus, FogModelAirport, FogModelCard, FogProbability, FogSkill
 
 MODEL_KEY = "18:y550"
 ISSUE_HOUR = 18
@@ -205,7 +205,49 @@ def _model_value(model: FogModel, store: Store, icao: str, target: date, hour: i
     return (float(value), "") if value is not None else (None, "no forecast for this hour")
 
 
-def card(model: FogModel | None) -> FogModelCard | None:
+HISTORY_NOTE = (
+    "Reports observed up to {until} were backfilled in one fetch from aviationweather.gov when collection started; "
+    "later ones were collected live by the hourly weather job. Same airport reports, same source and storage."
+)
+NEEDED_HOURS = 160
+
+
+def history_statuses(model: FogModel, store: Store, now: datetime) -> list[FogHistoryStatus]:
+    local = now.astimezone(IST)
+    issue = local.replace(hour=ISSUE_HOUR, minute=0, second=0, microsecond=0)
+    if local >= issue:
+        issue += timedelta(days=1)
+    out = []
+    for icao in sorted(model.model_airports):
+        st = history_status(store, icao)
+        oldest = datetime.fromtimestamp(st["oldest"], IST) if st["oldest"] else None
+        newest = datetime.fromtimestamp(st["newest"], IST) if st["newest"] else None
+        ready = oldest is not None and oldest <= issue - timedelta(hours=NEEDED_HOURS)
+        until = st["backfilledUntil"]
+        note = (
+            HISTORY_NOTE.format(until=to_ist_iso(datetime.fromtimestamp(until, IST)))
+            if until
+            else "All reports were collected live by the hourly weather job."
+            if st["reports"]
+            else "No reports stored yet: run the backfill job."
+        )
+        out.append(
+            FogHistoryStatus(
+                icao=icao,
+                reports=st["reports"],
+                backfilled=st["backfilled"],
+                live=st["live"],
+                oldest=to_ist_iso(oldest) if oldest else None,
+                newest=to_ist_iso(newest) if newest else None,
+                readyForIssue=to_ist_iso(issue),
+                ready=ready,
+                note=note,
+            )
+        )
+    return out
+
+
+def card(model: FogModel | None, store: Store | None = None, now: datetime | None = None) -> FogModelCard | None:
     if model is None:
         return None
     raw = model.raw
@@ -237,27 +279,37 @@ def card(model: FogModel | None) -> FogModelCard | None:
         gatePassed=bool((raw.get("gate") or {}).get("configurationPassed")),
         airports=airports,
         sources=[model.source(), model.climatology_source()],
+        history=history_statuses(model, store, now) if store is not None and now is not None else None,
     )
 
 
 LIVE_MAX_AGE_MINUTES = 60  # the live report must be from the last hour (as the weights were derived)
 BLEND_MODEL_NOTE = (
-    "The weights were derived against climatology, not against the model (which already uses the 18:00 report), "
-    "so the live report can only raise the model figure, and only to the climatology blend."
+    "Weight on a report from 19:00 on against the 18:00 model, by lead time, derived out of fold on training winters."
 )
 BLEND_CLIM_NOTE = "Weight on the latest report by lead time, derived from training winters 2015-16 to 2024-25."
 
 
-def blend_weight(weights: dict[str, Any] | None, icao: str, lead_hours: int) -> float | None:
-    """w for this airport and lead hour (0-17) from data/out/fog_blend_weights.json, or None."""
+def blend_weight(weights: dict[str, Any] | None, icao: str, lead_hours: int, base: str = "climatology") -> float | None:
+    """w for this airport, lead hour (0-17) and base from data/out/fog_blend_weights.json, or None. A model base
+    uses the `modelBase18` group (derived against the 18:00 model); a climatology base the airport groups."""
     if not weights or not 0 <= lead_hours <= 17:
         return None
     groups = weights.get("groups") or {}
+    if base == "model":
+        group = groups.get("modelBase18") or {}
+        if icao not in (group.get("airports") or []):
+            return None
+        return _lead_weight(group, lead_hours)
     group = groups.get("modelAirports") or {}
     if icao not in (group.get("airports") or []):
         group = groups.get("allCoveredAirports") or {}
         if icao not in (group.get("airports") or []):
             return None
+    return _lead_weight(group, lead_hours)
+
+
+def _lead_weight(group: dict[str, Any], lead_hours: int) -> float | None:
     for row in group.get("byLeadHour") or []:
         if row.get("leadHours") == lead_hours and isinstance(row.get("weightPersistence"), int | float):
             return float(row["weightPersistence"])
@@ -284,17 +336,22 @@ def blend_live(
         return fp
     hour_start = datetime.fromisoformat(fp.hour)
     lead = max(0, int((hour_start - now).total_seconds() // 3600))
-    w = blend_weight(weights, icao, lead)
-    clim = model.climatology(icao, hour_start.astimezone(IST).hour)
-    if w is None or clim is None:
-        return fp
     live = 1.0 if visibility_m < 550 else 0.0
-    blended = (1 - w) * clim + w * live
     if fp.method == "model":
-        value = max(fp.probability, blended)
+        # Weights against the model were derived for reports from 19:00 on (the model already uses 18:00).
+        issued = datetime.fromisoformat(fp.issuedAt) if fp.issuedAt else None
+        if issued is None or observed_at < issued + timedelta(hours=1):
+            return fp
+        w = blend_weight(weights, icao, lead, "model")
+        if w is None:
+            return fp
+        value = (1 - w) * fp.probability + w * live
         note = BLEND_MODEL_NOTE
     else:
-        value = blended
+        w = blend_weight(weights, icao, lead)
+        if w is None:
+            return fp
+        value = (1 - w) * fp.probability + w * live
         note = BLEND_CLIM_NOTE
     value = round(value, 4)
     info = FogBlend(round(w, 3), lead, to_ist_iso(observed_at), live == 1.0, fp.method, fp.probability, note)

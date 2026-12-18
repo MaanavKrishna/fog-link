@@ -134,9 +134,15 @@ def _history_rows(weather: AviationWeather, icaos: list[str], hours: int) -> lis
     return out
 
 
-def record_history(weather: AviationWeather, icaos: list[str], now: datetime, force: bool = False) -> list[str]:
+def record_history(
+    weather: AviationWeather, icaos: list[str], now: datetime, force: bool = False, backfill: bool = False
+) -> list[str]:
     """Merge recent reports for the airports into the stored history. Skipped when the last refresh was under an
-    hour ago, unless forced. Returns the airports refreshed."""
+    hour ago, unless forced. Returns the airports refreshed.
+
+    An airport fetched over BOOTSTRAP_HOURS (no history yet, too shallow, a gap, or `backfill`) is a backfill: its
+    entry records `backfilledUntil`, so reports observed up to then count as backfilled and later ones as collected
+    live (`liveSince` is the first ordinary refresh). Same source, same storage; re-running only merges."""
     store = weather._store
     if not force and store.get(HISTORY_NAMESPACE, "_refreshed") is not None:
         return []
@@ -145,10 +151,12 @@ def record_history(weather: AviationWeather, icaos: list[str], now: datetime, fo
     stored = {i: (store.get(HISTORY_NAMESPACE, i) or {}).get("reports", []) for i in wanted}
     # Fetched alone over BOOTSTRAP_HOURS: no history, history not yet BOOTSTRAP_HOURS deep, or a gap since the last
     # stored report that a HISTORY_FETCH_HOURS request would not close.
+    entries = {i: store.get(HISTORY_NAMESPACE, i) or {} for i in wanted}
     short = [
         i
         for i in wanted
-        if not stored[i]
+        if backfill
+        or not stored[i]
         or int(stored[i][0][0]) > now_s - (BOOTSTRAP_HOURS - 2) * 3600
         or int(stored[i][-1][0]) < now_s - (HISTORY_FETCH_HOURS - 2) * 3600
     ]
@@ -163,9 +171,38 @@ def record_history(weather: AviationWeather, icaos: list[str], now: datetime, fo
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")
     for icao in wanted:
         reports = _merge(stored[icao], fresh[icao], now_s)
-        store.put(HISTORY_NAMESPACE, icao, {"reports": reports, "refreshedAt": stamp}, HISTORY_KEEP_HOURS * 3600)
+        entry: dict[str, Any] = {"reports": reports, "refreshedAt": stamp}
+        before = entries[icao]
+        if before.get("backfilledUntil") is not None:
+            entry["backfilledUntil"] = before["backfilledUntil"]
+        if before.get("liveSince") is not None:
+            entry["liveSince"] = before["liveSince"]
+        if icao in short:
+            entry["backfilledUntil"] = max(int(before.get("backfilledUntil") or 0), now_s)
+        elif entry.get("liveSince") is None:
+            entry["liveSince"] = now_s
+        store.put(HISTORY_NAMESPACE, icao, entry, HISTORY_KEEP_HOURS * 3600)
     store.put(HISTORY_NAMESPACE, "_refreshed", stamp, HISTORY_REFRESH_SECONDS - 60)
     return wanted
+
+
+def history_status(store: Store, icao: str) -> dict[str, Any]:
+    """Counts for the model card: reports kept, how many were backfilled and how many collected live."""
+    entry = store.get(HISTORY_NAMESPACE, icao.upper()) or {}
+    times = [int(r[0]) for r in entry.get("reports", [])]
+    until = entry.get("backfilledUntil")
+    live_since = entry.get("liveSince")
+    backfilled = [t for t in times if until is not None and t <= until and (live_since is None or t < live_since)]
+    return {
+        "reports": len(times),
+        "backfilled": len(backfilled),
+        "live": len(times) - len(backfilled),
+        "oldest": times[0] if times else None,
+        "newest": times[-1] if times else None,
+        "backfilledUntil": until,
+        "liveSince": live_since,
+        "refreshedAt": entry.get("refreshedAt"),
+    }
 
 
 def read_history(store: Store, icao: str) -> ReportHistory:

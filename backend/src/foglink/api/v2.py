@@ -126,7 +126,8 @@ def register_v2(
 
     @app.get("/api/v2/model")
     def model_card() -> JSONResponse:
-        found = fogprob.card(model_for(services()))
+        s = services()
+        found = fogprob.card(model_for(s), s.store, s.clock())
         if found is None:
             raise NotFound("no fog model is shipped; fog odds come from climatology")
         return JSONResponse(to_json(found))

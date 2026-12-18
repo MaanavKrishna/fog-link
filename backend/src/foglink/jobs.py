@@ -4,6 +4,8 @@
 - weather: refresh the airport reports and forecasts for FOGLINK_WEATHER_AIRPORTS (one call per endpoint for the set,
   at most every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also keeps an
   11-day report history for the fog model's airports (data/out/fog_model.json `modelAirports`).
+- backfill: by hand after a deploy (also automatic inside `weather` when history is missing): the last 168 hours of
+  reports for the fog model's airports, so the model can issue at the next 18:00 without waiting a week.
 - pulse: take one adsb.fi snapshot for each airport in FOGLINK_PULSE_AIRPORTS (at most once a minute each), so the
   airport pulse fills even when nobody is looking.
 """
@@ -16,7 +18,7 @@ import os
 import sys
 from typing import Any
 
-from foglink.adapters.aviationweather import record_history
+from foglink.adapters.aviationweather import history_status, record_history
 from foglink.adapters.http import SourceUnavailable
 from foglink.service import Services, pulse_airports, services_from_env
 
@@ -55,6 +57,22 @@ def refresh_weather(services: Services) -> dict[str, Any]:
     return result
 
 
+def backfill_history(services: Services) -> dict[str, Any]:
+    """One-off (and safe to re-run): load the last 168 hours of reports for the fog model's airports from
+    aviationweather.gov, stored exactly as the weather job stores them. The weather job does the same on its own when
+    an airport has no history, too little, or a gap."""
+    model = services.data.fog_model
+    icaos = sorted(set((model or {}).get("modelAirports") or []))
+    if not icaos:
+        return {"job": "backfill", "ok": True, "airports": [], "note": "no fog model shipped"}
+    try:
+        done = record_history(services.weather, icaos, services.clock(), force=True, backfill=True)
+    except SourceUnavailable as e:
+        return {"job": "backfill", "ok": False, "error": str(e)}
+    status = {i: history_status(services.store, i) for i in done}
+    return {"job": "backfill", "ok": True, "airports": done, "reports": {i: s["reports"] for i, s in status.items()}}
+
+
 def poll_pulse(services: Services) -> dict[str, Any]:
     done, failed = [], []
     for code in pulse_airports():
@@ -67,6 +85,11 @@ def poll_pulse(services: Services) -> dict[str, Any]:
 
 
 def weather_handler(event: Any, context: Any) -> dict[str, Any]:
+    """The scheduled weather refresh; invoked by hand with {"job": "backfill"} it runs the history backfill."""
+    if isinstance(event, dict) and event.get("job") == "backfill":
+        result = backfill_history(_get_services())
+        log.info(json.dumps(result))
+        return result
     result = refresh_weather(_get_services())
     log.info(json.dumps(result))
     return result
@@ -80,7 +103,7 @@ def pulse_handler(event: Any, context: Any) -> dict[str, Any]:
 
 if __name__ == "__main__":
     job = sys.argv[1] if len(sys.argv) > 1 else ""
-    runners = {"weather": refresh_weather, "pulse": poll_pulse}
+    runners = {"weather": refresh_weather, "pulse": poll_pulse, "backfill": backfill_history}
     if job not in runners:
-        sys.exit("usage: python -m foglink.jobs weather|pulse")
+        sys.exit("usage: python -m foglink.jobs weather|pulse|backfill")
     print(json.dumps(runners[job](services_from_env())))

@@ -624,6 +624,19 @@ export interface FogModelCard {
   gatePassed: boolean; // false: the configuration as a whole failed its gate; per-airport use only
   airports: { icao: string; method: "model" | "climatology"; reason: string; bssVsClimatology?: number; ci95?: number[]; testFogRows?: number }[];
   sources: SourceRef[];
+  /** v2.3: reports kept per model airport, split into backfilled (one fetch when collection started) and collected
+   *  live; `ready` = 160+ hours of reports before the next 18:00 IST issue. */
+  history?: {
+    icao: string;
+    reports: number;
+    backfilled: number;
+    live: number;
+    oldest: string | null;
+    newest: string | null;
+    readyForIssue: string;
+    ready: boolean;
+    note: string;
+  }[];
 }
 
 export interface Temperature {

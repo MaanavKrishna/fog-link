@@ -84,3 +84,23 @@ def test_a_gap_since_the_last_report_is_refilled_over_seven_days() -> None:
     weather2, upstream2 = make(later, weather._store)
     record_history(weather2, ["VIDP"], later, force=True)
     assert upstream2.seen[0].url.params["hours"] == str(BOOTSTRAP_HOURS)
+
+
+def test_backfill_marks_reports_and_is_idempotent() -> None:
+    """A backfill fetches 168 h per airport; reports up to then count as backfilled, later refreshes as live."""
+    from foglink.adapters.aviationweather import history_status
+
+    weather, upstream = make(NOW)
+    store = weather._store
+    record_history(weather, ["VIDP"], NOW, force=True, backfill=True)
+    assert upstream.seen[0].url.params["hours"] == str(BOOTSTRAP_HOURS)
+    first = history_status(store, "VIDP")
+    assert first["reports"] == BOOTSTRAP_HOURS * 2 and first["backfilled"] == first["reports"] and first["live"] == 0
+    record_history(weather, ["VIDP"], NOW, force=True, backfill=True)  # re-run: same reports, nothing doubled
+    assert history_status(store, "VIDP")["reports"] == first["reports"]
+    later = NOW + timedelta(hours=2)
+    weather2, upstream2 = make(later, store)  # type: ignore[arg-type]
+    record_history(weather2, ["VIDP"], later, force=True)
+    assert upstream2.seen[0].url.params["hours"] == str(HISTORY_FETCH_HOURS)  # ordinary refresh, not a backfill
+    after = history_status(store, "VIDP")
+    assert after["backfilled"] == first["reports"] and after["live"] == 4 and after["liveSince"] is not None

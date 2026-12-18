@@ -192,12 +192,20 @@ def test_live_report_blend(model: fogprob.FogModel, tmp_path: Any) -> None:
     assert clear.probability == round((1 - w) * clim, 4)
     stale = fogprob.blend_live(base, model, weights, "VIJP", now.replace(hour=2, minute=0), 200, now, "en")
     assert stale is base  # a report over an hour old is not blended
-    # Model base: the live report can raise the model figure, never lower it.
-    model_fp = FogProbability(base.hour, 0.05, "model", "forecast", None, "fog-model-1.1", "", "", base.source)
+    # Model base: the modelBase18 weights, only for a report from 19:00 on (the model already used 18:00).
+    model_fp = FogProbability(
+        base.hour, 0.05, "model", "forecast", "2026-12-19T18:00:00+05:30", "fog-model-1.1", "", "", base.source
+    )
+    wm = fogprob.blend_weight(weights, "VIDP", 2, "model")
+    assert wm is not None and wm < (fogprob.blend_weight(weights, "VIDP", 2) or 1)
     raised = fogprob.blend_live(model_fp, model, weights, "VIDP", now.replace(minute=30), 100, now, "en")
-    assert raised.probability > 0.05 and raised.blend is not None and raised.blend.base == "model"
-    kept = fogprob.blend_live(model_fp, model, weights, "VIDP", now.replace(minute=30), 5000, now, "en")
-    assert kept.probability >= 0.05
+    assert raised.probability == round(0.95 * 0 + (1 - wm) * 0.05 + wm, 4) and raised.blend is not None
+    assert raised.blend.base == "model" and raised.label == "forecast"
+    lowered = fogprob.blend_live(model_fp, model, weights, "VIDP", now.replace(minute=30), 5000, now, "en")
+    assert lowered.probability == round((1 - wm) * 0.05, 4)
+    evening = datetime(2026, 12, 19, 18, 30, tzinfo=IST)
+    too_early = fogprob.blend_live(model_fp, model, weights, "VIDP", evening, 100, evening, "en")
+    assert too_early is model_fp
 
 
 @pytest.mark.skipif(not TRACK_FILE.exists(), reason="track_record_fog.json not shipped")
@@ -214,3 +222,21 @@ def test_fog_track_record_endpoint(make_services: Callable[..., Services]) -> No
     one = client.get("/api/v2/track-record/fog?airport=vilk").json()
     assert list(one["byAirport"]) == ["VILK"] and len(one["byAirport"]["VILK"]["mornings"][0]["hours"]) == 12
     assert client.get("/api/v2/track-record/fog?airport=XXXX").status_code == 404
+
+
+def test_backfill_job_and_card_history(make_services: Callable[..., Services], raw: dict[str, Any]) -> None:
+    from foglink import jobs
+
+    s = make_services(now=datetime(2026, 12, 17, 19, 0, tzinfo=IST))
+    object.__setattr__(s.data, "fog_model", raw)
+    result = jobs.backfill_history(s)
+    assert result["ok"] and result["airports"] == ["VEGY", "VEPT", "VIAR", "VIDP", "VILK"]
+    again = jobs.backfill_history(s)
+    assert again["reports"] == result["reports"]  # safe to re-run
+    model = fogprob.FogModel.load(raw)
+    c = fogprob.card(model, s.store, s.clock())
+    assert c is not None and c.history is not None
+    vidp = next(h for h in c.history if h.icao == "VIDP")
+    assert vidp.reports > 0 and vidp.backfilled == vidp.reports and "backfilled" in vidp.note
+    assert vidp.readyForIssue == "2026-12-18T18:00:00+05:30"
+    assert vidp.ready is False  # the recorded upstream answer covers only a few hours

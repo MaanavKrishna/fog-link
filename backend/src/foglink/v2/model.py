@@ -250,6 +250,21 @@ class FogModelAirport:
 
 
 @dataclass
+class FogHistoryStatus:
+    """Reports kept for a model airport: how many were backfilled in one fetch and how many collected live."""
+
+    icao: str
+    reports: int
+    backfilled: int
+    live: int
+    oldest: str | None
+    newest: str | None
+    readyForIssue: str  # the next 18:00 IST issue this status was checked against
+    ready: bool  # 160+ hours of reports before that issue
+    note: str
+
+
+@dataclass
 class FogModelCard:
     version: str
     predicts: str
@@ -264,6 +279,7 @@ class FogModelCard:
     gatePassed: bool
     airports: list[FogModelAirport]
     sources: list[SourceRef]
+    history: list[FogHistoryStatus] | None = opt()
 
 
 @dataclass
