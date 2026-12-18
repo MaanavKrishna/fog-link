@@ -51,7 +51,12 @@ export async function generateMetadata({ params }: { params: Promise<{ code: str
   const description = h
     ? `${h.text} Fog along the trip, the connection and the deadlines. Not for operational use.`
     : "Fog along the trip, the connection and the deadlines. Not for operational use.";
-  return { title, description, robots: { index: false }, openGraph: { title, description, type: "website" } };
+  return {
+    title,
+    description,
+    robots: { index: false },
+    openGraph: { title, description, type: "website", images: [{ url: "/share.png", width: 1200, height: 630 }] },
+  };
 }
 
 export default async function SharedTrip({ params }: { params: Promise<{ code: string }> }) {
@@ -64,17 +69,20 @@ export default async function SharedTrip({ params }: { params: Promise<{ code: s
 
 function InvalidLink() {
   return (
-    <main className="shell stack page-narrow">
-      <h1 style={{ fontSize: "var(--step-3)" }}>This trip link does not work</h1>
-      <p className="muted">
-        It may have been cut short when it was copied. Ask for the link again, or check your own trip.
-      </p>
-      <p lang="hi" className="muted">
+    <main className="page" lang="en">
+      <a className="wordmark" href="/">
+        Fog Link
+      </a>
+      <h1 className="page-title" style={{ marginTop: "var(--s-7)" }}>
+        This trip link does not work
+      </h1>
+      <p className="page-lead">It may have been cut short when it was copied. Ask for the link again, or check your own trip.</p>
+      <p className="page-lead" lang="hi" style={{ fontFamily: "var(--font-deva)" }}>
         यह यात्रा लिंक काम नहीं कर रहा। हो सकता है कॉपी करते समय अधूरा रह गया हो। लिंक दोबारा माँगें या अपनी यात्रा जाँचें।
       </p>
-      <p>
-        <a className="btn btn-primary" href="/">
-          Open Fog Link
+      <p style={{ marginTop: "var(--s-6)", maxWidth: "20rem" }}>
+        <a className="board" href="/" style={{ justifyContent: "center", textDecoration: "none" }}>
+          Check a trip
         </a>
       </p>
     </main>

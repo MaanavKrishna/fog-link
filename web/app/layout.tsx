@@ -7,10 +7,21 @@ import "../src/styles/pages/fog.css";
 import "../src/styles/pages/rights.css";
 import "../src/styles/pages/how.css";
 
+// Link previews need absolute URLs; set FOGLINK_SITE_URL to the public origin when deploying.
+const site = process.env.FOGLINK_SITE_URL ?? "http://localhost:5173";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(site),
   title: "Fog Link",
   description: "Will fog break your trip home? See tomorrow's fog at the hour you change trains or planes in Delhi, and what to do by when.",
   icons: { icon: "/favicon.svg" },
+  openGraph: {
+    title: "Fog Link",
+    description: "Tomorrow's fog at the hour you change in Delhi, and what to do by when.",
+    images: [{ url: "/share.png", width: 1200, height: 630, alt: "Fog Link: will fog break your trip home?" }],
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", images: ["/share.png"] },
 };
 
 export const viewport: Viewport = {

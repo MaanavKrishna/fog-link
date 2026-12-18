@@ -474,6 +474,7 @@ html[lang="hi"] .page-title {
 /* ---------- the stage: the scene behind everything ---------- */
 .stage-wrap {
   position: relative;
+  z-index: 0; /* its own layer: the scene and caption stay under everything that follows */
   height: clamp(300px, 50svh, 460px);
   overflow: hidden;
 }
@@ -731,8 +732,7 @@ html[lang="hi"] .hero-title {
   padding-bottom: calc(104px + env(safe-area-inset-bottom));
 }
 .hero {
-  position: relative;
-  z-index: 1;
+  position: relative; /* no z-index: the fixed action bar inside must stay above the journey panel */
   margin-top: -72px;
   padding: 0 var(--gutter);
   display: grid;
@@ -1004,7 +1004,6 @@ html[lang="hi"] .answer-title {
 /* Below the hero: the journey and the rest */
 .more {
   position: relative;
-  z-index: 1;
   display: grid;
   gap: var(--s-7);
   margin-top: var(--s-7);

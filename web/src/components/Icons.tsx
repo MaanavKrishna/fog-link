@@ -3,13 +3,15 @@ import type { Verdict } from "../api/types";
 
 const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
-/** The wordmark's lamp: a bulb with its halo in fog. */
+/** The mark: three lamps receding into fog, nearest brightest. */
 export function LampMark() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="var(--sodium)" opacity="0.22" />
-      <circle cx="12" cy="12" r="6.5" fill="var(--sodium)" opacity="0.45" />
-      <circle cx="12" cy="12" r="3.4" fill="var(--sodium)" />
+    <svg viewBox="0 0 32 32" aria-hidden="true" className="lampmark">
+      <circle cx="10" cy="21" r="8.5" fill="var(--sodium)" opacity="0.2" />
+      <circle cx="19.5" cy="13.5" r="5" fill="var(--sodium)" opacity="0.14" />
+      <circle cx="10" cy="21" r="3.2" fill="var(--sodium)" />
+      <circle cx="19.5" cy="13.5" r="2" fill="var(--sodium)" opacity="0.7" />
+      <circle cx="25" cy="9" r="1.2" fill="var(--sodium)" opacity="0.45" />
     </svg>
   );
 }
