@@ -8,7 +8,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { api } from "../api/client";
 import type { Rule } from "../api/types";
 import type { JourneyLeg } from "./types";
-import { Credits, dayText, placeName } from "./ui";
+import { Credits, dayText, placeName, Loading } from "./ui";
 
 const GROUPS: { key: "gTrain" | "gFlight" | "gNotOwed"; mode: "train" | "flight"; ids: string[] }[] = [
   { key: "gTrain", mode: "train", ids: ["train-late-3h", "train-cancelled", "train-missed-connection"] },
@@ -83,7 +83,7 @@ export function WhatYouCanDo() {
         </div>
       </section>
 
-      {rules === null && <p role="status">{t("working")}</p>}
+      {rules === null && <Loading text={t("loadRules")} rows={3} />}
       {rules === "error" && <p role="alert">{t("wyFailed")}</p>}
       {GROUPS.filter((g) => show(g.mode)).map((g) => (
         <section key={g.key} className="wy-group" aria-labelledby={`wy-${g.key}`}>

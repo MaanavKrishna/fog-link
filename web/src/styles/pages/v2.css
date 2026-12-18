@@ -1179,3 +1179,39 @@ h2[tabindex="-1"]:focus {
 .how2-aws div { display: grid; gap: 2px; }
 .how2-aws dt { font-weight: 650; }
 .how2-aws dd { margin: 0; color: var(--ink-2); font-size: var(--t-15); }
+.skel { display: grid; gap: var(--s-3); }
+.skel-text { color: var(--ink-2); }
+.skel > div { display: grid; gap: var(--s-2); }
+.skel-row { display: block; height: 64px; border-radius: var(--r-field); background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid var(--rule); animation: skel 1.2s var(--ease-in-out) infinite alternate; }
+.skel-row:nth-child(2) { animation-delay: 0.15s; }
+.skel-row:nth-child(3) { animation-delay: 0.3s; }
+@keyframes skel { from { opacity: 1; } to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .skel-row { animation: none; } }
+
+/* Wide answer: below the first screen, the door-to-door line and fog along the route share a solid panel. */
+.answer-more { display: contents; }
+@media (min-width: 1024px) {
+  .answer-more {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--s-8);
+    width: min(calc(100vw - 2 * var(--gutter)), 1320px);
+    margin-top: var(--s-6);
+    padding: var(--s-6) var(--s-6) var(--s-5);
+    border-radius: var(--r-sheet);
+    background: var(--bg);
+    border: 1px solid var(--rule);
+    position: relative;
+    z-index: 1;
+  }
+  .answer-more > .door { grid-column: 1; grid-row: 1 / span 2; margin-top: 0; padding-top: 0; border-top: 0; }
+  .answer-more > .route { grid-column: 2; margin-top: 0; padding-top: 0; border-top: 0; }
+  .answer-more > .route + .route { grid-row: 2; }
+}
+@media (min-width: 1024px) {
+  /* The actions follow the best move; nothing sticks over the panel below. */
+  .v2-answer .actionbar { position: static; order: 1; padding: var(--s-4) 0 0; background: none; }
+  .v2-answer .actionbar::before { display: none; }
+  .answer-more { order: 2; }
+  .answer-more .route-link { display: none; }
+}

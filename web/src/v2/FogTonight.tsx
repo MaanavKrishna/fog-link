@@ -11,7 +11,7 @@ import { Lamps } from "../components/Lamps";
 import type { AirportFog, FogClimatology } from "../api/types";
 import { v2api } from "./api";
 import type { FogModelCard } from "./types";
-import { Credits, Tag, clockText, dayText, otherDay } from "./ui";
+import { Credits, Tag, clockText, dayText, otherDay, Loading } from "./ui";
 import { labelOf } from "./Tonight";
 
 /** The fog belt, in two requests (the API takes up to 10 airports at once). */
@@ -65,7 +65,7 @@ export function FogTonight({ now }: { now: number }) {
         )}
       </section>
       <section className="door">
-        {cities === null && <p role="status">{t("working")}</p>}
+        {cities === null && <Loading text={t("loadFog")} rows={6} />}
         {cities === "error" && <p role="alert">{t("ftFailed")}</p>}
         <ol className="ft-list">
           {list.map((c) => (
@@ -124,7 +124,7 @@ function City({ c, now, model }: { c: AirportFog; now: number; model: boolean })
         }}
       >
         <summary>{t("ftPast")}</summary>
-        {hist === null && <p role="status">{t("working")}</p>}
+        {hist === null && <p role="status">{t("loadHistory")}</p>}
         {hist === "none" && <p>{t("ftNoHistory")}</p>}
         {at6 && (
           <p>

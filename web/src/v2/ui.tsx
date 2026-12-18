@@ -147,3 +147,17 @@ export function boardTime(v: string | null | undefined, lang: Lang): string {
   if (m) return clockText(`2000-01-01T${m[1].padStart(2, "0")}:${m[2]}:00+05:30`, lang);
   return Number.isNaN(Date.parse(v)) ? "" : clockText(v, lang);
 }
+
+/** Loading: what is being read, in words, over a still outline of the list that will appear. */
+export function Loading({ text, rows = 4 }: { text: string; rows?: number }) {
+  return (
+    <div className="skel" role="status" aria-live="polite">
+      <p className="skel-text">{text}</p>
+      <div aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
+          <span key={i} className="skel-row" />
+        ))}
+      </div>
+    </div>
+  );
+}

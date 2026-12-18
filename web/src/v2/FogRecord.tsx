@@ -6,7 +6,7 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
 import type { FogModelCard, FogTrackRecord, FogTrackSummary } from "./types";
-import { Tag, dayText } from "./ui";
+import { Tag, dayText, Loading } from "./ui";
 
 /** City names for the reporting airports the forecast covers in North and East India. */
 const ICAO_CITY: Record<string, string> = {
@@ -92,7 +92,7 @@ export function FogRecordSection() {
         <h2 id="rec-f" className="kicker">
           {rec && rec !== "none" ? t("recFogTitle", { from: dayText(rec.period.from, lang), to: dayText(rec.period.to, lang) }) : t("recFogTitleNone")}
         </h2>
-        {rec === null && <p role="status">{t("working")}</p>}
+        {rec === null && <Loading text={t("loadFogRecord")} rows={3} />}
         {rec === "none" && <p>{t("recFogNone")}</p>}
         {rec && rec !== "none" && (
           <>

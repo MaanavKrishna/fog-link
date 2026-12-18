@@ -10,7 +10,7 @@ import { sampleReceiver } from "./sample";
 import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Credits, Tag, boardName, clock, clockText, dayText, otherDay, rangeText } from "./ui";
+import { AIRPORT_CITY, Credits, Tag, boardName, clock, clockText, dayText, otherDay, rangeText, Loading } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -54,7 +54,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
     return (
       <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
         <div className="v2-state" role={view.s === "loading" ? "status" : "alert"}>
-          {view.s === "loading" ? <p>{t("working")}</p> : <h1>{view.s === "gone" ? t("rxGone") : t("answerFailed")}</h1>}
+          {view.s === "loading" ? <Loading text={t("loadReceiver")} rows={2} /> : <h1>{view.s === "gone" ? t("rxGone") : t("answerFailed")}</h1>}
           {view.s !== "loading" && <p>{view.s === "gone" ? t("rxGoneSub") : t("answerFailedSub")}</p>}
         </div>
       </main>

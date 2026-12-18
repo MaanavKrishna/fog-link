@@ -50,6 +50,8 @@ export function AnswerScreen({
   const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
 
   const { headline, move } = headlineAndMove(a);
+  const moveEst = a.legs.find((l) => l.legId === (move.legId ?? first?.id));
+  const noLive = !!moveEst && !moveEst.inputs.some((i) => i.label === "live");
   const state = headline.state;
   const leaveAt = headline.state === "wait" || headline.state === "planned" ? headline.at : null;
   const leave = leaveAt ? clock(leaveAt, lang) : null;
@@ -158,7 +160,7 @@ export function AnswerScreen({
         <h2 id="move-h" className="kicker">
           {t("doThis")}
         </h2>
-        <MoveBlock m={move} t={t} lang={lang} big />
+        <MoveBlock m={move} t={t} lang={lang} big noLive={noLive} />
         {a.otherMoves.length > 0 && (
           <details className="options">
             <summary>
@@ -175,6 +177,8 @@ export function AnswerScreen({
         )}
       </section>
 
+      {/* On wide screens the door-to-door line and fog along the route sit side by side. */}
+      <div className="answer-more">
       <section className="door" aria-labelledby="door-h">
         <h2 id="door-h" className="kicker">
           {t("doorToDoor")}
@@ -195,6 +199,7 @@ export function AnswerScreen({
               <div>
                 <p className="ln-title">{t("leaveHome")}</p>
                 <p className="ln-time time">
+                  {otherDay(lh.range.likely, now) && <>{dayText(lh.range.likely, lang)}: </>}
                   {span(lh.range)} <Tag label={lh.range.label} />
                 </p>
                 <p className="ln-sub">{t("ground", { min: lh.homeToFirstMinutes })}</p>
@@ -236,6 +241,7 @@ export function AnswerScreen({
       <section className="route">
         <Credits sources={[...a.sources, ...a.routeFog.flatMap((s) => s.sources)]} />
       </section>
+      </div>
 
       <div className="actionbar">
         <button type="button" className="board" onClick={onWatch}>
@@ -301,13 +307,14 @@ function Speak({ url, lang }: { url: string | null; lang: Lang }) {
   );
 }
 
-function MoveBlock({ m, t, lang, big }: { m: Move; t: T; lang: Lang; big?: boolean }) {
+function MoveBlock({ m, t, lang, big, noLive }: { m: Move; t: T; lang: Lang; big?: boolean; noLive?: boolean }) {
   const alt = m.alternative;
   return (
     <div className={`mv${big ? " mv-big" : ""}`}>
       <p className="mv-title">{moveTitle(m, t, lang)}</p>
       <p className="mv-reason">
-        {t(`rc_${m.reasonCode}` as keyof typeof v2Strings.en)}
+        {/* "On time so far" needs a live position; without one the answer rests on the timetable, and says so. */}
+        {noLive && m.reasonCode === "on-time-so-far" ? t("rcNoLiveYet") : t(`rc_${m.reasonCode}` as keyof typeof v2Strings.en)}
         {alt?.spareMinutes != null && (
           <>
             {" "}

@@ -5,7 +5,7 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
 import type { TimeRange, TrackRecord, TrackRecordEntry } from "./types";
-import { clockText, dayText, rangeText } from "./ui";
+import { clockText, dayText, rangeText, Loading } from "./ui";
 import { FogRecordSection } from "./FogRecord";
 
 export function RecordPage() {
@@ -25,7 +25,7 @@ export function RecordPage() {
     <main id="main" className="page v2-page" tabIndex={-1}>
       <h1 className="page-title">{t("recTitle")}</h1>
       <p className="page-lead">{t("recLead")}</p>
-      {r.s === "loading" && <p role="status">{t("working")}</p>}
+      {r.s === "loading" && <Loading text={t("loadRecord")} rows={2} />}
       {r.s === "error" && <p role="alert">{t("recFailed")}</p>}
       {r.s === "ok" && (
         <>

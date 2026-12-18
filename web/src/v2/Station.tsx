@@ -7,7 +7,7 @@ import { v2api } from "./api";
 import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { StationBoard, StationHit } from "./types";
-import { Credits, Tag, boardTime, clockText, dayText, minutesText } from "./ui";
+import { Credits, Tag, boardTime, clockText, dayText, minutesText, Loading } from "./ui";
 
 export function StationTonight({ now }: { now: number }) {
   const t = usePageT(v2Strings);
@@ -96,7 +96,7 @@ export function StationTonight({ now }: { now: number }) {
         )}
       </form>
 
-      {board.s === "loading" && <p role="status">{t("working")}</p>}
+      {board.s === "loading" && <Loading text={t("loadBoard")} rows={6} />}
       {board.s === "error" && <p role="alert">{t("stFailed")}</p>}
       {b && (
         <section className="st-board" aria-labelledby="st-h">
