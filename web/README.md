@@ -1,9 +1,9 @@
 # Fog Link web app
 
-Next.js 16 (App Router), React, TypeScript. A landing screen (tonight's Delhi forecast as a line of lamps, one input
-for a ticket or flight number, two example trips) and the trip screen (the answer, the journey line, a "train runs
-late" slider, safer options, sheets for why, rights and sources). Design system: `DESIGN.md`. Static build, intended
-for AWS Amplify Hosting.
+Next.js 16 (App Router), React, TypeScript. The whole-trip fog companion: give the trip any way (ticket photo or
+PDF, pasted message, voice, typed), get the time to leave home with its range, the one best move, the door-to-door
+line and fog along the route, keep watching through the night, and send a self-updating link to whoever meets you.
+English and Hindi. Design system: `DESIGN.md`.
 
 ## Run
 
@@ -23,24 +23,13 @@ When `/api/health` answers again the app drops the sample notice and reloads the
 ```bash
 pnpm build        # next build
 pnpm typecheck
-pnpm test         # vitest: metres to lamps, the composed answer, time, fog, what-if, share-code validation, redaction
+pnpm test         # vitest: headline rule, dates and times, station swap, reason wording, fog words, pages, lamps, cache, redaction
 pnpm start        # serve the production build on 5173
 node scripts/contrast.mjs   # WCAG contrast table for the tokens (also in DESIGN.md)
 ```
 
 For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
 `${NEXT_PUBLIC_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
-
-## Features that depend on the API
-
-- What-if slider: uses `Connection.delayThresholds` from `/trip/assess` (no request per step); falls back to the
-  stated tight margin. Logic in `src/lib/whatif.ts`.
-- Safer onward options: `alternatives` and `trainAlternatives` (with `spareMinutes`, `replacesLegId`); "Use this
-  instead" swaps the leg and re-assesses.
-- Find by number: `GET /lookup` (flights from the DGCA schedule; trains need the backend's timetable file).
-- Watch my trip: hidden unless `GET /health` reports `features.watch`; posts to `POST /watch` (see
-  `CONTRACT-REQUESTS.md` item 8 for the expected shape).
-- Airport counts are compared with "usual" only when the bucket's `baseline` is present.
 
 ## Whole-trip screens (v2, `src/v2/`)
 
@@ -65,7 +54,7 @@ The home route is the whole-trip flow, on the `/api/v2` contract:
 `/` whole trip, `/fog` Fog tonight (every city in the fog belt, thickest first), `/station` Station tonight,
 `/record` Track record, `/rights` What you can do (options in the order they help, each rule with its source, tied
 to the saved trip), `/how` How it works, `/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` receiver
-view. Pick a flight was removed. Page code is in `src/v2/`, strings in `src/i18n/pages/v2.ts`, styles in
+view. Page code is in `src/v2/`, strings in `src/i18n/pages/v2.ts`, styles in
 `src/styles/pages/v2.css`.
 
 ## Layout

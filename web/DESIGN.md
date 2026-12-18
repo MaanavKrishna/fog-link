@@ -3,7 +3,7 @@
 Fog is visibility, so the interface shows it literally: a foggy Indian railway platform at night (or a runway, when
 you arrive by air), its sodium lamps receding into the distance and the fog swallowing them from the far end. The
 scene fills the screen; the words sit on it. Everything else stays quiet so that one image is remembered. The product
-is one screen, the trip; the landing screen exists to get you there.
+is one moment: 10 pm at home on a fog night, and the time to leave.
 
 Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app.css`.
 
@@ -86,7 +86,7 @@ Width carries the role:
 | Role | Width | Weight | Size |
 |---|---|---|---|
 | The answer | 106 % (`--w-semiwide`) | 680 | `--t-answer` clamp 2.6 to 4.4 rem, tracking -0.03em |
-| Landing question | 100 % | 640 | `--t-hero` clamp 2.4 to 4.2 rem, tracking -0.03em |
+| Start question | 100 % | 640 | `--t-hero` clamp 2.4 to 4.2 rem, tracking -0.03em |
 | Caption figure | 112 % (`--w-wide`) | 650 | 17 px phone, 24 px wide |
 | Reading | 100 % | 420 | 17 px body, 20 px answer detail |
 | Times, countdowns, board text | 76 % (`--w-condensed`), 88 % for the action | 600 to 680 | as context |
@@ -94,8 +94,8 @@ Width carries the role:
 Tabular numerals everywhere. Sentence case everywhere; no all-caps, no labels above headings, no monospace.
 Hindi gets more line height (1.6 body, 1.16 to 1.18 display) for the matras.
 
-Scale: 13, 15, 17, 20, 24 px, then fluid 32, answer and hero. 13 px is used only for the tool labels in the action
-bar and the slider's stretch names.
+Scale: 14 (the smallest step, `--t-13`), 15, 17, 20, 24 px, then fluid 32, the leave time and the hero. The smallest
+step is used for source labels, credits and tool labels.
 
 ## Space, shape, motion
 
@@ -134,10 +134,8 @@ bar and the slider's stretch names.
 ## Layout
 
 - **Wide screens:** the scene fills the window (fixed), shifted right; a gradient scrim makes the left 40 % the page
-  colour, where the words sit. The caption sits bottom right on the scene. Landing: question, one line of what it
-  does, the input joined to its button, two example rows. Trip, first view: where (shape and place), the answer, one
-  sentence, the trust line, the "train runs late" slider, the one safer option with "Use this", and the action row.
-  The journey, more options and links scroll up over the scene on a solid panel.
+  colour, where the words sit, in one column. The caption sits bottom right on the scene. Start: the question, the
+  composer, tonight's fog. Answer: the leave time, the best move, the door-to-door line, fog along the route.
 - **Phones:** the scene is the top half of the screen and fades into the page; the caption sits top right on it.
   Content follows in one column. The action bar is fixed at the bottom.
 
@@ -145,10 +143,10 @@ bar and the slider's stretch names.
 
 Every page uses the same shell (`.page`, `.page-title`, `.page-lead`) and the same states (`src/components/State.tsx`:
 a line of words and a thin sodium sweep for loading, plain words and a way on for empty, the problem and a retry for
-errors). Fog now leads with Delhi's lamps and visibility in large numerals, then a ribbon cropped to how far the
-forecast reaches. Pick a flight draws the day as one haze ribbon of past-winter fog with every flight as a dot.
-Landing counts appear only once the API has a baseline to compare against. When the live service does not answer,
-one Board-yellow notice says so on every screen, and every saved or sample figure carries its own label.
+errors). Fog tonight lists every city in the fog belt, thickest first, each with its latest report and worst
+forecast hour. What you can do puts waiting and another train before refunds, with each rule's source. When the live
+service does not answer, one Board-yellow notice says so on every screen, and every saved or sample figure carries
+its own label.
 
 ## The whole-trip screens
 
@@ -165,12 +163,10 @@ looks like the rest. The sample trip also carries a dashed banner.
 
 ## Voice
 
-A calm person who knows the railways. "It's tight." "You'll make it." "You'll probably miss this flight." "If the
-train is 16 minutes late, you miss the flight." "Have a backup ready by 07:30." No jargon on first view (no METAR,
-RVR, CAT III, exposure score); the API's own sentences, with those terms, are in the Why sheet. The on-screen
-sentences are composed in `src/lib/answer.ts` from the API's structured fields (verdict, buffer, needed minutes,
-delay thresholds, forecast points), never from its prose, and never decide anything themselves. Hindi is written as
-people speak it ("समय कम है।", "ट्रेन 16 मिनट लेट हुई तो फ़्लाइट छूट जाएगी।").
+A calm person who knows the railways. "Not yet. Leave at 3:40." "Leave now, by 12:25 at the latest." "We cannot give
+a leave time for this trip." No jargon on first view (no METAR, RVR, exposure score). Every on-screen sentence is
+worded in the app from the API's codes (move kinds, reason codes, labels), or is the API's own sentence in the asked
+language; neither decides anything. Hindi is written as people speak it ("अभी नहीं। रात 3:40 पर निकलिए।").
 
 ## What to avoid
 
