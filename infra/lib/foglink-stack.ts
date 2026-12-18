@@ -274,11 +274,9 @@ export class FogLinkStack extends Stack {
       createDefaultStage: false,
       corsPreflight: {
         allowOrigins: config.corsOrigins,
-        // The watch endpoints add DELETE (stop a watch) and the x-watch-token header (view, stop).
-        allowMethods: watch
-          ? [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.DELETE]
-          : [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST],
-        allowHeaders: watch ? ["content-type", "x-watch-token"] : ["content-type"],
+        // DELETE (stop a watch) and the x-watch-token header (view, stop): the v2 night watch is always deployed.
+        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.DELETE],
+        allowHeaders: ["content-type", "x-watch-token"],
         maxAge: Duration.hours(1),
       },
     });
@@ -293,8 +291,14 @@ export class FogLinkStack extends Stack {
       methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST],
       integration: new HttpLambdaIntegration("ApiIntegration", apiFn),
     });
+    // DELETE only on the watch paths, not on every /api route (backend/tests/test_routes.py checks every method the
+    // backend serves has a route here).
+    api.addRoutes({
+      path: "/api/v2/watch/{watchId}",
+      methods: [apigw.HttpMethod.DELETE],
+      integration: new HttpLambdaIntegration("NightWatchStopIntegration", apiFn),
+    });
     if (watch) {
-      // DELETE only on the one watch path, not on every /api route.
       api.addRoutes({
         path: "/api/watch/{watchId}",
         methods: [apigw.HttpMethod.DELETE],

@@ -364,17 +364,22 @@ test("schedule roles trust Scheduler through the schedule group ARN (as Schedule
   }
 });
 
-test("watch: HTTP API allows DELETE on the watch path only, and the x-watch-token header", () => {
+test("HTTP API allows DELETE on the watch paths only, and the x-watch-token header", () => {
+  const routeKeys = (t: Template) =>
+    Object.values(t.findResources("AWS::ApiGatewayV2::Route")).map((r) => (r as any).Properties.RouteKey as string);
   const t = synth(WATCH);
-  t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "DELETE /api/watch/{watchId}" });
-  const keys = Object.values(t.findResources("AWS::ApiGatewayV2::Route")).map((r) => (r as any).Properties.RouteKey);
-  assert.deepEqual(keys.filter((k: string) => k.startsWith("DELETE")), ["DELETE /api/watch/{watchId}"]);
-  t.hasResourceProperties("AWS::ApiGatewayV2::Api", {
-    CorsConfiguration: Match.objectLike({ AllowHeaders: ["content-type", "x-watch-token"] }),
-  });
+  assert.deepEqual(routeKeys(t).filter((k) => k.startsWith("DELETE")).sort(), [
+    "DELETE /api/v2/watch/{watchId}",
+    "DELETE /api/watch/{watchId}",
+  ]);
   const plain = synth();
+  assert.deepEqual(routeKeys(plain).filter((k) => k.startsWith("DELETE")), ["DELETE /api/v2/watch/{watchId}"]);
+  assert.deepEqual(routeKeys(plain).sort(), ["DELETE /api/v2/watch/{watchId}", "GET /api/{proxy+}", "POST /api/{proxy+}"]);
   plain.hasResourceProperties("AWS::ApiGatewayV2::Api", {
-    CorsConfiguration: Match.objectLike({ AllowHeaders: ["content-type"], AllowMethods: ["GET", "POST"] }),
+    CorsConfiguration: Match.objectLike({
+      AllowHeaders: ["content-type", "x-watch-token"],
+      AllowMethods: ["GET", "POST", "DELETE"],
+    }),
   });
 });
 

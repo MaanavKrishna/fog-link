@@ -621,3 +621,21 @@ def test_out_of_time_uses_the_timetable(services: Services, transport: Any) -> N
     assert not [r for r in transport.requests if r.url.host == "api.railradar.in"]
     leg = a.legs[0]
     assert leg.state == "unknown" or any("timetable" in i.text for i in leg.inputs)
+
+
+def test_delete_stops_the_execution(services: Services) -> None:
+    stopped: list[str] = []
+    nw = NightWatch(
+        store=services.store,
+        assess=lambda j, wid: assess(j, deps_for(services, None)),
+        clock=lambda: NOW,
+        starter=lambda wid: f"arn:aws:states:ap-south-1:1:execution:x:watch-{wid}",
+        stopper=stopped.append,
+    )
+    options = {"media_factory": fake_media, "nightwatch_factory": lambda: nw, "vapid_key": lambda: None}
+    client = TestClient(create_app(lambda: services, v2_options=options))
+    w = client.post("/api/v2/watch", json={"journey": to_json(Journey([LEG], 30, "en")), "push": PUSH}).json()
+    r = client.delete(f"/api/v2/watch/{w['id']}", headers={"x-watch-token": w["token"]})
+    assert r.status_code == 204
+    assert stopped == [f"arn:aws:states:ap-south-1:1:execution:x:watch-{w['id']}"]
+    assert nw.check(w["id"])["done"] is True
