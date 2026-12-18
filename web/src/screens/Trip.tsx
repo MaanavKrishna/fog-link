@@ -175,7 +175,8 @@ function TripView({
   };
   let primary: { label: string; count: string; onClick: () => void; kind: "safer" | "watch" };
   const hasSafer = safer.options.length > 0;
-  if (!readOnly && (shownVerdict === "tight" || shownVerdict === "risky") && onward !== null) {
+  // Once the onward leg has left, a "be ready by" action no longer helps.
+  if (!readOnly && (shownVerdict === "tight" || shownVerdict === "risky") && onward !== null && onward > now) {
     primary = {
       label: shownVerdict === "risky" && hasSafer ? t("actSafer", { next: nextWord }) : t("actBackup", { time: when(onward, now, lang) }),
       count: count(onward, "actLeft"),
@@ -652,7 +653,11 @@ function useSaferOptions(trip: SavedTrip, a: TripAssessment, main: Connection | 
     return () => clearTimeout(timer);
   }, [delay, key, main, lang, origin]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (delay === 0) return { options: toOptions(a, a.alternatives, a.trainAlternatives), loading: false, failed: false };
+  // Sample or saved answers cannot say there is no safer option: only the live schedule can.
+  if (delay === 0) {
+    const options = toOptions(a, a.alternatives, a.trainAlternatives);
+    return { options, loading: false, failed: origin !== "api" && options.length === 0 };
+  }
   if (whatIf && whatIf.delay === delay && whatIf.key === key) return { options: whatIf.options, loading, failed: !!whatIf.failed };
   // While the slider moves, keep the last list whose options are still Safe at this delay.
   const margin = a.assumptions.find((x) => x.id === "tight-margin")?.minutes ?? 45;
