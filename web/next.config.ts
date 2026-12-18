@@ -53,7 +53,7 @@ const config: NextConfig = {
   // route handler (the manifest) exists.
   typescript: { tsconfigPath: "tsconfig.check.json" },
   poweredByHeader: false,
-  // Do not write files for coding tools into the project, and never show the dev overlay badge.
+  // No extra rule files written into the project, and no development overlay badge.
   agentRules: false,
   devIndicators: false,
   // Request URLs can carry watch tokens; do not write them to the server log.

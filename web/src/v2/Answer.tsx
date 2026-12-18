@@ -125,7 +125,7 @@ export function AnswerScreen({
         {headline.state === "wait" && headline.by && (
           <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
         )}
-        <TimetableLine est={a.legs.find((l) => l.legId === first?.id)} t={t} />
+        <TimetableLine est={a.legs.find((l) => l.legId === first?.id)} t={t} lang={a.journey.lang} />
         {lh && !point && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
@@ -263,10 +263,13 @@ function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): strin
   return t("handover", { place: handoverPlace(h, legs, lang) });
 }
 
-function TimetableLine({ est, t }: { est: LegEstimate | undefined; t: T }) {
+function TimetableLine({ est, t, lang }: { est: LegEstimate | undefined; t: T; lang?: Lang }) {
   const cause = timetableCause(est);
   if (!cause) return null;
-  return <p className="leg-timetable">{t(cause === "notStarted" ? "ttNotStarted" : cause === "readFailed" ? "ttReadFailed" : "ttNoLive")}</p>;
+  // The allowance sentence from the API also says when it opens again, so it is shown as sent (in the asked language).
+  const limitText = cause === "limit" ? est?.inputs.find((i) => i.reasonCode === "train-data-limit")?.text : undefined;
+  if (limitText) return <p className="leg-timetable" lang={lang}>{limitText}</p>;
+  return <p className="leg-timetable">{t(cause === "notStarted" ? "ttNotStarted" : cause === "limit" ? "ttLimit" : cause === "readFailed" ? "ttReadFailed" : "ttNoLive")}</p>;
 }
 
 function handoverPlace(h: Handover, legs: JourneyLeg[], lang: Lang): string {

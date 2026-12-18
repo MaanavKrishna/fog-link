@@ -118,6 +118,10 @@ describe("why a leg is timed from the timetable", () => {
     expect(timetableCause(est("not-started", ["timetable-not-live"]))).toBe("notStarted");
     expect(timetableCause(est("unknown", ["timetable-not-live", "not-started-yet"]))).toBe("notStarted");
   });
+  it("a not-started run says so even without the timetable code (as the live API sends it)", () => {
+    expect(timetableCause(est("not-started", ["not-started-yet", "on-time-so-far"]))).toBe("notStarted");
+  });
+  it("a spent allowance is named as such", () => expect(timetableCause(est("unknown", ["train-data-limit"]))).toBe("limit"));
   it("only a stated failure reads as could not be read", () => {
     expect(timetableCause(est("unknown", ["timetable-not-live", "source-down"]))).toBe("readFailed");
     expect(timetableCause(est("unknown", ["timetable-not-live", "no-live-data"]))).toBe("noLive");

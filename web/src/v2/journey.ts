@@ -52,11 +52,13 @@ export function isPoint(r: { earliest: string; latest: string }): boolean {
  * Why a leg is timed from the timetable, from the API's own codes only: a run that has not begun, a real failure to
  * read live data, or (when the API does not say which) simply no live position yet. Null when the leg is live.
  */
-export function timetableCause(est: LegEstimate | undefined): "notStarted" | "readFailed" | "noLive" | null {
-  if (!est || !est.inputs.some((i) => i.reasonCode === "timetable-not-live")) return null;
-  if (est.state === "not-started" || est.inputs.some((i) => i.reasonCode === "not-started-yet")) return "notStarted";
-  if (est.inputs.some((i) => i.reasonCode === "source-down" || i.reasonCode === "train-data-limit")) return "readFailed";
-  return "noLive";
+export function timetableCause(est: LegEstimate | undefined): "notStarted" | "limit" | "readFailed" | "noLive" | null {
+  if (!est) return null;
+  const has = (c: string) => est.inputs.some((i) => i.reasonCode === c);
+  if (est.state === "not-started" || has("not-started-yet")) return "notStarted";
+  if (has("train-data-limit")) return "limit";
+  if (has("source-down")) return "readFailed";
+  return has("timetable-not-live") ? "noLive" : null;
 }
 
 /** A handover into a fixed time is "reach X by T"; between trains and flights it is a change. */
