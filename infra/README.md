@@ -196,6 +196,19 @@ aws scheduler get-schedule --name FogLink-pulse --query State
 `/api/health` reports `liveSources.railradar` and `aerodatabox` as true once the keys are found, and `dataFiles`
 as `data/out` for every file.
 
+### 7a. Backfill the fog model's report history (once, after the first deploy)
+
+The fog model issues at 18:00 IST from the 168 hours of reports before it. The weather job keeps that history and
+fills it on its own when an airport has none, but to be sure it is there straight after a deploy, run the backfill
+by hand (safe to re-run; it only merges):
+
+```bash
+aws lambda invoke --region ap-south-1 --function-name "$(aws cloudformation describe-stacks --region ap-south-1 --stack-name FogLink --query "Stacks[0].Outputs[?OutputKey=='WeatherJobFunctionName'].OutputValue" --output text)" --cli-binary-format raw-in-base64-out --payload '{"job":"backfill"}' /dev/stdout
+```
+
+The answer lists the airports and report counts; `GET /api/v2/model` then shows `history` per airport (backfilled
+versus live, and `ready` for the next 18:00 issue).
+
 ### 8. Tear down
 
 ```bash
