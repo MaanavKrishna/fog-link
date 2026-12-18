@@ -43,12 +43,14 @@ FILES = (
     "fog_model",
     "fog_blend_weights",
     "track_record_fog",
+    "station_code_aliases",
 )
 OPTIONAL = {
     "trains",
     "fog_model",
     "fog_blend_weights",
     "track_record_fog",
+    "station_code_aliases",
 }  # not every build has a train timetable; without one, train lookups say so
 Origin = Literal["data/out", "stand-in", "missing"]
 
@@ -128,6 +130,13 @@ class DataSet:
     def track_record_fog(self) -> dict[str, Any] | None:
         raw = self._load("track_record_fog")
         return raw if isinstance(raw, dict) and raw else None
+
+    @cached_property
+    def station_aliases(self) -> dict[str, str]:
+        """Old station code -> current code (data/out/station_code_aliases.json plus foglink.v2.stations)."""
+        from foglink.v2.stations import aliases_from
+
+        return aliases_from(self._load("station_code_aliases"))
 
     def airport_by_icao(self, icao: str) -> Airport | None:
         return next((a for a in self.airports.values() if a.icao == icao.upper()), None)

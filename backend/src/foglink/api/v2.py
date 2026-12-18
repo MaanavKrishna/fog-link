@@ -194,7 +194,9 @@ def register_v2(
         body = await _body(request)
         if set(body) - {"journey", "push", "email", "thresholdMinutes"}:
             raise BadRequest("Body must be { journey, push?, email?, thresholdMinutes? }")
-        journey = v2.journey_from_body({"journey": body.get("journey")}, s.clock().astimezone(IST).date())
+        journey = v2.journey_from_body(
+            {"journey": body.get("journey")}, s.clock().astimezone(IST).date(), s.data.station_aliases
+        )
         push = body.get("push")
         if push is not None and not isinstance(push, dict):
             raise BadRequest("push must be an object")
@@ -244,6 +246,7 @@ def register_v2(
             s.data.airports,
             lang,
             kind,  # type: ignore[arg-type]
+            s.data.station_aliases,
         )
         if kind in ("image", "pdf"):
             result.sources = [TEXTRACT_SOURCE]
@@ -304,7 +307,7 @@ def register_v2(
     @app.post("/api/v2/assess")
     async def assess(request: Request) -> JSONResponse:
         s = services()
-        journey = v2.journey_from_body(await _body(request), s.clock().astimezone(IST).date())
+        journey = v2.journey_from_body(await _body(request), s.clock().astimezone(IST).date(), s.data.station_aliases)
         return JSONResponse(to_json(v2.run_assessment(journey, deps_for(s, _client(request), API_SECONDS))))
 
     @app.get("/api/v2/stations/{code}/board")
@@ -346,7 +349,7 @@ def register_v2(
     @app.post("/api/v2/share")
     async def share(request: Request) -> JSONResponse:
         s = services()
-        journey = v2.journey_from_body(await _body(request), s.clock().astimezone(IST).date())
+        journey = v2.journey_from_body(await _body(request), s.clock().astimezone(IST).date(), s.data.station_aliases)
         return JSONResponse({"code": v2.create_share(s.store, journey)})
 
     @app.get("/api/v2/share/{code}")

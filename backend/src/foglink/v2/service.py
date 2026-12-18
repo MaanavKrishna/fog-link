@@ -34,7 +34,7 @@ from foglink.v2.model import (
     TrainHit,
     TrainLegInput,
 )
-from foglink.v2.stations import current_code
+from foglink.v2.stations import OUR_ALIASES, current_code
 from foglink.v2.text import t
 
 TRAIN_RE = re.compile(r"^\d{5}$")
@@ -58,7 +58,7 @@ def _iso(text: str, field: str) -> datetime:
     return value
 
 
-def journey_from_body(body: Any, today: date) -> Journey:
+def journey_from_body(body: Any, today: date, aliases: Mapping[str, str] | None = None) -> Journey:
     """Strict decode plus range checks. Codes are upper-cased; nothing personal is accepted (no name fields)."""
     if not isinstance(body, dict) or set(body) - {"journey"}:
         raise BadRequest("Body must be { journey }")
@@ -75,7 +75,7 @@ def journey_from_body(body: Any, today: date) -> Journey:
                 if leg.get("kind") == "train":
                     for k in ("from", "to"):
                         if isinstance(leg.get(k), str):
-                            leg[k] = current_code(leg[k])  # a renamed station's old code
+                            leg[k] = current_code(leg[k], OUR_ALIASES if aliases is None else aliases)
     journey = from_json(Journey, raw, "$.journey", strict=True)
     if not 1 <= len(journey.legs) <= MAX_LEGS:
         raise BadRequest(f"journey.legs must have 1 to {MAX_LEGS} legs")

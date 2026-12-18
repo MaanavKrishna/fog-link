@@ -27,6 +27,7 @@ Written by the data pipeline to `data/out/`, read by the backend at start-up:
 | `rules.json` | `Rule[]` |
 | `sources.json` | `SourceRef[]` (every credit line the app must print) |
 | `stations.json` | `{ code, name, lat, lon, nearestAirportIata, nameHi?, state?, fogAirport?: { icao, iata, distanceKm, cadence: "half-hourly" \| "hourly" \| "sparse", medianGapMinutes?, morningCoverage?, fogMethod?: "model" \| "climatology" \| "no fog history" }, fogAirportDistant?, sources?, stateApproximate? }[]` (v2.1 fields optional) |
+| `station_code_aliases.json` | optional; `{ what, aliases: { oldCode, oldName, code, name, distanceKm }[] }` evidence-backed renamed codes, read by `backend/src/foglink/v2/stations.py` |
 | `fog_model.json` | optional; the fog model (`modelAirports`, `airportStatus`, 11-winter `climatology`, test vectors), read by `backend/src/foglink/v2/fogprob.py` |
 
 ## Principles the contract enforces

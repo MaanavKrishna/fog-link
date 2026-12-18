@@ -134,3 +134,5 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   "weather-unavailable".
 - Cold start: station list loads in about 0.03 s (was 0.8 s); a train's schedule and delay history are read side by
   side; a 5-minute keep-warm event `{ "foglink-warm": true }` to the API function makes no outside data call.
+- Renamed station codes now come from `data/out/station_code_aliases.json` (51 evidence-backed pairs), plus ALD ->
+  PRYJ, which is ours and not confirmed by the data pipeline's sources.

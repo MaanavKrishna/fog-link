@@ -28,7 +28,7 @@ from foglink.v2.model import (
     ParseResult,
     TrainLegInput,
 )
-from foglink.v2.stations import rename_in_text
+from foglink.v2.stations import OUR_ALIASES, rename_in_text
 
 __all__ = ["AirportLike", "StationLike", "parse_text", "scrub"]
 
@@ -1645,8 +1645,10 @@ def parse_text(
     airports: Mapping[str, AirportLike],
     lang: Lang = "en",
     input_kind: InputKind = "text",
+    aliases: Mapping[str, str] | None = None,
 ) -> ParseResult:
-    """Legs, per-field confidence, missing fields and notes read from pasted travel text. Never raises."""
+    """Legs, per-field confidence, missing fields and notes read from pasted travel text. Never raises.
+    `aliases` maps old station codes to current ones (DataSet.station_aliases); OUR_ALIASES when not given."""
     notes: list[str] = []
     raw = text if isinstance(text, str) else ""
     if len(raw) > MAX_CHARS:
@@ -1659,7 +1661,7 @@ def parse_text(
     except Exception:  # pragma: no cover - a safety net: never return text that was not scrubbed
         return ParseResult([], [], [], [], [*notes, _note(lang, "unreadable")], input_kind, [], None)
     try:
-        legs, fields, missing, more = _parse(cleaned, today, stations, airports, lang)
+        legs, fields, missing, more = _parse(cleaned, today, stations, airports, lang, aliases)
     except Exception:  # pragma: no cover - odd input must never break the caller
         legs, fields, missing, more = [], [], [], [_note(lang, "unreadable")]
     notes.extend(more)
@@ -1683,9 +1685,10 @@ def _parse(
     stations: Mapping[str, StationLike],
     airports: Mapping[str, AirportLike],
     lang: Lang = "en",
+    aliases: Mapping[str, str] | None = None,
 ) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
     places = _Places(stations, airports)
-    text = rename_in_text(_normalise_numbers(text))  # old station codes (ALD, MGS, HBJ, JHS) to current ones
+    text = rename_in_text(_normalise_numbers(text), OUR_ALIASES if aliases is None else aliases)  # old codes
     pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today, lang)
     notes: list[str] = []
     items: list[_Transport | _Appointment | _Ground] = []

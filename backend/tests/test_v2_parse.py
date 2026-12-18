@@ -883,3 +883,21 @@ def test_renamed_station_codes() -> None:
     r = parse_text("12302 ALD to NDLS 20 Dec", TODAY, stations, AIRPORTS, "en")
     leg = r.legs[0]
     assert isinstance(leg, TrainLegInput) and (leg.from_, leg.to) == ("PRYJ", "NDLS") and r.missing == []
+
+
+def test_aliases_come_from_the_data_file() -> None:
+    from foglink.v2.stations import OUR_ALIASES, aliases_from
+
+    raw = {
+        "aliases": [
+            {"oldCode": "MGS", "code": "DDU"},
+            {"oldCode": "BRY", "code": "BE"},
+            {"oldCode": "x y", "code": "Z"},
+        ]
+    }
+    aliases = aliases_from(raw)
+    assert aliases == {**OUR_ALIASES, "MGS": "DDU", "BRY": "BE"}  # malformed rows are ignored
+    stations = {**STATIONS, "BE": Station("BE", "Bareilly", 28.35, 79.42, "BEK")}
+    r = parse_text("12230 BRY to LKO 20 Dec", TODAY, stations, AIRPORTS, "en", "text", aliases)
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput) and leg.from_ == "BE"
