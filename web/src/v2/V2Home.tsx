@@ -11,6 +11,7 @@ import type { Journey, JourneyAssessment, JourneyLeg } from "./types";
 import type { AirportFog } from "../api/types";
 import { api } from "../api/client";
 import { STRIP_AIRPORTS } from "./Tonight";
+import { appointmentTime } from "./journey";
 import { ShareSheet, WatchSheet } from "./Keep";
 
 const KEY = "foglink.v2.trip";
@@ -29,11 +30,7 @@ function load(): Saved | null {
 /** The journey the API assesses: the legs as given, then the fixed "be there by" point, if any. */
 export function toJourney(s: StartInput, lang: "en" | "hi"): Journey {
   const legs: JourneyLeg[] = [...s.legs];
-  if (s.mustBe) {
-    const last = [...s.legs].reverse().find((l) => l.kind === "train" || l.kind === "flight");
-    const date = last && "date" in last ? last.date : new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-    legs.push({ kind: "appointment", id: "must-be", place: s.mustBe.place, by: `${date}T${s.mustBe.by}:00+05:30` });
-  }
+  if (s.mustBe) legs.push({ kind: "appointment", id: "must-be", place: s.mustBe.place, by: appointmentTime(s.legs, s.mustBe.by) });
   return { legs, homeToFirstMinutes: s.homeMinutes, lang };
 }
 
@@ -53,6 +50,8 @@ export function V2Home({ now }: { now: number }) {
   const [sheet, setSheet] = useState<"watch" | "share" | null>(null);
   const [cities, setCities] = useState<AirportFog[] | null>(null);
   const showStart = !trip || editing;
+  // One journey object per trip, so sheets that depend on it do not refire on every clock tick.
+  const journey = useMemo(() => (trip ? toJourney(trip, lang) : null), [trip, lang]);
   useEffect(() => {
     if (!showStart || cities) return;
     let live = true;
@@ -107,7 +106,7 @@ export function V2Home({ now }: { now: number }) {
           sampleMode === "read" && !trip
             ? { r: samplePartial(now), sample: true }
             : trip && editing
-            ? { r: { legs: trip.legs.filter((l) => l.kind !== "appointment"), fields: [], missing: [], discarded: [], notes: [], input: "text", sources: [] }, sample: trip.sample, homeMinutes: trip.homeMinutes }
+            ? { r: { legs: trip.legs.filter((l) => l.kind !== "appointment"), fields: [], missing: [], discarded: [], notes: [], input: "text", sources: [] }, sample: trip.sample, homeMinutes: trip.homeMinutes, mustBe: trip.mustBe }
             : undefined
         }
         onSample={() => sampleParse(now)}
@@ -119,7 +118,6 @@ export function V2Home({ now }: { now: number }) {
       />
     );
   if (answer.s === "ok") {
-    const journey = toJourney(trip, lang);
     return (
       <>
         <AnswerScreen

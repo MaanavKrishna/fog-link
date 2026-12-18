@@ -28,7 +28,9 @@ self.addEventListener("notificationclick", (e) => {
   const url = (e.notification.data && e.notification.data.url) || "/";
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ("focus" in c) return c.navigate(url).then((w) => (w || c).focus());
+      // A tab this worker controls can be moved to the answer; otherwise open a new one.
+      const mine = list.find((c) => "navigate" in c && c.url.startsWith(self.location.origin));
+      if (mine) return mine.navigate(url).then((w) => (w || mine).focus()).catch(() => self.clients.openWindow(url));
       return self.clients.openWindow(url);
     }),
   );

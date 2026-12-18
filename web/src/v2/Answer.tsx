@@ -151,7 +151,7 @@ export function AnswerScreen({
             return (
               <Fragment key={l.id}>
                 {hs.map((h) => (
-                  <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} />
+                  <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} />
                 ))}
                 <StepRow l={l} est={est} t={t} lang={lang} />
               </Fragment>
@@ -283,7 +283,7 @@ function VerdictWord({ v, t }: { v: Handover["verdict"]; t: T }) {
   );
 }
 
-function HandoverRow({ h, legs, weak, t, lang }: { h: Handover; legs: JourneyLeg[]; weak: boolean; t: T; lang: Lang }) {
+function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: JourneyLeg[]; weak: boolean; t: T; lang: Lang; sample: boolean }) {
   const b = h.bufferMinutes;
   return (
     <li className={`ln ln-hand ln-${h.verdict}${weak ? " ln-weak" : ""}`}>
@@ -294,7 +294,7 @@ function HandoverRow({ h, legs, weak, t, lang }: { h: Handover; legs: JourneyLeg
         </p>
         {b && (
           <p className="ln-sub">
-            {t("spare", { min: b.likely })}; {b.min < 0 ? t("spareWorstNeg", { min: -b.min }) : t("spareWorstPos", { min: b.min })} <Tag label="estimate" />
+            {t("spare", { min: b.likely })}; {b.min < 0 ? t("spareWorstNeg", { min: -b.min }) : t("spareWorstPos", { min: b.min })} <Tag label={sample ? "sample" : "estimate"} />
           </p>
         )}
       </div>

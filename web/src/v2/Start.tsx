@@ -37,7 +37,7 @@ export function Start({
 }: {
   cities: AirportFog[] | null;
   reader: Reader;
-  initial?: { r: ParseResult; sample: boolean; homeMinutes?: number };
+  initial?: { r: ParseResult; sample: boolean; homeMinutes?: number; mustBe?: StartInput["mustBe"] };
   onGo: (input: StartInput) => void;
   onSample: () => ParseResult;
 }) {
@@ -47,8 +47,8 @@ export function Start({
   const [status, setStatus] = useState<Status>(initial ? { s: "done", r: initial.r, sample: initial.sample } : { s: "idle" });
   const [steps, setSteps] = useState<JourneyLeg[]>(initial?.r.legs ?? []);
   const [homeMin, setHomeMin] = useState(initial?.homeMinutes ?? 30);
-  const [mustPlace, setMustPlace] = useState("");
-  const [mustBy, setMustBy] = useState("");
+  const [mustPlace, setMustPlace] = useState(initial?.mustBe?.place ?? "");
+  const [mustBy, setMustBy] = useState(initial?.mustBe?.by ?? "");
   const [editing, setEditing] = useState<string | null>(initial?.r.missing[0]?.legId ?? null);
   const fileRef = useRef<HTMLInputElement>(null);
   const ids = useId();
@@ -70,15 +70,25 @@ export function Start({
 
   // ---- voice: hold to speak
   const rec = useRef<MediaRecorder | null>(null);
+  /** True between press and release: a release during the permission prompt must still stop the recording. */
+  const holding = useRef(false);
   const [listening, setListening] = useState(false);
   const [noMic, setNoMic] = useState(false);
   const startRec = async () => {
+    if (holding.current || rec.current) return;
+    holding.current = true;
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      holding.current = false;
       setNoMic(true);
       return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!holding.current) {
+        // let go while the browser was asking for the microphone: record nothing
+        stream.getTracks().forEach((x) => x.stop());
+        return;
+      }
       const chunks: Blob[] = [];
       const r = new MediaRecorder(stream);
       r.ondataavailable = (e) => chunks.push(e.data);
@@ -91,10 +101,12 @@ export function Start({
       rec.current = r;
       setListening(true);
     } catch {
+      holding.current = false;
       setNoMic(true);
     }
   };
   const stopRec = () => {
+    holding.current = false;
     rec.current?.state === "recording" && rec.current.stop();
     rec.current = null;
     setListening(false);
@@ -185,7 +197,9 @@ export function Start({
               startRec();
             }}
             onPointerUp={stopRec}
-            onPointerLeave={() => listening && stopRec()}
+            onPointerLeave={() => holding.current && stopRec()}
+            onPointerCancel={stopRec}
+            onBlur={() => holding.current && stopRec()}
             onKeyDown={(e) => {
               if ((e.key === " " || e.key === "Enter") && !e.repeat && !listening) {
                 e.preventDefault();
@@ -383,7 +397,24 @@ function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: 
   const id = useId();
   if (step.kind !== "train" && step.kind !== "flight") return null;
   const timeOf = (iso?: string) => (iso ? iso.slice(11, 16) : "");
-  const setTime = (key: "scheduledDep" | "scheduledArr", v: string) => onChange({ [key]: v ? `${step.date}T${v}:00+05:30` : undefined });
+  const date = step.date || new Date(Date.now() + 5.5 * 3600_000 + 86_400_000).toISOString().slice(0, 10);
+  const nextDay = (d: string) => new Date(Date.parse(`${d}T12:00:00+05:30`) + 86_400_000).toISOString().slice(0, 10);
+  // An arrival earlier in the clock than the departure is the next day (an overnight train).
+  const arrIso = (dep: string | undefined, hhmm: string) => {
+    const same = `${(dep ?? `${date}T`).slice(0, 10)}T${hhmm}:00+05:30`;
+    return dep && Date.parse(same) < Date.parse(dep) ? `${nextDay(dep.slice(0, 10))}T${hhmm}:00+05:30` : same;
+  };
+  const setTime = (key: "scheduledDep" | "scheduledArr", v: string) => {
+    if (!v) return onChange({ [key]: undefined });
+    if (key === "scheduledDep") {
+      const dep = `${date}T${v}:00+05:30`;
+      onChange({ scheduledDep: dep, ...(step.scheduledArr ? { scheduledArr: arrIso(dep, step.scheduledArr.slice(11, 16)) } : {}) });
+    } else onChange({ scheduledArr: arrIso(step.scheduledDep, v) });
+  };
+  const setDate = (d: string) => {
+    const dep = step.scheduledDep ? `${d}T${step.scheduledDep.slice(11, 16)}:00+05:30` : undefined;
+    onChange({ date: d, scheduledDep: dep, scheduledArr: step.scheduledArr ? arrIso(dep ?? `${d}T00:00:00+05:30`, step.scheduledArr.slice(11, 16)) : undefined });
+  };
   const named = step.kind === "train";
   return (
     <div className="step-edit">
@@ -402,7 +433,7 @@ function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: 
         onChange={(e) => onChange(named ? { toName: e.target.value } : { to: e.target.value.toUpperCase() })}
       />
       <label htmlFor={`${id}-day`}>{t("fieldDate")}</label>
-      <input id={`${id}-day`} className="field-in" type="date" value={step.date} onChange={(e) => e.target.value && onChange({ date: e.target.value })} />
+      <input id={`${id}-day`} className="field-in" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
       <label htmlFor={`${id}-d`}>{t("fixDep")}</label>
       <input id={`${id}-d`} className="field-in time" type="time" value={timeOf(step.scheduledDep)} onChange={(e) => setTime("scheduledDep", e.target.value)} />
       <label htmlFor={`${id}-a`}>{t("fixArr")}</label>

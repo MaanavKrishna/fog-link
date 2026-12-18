@@ -5,7 +5,7 @@ import type { ReceiverView } from "@contracts/types";
 import { ClientApp } from "../../../src/ClientApp";
 import { en } from "../../../src/i18n/strings";
 
-const API = process.env.FOGLINK_SERVER_API ?? process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8787";
+const API = process.env.FOGLINK_SERVER_API || process.env.NEXT_PUBLIC_API_BASE || "http://localhost:8787";
 /** Share codes are short and plain; anything else never reaches the API or the page. */
 const CODE = /^[A-Za-z0-9_-]{4,32}$/;
 
@@ -56,9 +56,9 @@ function InvalidLink() {
       <h1 className="page-title" style={{ marginTop: "var(--s-7)" }}>
         This link does not work
       </h1>
-      <p className="page-lead">It may have been cut short when it was copied. Ask for the link again.</p>
+      <p className="page-lead">It may have been cut short when it was copied, or come from an older version of this site. Ask for the link again.</p>
       <p className="page-lead" lang="hi" style={{ fontFamily: "var(--font-deva)" }}>
-        यह लिंक काम नहीं कर रहा। हो सकता है कॉपी करते समय अधूरा रह गया हो। लिंक दोबारा माँगिए।
+        यह लिंक काम नहीं कर रहा। हो सकता है कॉपी करते समय अधूरा रह गया हो या साइट के पुराने रूप का हो। लिंक दोबारा माँगिए।
       </p>
     </main>
   );

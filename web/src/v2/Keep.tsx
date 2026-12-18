@@ -9,7 +9,12 @@ import { v2api } from "./api";
 import type { Journey, NightWatchCreated } from "./types";
 import { AIRPORT_CITY } from "./ui";
 
-const WATCH_KEY = "foglink.v2.watch";
+/** One watch per trip: the key carries the journey's legs. */
+function watchKey(j: Journey | null): string {
+  if (!j) return "foglink.v2.watch";
+  const legs = j.legs.map((l) => (l.kind === "train" || l.kind === "flight" ? `${l.number}@${l.date}` : l.kind === "appointment" ? `by@${l.by}` : `g${l.minutes}`));
+  return `foglink.v2.watch:${legs.join("|")}`;
+}
 
 function urlB64ToUint8Array(b64: string): Uint8Array<ArrayBuffer> {
   const pad = "=".repeat((4 - (b64.length % 4)) % 4);
@@ -35,15 +40,18 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
   const [saved, setSaved] = useState<{ id: string; token: string } | null>(null);
   useEffect(() => {
     try {
-      const s = JSON.parse(localStorage.getItem(WATCH_KEY) ?? "null");
+      const s = JSON.parse(localStorage.getItem(watchKey(journey)) ?? "null");
       if (s?.id && s?.token) {
         setSaved(s);
         setSt("done");
+      } else {
+        setSaved(null);
+        setSt("idle");
       }
     } catch {
       /* ignore */
     }
-  }, [open]);
+  }, [open, journey]);
 
   const turnOn = async () => {
     if (!journey) return;
@@ -60,7 +68,7 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
       const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
       const w = await apiHttp<NightWatchCreated>("POST", "/v2/watch", { journey, push: { endpoint: j.endpoint, keys: j.keys } });
       const s = { id: w.id, token: w.token };
-      localStorage.setItem(WATCH_KEY, JSON.stringify(s));
+      localStorage.setItem(watchKey(journey), JSON.stringify(s));
       setSaved(s);
       setSt("done");
     } catch (e) {
@@ -74,7 +82,7 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
     } catch {
       /* already gone is fine */
     }
-    localStorage.removeItem(WATCH_KEY);
+    localStorage.removeItem(watchKey(journey));
     setSaved(null);
     setSt("stopped");
   };

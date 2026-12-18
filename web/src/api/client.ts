@@ -121,12 +121,13 @@ const CACHE_MS: [RegExp, number][] = [
   [/^\/(rules|sources|airports|climatology\/)/, 30 * 60_000],
   [/^\/(examples|plan|lookup)/, 5 * 60_000],
   [/^\/(fog|pulse|trip\/assess)/, 60_000],
-  // v2: reading a ticket is deterministic for the same text; the board and the record change slowly.
-  [/^\/v2\/(parse$|search\/|track-record)/, 10 * 60_000],
+  // v2: station search and the record change slowly. Ticket reading is never cached: the pasted text can hold
+  // names and PNR, and nothing personal may be kept in the browser.
+  [/^\/v2\/(search\/|track-record)/, 10 * 60_000],
   [/^\/v2\/(assess|stations\/|share\/)/, 60_000],
 ];
 /** POSTs whose answer depends only on the body, so an identical body may reuse it. */
-const CACHEABLE_POST = /^\/(trip\/assess|v2\/assess|v2\/parse$)/;
+const CACHEABLE_POST = /^\/(trip\/assess|v2\/assess)$/;
 const inflight = new Map<string, Promise<unknown>>();
 function ttlFor(path: string): number {
   return CACHE_MS.find(([re]) => re.test(path))?.[1] ?? 0;

@@ -176,10 +176,10 @@ export function sampleReceiver(now: number): ReceiverView {
   const d = tomorrow(now);
   return {
     code: "sample",
-    place: "NDLS",
-    placeName: "New Delhi",
-    arrival: range(d, "11:20", "12:05", "13:40"),
-    leaveAt: range(d, "10:50", "11:35", "13:10"),
+    place: "BLR",
+    placeName: "Bengaluru airport",
+    arrival: range(d, "17:55", "18:10", "19:15"),
+    leaveAt: range(d, "17:00", "17:15", "18:20"),
     state: "not-started",
     updatedAt: new Date(now).toISOString(),
     lang: "en",
