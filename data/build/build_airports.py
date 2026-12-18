@@ -1,4 +1,5 @@
-"""Write out/airports.json: core airports plus every airport with a scheduled flight from Delhi.
+"""Write out/airports.json: core airports, every airport with a scheduled flight from Delhi, and a few
+airports with no Delhi flight that report weather at night near North Indian rail routes (REPORTING_ONLY).
 
 Coordinates from OurAirports (public domain). CAT III status only from the official statement
 (PIB, Ministry of Civil Aviation, 8 Feb 2024): Delhi, Lucknow, Jaipur, Amritsar, Bengaluru, Kolkata.
@@ -13,6 +14,11 @@ from parse_schedule import parse_all
 from sources import ref
 
 CORE = ["DEL", "LKO", "JAI", "ATQ", "IXC", "VNS", "PAT", "CCU", "GAU", "SXR", "BLR", "BOM", "HYD", "MAA"]
+# No Delhi flight in the schedule, but reports reach the archive at night: checked 20 Nov to 18 Dec 2026
+# (raw/iem_recent/) by the same rule build_stations.py uses for a fog airport (at least 4 reports a day and in
+# at least half of the IST hours 00-11). Agra VIAG 0.81 of those hours, Jamshedpur VEJS 0.58, Lilabari VELR 0.58.
+# Safdarjung (VIDD) also passes but has no IATA code and Delhi VIDP is 12 km away.
+REPORTING_ONLY = ["AGR", "IXW", "IXI"]
 CAT3 = {"DEL", "LKO", "JAI", "ATQ", "BLR", "CCU"}
 # OurAirports rows that lack the IATA code used in the DGCA schedule, matched by name and ICAO.
 BY_IDENT = {
@@ -44,6 +50,7 @@ def build() -> tuple[list[dict], list[str]]:
     heading_for = {code: st for st, code in sched["station_codes"].items()}
     from_del = sorted({f["destination"] for f in sched["flights"] if f["origin"] == "DEL"})
     wanted = CORE + [c for c in from_del if c not in CORE]
+    wanted += [c for c in REPORTING_ONLY if c not in wanted]
     by_iata, by_ident = load_ourairports()
     # cache the CAT III statement so the manifest can hash it
     fetch("https://www.pib.gov.in/PressReleasePage.aspx?PRID=2004056", RAW / "cat3" / "pib_2004056.html")

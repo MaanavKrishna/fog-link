@@ -81,7 +81,7 @@ AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with t
 
 `fog_climatology.json` has 31 airports: Delhi (DEL), Lucknow (LKO), Jaipur (JAI), Amritsar (ATQ), Varanasi (VNS), Patna (PAT), Kolkata (CCU), Guwahati (GAU), Bengaluru (BLR), Mumbai (BOM), Hyderabad (HYD), Chennai (MAA), Ahmedabad (AMD), Bhubaneswar (BBI), Kozhikode (CCJ), Coimbatore (CJB), Kannur (CNN), Kochi (COK), Dibrugarh (DIB), Gaya (GAY), Goa (GOI), Goa (Mopa) (GOX), Indore (IDR), Mangaluru (IXE), Madurai (IXM), Ranchi (IXR), Port Blair (IXZ), Nagpur (NAG), Surat (STV), Thiruvananthapuram (TRV), Tiruchirappalli (TRZ).
 
-The other 57 airports in `airports.json` have no entry. The app must say "no fog history" for them, never
+The other 60 airports in `airports.json` have no entry. The app must say "no fog history" for them, never
 show 0%. Reason per airport (from the Iowa Environmental Mesonet archive, 10 Dec to 10 Feb, three winters):
 "hours under 60 reports" means the airport reports only part of the day or has gaps, so some hours would read
 as "no fog" from too few reports; "no reports" means the archive has nothing for that station.
@@ -90,6 +90,7 @@ as "no fog" from too few reports; "no reports" means the archive has nothing for
 | City | IATA | ICAO | Reason |
 |---|---|---|---|
 | Agartala | IXA | VEAT | 7 hours under 60 reports |
+| Agra | AGR | VIAG | 24 hours under 60 reports |
 | Aizawl | AJL | VELP | 12 hours under 60 reports |
 | Aurangabad | IXU | VAAU | 4 hours under 60 reports |
 | Ayodhya | AYJ | VEAY | 12 hours under 60 reports |
@@ -118,6 +119,7 @@ as "no fog" from too few reports; "no reports" means the archive has nothing for
 | Jabalpur | JLR | VAJB | 10 hours under 60 reports |
 | Jaisalmer | JSA | VIJR | 18 hours under 60 reports |
 | Jammu | IXJ | VIJU | 13 hours under 60 reports |
+| Jamshedpur | IXW | VEJS | 11 hours under 60 reports |
 | Jharsuguda | JRG | VEJH | 9 hours under 60 reports |
 | Jodhpur | JDH | VIJO | 9 hours under 60 reports |
 | Jorhat | JRH | VEJT | 22 hours under 60 reports |
@@ -126,6 +128,7 @@ as "no fog" from too few reports; "no reports" means the archive has nothing for
 | Kishangarh | KQH | VIKG | 16 hours under 60 reports |
 | Kullu | KUU | VIBR | 17 hours under 60 reports |
 | Leh | IXL | VILH | 21 hours under 60 reports |
+| Lilabari | IXI | VELR | 10 hours under 60 reports |
 | Nashik | ISK | VAOZ | 23 hours under 60 reports |
 | Navi Mumbai | NMI | VANM | no reports in the archive for this window |
 | Pantnagar | PGH | VIPT | 15 hours under 60 reports |
@@ -178,8 +181,8 @@ was dropped and why are in `raw/stations_build_log.json`. Things to know:
   hours 00 to 11, measured from the IEM archive, 20 Nov to 18 Dec 2026. Cadence is "sparse" when fewer than 90%
   of those morning hours have a report. The archive can miss reports that aviationweather.gov serves live
   (Varanasi and Raipur are half-hourly there per the plan, sparse here), so cadence is a measured lower bound.
-- **Distance**: 3,598 of 5,485 stations (66%) are more than 75 km from their fog airport
-  (`fogAirportDistant`); the median is about 100 km. Fog at a far airport is a regional hint, not a reading at
+- **Distance**: 3,407 of 5,485 stations (62%) are more than 75 km from their fog airport
+  (`fogAirportDistant`); the median is 95 km. Fog at a far airport is a regional hint, not a reading at
   the station.
 - **Hindi names**: only 837 stations have one (OSM `name:hi`, Devanagari only). Datameet has none.
 - **State**: from the OSM state query, else the Natural Earth state polygon, else datameet. It agrees with
@@ -291,6 +294,9 @@ parsers:
 - **On-time reports**: before Dec 2025 there is no all-airline figure, and Lucknow appears only from Jan
   2026. "AI" means Air India Group (includes Air India Express). Oct 2026 SpiceJet at Lucknow is printed
   as 0.0 and carries a note.
+- **Airports with no Delhi flight**: Agra (AGR, VIAG), Jamshedpur (IXW, VEJS) and Lilabari (IXI, VELR) are
+  in `airports.json` because they report weather at night near rail routes (checked 20 Nov to 18 Dec 2026 by
+  the fog-airport rule in Stations below). Their coordinates agree with Wikidata within 1.05 km.
 - **Purnia (PXN)**: OurAirports lists it as VEPU without an IATA code. It is matched by ICAO, and the point
   agrees with Wikidata Q7261339 (IATA PXN) within 50 m. Pithoragarh (NNS) is matched the same way (VIPG).
 - **Nearest airport** (`nearestAirportIata`) for a station is the closest airport in `airports.json`, which

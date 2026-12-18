@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-19T01:34:43+05:30",
+  "generatedAt": "2026-12-19T02:12:13+05:30",
   "files": {
     "airports.json": {
-      "rows": 88,
-      "builtAt": "2026-12-17T23:21:48+05:30",
-      "sha256": "38e3e3c76698b4bd3b37be2925bbb3b3b79092e85481d941a5e226caa42f281d",
+      "rows": 91,
+      "builtAt": "2026-12-19T02:09:24+05:30",
+      "sha256": "ef045d07c0496e7496b1097072ca485f27b8340bbe3d6958dafe408c729992e3",
       "sources": [
         {
           "sourceId": "ourairports",
@@ -81,16 +81,16 @@
     },
     "fog_climatology.json": {
       "rows": 31,
-      "builtAt": "2026-12-17T23:21:51+05:30",
+      "builtAt": "2026-12-19T02:12:02+05:30",
       "sha256": "9f0618c2868110e53e7d03cab5157850cdd991599c7fc26c0c966b255a31a179",
       "sources": [
         {
           "sourceId": "iem",
           "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
           "localFile": "raw/iem/*.csv",
-          "files": 264,
-          "fetchedAt": "2026-12-17T22:44:28+05:30",
-          "sha256": "b6de2942b9a134ba8508de80a7a11752440797bd8079280ee8bb6a8e935aa93d",
+          "files": 273,
+          "fetchedAt": "2026-12-19T02:11:48+05:30",
+          "sha256": "cf7352edeeaa47907c4e769dbd8a8dc32579ac821e031fb24277ac0cb9820a81",
           "documentDate": "winters 2023-24, 2024-25, 2025-26"
         }
       ]
@@ -442,8 +442,8 @@
     },
     "stations.json": {
       "rows": 5485,
-      "builtAt": "2026-12-19T01:34:22+05:30",
-      "sha256": "4e03cea3e6ac610d1a5f2f586493f0219a8f1692c8cb9cd928f225c3b439473f",
+      "builtAt": "2026-12-19T02:09:40+05:30",
+      "sha256": "aed73a123435af7f515da9a2559bc3381770ff54e45e523d94dd10f9495b9c8f",
       "sources": [
         {
           "sourceId": "osm",
@@ -481,16 +481,16 @@
           "sourceId": "iem",
           "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
           "localFile": "raw/iem_recent/*.csv",
-          "files": 88,
-          "fetchedAt": "2026-12-19T00:32:25+05:30",
-          "sha256": "f93df8edb39780c73adf046399bea093b2ebfbb64985afe75d4871701c2a0c4f",
+          "files": 109,
+          "fetchedAt": "2026-12-19T02:08:52+05:30",
+          "sha256": "c16496c01ee9a3086df7b1b0d8cf1e4835cae87bb0de3c4cef5deb01729995ee",
           "documentDate": "2026-11-20 to 2026-12-18"
         }
       ]
     },
     "station_code_aliases.json": {
       "rows": 2,
-      "builtAt": "2026-12-19T01:34:22+05:30",
+      "builtAt": "2026-12-19T02:09:40+05:30",
       "sha256": "1c1e360b2c43d4a6985fa6f63365d5d1be835414b4e8f542b7c028c1c5881602",
       "sources": [
         {
@@ -553,9 +553,9 @@
           "sourceId": "iem",
           "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
           "localFile": "raw/iem_recent/*.csv",
-          "files": 88,
-          "fetchedAt": "2026-12-19T00:32:25+05:30",
-          "sha256": "f93df8edb39780c73adf046399bea093b2ebfbb64985afe75d4871701c2a0c4f",
+          "files": 109,
+          "fetchedAt": "2026-12-19T02:08:52+05:30",
+          "sha256": "c16496c01ee9a3086df7b1b0d8cf1e4835cae87bb0de3c4cef5deb01729995ee",
           "documentDate": "2026-11-20 to 2026-12-18"
         }
       ]
@@ -846,6 +846,21 @@
       "iata": "VTZ",
       "icao": "VOVI",
       "reason": "no reports in the archive for this window"
+    },
+    {
+      "iata": "AGR",
+      "icao": "VIAG",
+      "reason": "24 hours under 60 reports"
+    },
+    {
+      "iata": "IXW",
+      "icao": "VEJS",
+      "reason": "11 hours under 60 reports"
+    },
+    {
+      "iata": "IXI",
+      "icao": "VELR",
+      "reason": "10 hours under 60 reports"
     }
   ]
 }
