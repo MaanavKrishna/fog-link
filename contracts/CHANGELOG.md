@@ -149,3 +149,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   "timetable-not-live".
 - `GET /api/health` adds `allowances` per capped source: day and month used and limit, per-client share, reset rule
   (UTC days and months). RailRadar limits are set by CDK context (`railradarDaily` and friends).
+
+## v2.10 (19 Dec 2026): the right station of the right city
+- `LegEstimate.problem.suggestedStation?` / `suggestedStations?`: when an asked station is not on the train's route
+  but a station within 12 km is (LKO/LJN, NDLS/DLI/NZM/ANVT, HWH/KOAA/SDAH, PNBE/RJPB/PPTA, CNB/CPA), with the text
+  "Train 12003 leaves from Lucknow Junction, not Lucknow Charbagh. Use Lucknow Junction?". Sentences name stations.
+- Parse results: when the train's schedule is cached, a station of the right city replaces the one the text named,
+  with a note; no RailRadar call is made for it.

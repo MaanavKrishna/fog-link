@@ -46,6 +46,7 @@ from foglink.v2.model import (
     ReceiverSummary,
     RouteFogStop,
     Spoken,
+    SuggestedStation,
     Temperature,
     TemperatureNote,
     TimeRange,
@@ -66,6 +67,7 @@ from foglink.v2.routefog import (
     supersede,
     worst,
 )
+from foglink.v2.stations import nearby_on_route
 from foglink.v2.text import duration, t
 
 STATION_SOURCE_IDS = ("osm", "datameet-railways")
@@ -111,6 +113,7 @@ class TrainWork:
     notes: list[str]
     live_fetched_at: str | None = None
     problem: tuple[str, dict[str, str]] | None = None  # why this leg cannot be timed (reason code, details)
+    station_name: Callable[[str, Lang], str] | None = None
 
 
 def _rng(e: est.StopEstimate) -> TimeRange:
@@ -212,7 +215,19 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
             problem = ("train-does-not-run-this-way", {"from": halts[0].code, "to": halts[-1].code})
             board = alight = None
         elif board is None or alight is None:
-            problem = ("station-not-on-route", {"from": halts[0].code, "to": halts[-1].code})
+            detail = {"from": halts[0].code, "to": halts[-1].code}
+            route = [(h.code, h.lat, h.lon) for h in halts]
+            stations = deps.data.stations
+            if board is None and (code := nearby_on_route(leg.from_, route, stations)):
+                detail["suggestFrom"] = code
+            if alight is None and (code := nearby_on_route(leg.to, route, stations)):
+                detail["suggestTo"] = code
+            sf = detail.get("suggestFrom", leg.from_)
+            st = detail.get("suggestTo", leg.to)
+            if sf in codes and st in codes and codes.index(sf) >= codes.index(st):
+                detail.pop("suggestFrom", None)
+                detail.pop("suggestTo", None)  # the nearby stations would run the wrong way: no suggestion
+            problem = ("station-not-on-route", detail)
 
     run: est.LiveRun | None = None
     history: dict[str, tuple[int, int]] = {}
@@ -239,6 +254,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
         except (SourceUnavailable, ValueError) as e:
             notes.append(str(e)[:160])
     work = TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
+    work.station_name = _station_namer(deps, halts)
     work.problem = problem if (board is None or alight is None or problem is not None) else None
     if work.problem is None and (board is None or alight is None):
         # Nothing read and no timetable: without a key (or out of time) we cannot say the train does not exist.
@@ -246,16 +262,54 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
     return work
 
 
+def _station_namer(deps: Deps, halts: list[est.Halt]) -> Callable[[str, Lang], str]:
+    on_route = {h.code: h.name for h in halts if h.name}
+
+    def name(code: str, lang: Lang) -> str:
+        st = deps.data.stations.get(code)
+        if lang == "hi" and st is not None and st.nameHi:
+            return st.nameHi
+        if st is not None:
+            return st.name
+        return on_route.get(code, code)
+
+    return name
+
+
 def _problem_text(w: TrainWork, lang: Lang) -> str:
     assert w.problem is not None
     code, detail = w.problem
     number = w.leg.number
+    name = w.station_name or (lambda c, _lang: c)
+    if code == "station-not-on-route" and ("suggestFrom" in detail or "suggestTo" in detail):
+        parts = []
+        if "suggestFrom" in detail:
+            parts.append(
+                t(
+                    lang,
+                    "cant.suggest-from",
+                    number=number,
+                    sug=name(detail["suggestFrom"], lang),
+                    asked=name(w.leg.from_, lang),
+                )
+            )
+        if "suggestTo" in detail:
+            parts.append(
+                t(
+                    lang,
+                    "cant.suggest-to",
+                    number=number,
+                    sug=name(detail["suggestTo"], lang),
+                    asked=name(w.leg.to, lang),
+                )
+            )
+        return " ".join(parts)
     if code == "train-data-limit":
         return t(lang, "cant.train-data-limit", number=number, reset=detail.get("resetsAt", "")[11:16])
     if code in ("train-does-not-run-this-way", "station-not-on-route"):
         a = next((h.name for h in w.halts if h.code == detail.get("from")), detail.get("from", ""))
         b = next((h.name for h in w.halts if h.code == detail.get("to")), detail.get("to", ""))
-        return t(lang, f"cant.{code}", number=number, a=a, b=b, frm=w.leg.from_, to=w.leg.to)
+        return t(lang, f"cant.{code}", number=number, a=a, b=b, frm=name(w.leg.from_, lang), to=name(w.leg.to, lang))
     if code == "train-does-not-run-that-day":
         return t(
             lang, "cant.train-does-not-run-that-day", number=number, date=w.leg.date, days=detail.get("runDays", "")
@@ -268,7 +322,21 @@ def _problem(w: TrainWork, lang: Lang) -> LegProblem:
     route = None
     if "from" in detail and "to" in detail:
         route = TrainRoute(detail["from"], detail["to"])
-    return LegProblem(code, _problem_text(w, lang), detail.get("resetsAt"), route)  # type: ignore[arg-type]
+    suggestions = []
+    for role, key in (("from", "suggestFrom"), ("to", "suggestTo")):
+        if key in detail:
+            c = detail[key]
+            st = w.station_name or (lambda x, _lang: x)
+            hi = st(c, "hi")
+            suggestions.append(SuggestedStation(c, st(c, "en"), role, nameHi=hi if hi != st(c, "en") else None))  # type: ignore[arg-type]
+    return LegProblem(
+        code,  # type: ignore[arg-type]
+        _problem_text(w, lang),
+        detail.get("resetsAt"),
+        route,
+        suggestedStation=suggestions[0] if suggestions else None,
+        suggestedStations=suggestions or None,
+    )
 
 
 def _cannot_assess(w: TrainWork, lang: Lang) -> Move:

@@ -165,6 +165,16 @@ class TrainRoute:
 
 
 @dataclass
+class SuggestedStation:
+    """A station of the same city on the train's route, for a one-tap fix."""
+
+    code: str
+    name: str
+    role: Literal["from", "to"]
+    nameHi: str | None = opt()
+
+
+@dataclass
 class LegProblem:
     """Why a leg cannot be timed. The whole assessment then answers with the move "cannot-assess"."""
 
@@ -172,6 +182,8 @@ class LegProblem:
     text: str
     resetsAt: str | None = opt()  # train-data-limit: when the allowance opens again
     trainRoute: TrainRoute | None = opt()
+    suggestedStation: SuggestedStation | None = opt()
+    suggestedStations: list[SuggestedStation] | None = opt()
 
 
 @dataclass

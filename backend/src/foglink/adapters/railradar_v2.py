@@ -58,6 +58,11 @@ class RailRadarData:
         budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
         return budget.remaining(client)
 
+    def cached_value(self, namespace: str, key: str) -> Any:
+        """A cached answer's value (never a call, never budget), or None."""
+        hit = self._store.get(namespace, key)
+        return hit.get("value") if isinstance(hit, dict) else None
+
     def is_cached(self, namespace: str, key: str) -> bool:
         return self._store.get(namespace, key) is not None
 

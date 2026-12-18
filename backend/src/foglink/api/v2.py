@@ -248,6 +248,7 @@ def register_v2(
             kind,  # type: ignore[arg-type]
             s.data.station_aliases,
         )
+        result = v2.fit_to_schedule(result, rail_for(s), s.data.stations, lang)
         if kind in ("image", "pdf"):
             result.sources = [TEXTRACT_SOURCE]
         elif kind == "voice":

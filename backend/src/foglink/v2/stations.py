@@ -7,7 +7,7 @@ old_ref is the old code, or the names match), plus OUR_ALIASES below, which that
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 # Not confirmed by the data pipeline's sources (OSM carries no old_ref for it); added by us because Prayagraj
@@ -36,3 +36,25 @@ def rename_in_text(text: str, aliases: Mapping[str, str]) -> str:
         return text
     pattern = re.compile(r"\b(" + "|".join(sorted(map(re.escape, aliases), key=len, reverse=True)) + r")\b")
     return pattern.sub(lambda m: aliases[m.group(1)], text)
+
+
+NEARBY_STATION_KM = 12.0  # another station of the same city (LKO/LJN, NDLS/NZM, HWH/SDAH, PNBE/PPTA, CNB/CPA)
+
+
+def nearby_on_route(
+    code: str, route: Sequence[tuple[str, float | None, float | None]], stations: Mapping[str, Any]
+) -> str | None:
+    """A station on the train's route close to the asked one (same city), when the asked one is not on it."""
+    asked = stations.get(code)
+    if asked is None:
+        return None
+    from foglink.v2.routefog import km
+
+    best: tuple[float, str] | None = None
+    for other, lat, lon in route:
+        if other == code or lat is None or lon is None:
+            continue
+        d = km(asked.lat, asked.lon, lat, lon)
+        if d <= NEARBY_STATION_KM and (best is None or d < best[0]):
+            best = (d, other)
+    return best[1] if best else None

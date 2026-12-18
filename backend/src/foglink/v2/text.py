@@ -190,6 +190,18 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Train data is not available just now. Please try again in a few minutes.",
         "hi": "ट्रेन डेटा अभी उपलब्ध नहीं है। कृपया कुछ मिनट बाद फिर कोशिश करें।",
     },
+    "cant.suggest-from": {
+        "en": "Train {number} leaves from {sug}, not {asked}. Use {sug}?",
+        "hi": "ट्रेन {number} {sug} से चलती है, {asked} से नहीं। {sug} लें?",
+    },
+    "cant.suggest-to": {
+        "en": "Train {number} arrives at {sug}, not {asked}. Use {sug}?",
+        "hi": "ट्रेन {number} {sug} पहुँचती है, {asked} नहीं। {sug} लें?",
+    },
+    "fit.changed": {
+        "en": "{old} changed to {new}, where train {number} stops; please check",
+        "hi": "{old} को {new} किया गया, जहाँ ट्रेन {number} रुकती है; कृपया जाँच लें",
+    },
     "cant.no-leave-time": {
         "en": "No leave time is given until the train can be read.",
         "hi": "ट्रेन की जानकारी मिलने तक निकलने का समय नहीं बताया जाएगा।",

@@ -513,7 +513,15 @@ export interface LegEstimate {
   name?: string; // train or flight name
   source: SourceRef | null;
   /** v2.9: why this leg cannot be timed (then depart and arrive are null and the move is "cannot-assess"). */
-  problem?: { reasonCode: ReasonCode; text: string; resetsAt?: string; trainRoute?: { from: string; to: string } };
+  problem?: {
+    reasonCode: ReasonCode;
+    text: string;
+    resetsAt?: string;
+    trainRoute?: { from: string; to: string };
+    /** v2.10: a station of the same city (within 12 km) that the train does use, for a one-tap fix. */
+    suggestedStation?: { code: string; name: string; nameHi?: string; role: "from" | "to" };
+    suggestedStations?: { code: string; name: string; nameHi?: string; role: "from" | "to" }[];
+  };
 }
 
 export interface Handover {

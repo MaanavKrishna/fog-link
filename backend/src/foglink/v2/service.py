@@ -26,6 +26,7 @@ from foglink.v2.model import (
     Journey,
     JourneyAssessment,
     Label,
+    ParseResult,
     ReceiverView,
     StationBoard,
     StationHit,
@@ -34,7 +35,7 @@ from foglink.v2.model import (
     TrainHit,
     TrainLegInput,
 )
-from foglink.v2.stations import OUR_ALIASES, current_code
+from foglink.v2.stations import OUR_ALIASES, current_code, nearby_on_route
 from foglink.v2.text import t
 
 TRAIN_RE = re.compile(r"^\d{5}$")
@@ -363,3 +364,48 @@ def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lan
         text=text,
         sources=a.sources,
     )
+
+
+# ---------- parse results fitted to a train's real stops ----------
+
+
+def fit_to_schedule(
+    result: ParseResult, rail: RailRadarData, stations: Mapping[str, Station], lang: Lang
+) -> ParseResult:
+    """When the text named a city's station the train does not use ("Lucknow" read as Lucknow Charbagh for a train
+    that stops at Lucknow Junction), and the train's schedule is already cached, use the station of the same city
+    that the train stops at. No RailRadar call is made here."""
+    for leg in result.legs:
+        if not isinstance(leg, TrainLegInput) or not TRAIN_RE.fullmatch(leg.number or ""):
+            continue
+        hit = rail.cached_value("rr-schedule", leg.number)
+        if not isinstance(hit, dict):
+            continue
+        route = [
+            (
+                str((r.get("station") or {}).get("code", "")).upper(),
+                (r.get("station") or {}).get("lat"),
+                (r.get("station") or {}).get("lng"),
+            )
+            for r in hit.get("route") or []
+            if r.get("isHalt") is not False
+        ]
+        codes = [c for c, _, _ in route]
+        for attr, field in (("from_", "from"), ("to", "to")):
+            asked = getattr(leg, attr)
+            if not asked or asked in codes:
+                continue
+            better = nearby_on_route(asked, route, stations)
+            if better is None:
+                continue
+            setattr(leg, attr, better)
+            for f in result.fields:
+                if f.legId == leg.id and f.field == field:
+                    f.value, f.confidence = better, "medium"
+            old = stations[asked].name if asked in stations else asked
+            new = stations[better].name if better in stations else better
+            if lang == "hi":
+                old = getattr(stations.get(asked), "nameHi", None) or old
+                new = getattr(stations.get(better), "nameHi", None) or new
+            result.notes.append(t(lang, "fit.changed", old=old, new=new, number=leg.number))
+    return result
