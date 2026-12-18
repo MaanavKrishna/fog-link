@@ -21,7 +21,7 @@
   --w-widest: 122%;
 
   /* Type scale (base 17px on phones). The top two steps are fluid. */
-  --t-13: 0.8125rem;
+  --t-13: 0.875rem; /* the smallest step: 14 px */
   --t-15: 0.9375rem;
   --t-17: 1.0625rem;
   --t-20: 1.25rem;

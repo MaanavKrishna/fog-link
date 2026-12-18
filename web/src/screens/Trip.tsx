@@ -250,6 +250,17 @@ function TripView({
         )}
 
         <div className="actionbar">
+          {/* Phones: the safer option rides in the bar, so the flip and the fix are on one screen. */}
+          {showSafer && top && (
+            <button
+              type="button"
+              className="bar-safer"
+              onClick={() => onSwap(top.replacesLegId, top.leg)}
+              aria-label={t("saferUseLabel", { number: top.leg.number, time: formatIST(top.leg.scheduledDep) })}
+            >
+              {t("barSafer", { number: top.leg.number, time: formatIST(top.leg.scheduledDep), spare: dur(top.spare, lang, true) })}
+            </button>
+          )}
           <button type="button" className="board" onClick={primary.onClick}>
             <span className="label">{primary.label}</span>
             {primary.count && <span className="count time">{primary.count}</span>}
@@ -660,7 +671,9 @@ function useSaferOptions(trip: SavedTrip, a: TripAssessment, main: Connection | 
   }
   if (whatIf && whatIf.delay === delay && whatIf.key === key) return { options: whatIf.options, loading, failed: !!whatIf.failed };
   // While the slider moves, keep the last list whose options are still Safe at this delay.
-  const margin = a.assumptions.find((x) => x.id === "tight-margin")?.minutes ?? 45;
+  // Without the API's own margin there is no honest way to say which options stay Safe: show none until it answers.
+  const margin = a.assumptions.find((x) => x.id === "tight-margin")?.minutes;
+  if (margin === undefined) return { options: [], loading: origin === "api", failed: origin !== "api" };
   const base = whatIf && whatIf.key === key ? whatIf : { delay: 0, options: toOptions(a, a.alternatives, a.trainAlternatives) };
   const options = base.options.map((o) => ({ ...o, spare: o.spare - (delay - base.delay) })).filter((o) => o.spare >= margin);
   return { options, loading: origin === "api", failed: origin !== "api" && options.length === 0 };

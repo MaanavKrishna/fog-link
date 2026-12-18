@@ -9,6 +9,7 @@ import { pageT, usePageT } from "../i18n/page";
 import { rightsStrings, type RightsKey } from "../i18n/pages/rights";
 import { formatIST, istDate, toMs } from "../lib/time";
 import { safeUrl } from "../components/TripSheets";
+import { stopName } from "../lib/answer";
 import { Failed, Loading } from "../components/State";
 import type { PageProps } from "./types";
 
@@ -111,7 +112,7 @@ const stamp = (iso: string, lang: Lang) => `${dateLabel(istDate(iso), lang)}, ${
 type Load = { s: "loading" } | { s: "ok"; rules: Rule[]; origin: Origin } | { s: "error" };
 
 export function RightsPage(props: PageProps) {
-  const { lang } = useI18n();
+  const { lang, t: gt } = useI18n();
   const t = usePageT(rightsStrings);
   const [load, setLoad] = useState<Load>({ s: "loading" });
 
@@ -132,14 +133,20 @@ export function RightsPage(props: PageProps) {
   const mine = a ? tripRights(a) : null;
   const legName = (id?: string) => {
     const l = id ? a?.legs.find((x) => x.id === id) : undefined;
-    return l ? `${l.number} ${l.from}–${l.to}` : null;
+    if (!l) return null;
+    const route = `${stopName(l.from, l.fromName, lang)} – ${stopName(l.to, l.toName, lang)}`;
+    // An example leg has a placeholder number; never show it as if it were a real train.
+    const example = props.trip?.illustrative?.includes(l.id);
+    return example ? `${gt("exampleLeg")}, ${route}` : `${l.number}, ${route}`;
   };
+  const anyUnsettled = load.s === "ok" && load.rules.some((r) => r.status === "unsettled");
 
   return (
     <main id="main" className="page rights" tabIndex={-1}>
       <header className="rights-head">
         <h1 className="page-title">{t("title")}</h1>
         <p className="page-lead">{t("lead")}</p>
+        {anyUnsettled && <p className="notice">{t("unsettled")}</p>}
         <nav className="rights-jump" aria-label={t("jump")}>
           {mine && <a href="#rights-trip">{t("yourTrip")}</a>}
           <a href="#rights-trains">{t("trains")}</a>
@@ -249,7 +256,7 @@ function RuleEntry({ id, rule, lang, t, when, strongWhen, leg }: { id?: string; 
               <path d="M10 7.6v4.4" stroke="var(--bg)" strokeWidth="2" strokeLinecap="round" />
               <circle cx="10" cy="14.4" r="1.1" fill="var(--bg)" />
             </svg>
-            <span>{t("unsettled")}</span>
+            <span>{t("notSettled")}</span>
           </p>
         )}
         <dl className="rights-facts">

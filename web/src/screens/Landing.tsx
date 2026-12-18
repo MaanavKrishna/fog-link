@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { dateLabel, place, useI18n } from "../i18n/i18n";
 import { Lamps } from "../components/Lamps";
 import { SourcesSheet } from "../components/TripSheets";
-import { bandWord, fogAt, vis } from "../lib/answer";
+import { bandWord, fogAt, vis, when } from "../lib/answer";
 import { redactTicket } from "../lib/privacy";
 import { HOUR_MS, addDays, formatIST, istDate, istHour, istIso, toMs } from "../lib/time";
 import type { SavedTrip } from "../lib/trip";
@@ -45,8 +45,26 @@ export function Landing({
     const today = istDate(now);
     let target = Date.parse(istIso(today, "07:00"));
     if (target <= now) target = Date.parse(istIso(addDays(today, 1), "07:00"));
-    const at = fogAt([del], "DEL", target);
-    return { del, at, target, day: (istDate(target) === today ? "liveDayToday" : "liveDayTomorrow") as "liveDayToday" | "liveDayTomorrow" };
+    let at = fogAt([del], "DEL", target);
+    let morning = true;
+    if (!at || at.point.visibilityM === null) {
+      // The forecast does not reach 7 am yet: show its thickest hour still ahead instead, named by its own time.
+      const ahead = del.timeline
+        .filter((p) => p.visibilityM !== null && Date.parse(p.time) + HOUR_MS > now)
+        .sort((a, b) => (a.visibilityM as number) - (b.visibilityM as number))[0];
+      if (ahead) {
+        target = Math.max(now, Date.parse(ahead.time));
+        at = { airport: del, point: ahead };
+        morning = false;
+      }
+    }
+    return {
+      del,
+      at,
+      target,
+      morning,
+      day: (istDate(target) === today ? "liveDayToday" : "liveDayTomorrow") as "liveDayToday" | "liveDayTomorrow",
+    };
   }, [delhi, Math.floor(now / HOUR_MS)]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picture shows the hour the words name; with no forecast for it, the picture shows no reading either.
@@ -149,7 +167,7 @@ export function Landing({
           {live && (
             <>
               <span className="cap-place">
-                {t("liveWhere", { day: t(live.day), time: formatIST(live.target) })}
+                {live.morning ? t("liveWhere", { day: t(live.day), time: formatIST(live.target) }) : t("liveWhereLowest", { when: when(live.target, now, lang) })}
               </span>
               {live.at?.point.visibilityM != null && (
                 <span className="cap-big">{t("liveVis", { vis: vis(live.at.point.visibilityM, lang), band: bandWord(live.at.point.band, lang) })}</span>

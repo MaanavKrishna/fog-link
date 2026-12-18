@@ -264,12 +264,12 @@ function StationSlice({
     );
   }
   if (board && near === BOARD_D) {
-    const tl = P(BOARD_D, -2.0, 2.3);
-    const br = P(BOARD_D, -0.55, 1.75);
+    const tl = P(BOARD_D, -1.85, 2.3);
+    const br = P(BOARD_D, -0.45, 1.75);
     const w = br.x - tl.x;
     const h = br.y - tl.y;
-    const r1 = P(BOARD_D, -1.75, 2.9);
-    const r2 = P(BOARD_D, -0.8, 2.9);
+    const r1 = P(BOARD_D, -1.6, 2.9);
+    const r2 = P(BOARD_D, -0.7, 2.9);
     out.push(
       <g key="board">
         <line className="c-post" x1={r1.x} y1={r1.y} x2={r1.x} y2={tl.y} strokeWidth="2.4" />

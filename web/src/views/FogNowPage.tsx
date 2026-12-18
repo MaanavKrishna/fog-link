@@ -288,11 +288,13 @@ const AirportRow = memo(function AirportRow({ f, at, origin }: { f: AirportFog; 
 function Ribbon({ f, now, big = false }: { f: AirportFog; now: number; big?: boolean }) {
   const { lang } = useI18n();
   const t = usePageT(fogStrings);
-  const end = now + SPAN_MS;
-  const x = (ms: number) => `${(Math.max(0, Math.min(1, (ms - now) / SPAN_MS)) * 100).toFixed(3)}%`;
+  const last = timelineEnd(f.timeline);
+  // Draw only as far as the forecast reaches (at least 6 hours, at most 30), so the band is never mostly empty.
+  const span = Math.max(6 * HOUR_MS, Math.min(SPAN_MS, last !== null && last !== undefined ? last - now : SPAN_MS));
+  const end = now + span;
+  const x = (ms: number) => `${(Math.max(0, Math.min(1, (ms - now) / span)) * 100).toFixed(3)}%`;
   const runs = fogRuns(f.timeline).filter((r) => r.end > now && r.start < end);
   const vars = variations(f.timeline).filter((r) => r.end > now && r.start < end);
-  const last = timelineEnd(f.timeline);
   const low = lowestAhead(f.timeline, now);
   const firstVar = vars[0];
   // Ticks at 00, 06, 12 and 18 o'clock in India.
@@ -376,6 +378,8 @@ function PulseSection({ state, onRetry }: { state: Load<Pulse>; onRetry: () => v
   const lastB = p?.buckets[p.buckets.length - 1];
   const lastBase = p && lastB ? bucketBaseline(p, lastB) : null;
   const asOf = p?.source.asOf ? formatIST(p.source.asOf) : null;
+  // Counts mean little without "usual" to compare against, so they show only once the API has a baseline.
+  const anyBase = p ? p.buckets.some((b) => bucketBaseline(p, b) !== null) : false;
   const credit = (
     <p className="meta fog-pulse-credit">
       {url && p ? (
@@ -410,7 +414,13 @@ function PulseSection({ state, onRetry }: { state: Load<Pulse>; onRetry: () => v
           {credit}
         </>
       )}
-      {p && !paused && lastB && (
+      {p && !paused && !anyBase && (
+        <>
+          <Empty text={t("pulseNoBase")} />
+          {credit}
+        </>
+      )}
+      {p && !paused && anyBase && lastB && (
         <>
           {state.s === "ok" && state.origin !== "api" && <p className="notice">{state.origin === "sample" ? gt("sampleData") : gt("fixtureData")}</p>}
           <p className="fog-pulse-total">
