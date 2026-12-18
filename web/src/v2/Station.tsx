@@ -4,6 +4,7 @@ import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
+import { stationNote } from "./Search";
 import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { StationBoard, StationHit } from "./types";
@@ -82,7 +83,15 @@ export function StationTonight({ now }: { now: number }) {
                     setHits([]);
                   }}
                 >
-                  <span>{lang === "hi" && h.nameHi ? h.nameHi : h.name}</span> <span className="st-code">{h.code}</span>
+                  <span>
+                    {lang === "hi" && h.nameHi ? h.nameHi : h.name}
+                    {stationNote(h) && (
+                      <span className="combo-hint" lang="en">
+                        {stationNote(h)}
+                      </span>
+                    )}
+                  </span>{" "}
+                  <span className="st-code">{h.code}</span>
                 </button>
               </li>
             ))}

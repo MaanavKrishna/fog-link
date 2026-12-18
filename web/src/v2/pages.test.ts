@@ -32,3 +32,11 @@ describe("Track record verdict", () => {
     expect(verdictOf(s({ vsClimatology: 0.08, vsClimatologyCi95: [-0.1, 0.35], vsPersistence: 0, vsPersistenceCi95: [0, 0] }))).toBe("notShown");
   });
 });
+
+import { stationNote } from "./Search";
+describe("station search note", () => {
+  it("shows the note an old code comes with, and nothing otherwise", () => {
+    expect(stationNote({ code: "PRYJ", name: "Prayagraj Junction", label: "schedule", note: "ALD is now PRYJ" } as never)).toBe("ALD is now PRYJ");
+    expect(stationNote({ code: "LKO", name: "Lucknow Charbagh", label: "schedule" })).toBeUndefined();
+  });
+});

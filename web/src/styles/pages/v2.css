@@ -1215,3 +1215,4 @@ h2[tabindex="-1"]:focus {
   .answer-more { order: 2; }
   .answer-more .route-link { display: none; }
 }
+.combo-hint { display: block; font-size: var(--t-13); font-weight: 500; color: var(--tight-text); }

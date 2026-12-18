@@ -8,7 +8,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { v2api } from "./api";
 import type { StationHit, TrainHit } from "./types";
 
-type Hit = { key: string; title: string; sub: string };
+type Hit = { key: string; title: string; sub: string; note?: string };
 
 function Combo<T>({
   label,
@@ -112,7 +112,15 @@ function Combo<T>({
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => pick(x)}
               >
-                <span>{h.title}</span> <span className="combo-sub">{h.sub}</span>
+                <span>
+                  {h.title}
+                  {h.note && (
+                    <span className="combo-hint" lang="en">
+                      {h.note}
+                    </span>
+                  )}
+                </span>{" "}
+                <span className="combo-sub">{h.sub}</span>
               </li>
             );
           })}
@@ -127,6 +135,13 @@ function Combo<T>({
   );
 }
 
+/** An old station code answered with today's station carries a note ("ALD is now PRYJ"). Not yet in the shared
+ *  contract, so read as optional. */
+export function stationNote(s: StationHit): string | undefined {
+  const n = (s as StationHit & { note?: unknown }).note;
+  return typeof n === "string" && n ? n : undefined;
+}
+
 export function StationField({ label, name, code, onPick }: { label: string; name?: string; code: string; onPick: (s: StationHit) => void }) {
   const { lang } = useI18n();
   const t = usePageT(v2Strings);
@@ -139,7 +154,7 @@ export function StationField({ label, name, code, onPick }: { label: string; nam
       delayMs={350}
       // Asked in English: `name` stays the English name and `nameHi` carries the Hindi one, so the trip keeps both.
       find={(q) => v2api.stations(q, "en")}
-      toHit={(s) => ({ key: s.code, title: lang === "hi" && s.nameHi ? s.nameHi : s.name, sub: s.code })}
+      toHit={(s) => ({ key: s.code, title: lang === "hi" && s.nameHi ? s.nameHi : s.name, sub: s.code, note: stationNote(s) })}
       onPick={(s) => {
         if (s.nameHi) rememberHi(s.name, s.nameHi);
         onPick(s);
