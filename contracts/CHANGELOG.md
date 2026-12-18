@@ -74,3 +74,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   medianGapMinutes? }`, `fogAirportDistant`, `sources`. When `fogAirport` is present, route fog uses it (and its
   cadence and distance flag) instead of the nearest airport. The far-airport distance is now 75 km, as in the data.
 - `GET /api/health` `dataFiles` also lists `fog_model`.
+
+## v2.2 (19 Dec 2026): live blend and fog track record
+- `FogProbability.blend?`: the latest airport report (last hour) blended in by lead hour, weights from
+  `data/out/fog_blend_weights.json`. A model figure is only ever raised by it, up to the climatology blend.
+  A blended climatology figure is labelled "estimate".
+- `GET /api/v2/track-record/fog[?airport=ICAO]` -> `FogTrackRecord`: the 1-18 Dec 2026 forward test per airport.
+  `summary.skill` is either numbers or a sentence ("too few fog mornings ..."): show the sentence as is.

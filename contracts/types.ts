@@ -553,6 +553,60 @@ export interface FogProbability {
   /** Model only: held-out skill. Always show `note` with it: the airports were chosen after seeing held-out
    *  results, so the figure is optimistic. */
   skill?: { bssVsClimatology: number; ci95: number[]; testWinter: string; note: string };
+  /** v2.2: the latest airport report (from the last hour) blended in: p = (1 - weight) * base + weight * live, with
+   *  weights by lead hour from data/out/fog_blend_weights.json. With a model base the report can only raise the
+   *  figure, and only up to the climatology blend (weights against the model were not derived). */
+  blend?: {
+    weight: number;
+    leadHours: number;
+    liveObservedAt: string;
+    liveBelow550: boolean;
+    base: "model" | "climatology";
+    baseProbability: number;
+    note: string;
+  };
+}
+
+/** v2.2: GET /v2/track-record/fog[?airport=ICAO]. Forward test of the 18:00 forecast on data the model never saw
+ *  (data/out/track_record_fog.json). Without ?airport, mornings come without `hours`. */
+export interface FogTrackRecord {
+  version: string;
+  what: string;
+  rules: string;
+  model: string;
+  period: { from: string; to: string; issueHour: number };
+  freshness: "history";
+  overall: Record<string, unknown>;
+  modelAirports: string[];
+  byAirport: Record<string, { summary: FogTrackSummary; mornings: FogTrackMorning[] }>;
+  source: SourceRef;
+}
+export interface FogTrackSummary {
+  productMethod: "model" | "climatology";
+  productMethodReason: string;
+  morningsScored: number;
+  fogMornings: number;
+  clearMornings: number;
+  hoursScored: number;
+  fogHours: number;
+  outcomes: Record<string, number>;
+  brier: { model: number; climatology: number; persistence: number };
+  /** A sentence when there were too few fog mornings to score: show it as is, and no number. */
+  skill: { vsClimatology: number; vsClimatologyCi95: number[]; vsPersistence: number; vsPersistenceCi95: number[] } | string;
+  reliability: { bin: string; n: number; meanPredicted: number; observedFrequency: number }[];
+}
+export interface FogTrackMorning {
+  date: string;
+  issuedAt: string;
+  productMethod: "model" | "climatology";
+  hours?: { hour: number; model: number; climatology: number; product: number; observedFog: 1 | 0 | null; lowestVisibilityM: number | null }[];
+  observed: { labelledHours: number; fogHours: number[]; fogMorning: boolean; lowestVisibilityM: number | null };
+  forecast:
+    | { status: string; peakProbability: number; peakHour: number; peakModel: number; peakClimatology: number }
+    | { status: "no forecast"; reason: string };
+  /** "fog forecast, fog seen" | "fog not forecast, fog seen (miss)" | "fog forecast, not seen (false alarm)" |
+   *  "clear forecast, clear" | "no forecast" | "not scored: no reports that morning" (0.5 display threshold). */
+  outcome: string;
 }
 
 /** v2.1: GET /v2/model (404 when no model is shipped). */
@@ -795,6 +849,7 @@ export interface NightWatchView {
 //   GET  /v2/alternatives?from=&to=&date=&after=ISO[&legId=] -> Alternatives
 //   GET  /v2/track-record                      -> TrackRecord
 //   GET  /v2/model                             -> FogModelCard (v2.1; 404 when none is shipped)
+//   GET  /v2/track-record/fog[?airport=ICAO]   -> FogTrackRecord (v2.2; 404 when none is shipped)
 //   POST /v2/share           { journey: Journey }                       -> { code: string }
 //   GET  /v2/share/:code?travel=minutes&lang=  -> ReceiverView (no personal data)
 //   GET  /v2/push/key                          -> { vapidPublicKey: string | null }

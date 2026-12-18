@@ -325,6 +325,18 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
             if stop.airport is None or stop.passAt is None:
                 continue
             fp = fogprob.probability(model, deps.store, stop.airport.icao, parse_iso(stop.passAt.likely), now, lang)
+            af_live = fog.get(stop.airport.iata)
+            if fp is not None and af_live is not None and af_live.source.freshness == "live" and af_live.observedAt:
+                fp = fogprob.blend_live(
+                    fp,
+                    model,
+                    deps.data.fog_blend_weights,
+                    stop.airport.icao,
+                    parse_iso(af_live.observedAt),
+                    af_live.visibilityM,
+                    now,
+                    lang,
+                )
             if fp is not None:
                 stop.fogProbability = fp
                 stop.sources = [*stop.sources, fp.source]

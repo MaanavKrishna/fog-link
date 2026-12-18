@@ -212,6 +212,19 @@ class FogSkill:
 
 
 @dataclass
+class FogBlend:
+    """The latest airport report blended in: p = (1 - weight) * base + weight * live (live = 1 below 550 m)."""
+
+    weight: float
+    leadHours: int
+    liveObservedAt: str
+    liveBelow550: bool
+    base: Literal["model", "climatology"]
+    baseProbability: float
+    note: str
+
+
+@dataclass
 class FogProbability:
     hour: str
     probability: float
@@ -223,6 +236,7 @@ class FogProbability:
     text: str
     source: SourceRef
     skill: FogSkill | None = opt()
+    blend: FogBlend | None = opt()
 
 
 @dataclass

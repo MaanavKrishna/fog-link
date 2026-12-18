@@ -131,6 +131,14 @@ def register_v2(
             raise NotFound("no fog model is shipped; fog odds come from climatology")
         return JSONResponse(to_json(found))
 
+    @app.get("/api/v2/track-record/fog")
+    def fog_track_record(airport: Annotated[str | None, Query(max_length=4)] = None) -> JSONResponse:
+        icao = airport.strip().upper() if airport else None
+        found = fogprob.fog_track_record(services().data.track_record_fog, icao)
+        if found is None:
+            raise NotFound("no fog track record for that airport" if icao else "no fog track record is shipped")
+        return JSONResponse(found)
+
     @app.get("/api/v2/track-record")
     def track_record() -> JSONResponse:
         s = services()

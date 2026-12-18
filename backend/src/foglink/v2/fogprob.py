@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
@@ -21,7 +21,7 @@ from foglink.engine.fogfeatures import NoFeatures, Reports, build_features, vect
 from foglink.engine.fogmodel import ModelFormatError, Scorer, read_scorer
 from foglink.engine.timeutil import IST, to_ist_iso
 from foglink.store.base import Store
-from foglink.v2.model import FogModelAirport, FogModelCard, FogProbability, FogSkill
+from foglink.v2.model import FogBlend, FogModelAirport, FogModelCard, FogProbability, FogSkill
 
 MODEL_KEY = "18:y550"
 ISSUE_HOUR = 18
@@ -240,6 +240,68 @@ def card(model: FogModel | None) -> FogModelCard | None:
     )
 
 
+LIVE_MAX_AGE_MINUTES = 60  # the live report must be from the last hour (as the weights were derived)
+BLEND_MODEL_NOTE = (
+    "The weights were derived against climatology, not against the model (which already uses the 18:00 report), "
+    "so the live report can only raise the model figure, and only to the climatology blend."
+)
+BLEND_CLIM_NOTE = "Weight on the latest report by lead time, derived from training winters 2015-16 to 2024-25."
+
+
+def blend_weight(weights: dict[str, Any] | None, icao: str, lead_hours: int) -> float | None:
+    """w for this airport and lead hour (0-17) from data/out/fog_blend_weights.json, or None."""
+    if not weights or not 0 <= lead_hours <= 17:
+        return None
+    groups = weights.get("groups") or {}
+    group = groups.get("modelAirports") or {}
+    if icao not in (group.get("airports") or []):
+        group = groups.get("allCoveredAirports") or {}
+        if icao not in (group.get("airports") or []):
+            return None
+    for row in group.get("byLeadHour") or []:
+        if row.get("leadHours") == lead_hours and isinstance(row.get("weightPersistence"), int | float):
+            return float(row["weightPersistence"])
+    return None
+
+
+def blend_live(
+    fp: FogProbability,
+    model: FogModel,
+    weights: dict[str, Any] | None,
+    icao: str,
+    observed_at: datetime | None,
+    visibility_m: float | None,
+    now: datetime,
+    lang: Lang,
+) -> FogProbability:
+    """Blend the latest report (from the last hour) into a morning-hour figure. Returns `fp` unchanged when there
+    is no recent report, no weight for this lead, or no climatology."""
+    if (
+        observed_at is None
+        or visibility_m is None
+        or not timedelta(0) <= now - observed_at <= timedelta(minutes=LIVE_MAX_AGE_MINUTES)
+    ):
+        return fp
+    hour_start = datetime.fromisoformat(fp.hour)
+    lead = max(0, int((hour_start - now).total_seconds() // 3600))
+    w = blend_weight(weights, icao, lead)
+    clim = model.climatology(icao, hour_start.astimezone(IST).hour)
+    if w is None or clim is None:
+        return fp
+    live = 1.0 if visibility_m < 550 else 0.0
+    blended = (1 - w) * clim + w * live
+    if fp.method == "model":
+        value = max(fp.probability, blended)
+        note = BLEND_MODEL_NOTE
+    else:
+        value = blended
+        note = BLEND_CLIM_NOTE
+    value = round(value, 4)
+    info = FogBlend(round(w, 3), lead, to_ist_iso(observed_at), live == 1.0, fp.method, fp.probability, note)
+    label = fp.label if fp.method == "model" else "estimate"
+    return replace(fp, probability=value, label=label, text=_text(value, fp.method, hour_start.hour, lang), blend=info)
+
+
 def _finite(value: Any) -> float | None:
     return float(value) if isinstance(value, int | float) and math.isfinite(value) else None
 
@@ -253,3 +315,34 @@ def loader(get_raw: Callable[[], dict[str, Any] | None]) -> Callable[[], FogMode
         return cache["m"]
 
     return get
+
+
+def fog_track_record(raw: dict[str, Any] | None, airport: str | None) -> dict[str, Any] | None:
+    """data/out/track_record_fog.json shaped for the app: every airport's summary and its mornings without the
+    hourly detail; with `airport`, that airport's mornings in full. `skill` is passed through as given: an object
+    with numbers, or a sentence saying there were too few fog mornings to score (then show the sentence)."""
+    if not raw:
+        return None
+    by_airport = raw.get("byAirport") or {}
+    if airport is not None and airport not in by_airport:
+        return None
+    airports: dict[str, Any] = {}
+    for icao, entry in sorted(by_airport.items()):
+        if airport is not None and icao != airport:
+            continue
+        mornings = entry.get("mornings") or []
+        if airport is None:
+            mornings = [{k: v for k, v in m.items() if k != "hours"} for m in mornings]
+        airports[icao] = {"summary": entry.get("summary") or {}, "mornings": mornings}
+    return {
+        "version": raw.get("version"),
+        "what": raw.get("what"),
+        "rules": raw.get("rules"),
+        "model": raw.get("model"),
+        "period": raw.get("period"),
+        "freshness": raw.get("freshness", "history"),
+        "overall": raw.get("overall"),
+        "modelAirports": raw.get("modelAirports") or [],
+        "byAirport": airports,
+        "source": raw.get("source"),
+    }

@@ -21,7 +21,7 @@ from foglink.service import Services
 from foglink.store.local import SqliteStore
 from foglink.v2 import fogprob
 from foglink.v2.assess import assess
-from foglink.v2.model import Journey, TrainLegInput
+from foglink.v2.model import FogProbability, Journey, TrainLegInput
 
 MODEL_FILE = Path(__file__).resolve().parents[2] / "data" / "out" / "fog_model.json"
 pytestmark = pytest.mark.skipif(not MODEL_FILE.exists(), reason="fog_model.json not shipped")
@@ -167,3 +167,50 @@ def test_station_fog_airport_row_is_used(make_services: Callable[..., Services])
     )
     assert stop.airport is not None and stop.airport.icao == "VILK" and stop.distanceKm == 101.0
     assert stop.reportsEvery == "30min" and "airport-far" in stop.caveats
+
+
+WEIGHTS_FILE = MODEL_FILE.parent / "fog_blend_weights.json"
+TRACK_FILE = MODEL_FILE.parent / "track_record_fog.json"
+
+
+@pytest.mark.skipif(not WEIGHTS_FILE.exists(), reason="fog_blend_weights.json not shipped")
+def test_live_report_blend(model: fogprob.FogModel, tmp_path: Any) -> None:
+    weights = json.loads(WEIGHTS_FILE.read_text())
+    store = SqliteStore(tmp_path / "s.db")
+    now = datetime(2026, 12, 20, 3, 40, tzinfo=IST)
+    when = datetime(2026, 12, 20, 6, 0, tzinfo=IST)  # lead from 03:40 to 06:00 = 2 h
+    base = fogprob.probability(model, store, "VIJP", when, now, "en")  # Jaipur: climatology
+    assert base is not None and base.method == "climatology"
+    w = fogprob.blend_weight(weights, "VIJP", 2)
+    assert w is not None and 0 < w < 1
+    clim = model.climatology("VIJP", 6)
+    assert clim is not None
+    foggy = fogprob.blend_live(base, model, weights, "VIJP", now.replace(minute=30), 200, now, "en")
+    assert foggy.blend is not None and foggy.blend.leadHours == 2 and foggy.blend.liveBelow550
+    assert foggy.probability == round((1 - w) * clim + w, 4) and foggy.label == "estimate"
+    clear = fogprob.blend_live(base, model, weights, "VIJP", now.replace(minute=30), 3000, now, "en")
+    assert clear.probability == round((1 - w) * clim, 4)
+    stale = fogprob.blend_live(base, model, weights, "VIJP", now.replace(hour=2, minute=0), 200, now, "en")
+    assert stale is base  # a report over an hour old is not blended
+    # Model base: the live report can raise the model figure, never lower it.
+    model_fp = FogProbability(base.hour, 0.05, "model", "forecast", None, "fog-model-1.1", "", "", base.source)
+    raised = fogprob.blend_live(model_fp, model, weights, "VIDP", now.replace(minute=30), 100, now, "en")
+    assert raised.probability > 0.05 and raised.blend is not None and raised.blend.base == "model"
+    kept = fogprob.blend_live(model_fp, model, weights, "VIDP", now.replace(minute=30), 5000, now, "en")
+    assert kept.probability >= 0.05
+
+
+@pytest.mark.skipif(not TRACK_FILE.exists(), reason="track_record_fog.json not shipped")
+def test_fog_track_record_endpoint(make_services: Callable[..., Services]) -> None:
+    raw = json.loads(TRACK_FILE.read_text())
+    s = make_services()
+    object.__setattr__(s.data, "track_record_fog", raw)
+    client = TestClient(create_app(lambda: s))
+    all_ = client.get("/api/v2/track-record/fog").json()
+    assert all_["modelAirports"] == ["VEGY", "VEPT", "VIAR", "VIDP", "VILK"]
+    viar = all_["byAirport"]["VIAR"]
+    assert "hours" not in viar["mornings"][0] and viar["summary"]["skill"]["vsClimatology"] > 0
+    assert isinstance(all_["byAirport"]["VIDP"]["summary"]["skill"], str)  # too few fog mornings: a sentence
+    one = client.get("/api/v2/track-record/fog?airport=vilk").json()
+    assert list(one["byAirport"]) == ["VILK"] and len(one["byAirport"]["VILK"]["mornings"][0]["hours"]) == 12
+    assert client.get("/api/v2/track-record/fog?airport=XXXX").status_code == 404
