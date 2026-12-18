@@ -3,10 +3,6 @@ import { en } from "../src/i18n/strings";
 import "@fontsource-variable/anek-latin/wdth.css";
 import "@fontsource-variable/anek-devanagari/wdth.css";
 import "../src/styles/app.css";
-import "../src/styles/pages/plan.css";
-import "../src/styles/pages/fog.css";
-import "../src/styles/pages/rights.css";
-import "../src/styles/pages/how.css";
 import "../src/styles/pages/v2.css";
 
 // Link previews need absolute URLs; set FOGLINK_SITE_URL to the public origin when deploying.

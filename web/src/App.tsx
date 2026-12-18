@@ -9,11 +9,9 @@ import { Landing } from "./screens/Landing";
 import { TripScreen, type Shown } from "./screens/Trip";
 import type { View } from "./ClientApp";
 import { Nav } from "./components/Nav";
-import type { PageProps } from "./views/types";
-import { PlanPage } from "./views/PlanPage";
-import { FogNowPage } from "./views/FogNowPage";
-import { RightsPage } from "./views/RightsPage";
-import { HowPage } from "./views/HowPage";
+import { FogTonight } from "./v2/FogTonight";
+import { WhatYouCanDo } from "./v2/WhatYouCanDo";
+import { HowV2 } from "./v2/HowV2";
 import { V2Home } from "./v2/V2Home";
 import { Receiver } from "./v2/Receiver";
 import { StationTonight } from "./v2/Station";
@@ -185,17 +183,6 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     focusAnswer();
   };
 
-  // From Pick a flight: put the flight into the trip, replacing a flight on the same route, then open the trip.
-  const useFlight = (leg: Leg) => {
-    const base = readOnly ? null : trip;
-    const legs = [...(base?.legs ?? []).filter((l) => !(l.mode === "flight" && l.from === leg.from && l.to === leg.to)), leg].sort(
-      (a, b) => Date.parse(a.scheduledDep) - Date.parse(b.scheduledDep),
-    );
-    const next: SavedTrip = { legs, transferMinutes: base?.transferMinutes, illustrative: base?.illustrative?.filter((id) => legs.some((l) => l.id === id)) };
-    saveTrip(next);
-    window.location.assign("/");
-  };
-
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const share = async () => {
     if (!trip) return;
@@ -274,16 +261,12 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
           <StationTonight now={now} />
         ) : view === "record" ? (
           <RecordPage />
-        ) : view !== "home" && view !== "receiver" ? (
-          <PageView
-            view={view}
-            props={{
-              now,
-              trip: readOnly ? null : trip,
-              assessment: shown && !readOnly ? { a: shown.a, origin: shown.origin } : undefined,
-              onUseFlight: useFlight,
-            }}
-          />
+        ) : view === "fog" ? (
+          <FogTonight now={now} />
+        ) : view === "rights" ? (
+          <WhatYouCanDo />
+        ) : view === "how" ? (
+          <HowV2 />
         ) : V2 ? (
           <V2Home now={now} />
         ) : trip ? (
@@ -314,10 +297,3 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
 
 /** The whole-trip screens own the home route. */
 const V2 = true;
-
-function PageView({ view, props }: { view: Exclude<View, "home" | "station" | "record" | "receiver">; props: PageProps }) {
-  if (view === "plan") return <PlanPage {...props} />;
-  if (view === "fog") return <FogNowPage {...props} />;
-  if (view === "rights") return <RightsPage {...props} />;
-  return <HowPage {...props} />;
-}

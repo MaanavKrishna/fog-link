@@ -1138,3 +1138,40 @@ h2[tabindex="-1"]:focus {
 .combo-list li[aria-selected="true"] { background: color-mix(in srgb, var(--board) 22%, transparent); }
 .combo-sub { color: var(--ink-2); font-weight: 500; }
 .combo-note { grid-column: 2; font-size: var(--t-13); color: var(--ink-2); }
+
+/* ---------- fog tonight, what you can do ---------- */
+.ft-list { list-style: none; display: grid; gap: var(--s-2); }
+.ft-city { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); border-left: 4px solid var(--rule-strong); border-radius: var(--r-field); background: var(--chip-bg); }
+.ft-fog, .ft-mist { border-left-color: var(--sodium); }
+.ft-dense { border-left-color: var(--sodium); box-shadow: inset 6px 0 18px -10px var(--sodium); }
+.ft-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; }
+.ft-name { font-size: var(--t-20); font-weight: 650; }
+.ft-now { font-size: var(--t-17); }
+.ft-now .time { font-size: var(--t-20); }
+.ft-sub { font-size: var(--t-15); color: var(--ink-2); }
+.ft-more summary { min-height: 40px; display: flex; align-items: center; cursor: pointer; font-size: var(--t-15); font-weight: 600; color: var(--clear); }
+.ft-more { font-size: var(--t-15); }
+.wycd { gap: var(--s-6); }
+.wy-group { display: grid; gap: var(--s-3); }
+.wy-h { font-size: var(--t-20); font-weight: 650; }
+.wy-card { display: grid; gap: var(--s-1); padding: var(--s-3) var(--s-4); border: 1px solid var(--rule); border-radius: var(--r-field); background: var(--chip-bg); }
+.wy-when { font-size: var(--t-15); color: var(--ink-2); font-weight: 600; }
+.wy-note { font-size: var(--t-15); font-weight: 600; color: var(--leave-ink); }
+.wy-unsettled { font-size: var(--t-15); color: var(--tight-text); font-weight: 600; }
+.wy-src { font-size: var(--t-13); color: var(--ink-2); }
+.wy-src a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.wy-quote { margin: 0; font-size: var(--t-13); color: var(--ink-2); font-style: italic; }
+.how2 { gap: var(--s-6); }
+.how2-s { display: grid; gap: var(--s-2); max-width: 40rem; }
+.how2-s h2 { font-size: var(--t-20); font-weight: 650; }
+.how2-steps { padding-left: 1.4em; display: grid; gap: var(--s-2); }
+.how2-labels { display: grid; gap: var(--s-2); }
+.how2-labels div { display: grid; grid-template-columns: 8.5rem 1fr; gap: var(--s-3); align-items: baseline; }
+.how2-labels dd { margin: 0; }
+.how2-gap { padding: var(--s-3) var(--s-4); border: 1.5px dashed var(--rule-strong); border-radius: var(--r-field); }
+.how2-s .textbtn { justify-self: start; }
+.wy-ent { font-size: var(--t-17); font-weight: 640; line-height: 1.35; }
+.wy-why summary { cursor: pointer; font-size: var(--t-15); font-weight: 600; color: var(--clear); min-height: 36px; display: flex; align-items: center; }
+.wy-why p { font-size: var(--t-15); color: var(--ink-2); }
+.how2-steps { list-style: decimal; }
+.how2-steps li::marker { color: var(--leave-ink); font-weight: 700; }

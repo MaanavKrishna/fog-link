@@ -62,12 +62,11 @@ The home route is the whole-trip flow, on the `/api/v2` contract:
 
 ## Pages
 
-`/` whole trip, `/station` Station tonight, `/record` Track record, `/fog` Fog now, `/plan` Pick a flight, `/rights` Your rights, `/how` How it works,
-`/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` receiver view. `/plan` (Pick a flight) still works
-but is no longer in the menu; the v1 landing and trip screens in `src/screens/` are no longer on the home route. Each secondary page is
-`src/views/<Name>Page.tsx` with its strings in `src/i18n/pages/<name>.ts` ({ en, hi }) and styles in
-`src/styles/pages/<name>.css`. Share image: `public/share.png` (set `FOGLINK_SITE_URL` to the public origin so link
-previews get absolute URLs).
+`/` whole trip, `/fog` Fog tonight (every city in the fog belt, thickest first), `/station` Station tonight,
+`/record` Track record, `/rights` What you can do (options in the order they help, each rule with its source, tied
+to the saved trip), `/how` How it works, `/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` receiver
+view. Pick a flight was removed. Page code is in `src/v2/`, strings in `src/i18n/pages/v2.ts`, styles in
+`src/styles/pages/v2.css`. The v1 landing and trip screens in `src/screens/` are no longer on any route.
 
 ## Layout
 

@@ -8,7 +8,7 @@ const App = dynamic(() => import("./App").then((m) => m.App), {
   loading: () => <div className="app" aria-busy="true" />,
 });
 
-export type View = "home" | "plan" | "fog" | "rights" | "how" | "station" | "record" | "receiver";
+export type View = "home" | "fog" | "rights" | "how" | "station" | "record" | "receiver";
 
 export function ClientApp({ sharedCode, view = "home" }: { sharedCode?: string; view?: View }) {
   return <App sharedCode={sharedCode} view={view} />;
