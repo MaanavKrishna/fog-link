@@ -115,6 +115,7 @@ class TrainWork:
     live_fetched_at: str | None = None
     problem: tuple[str, dict[str, str]] | None = None  # why this leg cannot be timed (reason code, details)
     now: datetime = field(default_factory=utc_now)
+    limit_reset: str | None = None  # when a spent allowance opens again (the live read was refused)
     station_name: Callable[[str, Lang], str] | None = None
 
 
@@ -178,6 +179,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
     notes: list[str] = []
     boarding = date.fromisoformat(leg.date)
     schedule: dict[str, Any] | None = None
+    limit_reset: str | None = None
     problem: tuple[str, dict[str, str]] | None = None
     if deps.rail.configured and not deps.time_left():
         notes.append("out-of-time")
@@ -187,6 +189,9 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
         except (SourceUnavailable, ValueError) as e:
             notes.append(str(e)[:160])
             problem = _source_problem(e)
+            if isinstance(e, BudgetExhausted):
+                notes.append("live-limit")
+                limit_reset = to_ist_iso(next_reset(e.scope))
     halts: list[est.Halt] = []
     name: str | None = None
     label = "schedule"
@@ -256,6 +261,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
                 notes.append(str(e)[:160])
                 if isinstance(e, BudgetExhausted):
                     notes.append("live-limit")
+                    limit_reset = to_ist_iso(next_reset(e.scope))
         # The delay history (usual further loss) is shared for 12 hours by every visitor; on the last call of a
         # visitor's allowance the live read matters more, so the history is skipped then.
         delay_key = deps.rail.delay_read(leg.number)
@@ -269,6 +275,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
             notes.append(str(e)[:160])
     work = TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
     work.now = now
+    work.limit_reset = limit_reset
     work.station_name = _station_namer(deps, halts)
     work.problem = problem if (board is None or alight is None or problem is not None) else None
     if work.problem is None and (board is None or alight is None):
@@ -742,7 +749,14 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
         inputs.insert(0, EstimateInput("schedule", None, "not-started-yet", t(lang, "in.not_started"), "schedule", src))
     if "out-of-time" in w.notes:
         inputs.insert(0, EstimateInput("schedule", None, "no-live-data", t(lang, "in.out_of_time"), "schedule", None))
-    elif (w.schedule_label == "timetable" or "live-limit" in w.notes) and not not_started:
+    elif "live-limit" in w.notes:
+        # The real cause: this visitor's (or today's) train-data allowance, and when it opens again.
+        reset = (w.limit_reset or "")[11:16]
+        inputs = [i for i in inputs if i.reasonCode != "no-live-data"]
+        inputs.insert(
+            0, EstimateInput("schedule", None, "train-data-limit", t(lang, "in.limit", reset=reset), "schedule", None)
+        )
+    elif w.schedule_label == "timetable" and not not_started:
         inputs.insert(
             0, EstimateInput("schedule", None, "timetable-not-live", t(lang, "in.timetable"), "schedule", None)
         )

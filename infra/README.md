@@ -221,6 +221,17 @@ aws dynamodb get-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{
 aws dynamodb get-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{\"S\":\"budget#railradar:$(date -u +%Y-%m)\"}}" --query Item.n.N
 ```
 
+### 7c. Clear today's per-visitor allowance counters (a test address locked out)
+
+Per-visitor counters are `budget#railradar:<UTC date>:<hashed client>` (the hash rotates daily; no address is
+stored). This deletes only those for today, never the day or month totals:
+
+```bash
+TABLE=$(aws cloudformation describe-stacks --region ap-south-1 --stack-name FogLink --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
+PREFIX="budget#railradar:$(date -u +%Y-%m-%d):"
+aws dynamodb scan --region ap-south-1 --table-name "$TABLE" --filter-expression "begins_with(pk, :p)" --expression-attribute-values "{\":p\":{\"S\":\"$PREFIX\"}}" --projection-expression pk --query "Items[].pk.S" --output text | tr '\t' '\n' | while read -r pk; do [ -n "$pk" ] && aws dynamodb delete-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{\"S\":\"$pk\"}}"; done
+```
+
 ### 8. Tear down
 
 ```bash

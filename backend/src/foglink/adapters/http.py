@@ -111,27 +111,38 @@ class Budget:
         return int(self._store.get("budget", self._keys()[0]) or 0)
 
     def spend(self, units: int, client: str | None = None) -> None:
-        """Count `units`, or raise BudgetExhausted. With a client id, that client's daily share is checked first,
-        so one caller cannot use up the day's allowance for everyone. Windows: the day is the UTC calendar day
-        (resets at 00:00 UTC = 05:30 IST), the month the UTC calendar month."""
+        """Count `units` for a call about to be sent, or raise BudgetExhausted. With a client id, that client's daily
+        share is checked first, so one caller cannot use up the day for everyone.
+
+        Each counter is incremented before the check (so two instances racing cannot both slip under a cap) and a
+        refused attempt is taken back off every counter it touched: only calls actually sent are counted, the same
+        event on the client, day and month counters, so a client's count can never exceed the day's. Windows: the
+        UTC calendar day (resets 00:00 UTC = 05:30 IST) and the UTC calendar month."""
         month_key, day_key = self._keys()
+        two_days, forty_days = 2 * 24 * 3600, 40 * 24 * 3600
+        added: list[tuple[str, int]] = []
+
+        def refuse(scope: str, limit: int) -> BudgetExhausted:
+            for key, ttl in added:
+                self._store.incr("budget", key, -units, ttl_seconds=ttl)  # the attempt was not sent: take it back
+            log.warning("budget %s blocked a call: %s limit (%s) reached", self._name, scope, limit)
+            what = "for this client is used up for today" if scope == "client" else "is used up"
+            return BudgetExhausted(f"{self._name} allowance {what}", scope)
+
         if client is not None and self.per_client_daily is not None:
-            mine = self._store.incr("budget", f"{day_key}:{client}", units, ttl_seconds=2 * 24 * 3600)
+            client_key = f"{day_key}:{client}"
+            mine = self._store.incr("budget", client_key, units, ttl_seconds=two_days)
+            added.append((client_key, two_days))
             if mine > self.per_client_daily:
-                log.warning(
-                    "budget %s blocked a call: per-client daily share (%s) used", self._name, self.per_client_daily
-                )
-                raise BudgetExhausted(f"{self._name} allowance for this client is used up for today", "client")
-        day = self._store.incr("budget", day_key, units, ttl_seconds=2 * 24 * 3600)
+                raise refuse("client", self.per_client_daily)
+        day = self._store.incr("budget", day_key, units, ttl_seconds=two_days)
+        added.append((day_key, two_days))
         if day > self.daily:
-            log.warning("budget %s blocked a call: daily total (%s) used", self._name, self.daily)
-            raise BudgetExhausted(
-                f"{self._name} allowance is used up", "day"
-            )  # refused today: the month is not charged
-        month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
+            raise refuse("day", self.daily)
+        month = self._store.incr("budget", month_key, units, ttl_seconds=forty_days)
+        added.append((month_key, forty_days))
         if month > self.monthly:
-            log.warning("budget %s blocked a call: monthly total (%s) used", self._name, self.monthly)
-            raise BudgetExhausted(f"{self._name} allowance is used up", "month")
+            raise refuse("month", self.monthly)
 
     def usage(self) -> dict[str, Any]:
         """Counts for /api/health: no client ids, only totals and limits."""

@@ -25,7 +25,8 @@ CACHE_SECONDS = 600
 # Raised without a code change through FOGLINK_RAILRADAR_MONTHLY / _DAILY (set by infra from CDK context).
 MONTHLY_LIMIT = env_int("FOGLINK_RAILRADAR_MONTHLY", 450)
 DAILY_LIMIT = env_int("FOGLINK_RAILRADAR_DAILY", 40)  # spread the month: one busy day cannot spend it all
-PER_CLIENT_DAILY = 6  # one traveller's trip needs one or two trains, checked a few times
+# The same per-client counter as v2 (one share per visitor and day), so the same limit.
+PER_CLIENT_DAILY = env_int("FOGLINK_RAILRADAR_PER_CLIENT", 20)
 # A train this many minutes behind schedule or more is shown as "delayed".
 DELAYED_FROM_MINUTES = 15
 

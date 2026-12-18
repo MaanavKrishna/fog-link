@@ -210,6 +210,10 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "No leave time is given until the train can be read.",
         "hi": "ट्रेन की जानकारी मिलने तक निकलने का समय नहीं बताया जाएगा।",
     },
+    "in.limit": {
+        "en": "Your train-data allowance for today is used up (it opens again at {reset}); this is from the timetable",
+        "hi": "आज की आपकी ट्रेन डेटा सीमा पूरी हो गई ({reset} पर फिर खुलेगी); यह समय-सारणी से है",
+    },
     "in.not_started": {
         "en": "This train has not started its run yet; times are from the timetable and its usual running",
         "hi": "यह ट्रेन अभी अपनी यात्रा पर नहीं निकली है; समय समय-सारणी और इसके आम चलने से हैं",

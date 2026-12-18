@@ -187,3 +187,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   train has not started its run yet; times are from the timetable and its usual running"), never "could not be read".
 - A cannot-assess spoken summary has no "Best move:" lead-in.
 - Weakest link into an appointment: "reaching <place> by <time>".
+
+## v2.16 (19 Dec 2026)
+- Allowances count only calls actually sent: a refused attempt is taken back off every counter, so a visitor's count
+  never exceeds the day's. The older v1 endpoint uses the same per-visitor limit (20 by default).
+- A leg whose live read was refused by an allowance carries the input reason "train-data-limit" with the reset time
+  ("Your train-data allowance for today is used up (it opens again at 05:30); this is from the timetable").

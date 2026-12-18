@@ -527,7 +527,9 @@ def test_cached_schedule_still_answers_when_the_allowance_is_spent(services: Ser
     services.store.put("budget", f"railradar:{datetime.now(UTC):%Y-%m-%d}", 10_000)
     a = assess(journey(MB_LKO), deps_for(services, "visitor"))
     assert a.recommendedMove.kind != "cannot-assess" and a.leaveHome is not None
-    assert a.legs[0].inputs[0].reasonCode == "timetable-not-live" and "not live" in a.legs[0].inputs[0].text
+    first = a.legs[0].inputs[0]
+    assert first.reasonCode == "train-data-limit" and "allowance for today is used up" in first.text
+    assert "05:30" in first.text and "could not be read" not in first.text
 
 
 def test_cannot_assess_unknown_train(services: Services) -> None:
@@ -601,3 +603,49 @@ def test_hindi_appointment_wording(services: Services) -> None:
     )
     a = assess(j, deps_for(services, None))
     assert a.weakestLink is not None and a.weakestLink.text == "सबसे कमज़ोर कड़ी: 09:30 तक Office पहुँचना।"
+
+
+# ---------- the allowance counts only calls actually sent ----------
+
+
+def _counts(services: Services, client: str) -> tuple[int, int]:
+    from datetime import UTC
+
+    day = f"railradar:{datetime.now(UTC):%Y-%m-%d}"
+    return int(services.store.get("budget", f"{day}:{client}") or 0), int(services.store.get("budget", day) or 0)
+
+
+def test_cached_assessments_cost_nothing(services: Services) -> None:
+    assess(journey(MB_LKO), deps_for(services, "judge"))
+    after_first = _counts(services, "judge")
+    assert after_first == (3, 3)  # schedule, delay history, live: three calls sent
+    for _ in range(10):
+        assess(journey(MB_LKO), deps_for(services, "judge"))  # all from the cache
+    assert _counts(services, "judge") == after_first
+
+
+def test_refused_attempts_do_not_count_and_client_never_exceeds_day(services: Services, tmp_path: Any) -> None:
+    import random
+
+    from foglink.adapters.http import Budget, BudgetExhausted
+    from foglink.store.local import SqliteStore
+
+    store = SqliteStore(tmp_path / "b.db")
+    budget = Budget(store, "railradar", 450, 12, 5)
+    rng = random.Random(3)
+    sent = {"a": 0, "b": 0, "c": 0}
+    for _ in range(200):
+        who = rng.choice(list(sent))
+        try:
+            budget.spend(1, who)
+            sent[who] += 1
+        except BudgetExhausted:
+            pass
+    from datetime import UTC
+
+    day = f"railradar:{datetime.now(UTC):%Y-%m-%d}"
+    counts = {w: int(store.get("budget", f"{day}:{w}") or 0) for w in sent}
+    assert counts == sent  # each client's counter equals the calls it was allowed to send
+    total = int(store.get("budget", day) or 0)
+    assert total == sum(sent.values()) <= 12 and all(c <= total for c in counts.values())
+    assert int(store.get("budget", f"railradar:{datetime.now(UTC):%Y-%m}") or 0) == total
