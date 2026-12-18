@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from foglink import timing
 from foglink.adapters.adsbfi import MIN_BASELINE_DAYS, AdsbFi
 from foglink.adapters.aerodatabox import AeroDataBox
 from foglink.adapters.aviationweather import AviationWeather, RawWeather
@@ -333,7 +334,8 @@ class Services:
 def services_from_env() -> Services:
     store = store_from_env()
     client = make_client()
-    keys = load_keys()
+    with timing.stage("keys"):
+        keys = load_keys()
     return Services(
         data=dataset_from_env(),
         store=store,

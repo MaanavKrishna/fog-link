@@ -28,7 +28,7 @@ from foglink.api.requests import BadRequest
 from foglink.engine.contract import Lang, Leg, LegStatus, to_json
 from foglink.engine.timeutil import IST, parse_iso
 from foglink.service import NotFound, Services
-from foglink.v2 import fogprob, track
+from foglink.v2 import fogprob, search, track
 from foglink.v2 import service as v2
 from foglink.v2.assess import Deps
 from foglink.v2.model import VoiceJob
@@ -47,6 +47,16 @@ def rail_for(services: Services) -> RailRadarData:
         cached = RailRadarData(trains._client, services.store, trains._key)
         object.__setattr__(services, "_rail_v2", cached)
     return cached
+
+
+def station_index(services: Services) -> search.StationIndex:
+    """Built once per Services from stations.json and the code aliases; station search never calls RailRadar."""
+    if not hasattr(services, "_station_index"):
+        object.__setattr__(
+            services, "_station_index", search.StationIndex(services.data.stations, services.data.station_aliases)
+        )
+    found: search.StationIndex = services._station_index  # type: ignore[attr-defined]
+    return found
 
 
 def model_for(services: Services) -> fogprob.FogModel | None:
@@ -323,11 +333,12 @@ def register_v2(
     def search_stations(
         request: Request, q: Annotated[str, Query(max_length=60)], lang: LangQuery = "en"
     ) -> JSONResponse:
-        return JSONResponse(to_json(v2.search_stations(rail_for(services()), q, lang, _client(request))))
+        return JSONResponse(to_json(station_index(services()).search(q)))
 
     @app.get("/api/v2/search/trains")
     def search_trains(request: Request, q: Annotated[str, Query(max_length=60)]) -> JSONResponse:
-        return JSONResponse(to_json(v2.search_trains(rail_for(services()), q, _client(request))))
+        s = services()
+        return JSONResponse(to_json(search.search_trains(rail_for(s), s.store, q, _client(request))))
 
     @app.get("/api/v2/alternatives")
     def alternatives(

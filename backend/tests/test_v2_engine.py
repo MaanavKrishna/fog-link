@@ -257,9 +257,11 @@ def test_api_assess_board_search_share(services: Services) -> None:
     assert client.get("/api/v2/stations/LKO/board?hours=5").status_code == 400
 
     hits = client.get("/api/v2/search/stations?q=lucknow&lang=hi").json()
-    assert hits[0]["code"] == "LKO" and hits[0]["nameHi"]
+    assert {"LKO", "LJN"} <= {h["code"] for h in hits[:3]}  # from our stations.json, never RailRadar
+    assert all(h["name"].isascii() for h in hits)  # English name always; nameHi alongside when known
+    # The train was read during the assessment above, so search knows it without a call.
     trains = client.get("/api/v2/search/trains?q=12230").json()
-    assert trains[0]["number"] == "12230" and trains[0]["from"] == "NDLS"
+    assert trains[0]["number"] == "12230" and trains[0]["name"] == "Lucknow Mail" and trains[0]["from"] == "NDLS"
 
     code = client.post("/api/v2/share", json=body).json()["code"]
     view = client.get(f"/api/v2/share/{code}?travel=45&lang=hi")

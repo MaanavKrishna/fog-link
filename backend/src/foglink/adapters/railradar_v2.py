@@ -8,6 +8,7 @@ and search 7 days. Never called: lookup/*/ntes, reservation, seat, fare or PNR e
 
 from __future__ import annotations
 
+import contextvars
 import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -112,7 +113,10 @@ class RailRadarData:
         if not todo:
             return
         with ThreadPoolExecutor(max_workers=len(todo)) as pool:
-            futures = [pool.submit(self._http, path, params) for _, _, _, path, params in todo]
+            # Each thread runs in a copy of this request's context, so its call is timed with the request.
+            futures = [
+                pool.submit(contextvars.copy_context().run, self._http, path, params) for _, _, _, path, params in todo
+            ]
         fetched_at = datetime.now(UTC).isoformat(timespec="seconds")
         for (namespace, key, ttl, _, _), future in zip(todo, futures, strict=True):
             try:

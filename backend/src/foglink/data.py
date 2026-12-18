@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from dataclasses import dataclass, fields
 from functools import cached_property
 from pathlib import Path
@@ -109,7 +110,11 @@ class DataSet:
 
     @cached_property
     def stations(self) -> dict[str, Station]:
+        from foglink import timing
+
+        started = time.perf_counter()
         rows = self._load("stations")
+        timing.add("stations.json", time.perf_counter() - started)
         try:
             return {s.code: s for s in (_station(r) for r in rows)}
         except (TypeError, KeyError, AttributeError):  # an unexpected row: the strict, slower decoder says where

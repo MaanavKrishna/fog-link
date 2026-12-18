@@ -16,6 +16,7 @@ import { textModelStatements } from "./bedrock";
 import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
 import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS, WEBPUSH_KEY_PARAMETERS } from "./parameters";
 import { addMediaBucket, addNightWatch, grantMedia, grantNightWatchControl } from "./v2";
+import * as cr from "aws-cdk-lib/custom-resources";
 import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchResources } from "./watch";
 
 export interface FogLinkConfig {
@@ -369,6 +370,18 @@ export class FogLinkStack extends Stack {
     // Keep one API container warm so a judge's first click is not a cold start. The handler loads keys, data and
     // the parser index and makes no RailRadar or AeroDataBox call (backend/src/foglink/api/lambda_handler.py).
     schedule("warm", apiFn, "rate(5 minutes)", { attempts: 0, maxAgeSeconds: 60 }, true, { "foglink-warm": true });
+    // ...and once at the end of every deployment, so the first visitor after a deploy is not the cold start.
+    // The call runs on each deploy and may only invoke the API function.
+    const warmOnDeploy = new cr.AwsCustomResource(this, "WarmOnDeploy", {
+      onCreate: warmCall(apiFn),
+      onUpdate: warmCall(apiFn),
+      policy: cr.AwsCustomResourcePolicy.fromStatements([
+        new iam.PolicyStatement({ actions: ["lambda:InvokeFunction"], resources: [apiFn.functionArn] }),
+      ]),
+      installLatestAwsSdk: false,
+      timeout: Duration.minutes(2),
+    });
+    warmOnDeploy.node.addDependency(apiFn);
 
     // ---------- cost and error alarms ----------
     if (config.alertEmail) {
@@ -479,4 +492,20 @@ export class FogLinkStack extends Stack {
       new CfnOutput(this, "WatchMailConfigurationSetName", { value: watch.configurationSet.configurationSetName });
     }
   }
+}
+
+
+/** Invoke the API function with the warm-up event; asynchronous, so a slow start never fails the deployment. */
+function warmCall(fn: lambda.Function): cr.AwsSdkCall {
+  return {
+    service: "Lambda",
+    action: "invoke",
+    parameters: {
+      FunctionName: fn.functionName,
+      InvocationType: "Event",
+      Payload: JSON.stringify({ "foglink-warm": true }),
+    },
+    // A new id on every synth makes CloudFormation run the call on every deployment.
+    physicalResourceId: cr.PhysicalResourceId.of(`warm-${Date.now()}`),
+  };
 }

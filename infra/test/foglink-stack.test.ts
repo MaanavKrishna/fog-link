@@ -37,7 +37,9 @@ function statements(template: Template): Statement[] {
 const asList = (a: string | string[]): string[] => (Array.isArray(a) ? a : [a]);
 
 /** CDK's own provider that empties the media bucket on stack delete (autoDeleteObjects). */
-const AUTO_DELETE = /^CustomS3AutoDeleteObjectsCustomResourceProvider/;
+// CDK's own providers: the bucket auto-delete provider and the AwsCustomResource that warms the API on deploy. Both
+// use the basic execution managed policy; their only data permissions are tested on their own.
+const AUTO_DELETE = /^(CustomS3AutoDeleteObjectsCustomResourceProvider|AWS679f53fac002430cb0da5b7982bd2287)/;
 
 /** Statements of every IAM policy attached to the role of the function whose logical id starts with prefix. */
 function functionStatements(t: Template, prefix: string): Statement[] {
@@ -219,7 +221,7 @@ test("watch: no watch resources by default", () => {
   t.resourceCountIs("AWS::Scheduler::ScheduleGroup", 0);
   t.resourceCountIs("AWS::SES::ConfigurationSet", 0);
   t.resourceCountIs("AWS::DynamoDB::GlobalTable", 1);
-  t.resourceCountIs("AWS::Lambda::Function", 5); // four functions and CDK's bucket auto-delete provider
+  t.resourceCountIs("AWS::Lambda::Function", 6); // four functions, CDK's auto-delete and warm-up providers
   t.resourceCountIs("AWS::CloudWatch::Alarm", 4);
   const all = statements(t);
   assert.equal(byText(all, /ses:|scheduler:|iam:PassRole|watch-key/).length, 0);
@@ -647,4 +649,19 @@ test("RailRadar allowances come from context, on the API and the night watch onl
   const vars = (withEnv[0][1] as any).Properties.Environment.Variables;
   assert.equal(vars.FOGLINK_RAILRADAR_MONTHLY, "9000");
   assert.equal(vars.FOGLINK_RAILRADAR_PER_CLIENT, "60");
+});
+
+
+test("warm-up on deploy: invokes only the API function with the warm event, asynchronously", () => {
+  const t = synth();
+  const res = Object.values(t.findResources("Custom::AWS")) as any[];
+  assert.equal(res.length, 1);
+  const create = JSON.stringify(res[0].Properties.Create);
+  assert.match(create, /\\"action\\":\\"invoke\\"/);
+  assert.match(create, /foglink-warm/);
+  assert.match(create, /Event/);
+  const invoke = statements(t).filter((s) => asList(s.Action).includes("lambda:InvokeFunction"));
+  const fromCustom = invoke.filter((s) => JSON.stringify(s.Resource).includes("ApiFunction"));
+  assert.ok(fromCustom.length >= 1);
+  for (const s of fromCustom) assert.doesNotMatch(JSON.stringify(s.Resource), /\*/);
 });

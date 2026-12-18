@@ -20,7 +20,7 @@ _http = Mangum(app, lifespan="off")
 
 
 def warm() -> dict[str, Any]:
-    from foglink.api.v2 import model_for
+    from foglink.api.v2 import model_for, station_index
     from foglink.v2.parse import parse_text
 
     started = time.perf_counter()
@@ -28,6 +28,7 @@ def warm() -> dict[str, Any]:
     data = services.data
     _ = (data.stations, data.airports, data.climatology, data.rules, data.fog_blend_weights)
     model_for(services)
+    station_index(services)
     parse_text("12230 MB to LKO", date(2026, 12, 19), data.stations, data.airports)  # builds the place index
     return {"warm": True, "stations": len(data.stations), "seconds": round(time.perf_counter() - started, 3)}
 

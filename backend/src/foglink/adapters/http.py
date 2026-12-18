@@ -33,10 +33,25 @@ def make_client(transport: httpx.BaseTransport | None = None, headers: dict[str,
         timeout=TIMEOUT,
         transport=transport,
         follow_redirects=True,
+        event_hooks={"request": [_mark_start], "response": [_record_call]},
     )
 
 
 ERROR_TTL_SECONDS = 300
+
+
+def _mark_start(request: httpx.Request) -> None:
+    request.extensions["foglink_started"] = time.perf_counter()
+
+
+def _record_call(response: httpx.Response) -> None:
+    """Time to the response headers of each outside call, for the slow-request log (no query string: no data)."""
+    from foglink import timing
+
+    started = response.request.extensions.get("foglink_started")
+    if isinstance(started, float):
+        url = response.request.url
+        timing.add(f"call {url.host}{url.path[:40]} {response.status_code}", time.perf_counter() - started)
 
 
 def cached[T](store: Store, namespace: str, key: str, ttl_seconds: int, fetch: Callable[[], T]) -> tuple[T, str]:

@@ -105,6 +105,10 @@ class FlightLegInput:
     to: str
     date: str
     kind: Literal["flight"] = "flight"
+    fromName: str | None = opt()
+    toName: str | None = opt()
+    fromNameHi: str | None = opt()
+    toNameHi: str | None = opt()
     scheduledDep: str | None = opt()
     scheduledArr: str | None = opt()
 
@@ -535,8 +539,10 @@ class BoardTrain:
     expectedDep: str | None
     delayMinutes: int | None
     state: Literal["on-time", "delayed", "cancelled", "arrived", "departed", "unknown"]
-    name: str | None = opt()
+    name: str | None = opt()  # as RailRadar gives it: English only
     platform: str | None = opt()
+    scheduledArrAt: str | None = opt()  # full ISO times (+05:30): no client has to guess the date
+    scheduledDepAt: str | None = opt()
 
 
 @dataclass

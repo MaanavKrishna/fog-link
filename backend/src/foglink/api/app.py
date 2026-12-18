@@ -7,8 +7,10 @@ Request bodies are decoded strictly with the same contract types and checked by 
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+import time
 from collections.abc import Callable
 from datetime import date
 from functools import lru_cache
@@ -20,6 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from foglink import timing
 from foglink.adapters.http import SourceUnavailable
 from foglink.api import requests as req
 from foglink.api.guard import GuardMiddleware, RateLimiter
@@ -104,6 +107,25 @@ def create_app(
         allow_headers=["Content-Type", "X-Watch-Token"],
         max_age=600,
     )
+
+    @app.middleware("http")
+    async def slow_requests(request: Request, call_next: Any) -> Any:
+        stages = timing.begin()
+        started = time.perf_counter()
+        response = await call_next(request)
+        took = time.perf_counter() - started
+        if took > timing.SLOW_SECONDS:
+            log.info(
+                json.dumps(
+                    {
+                        "slow": request.url.path,
+                        "seconds": round(took, 2),
+                        "sinceStart": round(started - timing.IMPORTED_AT, 1),
+                        "stages": [[name, round(sec, 3)] for name, sec in stages],
+                    }
+                )
+            )
+        return response
 
     @app.exception_handler(NotFound)
     async def not_found(_: Request, e: NotFound) -> JSONResponse:

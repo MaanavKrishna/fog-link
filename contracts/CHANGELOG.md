@@ -160,3 +160,13 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 ## v2.11 (19 Dec 2026)
 - `TrainLegInput.fromNameHi?`, `toNameHi?`. When the server changes a station code (same-city fit, renamed code), the
   names change with it; a name sent with an old code is dropped.
+
+## v2.12 (19 Dec 2026): search apart from the assessment allowance
+- `GET /v2/search/stations` answers from stations.json (codes, English and Hindi names, old-code aliases), never
+  RailRadar; `name` is always English with `nameHi` alongside, whatever `lang`.
+- `GET /v2/search/trains` answers from trains already known; only an exact unknown 5-digit number calls RailRadar,
+  on its own search allowance (`railradar-search`: 50 a month, 15 a day, 3 per visitor), never the assessment one.
+- `FlightLegInput.fromName?`, `toName?`, `fromNameHi?`, `toNameHi?` (train legs have them since v2.11), echoed back.
+- `StationBoard.trains[].scheduledArrAt?` / `scheduledDepAt?` as full ISO times; train names are English only.
+- A request slower than 3 s logs its stages (start-up, keys, stations.json, each outside call) at INFO; the API is
+  warmed once at the end of every deployment.

@@ -419,6 +419,10 @@ export interface FlightLegInput {
   number: string; // "6E 2135"
   from: string; // IATA
   to: string;
+  fromName?: string; // v2.12: names kept from the editor and echoed back
+  toName?: string;
+  fromNameHi?: string;
+  toNameHi?: string;
   date: string; // YYYY-MM-DD local departure date
   scheduledDep?: string;
   scheduledArr?: string;
@@ -815,7 +819,10 @@ export interface StationBoard {
     delayMinutes: number | null;
     state: "on-time" | "delayed" | "cancelled" | "arrived" | "departed" | "unknown";
     platform?: string;
-  }[];
+    /** v2.12: the scheduled times as full ISO (+05:30); `scheduledArr`/`scheduledDep` stay "HH:MM". */
+    scheduledArrAt?: string;
+    scheduledDepAt?: string;
+  }[]; // train names are as RailRadar gives them: English only
   lateCount: number; // delay >= 15 min
   worstDelayMinutes: number | null;
   fetchedAt: string;
@@ -824,6 +831,8 @@ export interface StationBoard {
   sources?: SourceRef[]; // v2.7: every credit to print, including OpenStreetMap when a Hindi station name is shown
 }
 
+/** v2.12: from our own stations.json (never RailRadar): `name` is always English, `nameHi` when known, whatever the
+ *  asked language. Old codes (ALD, MGS) find their current station. */
 export interface StationHit {
   code: string;
   name: string;
@@ -831,6 +840,8 @@ export interface StationHit {
   label: Label;
 }
 
+/** v2.12: from trains already known here; only an exact unknown 5-digit number is looked up, on a separate small
+ *  search allowance, so typing never uses up the assessment allowance. Names are English. */
 export interface TrainHit {
   number: string;
   name: string;

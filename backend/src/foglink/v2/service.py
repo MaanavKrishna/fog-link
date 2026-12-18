@@ -29,10 +29,8 @@ from foglink.v2.model import (
     ParseResult,
     ReceiverView,
     StationBoard,
-    StationHit,
     TimeRange,
     TrainAlternative,
-    TrainHit,
     TrainLegInput,
 )
 from foglink.v2.stations import OUR_ALIASES, current_code, nearby_on_route
@@ -148,6 +146,24 @@ def _osm(stations: Mapping[str, Station] | None, code: str) -> SourceRef | None:
     )
 
 
+def _board_time(start: Any, hhmm: Any, day: Any, stop: dict[str, Any], arrival: bool) -> str | None:
+    """A board's "23:35" as a full IST time: the run's start date plus the stop's day. An arrival later on the
+    clock than the departure, with only one day given, was the evening before (a halt across midnight)."""
+    if not isinstance(start, str) or not isinstance(hhmm, str) or not re.fullmatch(r"\d{2}:\d{2}", hhmm):
+        return None
+    try:
+        first = date.fromisoformat(start)
+    except ValueError:
+        return None
+    n = day if isinstance(day, int) else stop.get("day")
+    if not isinstance(n, int):
+        return None
+    if arrival and not isinstance(day, int) and isinstance(stop.get("departure"), str) and hhmm > stop["departure"]:
+        n -= 1
+    h, m = (int(x) for x in hhmm.split(":"))
+    return to_ist_iso(datetime(first.year, first.month, first.day, h, m, tzinfo=IST) + timedelta(days=n - 1))
+
+
 def station_board(
     rail: RailRadarData,
     code: str,
@@ -190,6 +206,12 @@ def station_board(
                 state=state,  # type: ignore[arg-type]
                 name=tr.get("name"),
                 platform=stop.get("platform"),
+                scheduledArrAt=_board_time(
+                    live.get("startDate"), stop.get("arrival"), stop.get("arrivalDay"), stop, True
+                ),
+                scheduledDepAt=_board_time(
+                    live.get("startDate"), stop.get("departure"), stop.get("departureDay"), stop, False
+                ),
             )
         )
     delays = [x.delayMinutes for x in trains if x.delayMinutes is not None and x.state != "cancelled"]
@@ -212,29 +234,6 @@ def station_board(
 
 
 # ---------- search ----------
-
-
-def search_stations(rail: RailRadarData, q: str, lang: Lang, client: str | None) -> list[StationHit]:
-    try:
-        rows, _ = rail.search_stations(q, lang, client)
-    except ValueError as e:
-        raise BadRequest(str(e)) from e
-    out = []
-    for r in rows or []:
-        name = str(r.get("name", ""))
-        out.append(StationHit(str(r.get("code", "")), name, "live", nameHi=name if lang == "hi" else None))
-    return out
-
-
-def search_trains(rail: RailRadarData, q: str, client: str | None) -> list[TrainHit]:
-    try:
-        rows, _ = rail.search_trains(q, client)
-    except ValueError as e:
-        raise BadRequest(str(e)) from e
-    return [
-        TrainHit(str(r.get("number", "")), str(r.get("name", "")), "live", from_=r.get("source"), to=r.get("dest"))
-        for r in rows or []
-    ]
 
 
 # ---------- alternatives ----------

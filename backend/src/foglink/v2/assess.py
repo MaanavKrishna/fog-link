@@ -67,6 +67,7 @@ from foglink.v2.routefog import (
     supersede,
     worst,
 )
+from foglink.v2.search import remember_trains
 from foglink.v2.stations import nearby_on_route
 from foglink.v2.text import duration, t
 
@@ -195,6 +196,18 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
         halts = est.halts_from_schedule(schedule, start)
         name = (schedule.get("train") or {}).get("name")
         label = "live"
+        train = schedule.get("train") or {}
+        remember_trains(
+            deps.store,
+            [
+                {
+                    "number": leg.number,
+                    "name": name or "",
+                    "from": (train.get("source") or {}).get("code"),
+                    "to": (train.get("destination") or {}).get("code"),
+                }
+            ],
+        )
         run_days = [str(d).lower()[:3] for d in (schedule.get("train") or {}).get("runDays") or []]
         if found is not None and run_days and DAY_NAMES[start.weekday()] not in run_days:
             problem = ("train-does-not-run-that-day", {"runDays": ",".join(run_days)})
