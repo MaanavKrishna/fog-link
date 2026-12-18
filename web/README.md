@@ -79,36 +79,31 @@ view. Page code is in `src/v2/`, strings in `src/i18n/pages/v2.ts`, styles in
 - The security headers allow the microphone for this site only (`microphone=(self)`) and audio from the API origin
   (`media-src`); without both, hold to speak and the spoken answer fail silently.
 
-- All times display in IST regardless of the device zone (`formatIST`), because tickets are in IST.
-- Verdicts always carry a shape (circle, triangle, square with a cross) and words as well as a colour.
+- All times display in IST regardless of the device zone, because tickets are in IST.
+- Verdicts always carry a shape (circle, diamond, triangle) and words as well as a colour.
 - The scene's SVG uses `preserveAspectRatio="xMidYMax slice"`, so tall containers crop its sides: keep the vanishing
   point near the middle (x 500 of 1000) and lamp rows within about ±0.75 lateral units.
-- Fog points cover the hour from their start; a time past the last point has no forecast and says so.
 - Sheets use `<dialog>` with `@starting-style` transitions; a screenshot taken right after opening can catch the
   slide. Wait about a second.
-- `next dev` would write `AGENTS.md` for coding tools; `agentRules: false` in `next.config.ts` stops it, and it is
-  ignored. The dev indicator is off (`devIndicators: false`).
-- `POST /trip/assess` can take about 8 seconds live (fresh forecasts); the loading state says so.
-- Example trips use illustrative times; see `CONTRACT-REQUESTS.md`.
+- `next dev` would write an extra rules file (`AGENTS.md`) into the project; `agentRules: false` in `next.config.ts`
+  stops it, and the file is ignored. The dev indicator is off (`devIndicators: false`).
 - The interactive app renders in the browser only (`src/ClientApp.tsx`, `ssr: false`), so theme, language, saved
-  trip and clock never cause hydration mismatches. The server renders the frame and, for `/t/<code>` share links,
-  the page title and description (it asks the backend for the verdict with a 6 s timeout and omits it on failure).
-- Old `#trip=` links still open.
+  trip and clock never cause hydration mismatches. The server renders the frame and, for `/t/<code>` receiver links,
+  the link preview's title (it asks the API for the receiver view with a 5 s timeout and drops the times on failure).
 
 ## Security and privacy
 
-- `/t/<code>` share codes are treated as hostile: at most 1500 characters, base64url only, every field checked
-  against a strict shape (`decodeTrip` in `src/lib/trip.ts`); anything else gets a plain "link does not work"
-  page that echoes nothing back.
+- `/t/<code>` receiver codes must match `[A-Za-z0-9_-]{4,32}`; anything else gets a plain "link does not work"
+  page that echoes nothing back and never reaches the API.
 - Headers from `next.config.ts`: Content-Security-Policy (`script-src 'self' 'unsafe-inline'` because Next's
   hand-over scripts and the theme boot script are inline; no `unsafe-eval` in production; `connect-src` is
   `'self'` plus the `NEXT_PUBLIC_API_BASE` origin; `frame-ancestors 'none'`), `X-Content-Type-Options`,
   `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`; `X-Powered-By` off.
 - The only `dangerouslySetInnerHTML` is the static theme boot script in `app/layout.tsx`.
 - A pasted ticket has PNR, booking references, phone numbers and email addresses removed on the device
-  (`src/lib/privacy.ts`) before the parse request. Share links and local storage hold only mode, number,
-  station or airport codes and times. The interface says so under the paste box.
-- External links go through `SourceLink`: http(s) only, `rel="noopener noreferrer"`.
+  (`src/lib/privacy.ts`) before the parse request. Local storage holds only the trip's numbers, stations, dates and
+  times; a receiver link carries only a short code.
+- External links open with `rel="noreferrer"`.
 - `NEXT_PUBLIC_API_BASE` is the only public variable and holds no secret. `FOGLINK_PREVIEW_SECRET` (server only,
   same value as the backend's) is sent as `x-foglink-preview` on link-preview calls so they get their own rate
   budget. `pnpm audit --prod`: no known
