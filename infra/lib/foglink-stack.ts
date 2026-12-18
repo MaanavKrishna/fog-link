@@ -14,7 +14,8 @@ import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import type { Construct } from "constructs";
 import { textModelStatements } from "./bedrock";
 import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
-import { SOURCE_KEY_PARAMETERS } from "./parameters";
+import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS, WEBPUSH_KEY_PARAMETERS } from "./parameters";
+import { addMediaBucket, addNightWatch, grantMedia, grantNightWatchControl } from "./v2";
 import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchResources } from "./watch";
 
 export interface FogLinkConfig {
@@ -40,7 +41,11 @@ export interface FogLinkConfig {
   readonly watchEnabled?: boolean;
   /** Required when watchEnabled: see lib/watch.ts. */
   readonly watch?: Partial<WatchConfig>;
+  /** VAPID subject (a mailto: or https: URL) the night watch puts in web push requests. */
+  readonly vapidSubject?: string;
 }
+
+export const DEFAULT_VAPID_SUBJECT = "mailto:alerts@example.invalid";
 
 /** HTTP API default-route throttle. See README "Limits" for why these numbers. */
 export const API_THROTTLE = { rateLimit: 25, burstLimit: 50 };
@@ -113,15 +118,20 @@ export class FogLinkStack extends Stack {
       });
     };
 
+    // ---------- media bucket (voice clips, transcripts, spoken answers) ----------
+    const mediaBucket = addMediaBucket(this);
+
     const apiEnv: Record<string, string> = {
       FOGLINK_SSM_PREFIX: config.ssmPrefix,
-      // Exactly the parameters the role may read (see grantApiKeys); the backend requests only these.
-      FOGLINK_SSM_PARAMETERS: SOURCE_KEY_PARAMETERS.join(","),
+      // Exactly the parameters the role may read (ReadApiKeys, ReadWebPushKey, and ReadWatchKeys with the watch);
+      // the backend requests only these. Set again below once the watch is known.
+      FOGLINK_SSM_PARAMETERS: [...SOURCE_KEY_PARAMETERS, ...WEBPUSH_KEY_PARAMETERS].join(","),
       FOGLINK_CORS_ORIGINS: config.corsOrigins.join(","),
       // The API serves the pulse only for the airports the pulse job polls.
       FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
       // No interactive API docs on the public endpoint.
       FOGLINK_DOCS: "0",
+      FOGLINK_MEDIA_BUCKET: mediaBucket.bucketName,
     };
     if (config.bedrockModelId) apiEnv.BEDROCK_MODEL_ID = config.bedrockModelId;
 
@@ -148,6 +158,20 @@ export class FogLinkStack extends Stack {
       description: "Fog Link job: one adsb.fi snapshot a minute",
     });
 
+    // Night watch check: one re-check of one watched trip, called by the NightWatch state machine.
+    const nightWatchCheckFn = makeFunction("NightWatchCheck", "foglink.v2.nightwatch.check_handler", {
+      memoryMB: 512,
+      timeout: Duration.seconds(60),
+      env: {
+        FOGLINK_SSM_PREFIX: config.ssmPrefix,
+        FOGLINK_SSM_PARAMETERS: [...SOURCE_KEY_PARAMETERS, ...WEBPUSH_KEY_PARAMETERS].join(","),
+        FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
+        FOGLINK_MEDIA_BUCKET: mediaBucket.bucketName,
+        FOGLINK_VAPID_SUBJECT: config.vapidSubject ?? DEFAULT_VAPID_SUBJECT,
+      },
+      description: "Fog Link night watch: re-check one watched trip and push what changed",
+    });
+
     // Jobs run again on the next tick, so Lambda's own async retries are off.
     for (const fn of [weatherFn, pulseFn]) {
       fn.configureAsyncInvoke({ retryAttempts: 0, maxEventAge: Duration.minutes(2) });
@@ -155,8 +179,12 @@ export class FogLinkStack extends Stack {
 
     // ---------- least-privilege permissions ----------
     // The store uses GetItem, PutItem and UpdateItem only (backend/src/foglink/store/dynamo.py).
-    for (const fn of [apiFn, weatherFn, pulseFn]) {
+    // The API and the night watch check also delete (the store's delete(): night watches and v2 records).
+    for (const fn of [weatherFn, pulseFn]) {
       table.grant(fn, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem");
+    }
+    for (const fn of [apiFn, nightWatchCheckFn]) {
+      table.grant(fn, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem");
     }
 
     // Only the API reads the two keys (backend/src/foglink/secrets.py). Parameters are created out of band.
@@ -182,6 +210,25 @@ export class FogLinkStack extends Stack {
       }
     };
     grantApiKeys(apiFn);
+    grantApiKeys(nightWatchCheckFn);
+
+    // Web push VAPID key: the API (subscribe, test push) and the night watch check (sends the pushes).
+    const webPushKeyArns = WEBPUSH_KEY_PARAMETERS.map(
+      (name) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${prefix}/${name}`,
+    );
+    for (const fn of [apiFn, nightWatchCheckFn]) {
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({ sid: "ReadWebPushKey", actions: ["ssm:GetParameters"], resources: webPushKeyArns }),
+      );
+    }
+
+    // Documents, speech, transcription and the media objects: the API only.
+    grantMedia(this, apiFn, mediaBucket);
+
+    // ---------- night watch (Step Functions) ----------
+    const nightWatch = addNightWatch(this, nightWatchCheckFn);
+    apiFn.addEnvironment("FOGLINK_NIGHTWATCH_ARN", nightWatch.stateMachine.stateMachineArn);
+    grantNightWatchControl(apiFn, nightWatch);
 
     // Only the API may call the text model, and only that one model.
     if (config.bedrockModelId) {
@@ -215,6 +262,11 @@ export class FogLinkStack extends Stack {
         grantApiKeys,
       });
     }
+    // addWatch sets the API's list to the source and watch keys; the API also reads the web push key.
+    apiFn.addEnvironment(
+      "FOGLINK_SSM_PARAMETERS",
+      [...SOURCE_KEY_PARAMETERS, ...(watch ? WATCH_KEY_PARAMETERS : []), ...WEBPUSH_KEY_PARAMETERS].join(","),
+    );
 
     // ---------- HTTP API ----------
     const api = new apigw.HttpApi(this, "HttpApi", {
@@ -335,6 +387,14 @@ export class FogLinkStack extends Stack {
         });
         alarm.addAlarmAction(new cwActions.SnsAction(topic));
       }
+      new cloudwatch.Alarm(this, "NightWatchFailed", {
+        alarmDescription: "Night watch: one or more executions failed in an hour",
+        metric: nightWatch.stateMachine.metricFailed({ period: Duration.hours(1), statistic: "Sum" }),
+        threshold: 1,
+        evaluationPeriods: 1,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(new cwActions.SnsAction(topic));
       if (watch) {
         const alarms = [
           new cloudwatch.Alarm(this, "WatchCheckErrors", {
@@ -376,6 +436,10 @@ export class FogLinkStack extends Stack {
     // ---------- outputs ----------
     new CfnOutput(this, "ApiUrl", { value: api.apiEndpoint, description: "Set NEXT_PUBLIC_API_BASE to this" });
     new CfnOutput(this, "TableName", { value: table.tableName });
+    new CfnOutput(this, "MediaBucketName", { value: mediaBucket.bucketName });
+    new CfnOutput(this, "NightWatchStateMachineArn", { value: nightWatch.stateMachine.stateMachineArn });
+    new CfnOutput(this, "NightWatchCheckFunctionName", { value: nightWatchCheckFn.functionName });
+    new CfnOutput(this, "NightWatchCheckLogGroup", { value: nightWatchCheckFn.logGroup.logGroupName });
     for (const [name, fn] of [["Api", apiFn], ["WeatherJob", weatherFn], ["PulseJob", pulseFn]] as const) {
       new CfnOutput(this, `${name}FunctionName`, { value: fn.functionName });
       new CfnOutput(this, `${name}LogGroup`, { value: fn.logGroup.logGroupName });

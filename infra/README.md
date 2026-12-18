@@ -1,7 +1,8 @@
 # Fog Link infrastructure
 
-AWS CDK v2 (TypeScript), one stack named `FogLink`. It deploys the backend in `../backend` as three Lambda
-functions behind an HTTP API, with a DynamoDB cache and two EventBridge Scheduler schedules.
+AWS CDK v2 (TypeScript), one stack named `FogLink`. It deploys the backend in `../backend` as four Lambda
+functions (API, two scheduled jobs, night watch check) behind an HTTP API, with a DynamoDB cache, two EventBridge
+Scheduler schedules, a private S3 media bucket and a Step Functions state machine (night watch).
 
 ```bash
 npm ci
@@ -23,10 +24,13 @@ and CDK documentation and has not been run against an account yet. See "Not veri
 | Pulse job | `foglink.jobs.pulse_handler`, 256 MB, 30 s, every minute | One adsb.fi snapshot per airport; adsb.fi allows 1 request/s and the backend polls each airport at most once a minute |
 | Schedules | EventBridge Scheduler (not EventBridge rules), flexible time window off. Pulse: no retry, event dropped after 60 s (the next minute replaces it). Weather: 2 retries, dropped after 240 s | Each schedule has its own role that may only `lambda:InvokeFunction` its own function, trusted only by Scheduler in this account for the `default` schedule group (Scheduler sets `aws:SourceArn` to the group ARN, not the schedule ARN) |
 | DynamoDB table | Partition key `pk` (string), TTL on `expires_at`, on-demand, encrypted with the DynamoDB-owned key (the default; no KMS cost), point-in-time recovery off, deleted with the stack. Defined with CDK `TableV2`, so the template type is `AWS::DynamoDB::GlobalTable` with one region | It only holds caches, API budgets and 3 hours of pulse history, all rebuilt on use. Deleting it resets the monthly budget counters (see "Limits") |
+| Media bucket (`MediaBucket`) | Private (all four public-access blocks on), S3-managed encryption (SSE-S3), SSL only (bucket policy denies plain HTTP), versioning off. Lifecycle: `voice/` objects expire after 1 day, `speak/` after 7 days, incomplete multipart uploads aborted after 1 day. **Deleted with the stack, objects included** (`autoDeleteObjects`, which adds a small CDK-managed Lambda that empties the bucket on delete). Its name reaches the API and the night watch check as `FOGLINK_MEDIA_BUCKET` | Voice clips and transcripts (`voice/in/`, `voice/out/`) only live while a transcription runs; spoken answers (`speak/`) are a cache |
+| Night watch check function | `foglink.v2.nightwatch.check_handler`, 512 MB, 60 s, same bundle, own role and log group. Env: the API's base env plus `FOGLINK_SSM_PREFIX`, `FOGLINK_SSM_PARAMETERS`, `FOGLINK_PULSE_AIRPORTS`, `FOGLINK_MEDIA_BUCKET`, `FOGLINK_VAPID_SUBJECT`. No `BEDROCK_MODEL_ID` | One re-check of one watched trip, then a web push if something changed |
+| Night watch state machine (`NightWatch`) | Step Functions **Standard** workflow named `<stack>-night-watch` (`FogLink-night-watch`). `Check` (Lambda invoke, payload `{"watchId.$": "$.watchId"}`, output `$.Payload` = `{watchId, done, waitSeconds}`; Lambda service errors retried twice, backoff 2; anything else goes to `Failed`) then `Done?`: `done == true` goes to `Ended`, otherwise `Wait` (`SecondsPath: $.waitSeconds`) and back to `Check`. Whole execution times out after 3 days. Logs: level ERROR, no execution data, log group `/aws/vendedlogs/states/<stack>-night-watch`, 2 weeks. Tracing off. The API gets its ARN as `FOGLINK_NIGHTWATCH_ARN` | Standard, so each watched trip is one execution you can open in the console and see every check and wait |
 | Log groups | One per function, JSON log format, application level INFO, system level WARN, kept 2 weeks, deleted with the stack | |
-| Budget and alarms | Only when `alertEmail` is set: a monthly cost budget (`budgetUsd`, default 20 USD) emailing at 80 % actual and 100 % forecast, and an alarm per function at 3 or more errors in 15 minutes, emailed through SNS | The account runs on credits |
+| Budget and alarms | Only when `alertEmail` is set: a monthly cost budget (`budgetUsd`, default 20 USD) emailing at 80 % actual and 100 % forecast, an alarm per function (API, weather, pulse) at 3 or more errors in 15 minutes, and an alarm on the night watch state machine's `ExecutionsFailed` at 1 or more in an hour, all emailed through SNS | The account runs on credits |
 
-All three functions share one code bundle: the locked dependencies from `backend/uv.lock`, the `foglink` package,
+All four functions share one code bundle: the locked dependencies from `backend/uv.lock`, the `foglink` package,
 and `data/out/*.json` as `data/` (`FOGLINK_DATA_DIR=/var/task/data`). boto3 is not bundled: the Lambda Python
 runtime provides it.
 
@@ -34,18 +38,29 @@ runtime provides it.
 
 | Role | Allowed | Resource |
 |---|---|---|
-| API function | `dynamodb:GetItem`, `PutItem`, `UpdateItem` | the table |
-| | `ssm:GetParameters` | `<ssmPrefix>/railradar-api-key` and `<ssmPrefix>/aerodatabox-rapidapi-key` only. The names come from `lib/parameters.ts`, which also sets `FOGLINK_SSM_PARAMETERS`, so the backend asks only for names its role may read (tested on both sides) |
+| API function | `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem` | the table |
+| | `ssm:GetParameters` (Sid `ReadApiKeys`) | `<ssmPrefix>/railradar-api-key` and `<ssmPrefix>/aerodatabox-rapidapi-key` only. The names come from `lib/parameters.ts`, which also sets `FOGLINK_SSM_PARAMETERS`, so the backend asks only for names its role may read (tested on both sides) |
+| | `ssm:GetParameters` (Sid `ReadWebPushKey`) | `<ssmPrefix>/vapid-private-key` only |
+| | `textract:DetectDocumentText` (Sid `ReadDocuments`) | `*`: Textract defines no resource type for this action |
+| | `polly:SynthesizeSpeech` (Sid `Speak`) | `*`: the only Polly resource type is a lexicon, and the backend uses none |
+| | `transcribe:StartTranscriptionJob`, `GetTranscriptionJob`, `DeleteTranscriptionJob` (Sid `Transcribe`) | `transcription-job/foglink-voice-*` in this account and region |
+| | `s3:GetObject`, `PutObject`, `DeleteObject` (Sid `MediaObjects`) | `<media bucket>/voice/*` and `<media bucket>/speak/*` only. Transcribe reads the clip and writes the transcript with the caller's permissions, so the API role needs these |
+| | `states:StartExecution` (Sid `StartNightWatch`) | the night watch state machine only |
+| | `states:StopExecution`, `DescribeExecution` (Sid `StopNightWatch`) | `execution:<stack>-night-watch:*` (executions of that state machine only) |
 | | `kms:Decrypt`, only via SSM in this region | only if `ssmKmsKeyArn` is set; the default `aws/ssm` key needs no IAM grant |
 | | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | only if `bedrockModelId` is set; see below |
 | | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log group |
-| Weather job, pulse job | the same three table actions and their own log group | |
+| Night watch check function | `dynamodb:GetItem`, `PutItem`, `UpdateItem`, `DeleteItem` on the table; `ReadApiKeys` and `ReadWebPushKey` as above; its own log group. No Bedrock, Textract, Polly, Transcribe, S3 or Step Functions | |
+| Night watch state machine role (made by CDK) | `lambda:InvokeFunction` on the night watch check function (and its versions); the CloudWatch Logs delivery actions (`logs:CreateLogDelivery`, `GetLogDelivery`, `UpdateLogDelivery`, `DeleteLogDelivery`, `ListLogDeliveries`, `PutResourcePolicy`, `DescribeResourcePolicies`, `DescribeLogGroups`) on `*`, which Step Functions logging requires | |
+| Bucket auto-delete provider (made by CDK) | Through the bucket policy: `s3:PutBucketPolicy`, `s3:GetBucket*`, `s3:List*`, `s3:DeleteObject*` on the media bucket only; the `AWSLambdaBasicExecutionRole` managed policy for its logs. Runs only on stack delete. The one role with a managed policy, and the only wildcard actions (CDK writes them; the tests exempt exactly this statement) | |
+| Weather job, pulse job | `dynamodb:GetItem`, `PutItem`, `UpdateItem` and their own log group | |
 | Each schedule role | `lambda:InvokeFunction` | its one function |
 
 The functions use their own roles instead of the `AWSLambdaBasicExecutionRole` managed policy, which allows logs
 on every resource.
 
-The only wildcard is in the text-model policy for an inference profile. Converse is authorised as
+Resource `*` appears only where no narrower resource exists: Textract `DetectDocumentText`, Polly
+`SynthesizeSpeech`, the Step Functions log delivery actions, and the text-model policy for an inference profile. Converse is authorised as
 `bedrock:InvokeModel` and ConverseStream (used by Strands) as `bedrock:InvokeModelWithResponseStream`; there is no
 separate Converse action. For a plain model id the policy allows the foundation model in the stack's region only.
 For a cross-region inference profile id (one starting with `apac.`, `us.`, `eu.`, `global.` and so on) it allows
@@ -75,6 +90,7 @@ line, not in `cdk.json`.
 | `mailIdentity` | unset | Watch: the verified SES identity, a domain (`example.com`) or the sender address itself. Required with `watchEnabled` |
 | `publicBaseUrl` | unset | Watch: web app origin for the confirm and stop links, `https` (http only for localhost). Required with `watchEnabled`; should also be in `corsOrigins` |
 | `mailSandboxRecipients` | unset | Watch: comma-separated verified recipient addresses, only while SES is in the sandbox (see below) |
+| `vapidSubject` | `mailto:alerts@example.invalid` | Night watch: the VAPID subject (`mailto:` or `https:` URL) sent with web pushes, so a push service can contact the sender. Set a real contact address before a public demo |
 | `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first. `cdk.json` also sets `false`; turn it on with `-c pulseEnabled=true` only once adsb.fi has agreed |
 
 ## Deploy
@@ -117,6 +133,18 @@ read -rs AERODATABOX_KEY && aws ssm put-parameter --region ap-south-1 \
   --name /foglink/aerodatabox-rapidapi-key --type SecureString --value "$AERODATABOX_KEY" && unset AERODATABOX_KEY
 ```
 
+The web push key for the night watch: a SecureString `/foglink/vapid-private-key` holding the base64url (no padding)
+raw 32-byte P-256 private key. This generates a new one and stores it without saving it to disk or printing it
+(the backend derives the public key from it):
+
+```bash
+aws ssm put-parameter --region ap-south-1 --name /foglink/vapid-private-key --type SecureString --value "$(python3 -c "import base64;from cryptography.hazmat.primitives.asymmetric import ec;print(base64.urlsafe_b64encode(ec.generate_private_key(ec.SECP256R1()).private_numbers().private_value.to_bytes(32,'big')).rstrip(b'=').decode())")"
+```
+
+The inner `python3 -c "..."` alone prints a new key (43 characters) if you want to see it; it needs the `cryptography`
+package. Replacing the key later invalidates every existing push subscription (browsers subscribed with the old
+public key).
+
 Add `--overwrite` to replace a key later. The API reads keys once per Lambda container, so a new key is used once
 the containers are replaced (for example after the next deploy).
 
@@ -136,7 +164,8 @@ in the Bedrock console. Add `-c bundleStrands=true` to use Strands instead of th
 
 After the deploy, confirm the SNS subscription email (alarms) if `alertEmail` was set.
 
-The outputs include `ApiUrl`, `TableName`, and each function's name and log group.
+The outputs include `ApiUrl`, `TableName`, `MediaBucketName`, `NightWatchStateMachineArn`, and each function's
+name and log group (`NightWatchCheckFunctionName`, `NightWatchCheckLogGroup` for the night watch).
 
 ### 6. Point the web app at the API
 
@@ -173,9 +202,13 @@ as `data/out` for every file.
 npx cdk destroy
 aws ssm delete-parameter --name /foglink/railradar-api-key
 aws ssm delete-parameter --name /foglink/aerodatabox-rapidapi-key
+aws ssm delete-parameter --name /foglink/vapid-private-key
 ```
 
-The table and log groups are deleted with the stack (RemovalPolicy DESTROY, fine for a hackathon cache). The
+The table, the media bucket (emptied first by the auto-delete provider) and the log groups are deleted with the
+stack (RemovalPolicy DESTROY, fine for a hackathon cache). Running night watch executions are not stopped by the
+template; stop them first (`aws stepfunctions list-executions --state-machine-arn <NightWatchStateMachineArn>
+--status-filter RUNNING`, then `stop-execution`) or deleting the state machine may wait on them. The
 CDK bootstrap stack (`CDKToolkit`, with its S3 bucket and ECR repository) stays until you delete it yourself.
 
 ## Watch my trip
@@ -340,8 +373,14 @@ deleted with the group. Delete the two keys: `aws ssm delete-parameter --name /f
 Per month, with the default schedules: about 43,200 pulse invocations and 8,640 weather invocations, plus API
 traffic; a few writes per invocation to an on-demand table; small JSON logs kept two weeks. At demo scale this is
 expected to cost little next to the account's $100 credits, but none of it has been measured. A text model, if
-enabled, is billed per token and is the item most likely to grow. The budget email is the guard: set
-`alertEmail`.
+enabled, is billed per token and is the item most likely to grow. The budget email is the guard: set `alertEmail`.
+
+- **Night watch (Step Functions Standard)** is billed per state transition. Each recheck enters three states
+  (Check, Done?, Wait), so a watch costs about 3 transitions per check: about 30 for a night watched for 5 hours at
+  a 30-minute recheck (10 checks), about 75 for 12 hours. The price per 1,000 transitions and whether the free tier
+  covers it were not checked: **unverified**. Each check is also one Lambda invocation of up to 60 s at 512 MB.
+- **Textract, Polly, Transcribe** are billed per page, per character and per second of audio respectively; prices
+  not checked (**unverified**). The media bucket holds little: voice objects live a day, spoken answers a week.
 
 ## Not verified
 
@@ -360,6 +399,19 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
   `AWS/SES` `Send` and `Reputation.BounceRate` metrics appear without dimensions; that the 2 % bounce threshold is a
   sensible early warning (a choice, not an SES figure). The `FOGLINK_MAIL_CONFIGURATION_SET` name is set here; the
   backend wiring must read that exact name.
+- v2 resources (media bucket, night watch, Textract, Polly, Transcribe): nothing deployed or called. In particular:
+  - whether `transcribe:StartTranscriptionJob` accepts the `transcription-job/foglink-voice-*` resource scope at
+    runtime; if it is refused, that one action may need `*` (keep Get and Delete scoped);
+  - whether Transcribe needs more than `s3:GetObject` (clip) and `s3:PutObject` (transcript) from the caller, for
+    example `s3:ListBucket` on the output bucket; without `s3:ListBucket` a missing object reads as 403, not 404;
+  - that Polly `SynthesizeSpeech` without lexicons and Textract `DetectDocumentText` have no narrower resource than
+    `*` (from the service authorization reference as remembered, not re-read for this change);
+  - whether Textract, Polly and Transcribe (with language identification for the backend's languages) are
+    available in the deploy region and on a free-plan account;
+  - the Step Functions price per state transition and free-tier coverage;
+  - the night watch state machine running end to end (start, wait, check, done) and the `ExecutionsFailed` alarm
+    firing.
+- The VAPID key one-liner was run locally (it prints a 43-character key); storing it in SSM was not.
 
 ## Known limits
 

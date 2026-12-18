@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { type FogLinkConfig, FogLinkStack } from "../lib/foglink-stack";
-import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS } from "../lib/parameters";
+import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS, WEBPUSH_KEY_PARAMETERS } from "../lib/parameters";
 
 const BASE: FogLinkConfig = {
   corsOrigins: ["https://web.example.test"],
@@ -36,6 +36,39 @@ function statements(template: Template): Statement[] {
 
 const asList = (a: string | string[]): string[] => (Array.isArray(a) ? a : [a]);
 
+/** CDK's own provider that empties the media bucket on stack delete (autoDeleteObjects). */
+const AUTO_DELETE = /^CustomS3AutoDeleteObjectsCustomResourceProvider/;
+
+/** Statements of every IAM policy attached to the role of the function whose logical id starts with prefix. */
+function functionStatements(t: Template, prefix: string): Statement[] {
+  const fns = Object.entries(t.findResources("AWS::Lambda::Function")).filter(([id]) => id.startsWith(prefix));
+  assert.equal(fns.length, 1, `one function ${prefix}`);
+  const role = (fns[0][1] as any).Properties.Role["Fn::GetAtt"][0];
+  return (Object.values(t.findResources("AWS::IAM::Policy")) as any[])
+    .filter((p) => p.Properties.Roles.some((r: any) => r.Ref === role))
+    .flatMap((p) => p.Properties.PolicyDocument.Statement as Statement[]);
+}
+
+/**
+ * Every Allow statement in the template: IAM policies, inline role policies and bucket policies. The one exception
+ * is the bucket-policy statement CDK writes for its auto-delete provider (s3:GetBucket*, s3:List*, s3:DeleteObject*
+ * on the media bucket only), which CDK does not let us narrow.
+ */
+function allAllowStatements(t: Template): Statement[] {
+  const out: Statement[] = [...statements(t)];
+  for (const role of Object.values(t.findResources("AWS::IAM::Role")) as any[]) {
+    for (const p of role.Properties.Policies ?? []) out.push(...p.PolicyDocument.Statement);
+  }
+  for (const bp of Object.values(t.findResources("AWS::S3::BucketPolicy")) as any[]) {
+    for (const s of bp.Properties.PolicyDocument.Statement) {
+      if (s.Effect !== "Allow") continue;
+      if (AUTO_DELETE.test(JSON.stringify(s.Principal).match(/"Fn::GetAtt":\["([^"]+)"/)?.[1] ?? "")) continue;
+      out.push(s);
+    }
+  }
+  return out.filter((s: any) => s.Effect === undefined || s.Effect === "Allow");
+}
+
 test("HTTP API default stage is throttled and CORS has no wildcard", () => {
   const t = synth();
   t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
@@ -64,13 +97,19 @@ test("table: on-demand, TTL on expires_at, encrypted, destroyed with the stack",
   });
 });
 
-test("no IAM statement uses a wildcard action, and table access is Get/Put/Update only", () => {
-  const all = statements(synth({ bedrockModelId: "apac.example-model-v1:0" }));
-  for (const s of all) {
+test("no IAM statement uses a wildcard action; jobs Get/Put/Update, API and night watch also Delete", () => {
+  const t = synth({ bedrockModelId: "apac.example-model-v1:0", alertEmail: "alerts@example.test" });
+  for (const s of allAllowStatements(t)) {
     for (const action of asList(s.Action)) assert.ok(!action.includes("*"), `wildcard action ${action}`);
   }
-  const dynamo = new Set(all.flatMap((s) => asList(s.Action)).filter((a) => a.startsWith("dynamodb:")));
-  assert.deepEqual([...dynamo].sort(), ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]);
+  const dynamo = (prefix: string) =>
+    [...new Set(functionStatements(t, prefix).flatMap((s) => asList(s.Action)).filter((a) => a.startsWith("dynamodb:")))].sort();
+  for (const job of ["WeatherJob", "PulseJob"]) {
+    assert.deepEqual(dynamo(job), ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]);
+  }
+  for (const fn of ["ApiFunction", "NightWatchCheck"]) {
+    assert.deepEqual(dynamo(fn), ["dynamodb:DeleteItem", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"]);
+  }
 });
 
 test("no Bedrock permission without a model id", () => {
@@ -96,12 +135,16 @@ test("Bedrock policy for an inference profile: the profile, and the model only t
   assert.match(text, /bedrock:InferenceProfileArn/);
 });
 
-test("SSM read is limited to the two parameters", () => {
-  const ssm = statements(synth()).filter((s) => asList(s.Action).includes("ssm:GetParameters"));
-  assert.equal(ssm.length, 1);
-  const text = JSON.stringify(ssm[0].Resource);
-  assert.match(text, /parameter\/foglink\/railradar-api-key/);
-  assert.match(text, /parameter\/foglink\/aerodatabox-rapidapi-key/);
+test("SSM read is limited to the two source keys and the VAPID key, for the API and the night watch only", () => {
+  const all = statements(synth());
+  const ssm = all.filter((s) => asList(s.Action).includes("ssm:GetParameters"));
+  assert.deepEqual(ssm.map((s) => s.Sid).sort(), ["ReadApiKeys", "ReadApiKeys", "ReadWebPushKey", "ReadWebPushKey"]);
+  for (const s of ssm) {
+    assert.deepEqual(asList(s.Action), ["ssm:GetParameters"]);
+    const names = [...JSON.stringify(s.Resource).matchAll(/parameter\/foglink\/([a-z0-9-]+)/g)].map((m) => m[1]).sort();
+    if (s.Sid === "ReadApiKeys") assert.deepEqual(names, ["aerodatabox-rapidapi-key", "railradar-api-key"]);
+    else assert.deepEqual(names, ["vapid-private-key"]);
+  }
 });
 
 test("two schedules, flexible window off, bounded retries, each with its own role", () => {
@@ -126,26 +169,30 @@ test("functions log JSON and log groups keep two weeks", () => {
   t.resourcePropertiesCountIs(
     "AWS::Lambda::Function",
     { LoggingConfig: Match.objectLike({ LogFormat: "JSON", ApplicationLogLevel: "INFO" }) },
-    3,
+    4,
   );
-  t.resourcePropertiesCountIs("AWS::Logs::LogGroup", { RetentionInDays: 14 }, 3);
+  // Four functions and the night watch state machine.
+  t.resourcePropertiesCountIs("AWS::Logs::LogGroup", { RetentionInDays: 14 }, 5);
 });
 
 test("budget and error alarms only with an alert email", () => {
   synth().resourceCountIs("AWS::Budgets::Budget", 0);
   const t = synth({ alertEmail: "alerts@example.test" });
   t.resourceCountIs("AWS::Budgets::Budget", 1);
-  t.resourceCountIs("AWS::CloudWatch::Alarm", 3);
+  t.resourceCountIs("AWS::CloudWatch::Alarm", 4);
 });
 
 test("function roles carry no managed policies; each writes only to its own log group", () => {
   const t = synth();
-  for (const role of Object.values(t.findResources("AWS::IAM::Role"))) {
-    assert.equal((role as any).Properties.ManagedPolicyArns, undefined);
+  for (const [id, role] of Object.entries(t.findResources("AWS::IAM::Role"))) {
+    if (AUTO_DELETE.test(id)) continue; // CDK's auto-delete provider (basic execution role), see README
+    assert.equal((role as any).Properties.ManagedPolicyArns, undefined, id);
   }
-  const logs = statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("logs:")));
-  assert.equal(logs.length, 3);
-  for (const s of logs) assert.match(JSON.stringify(s.Resource), /Logs[A-Z0-9]+","Arn"/);
+  for (const fn of ["ApiFunction", "WeatherJob", "PulseJob", "NightWatchCheck"]) {
+    const logs = functionStatements(t, fn).filter((s) => asList(s.Action).some((a) => a.startsWith("logs:")));
+    assert.equal(logs.length, 1, fn);
+    assert.match(JSON.stringify(logs[0].Resource), new RegExp(`${fn}Logs[A-Z0-9]+","Arn"`));
+  }
 });
 
 // ---------- "Watch my trip" ----------
@@ -165,12 +212,12 @@ test("watch: no watch resources by default", () => {
   t.resourceCountIs("AWS::Scheduler::ScheduleGroup", 0);
   t.resourceCountIs("AWS::SES::ConfigurationSet", 0);
   t.resourceCountIs("AWS::DynamoDB::GlobalTable", 1);
-  t.resourceCountIs("AWS::Lambda::Function", 3);
-  t.resourceCountIs("AWS::CloudWatch::Alarm", 3);
+  t.resourceCountIs("AWS::Lambda::Function", 5); // four functions and CDK's bucket auto-delete provider
+  t.resourceCountIs("AWS::CloudWatch::Alarm", 4);
   const all = statements(t);
   assert.equal(byText(all, /ses:|scheduler:|iam:PassRole|watch-key/).length, 0);
   for (const fn of Object.values(t.findResources("AWS::Lambda::Function"))) {
-    const env = JSON.stringify((fn as any).Properties.Environment);
+    const env = JSON.stringify((fn as any).Properties.Environment ?? {});
     assert.ok(!env.includes("FOGLINK_WATCH"), env);
     assert.ok(!env.includes("FOGLINK_MAIL"), env);
   }
@@ -211,9 +258,9 @@ test("watch: watcher function, env on API and watcher", () => {
     FunctionName: "Test-watch-check",
     LoggingConfig: Match.objectLike({ LogFormat: "JSON" }),
   });
-  t.resourcePropertiesCountIs("AWS::Logs::LogGroup", { RetentionInDays: 14 }, 4);
+  t.resourcePropertiesCountIs("AWS::Logs::LogGroup", { RetentionInDays: 14 }, 6);
   const withWatchEnv = Object.values(t.findResources("AWS::Lambda::Function")).filter((fn) => {
-    const vars = (fn as any).Properties.Environment.Variables;
+    const vars = (fn as any).Properties.Environment?.Variables ?? {};
     return (
       vars.FOGLINK_WATCH_TABLE &&
       vars.FOGLINK_WATCH_SCHEDULER === "eventbridge" &&
@@ -291,8 +338,9 @@ test("watch: schedule permissions limited to watch-* in the group; SSM keys exac
 });
 
 test("watch: no wildcard actions anywhere, KMS use only via DynamoDB", () => {
-  const all = statements(synth({ ...WATCH, alertEmail: "alerts@example.test", bedrockModelId: "apac.example-model-v1:0" }));
-  for (const s of all) {
+  const t = synth({ ...WATCH, alertEmail: "alerts@example.test", bedrockModelId: "apac.example-model-v1:0" });
+  const all = statements(t);
+  for (const s of allAllowStatements(t)) {
     for (const action of asList(s.Action)) assert.ok(!action.includes("*"), `wildcard action ${action}`);
   }
   const kms = all.filter((s) => s.Sid === "UseWatchTableKey");
@@ -304,7 +352,7 @@ test("watch: no wildcard actions anywhere, KMS use only via DynamoDB", () => {
 
 test("watch: error alarm for the watcher and SES volume and bounce alarms with an alert email", () => {
   const t = synth({ ...WATCH, alertEmail: "alerts@example.test" });
-  t.resourceCountIs("AWS::CloudWatch::Alarm", 6);
+  t.resourceCountIs("AWS::CloudWatch::Alarm", 7);
   t.hasResourceProperties("AWS::CloudWatch::Alarm", { Namespace: "AWS/SES", MetricName: "Send", Threshold: 150 });
 });
 
@@ -333,9 +381,9 @@ test("watch: HTTP API allows DELETE on the watch path only, and the x-watch-toke
 // ---------- SSM names: the code asks for exactly what the role may read ----------
 
 /** Per function: the names in FOGLINK_SSM_PARAMETERS and the parameter names its role may ssm:GetParameters. */
-function ssmByFunction(t: Template): { requested: string[]; granted: string[] }[] {
+function ssmByFunction(t: Template): { id: string; requested: string[]; granted: string[] }[] {
   const policies = Object.values(t.findResources("AWS::IAM::Policy")) as any[];
-  return Object.values(t.findResources("AWS::Lambda::Function")).map((fn: any) => {
+  return Object.entries(t.findResources("AWS::Lambda::Function")).map(([id, fn]: [string, any]) => {
     const vars = fn.Properties.Environment?.Variables ?? {};
     const requested = vars.FOGLINK_SSM_PREFIX ? String(vars.FOGLINK_SSM_PARAMETERS ?? "").split(",").filter(Boolean) : [];
     const role = fn.Properties.Role["Fn::GetAtt"][0];
@@ -344,7 +392,7 @@ function ssmByFunction(t: Template): { requested: string[]; granted: string[] }[
       .flatMap((p) => p.Properties.PolicyDocument.Statement as Statement[])
       .filter((s) => asList(s.Action).includes("ssm:GetParameters"))
       .flatMap((s) => [...JSON.stringify(s.Resource).matchAll(/parameter\/foglink\/([a-z0-9-]+)/g)].map((m) => m[1]));
-    return { requested: requested.sort(), granted: [...new Set(granted)].sort() };
+    return { id, requested: requested.sort(), granted: [...new Set(granted)].sort() };
   });
 }
 
@@ -354,8 +402,22 @@ for (const [label, overrides] of [
 ] as const) {
   test(`ssm (${label}): each function requests exactly the parameters its role may read`, () => {
     const all = ssmByFunction(synth(overrides));
-    for (const { requested, granted } of all) assert.deepEqual(requested, granted);
-    assert.ok(all.some((f) => f.requested.length > 0));
+    for (const { id, requested, granted } of all) assert.deepEqual(requested, granted, id);
+    // Every function that may read a parameter says which ones in FOGLINK_SSM_PARAMETERS.
+    const reading = all.filter((f) => f.granted.length > 0).map((f) => f.id.replace(/[A-F0-9]{8}$/, "")).sort();
+    const expected = label === "watch" ? ["ApiFunction", "NightWatchCheck", "WatchCheck"] : ["ApiFunction", "NightWatchCheck"];
+    assert.deepEqual(reading, expected);
+    const api = all.find((f) => f.id.startsWith("ApiFunction"))!;
+    const night = all.find((f) => f.id.startsWith("NightWatchCheck"))!;
+    assert.deepEqual(night.requested, [...SOURCE_KEY_PARAMETERS, ...WEBPUSH_KEY_PARAMETERS].sort());
+    assert.deepEqual(
+      api.requested,
+      [...SOURCE_KEY_PARAMETERS, ...WEBPUSH_KEY_PARAMETERS, ...(label === "watch" ? WATCH_KEY_PARAMETERS : [])].sort(),
+    );
+    if (label === "watch") {
+      const watcher = all.find((f) => f.id.startsWith("WatchCheck"))!;
+      assert.deepEqual(watcher.requested, [...SOURCE_KEY_PARAMETERS, ...WATCH_KEY_PARAMETERS].sort());
+    }
     if (label === "default") for (const f of all) assert.ok(!f.requested.includes("watch-key"), "no watch-key without watch");
   });
 }
@@ -368,4 +430,192 @@ test("ssm: parameter names match the backend's secrets.py", () => {
     );
   assert.deepEqual(block("SOURCE_PARAMETERS"), [...SOURCE_KEY_PARAMETERS]);
   assert.deepEqual(block("WATCH_PARAMETERS"), [...WATCH_KEY_PARAMETERS]);
+  assert.deepEqual(block("WEBPUSH_PARAMETERS"), [...WEBPUSH_KEY_PARAMETERS]);
+});
+
+// ---------- v2: media bucket, documents, speech, transcription ----------
+
+test("media bucket: private, S3-encrypted, SSL only, unversioned, short lifecycles, deleted with the stack", () => {
+  const t = synth();
+  t.resourceCountIs("AWS::S3::Bucket", 1);
+  t.hasResource("AWS::S3::Bucket", {
+    DeletionPolicy: "Delete",
+    Properties: Match.objectLike({
+      PublicAccessBlockConfiguration: {
+        BlockPublicAcls: true,
+        BlockPublicPolicy: true,
+        IgnorePublicAcls: true,
+        RestrictPublicBuckets: true,
+      },
+      BucketEncryption: {
+        ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: "AES256" } }],
+      },
+      LifecycleConfiguration: {
+        Rules: Match.arrayWith([
+          Match.objectLike({ Prefix: "voice/", ExpirationInDays: 1, Status: "Enabled" }),
+          Match.objectLike({ Prefix: "speak/", ExpirationInDays: 7, Status: "Enabled" }),
+          Match.objectLike({ AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }, Status: "Enabled" }),
+        ]),
+      },
+    }),
+  });
+  const bucket = Object.values(t.findResources("AWS::S3::Bucket"))[0] as any;
+  assert.equal(bucket.Properties.VersioningConfiguration, undefined);
+  t.hasResourceProperties("AWS::S3::BucketPolicy", {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({ Effect: "Deny", Action: "s3:*", Condition: { Bool: { "aws:SecureTransport": "false" } } }),
+      ]),
+    },
+  });
+  t.resourceCountIs("Custom::S3AutoDeleteObjects", 1);
+  // The bucket name reaches the API and the night watch check.
+  const withBucket = Object.values(t.findResources("AWS::Lambda::Function")).filter(
+    (fn: any) => fn.Properties.Environment?.Variables?.FOGLINK_MEDIA_BUCKET,
+  );
+  assert.equal(withBucket.length, 2);
+});
+
+test("API media statements: Textract and Polly on *, Transcribe on foglink-voice-*, S3 on voice/ and speak/ only", () => {
+  const t = synth();
+  const api = functionStatements(t, "ApiFunction");
+  const bySid = (sid: string) => {
+    const found = api.filter((s) => s.Sid === sid);
+    assert.equal(found.length, 1, sid);
+    return found[0];
+  };
+  const docs = bySid("ReadDocuments");
+  assert.deepEqual(asList(docs.Action), ["textract:DetectDocumentText"]);
+  assert.deepEqual(docs.Resource, "*");
+  const speak = bySid("Speak");
+  assert.deepEqual(asList(speak.Action), ["polly:SynthesizeSpeech"]);
+  assert.deepEqual(speak.Resource, "*");
+  const tr = bySid("Transcribe");
+  assert.deepEqual(asList(tr.Action).sort(), [
+    "transcribe:DeleteTranscriptionJob",
+    "transcribe:GetTranscriptionJob",
+    "transcribe:StartTranscriptionJob",
+  ]);
+  const trText = JSON.stringify(tr.Resource);
+  assert.match(trText, /:transcribe:ap-south-1:111111111111:transcription-job\/foglink-voice-\*"/);
+  assert.ok(!Array.isArray(tr.Resource) || tr.Resource.length === 1);
+  const media = bySid("MediaObjects");
+  assert.deepEqual(asList(media.Action).sort(), ["s3:DeleteObject", "s3:GetObject", "s3:PutObject"]);
+  const resources = asList(media.Resource as any).map((r) => JSON.stringify(r));
+  assert.equal(resources.length, 2);
+  assert.match(resources[0], /MediaBucket[A-Z0-9]+","Arn"\]},"\/voice\/\*"/);
+  assert.match(resources[1], /MediaBucket[A-Z0-9]+","Arn"\]},"\/speak\/\*"/);
+  // No other S3 access for any function role, and no media services outside the API.
+  const s3 = statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("s3:")));
+  assert.deepEqual(s3.map((s) => s.Sid), ["MediaObjects"]);
+  const media2 = statements(t).filter((s) => asList(s.Action).some((a) => /^(textract|polly|transcribe):/.test(a)));
+  assert.equal(media2.length, 3);
+});
+
+// ---------- v2: night watch (Step Functions) ----------
+
+test("night watch check: handler, size, env, and no text model, document, speech or transcription access", () => {
+  const t = synth({ bedrockModelId: "apac.example-model-v1:0", vapidSubject: "mailto:ops@example.test" });
+  t.hasResourceProperties("AWS::Lambda::Function", {
+    Handler: "foglink.v2.nightwatch.check_handler",
+    MemorySize: 512,
+    Timeout: 60,
+    Environment: {
+      Variables: Match.objectLike({
+        FOGLINK_STORE: "dynamodb",
+        FOGLINK_SSM_PREFIX: "/foglink",
+        FOGLINK_PULSE_AIRPORTS: "DEL",
+        FOGLINK_MEDIA_BUCKET: Match.anyValue(),
+        FOGLINK_VAPID_SUBJECT: "mailto:ops@example.test",
+      }),
+    },
+  });
+  const actions = functionStatements(t, "NightWatchCheck").flatMap((s) => asList(s.Action));
+  for (const a of actions) assert.ok(!/^(textract|polly|transcribe|bedrock|s3|states):/.test(a), a);
+  const env = (Object.entries(t.findResources("AWS::Lambda::Function")).find(([id]) => id.startsWith("NightWatchCheck"))![1] as any)
+    .Properties.Environment.Variables;
+  assert.equal(env.BEDROCK_MODEL_ID, undefined);
+  // Default subject when the context value is unset.
+  synth().hasResourceProperties("AWS::Lambda::Function", {
+    Handler: "foglink.v2.nightwatch.check_handler",
+    Environment: { Variables: Match.objectLike({ FOGLINK_VAPID_SUBJECT: "mailto:alerts@example.invalid" }) },
+  });
+});
+
+test("night watch state machine: Standard, Check -> Done? -> Wait (SecondsPath) or Ended, 3-day timeout, ERROR logs", () => {
+  const t = synth();
+  t.resourceCountIs("AWS::StepFunctions::StateMachine", 1);
+  t.hasResourceProperties("AWS::StepFunctions::StateMachine", {
+    StateMachineName: "Test-night-watch",
+    StateMachineType: "STANDARD",
+    TracingConfiguration: { Enabled: false },
+    LoggingConfiguration: Match.objectLike({ Level: "ERROR", IncludeExecutionData: false }),
+  });
+  const sm = Object.values(t.findResources("AWS::StepFunctions::StateMachine"))[0] as any;
+  const parts = sm.Properties.DefinitionString["Fn::Join"][1] as unknown[];
+  const def = JSON.parse(parts.map((p) => (typeof p === "string" ? p : "X")).join(""));
+  assert.equal(def.StartAt, "Check");
+  assert.equal(def.TimeoutSeconds, 3 * 24 * 3600);
+  const { Check, Wait, "Done?": done, Ended, Failed } = def.States;
+  assert.equal(Check.Type, "Task");
+  assert.match(Check.Resource, /:states:::lambda:invoke$/);
+  assert.deepEqual(Check.Parameters.Payload, { "watchId.$": "$.watchId" });
+  assert.equal(Check.OutputPath, "$.Payload");
+  assert.equal(Check.Next, "Done?");
+  assert.equal(Check.Retry.length, 1);
+  assert.equal(Check.Retry[0].MaxAttempts, 2);
+  assert.equal(Check.Retry[0].BackoffRate, 2);
+  assert.ok(Check.Retry[0].ErrorEquals.every((e: string) => e.startsWith("Lambda.")));
+  assert.deepEqual(Check.Catch, [{ ErrorEquals: ["States.ALL"], Next: "Failed" }]);
+  assert.equal(Failed.Type, "Fail");
+  assert.equal(done.Type, "Choice");
+  assert.deepEqual(done.Choices, [{ Variable: "$.done", BooleanEquals: true, Next: "Ended" }]);
+  assert.equal(done.Default, "Wait");
+  assert.equal(Ended.Type, "Succeed");
+  assert.deepEqual(Wait, { Type: "Wait", SecondsPath: "$.waitSeconds", Next: "Check" });
+  t.hasResourceProperties("AWS::Logs::LogGroup", {
+    LogGroupName: "/aws/vendedlogs/states/Test-night-watch",
+    RetentionInDays: 14,
+  });
+  // The state machine's role may invoke the check function only.
+  const smRole = sm.Properties.RoleArn["Fn::GetAtt"][0];
+  const smStatements = (Object.values(t.findResources("AWS::IAM::Policy")) as any[])
+    .filter((p) => p.Properties.Roles.some((r: any) => r.Ref === smRole))
+    .flatMap((p) => p.Properties.PolicyDocument.Statement as Statement[]);
+  const invoke = smStatements.filter((s) => asList(s.Action).includes("lambda:InvokeFunction"));
+  assert.equal(invoke.length, 1);
+  assert.match(JSON.stringify(invoke[0].Resource), /NightWatchCheck[A-Z0-9]+","Arn"/);
+  assert.ok(!JSON.stringify(invoke[0].Resource).includes("ApiFunction"));
+});
+
+test("night watch: the API starts only this state machine and stops or reads only its executions", () => {
+  const t = synth();
+  const api = functionStatements(t, "ApiFunction");
+  const start = api.filter((s) => s.Sid === "StartNightWatch");
+  assert.equal(start.length, 1);
+  assert.deepEqual(asList(start[0].Action), ["states:StartExecution"]);
+  assert.match(JSON.stringify(start[0].Resource), /^\{"Ref":"NightWatch[A-Z0-9]+"\}$/);
+  const stop = api.filter((s) => s.Sid === "StopNightWatch");
+  assert.equal(stop.length, 1);
+  assert.deepEqual(asList(stop[0].Action).sort(), ["states:DescribeExecution", "states:StopExecution"]);
+  assert.match(JSON.stringify(stop[0].Resource), /:states:ap-south-1:111111111111:execution:Test-night-watch:\*"/);
+  // Nothing else may use Step Functions.
+  const states = statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("states:")));
+  assert.equal(states.length, 2);
+  const apiFn = Object.entries(t.findResources("AWS::Lambda::Function")).find(([id]) => id.startsWith("ApiFunction"))![1] as any;
+  assert.match(JSON.stringify(apiFn.Properties.Environment.Variables.FOGLINK_NIGHTWATCH_ARN), /^\{"Ref":"NightWatch[A-Z0-9]+"\}$/);
+});
+
+test("night watch: failed-executions alarm (1 or more in an hour) to the alert topic", () => {
+  synth().resourceCountIs("AWS::CloudWatch::Alarm", 0);
+  const t = synth({ alertEmail: "alerts@example.test" });
+  t.hasResourceProperties("AWS::CloudWatch::Alarm", {
+    Namespace: "AWS/States",
+    MetricName: "ExecutionsFailed",
+    Statistic: "Sum",
+    Period: 3600,
+    Threshold: 1,
+    ComparisonOperator: "GreaterThanOrEqualToThreshold",
+    AlarmActions: [{ Ref: Match.stringLikeRegexp("^Alarms") }],
+  });
 });

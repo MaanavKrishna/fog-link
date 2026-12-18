@@ -5,3 +5,5 @@
  */
 export const SOURCE_KEY_PARAMETERS: readonly string[] = ["railradar-api-key", "aerodatabox-rapidapi-key"];
 export const WATCH_KEY_PARAMETERS: readonly string[] = ["watch-key", "watch-hmac-key"];
+/** Web push: the VAPID private key (API and night watch check function). */
+export const WEBPUSH_KEY_PARAMETERS: readonly string[] = ["vapid-private-key"];

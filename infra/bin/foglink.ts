@@ -27,6 +27,7 @@ const config: FogLinkConfig = {
   budgetUsd: Number(ctx("budgetUsd") ?? 20),
   alertEmail: ctx("alertEmail"),
   watchEnabled: flag("watchEnabled", false),
+  vapidSubject: ctx("vapidSubject"),
   watch: {
     mailSender: ctx("mailSender"),
     mailIdentity: ctx("mailIdentity"),
