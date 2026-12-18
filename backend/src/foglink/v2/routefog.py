@@ -8,7 +8,7 @@ borrowing the airport's weather as if it were the station's.
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
@@ -18,8 +18,10 @@ from foglink.v2.estimate import USUAL_FOG_PCT
 from foglink.v2.model import AirportRef, ForecastFog, LiveFog, ReasonCode, RouteFogStop, TimeRange
 from foglink.v2.text import t
 
-FAR_KM = 75.0  # beyond this an airport's report says little about the station's fog (same as the data pipeline)
-STALE_REPORT_HOURS = 3.0  # no report this recent: the airport "reports rarely" for our purpose
+NEAR_KM = 75.0  # an airport's report within this distance is used as the station's fog reading
+FAR_LIMIT_KM = 120.0  # beyond this no airport's report or history is shown for a station; between, with a caveat
+RECENT_REPORT_HOURS = 3.0  # the live-report airport must have reported this recently (checked in the fetched weather)
+FAR_KM = NEAR_KM
 LIVE_WINDOW_MINUTES = 90  # a report counts for a passing time this close to it
 # Airports that report every 30 minutes (checked on aviationweather.gov, 18 Dec 2026; plan notes).
 HALF_HOURLY = {"VIDP", "VILK", "VIAR", "VIJP", "VEPT", "VECC", "VEGT", "VEBS", "VERP", "VEBN", "VERC"}
@@ -68,67 +70,81 @@ def stop_fog(
     climatology: Mapping[str, FogClimatology],
     now: datetime,
     stations: Mapping[str, Station] | None = None,
+    fetched: bool = True,
+    has_history: Callable[[str], bool] | None = None,
 ) -> RouteFogStop:
+    """Fog at one stop, in plain rules (thresholds named above):
+    - live report and forecast: the nearest airport that has reported in the last RECENT_REPORT_HOURS (checked in
+      the weather just fetched, whatever its long-run reporting rate). Within NEAR_KM it is used as is; up to
+      FAR_LIMIT_KM with the "airport-far" caveat; beyond that no airport's report is shown for this stop
+      ("no-fog-reading-near").
+    - history (climatology, the fog model): the station's measured fog airport from stations.json, or else the
+      nearest airport with fog history, only if within FAR_LIMIT_KM. It may differ from the live airport; both are
+      returned, each with its distance."""
+    none = RouteFogStop(
+        stop.code, stop.leg_id, stop.pass_at, None, None, "unknown", None, None, None, "none", [], [], stop.name
+    )
     if stop.lat is None or stop.lon is None:
-        return RouteFogStop(
-            stop.code, stop.leg_id, stop.pass_at, None, None, "unknown", None, None, None, "none", [], [], stop.name
-        )
+        return none
+    lat, lon = stop.lat, stop.lon
+    near = sorted(((a, km(lat, lon, a.lat, a.lon)) for a in airports), key=lambda x: x[1])
+    near = [(a, d) for a, d in near if d <= FAR_LIMIT_KM]
+    caveats: list[ReasonCode] = []
+
+    live_pick: tuple[Airport, float] | None = None
+    for a, d in near:
+        af = fog.get(a.iata)
+        recent = af is not None and af.observedAt and af.source.freshness == "live"
+        if (
+            recent
+            and af is not None
+            and af.observedAt
+            and now - parse_iso(af.observedAt) <= timedelta(hours=RECENT_REPORT_HOURS)
+        ):
+            live_pick = (a, d)
+            break
+    if live_pick is None:
+        caveats.append("no-fog-reading-near" if fetched else "weather-unavailable")
+    elif live_pick[1] > NEAR_KM:
+        caveats.append("airport-far")
+
     station = (stations or {}).get(stop.code)
     measured = station.fogAirport if station is not None else None
-    found = nearest_airport(stop.lat, stop.lon, airports)
-    if measured is not None:
-        # The data pipeline's nearest airport that actually reports, with its measured cadence.
+    knows = has_history or (lambda icao: icao in climatology)
+    history_pick: tuple[Airport, float] | None = None
+    if measured is not None and measured.distanceKm <= FAR_LIMIT_KM:
         chosen = next((a for a in airports if a.icao == measured.icao), None)
         if chosen is not None:
-            found = (chosen, measured.distanceKm)
-    if found is None:
-        return RouteFogStop(
-            stop.code, stop.leg_id, stop.pass_at, None, None, "unknown", None, None, None, "none", [], [], stop.name
-        )
-    airport, dist = found
-    caveats: list[ReasonCode] = []
-    far = (
-        station.fogAirportDistant
-        if (measured is not None and station is not None and station.fogAirportDistant is not None)
-        else dist > FAR_KM
-    )
-    if far:
-        caveats.append("airport-far")
-    af = fog.get(airport.iata)
+            history_pick = (chosen, measured.distanceKm)
+    if history_pick is None:
+        history_pick = next(((a, d) for a, d in near if knows(a.icao)), None)
+
     when = parse_iso(stop.pass_at.likely) if stop.pass_at else now
     sources: list[SourceRef] = []
-
     live: LiveFog | None = None
-    if af is not None and af.observedAt:
-        observed = parse_iso(af.observedAt)
-        if now - observed > timedelta(hours=STALE_REPORT_HOURS):
-            caveats.append("airport-reports-rarely")
-        live = LiveFog(af.visibilityM if af.source.freshness == "live" else None, af.band, af.observedAt)
-        if af.source.freshness != "live":
-            live = None
-    elif af is not None:
-        caveats.append("airport-reports-rarely")
-
     forecast: ForecastFog | None = None
-    if af is not None:
+    if live_pick is not None:
+        af = fog[live_pick[0].iata]
+        assert af.observedAt is not None
+        live = LiveFog(af.visibilityM, af.band, af.observedAt)
         for point in af.timeline:
             start = parse_iso(point.time)
             if point.freshness == "forecast" and start <= when < start + timedelta(hours=1):
-                band = point.band
-                vis = point.visibilityM
+                band, vis = point.band, point.visibilityM
                 if point.variation is not None and _worse(point.variation.band, band):
                     band, vis = point.variation.band, point.variation.visibilityM
                 forecast = ForecastFog(vis, band, to_ist_iso(start))
                 break
         sources.append(af.source)
 
-    clim = climatology.get(airport.icao)
     pct: float | None = None
-    if clim is not None:
-        for h in clim.byHour:
-            if h.hourIST == _hour_ist(when):
-                pct = h.pctBelow550
-        sources.append(clim.source)
+    if history_pick is not None:
+        clim = climatology.get(history_pick[0].icao)
+        if clim is not None:
+            for h in clim.byHour:
+                if h.hourIST == _hour_ist(when):
+                    pct = h.pctBelow550
+            sources.append(clim.source)
 
     method: str
     if live is not None and abs((when - parse_iso(live.observedAt)).total_seconds()) <= LIVE_WINDOW_MINUTES * 60:
@@ -139,15 +155,21 @@ def stop_fog(
         method = "climatology"
     else:
         method = "none"
+    airport = live_pick[0] if live_pick else None
+    cadence: str = "unknown"
+    if airport is not None:
+        if measured is not None and measured.icao == airport.icao:
+            cadence = CADENCE.get(measured.cadence, "unknown")
+        elif airport.icao in HALF_HOURLY:
+            cadence = "30min"
+    hist = history_pick[0] if history_pick else None
     return RouteFogStop(
         code=stop.code,
         legId=stop.leg_id,
         passAt=stop.pass_at,
-        airport=AirportRef(airport.iata, airport.icao, airport.name, airport.city),
-        distanceKm=round(dist, 1),
-        reportsEvery=CADENCE.get(measured.cadence, "unknown")
-        if measured is not None
-        else ("30min" if airport.icao in HALF_HOURLY else "unknown"),  # type: ignore[arg-type]
+        airport=AirportRef(airport.iata, airport.icao, airport.name, airport.city) if airport else None,
+        distanceKm=round(live_pick[1], 1) if live_pick else None,
+        reportsEvery=cadence,  # type: ignore[arg-type]
         live=live,
         forecast=forecast,
         historicalPctBelow550=pct,
@@ -155,7 +177,14 @@ def stop_fog(
         caveats=caveats,
         sources=_unique(sources),
         name=stop.name,
+        historyAirport=AirportRef(hist.iata, hist.icao, hist.name, hist.city) if hist else None,
+        historyDistanceKm=round(history_pick[1], 1) if history_pick else None,
     )
+
+
+def candidate_airports(lat: float, lon: float, airports: Sequence[Airport]) -> list[Airport]:
+    """Every airport close enough to give a stop its fog reading (fetched together, in one weather call)."""
+    return [a for a in airports if km(lat, lon, a.lat, a.lon) <= FAR_LIMIT_KM]
 
 
 def evidence(stop: RouteFogStop) -> str | None:
@@ -202,10 +231,20 @@ def _unique(sources: list[SourceRef]) -> list[SourceRef]:
 
 def describe(stop: RouteFogStop, lang: Lang) -> RouteFogStop:
     """Sentences the app can show as they are: where the fog figure comes from, and one per caveat."""
+
+    def city(a: AirportRef) -> str:
+        return a.city or a.name.removesuffix(" Airport").removesuffix(" International")
+
+    parts = []
     if stop.airport is not None and stop.distanceKm is not None:
-        city = stop.airport.city or stop.airport.name.removesuffix(" Airport").removesuffix(" International")
-        stop.airportText = t(lang, "rf.airport", city=city, km=round(stop.distanceKm))
-    stop.caveatTexts = [t(lang, f"rf.{c}") for c in stop.caveats]
+        parts.append(t(lang, "rf.airport", city=city(stop.airport), km=round(stop.distanceKm)))
+    h = stop.historyAirport
+    if h is not None and stop.historyDistanceKm is not None and (stop.airport is None or h.icao != stop.airport.icao):
+        parts.append(t(lang, "rf.history", city=city(h), km=round(stop.historyDistanceKm)))
+    stop.airportText = " ".join(parts) or None
+    stop.caveatTexts = [
+        t(lang, f"rf.{c}", km=round(FAR_LIMIT_KM), hours=round(RECENT_REPORT_HOURS)) for c in stop.caveats
+    ]
     return stop
 
 

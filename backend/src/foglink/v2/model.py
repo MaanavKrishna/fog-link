@@ -48,6 +48,8 @@ ReasonCode = Literal[
     "airport-reports-rarely",
     "no-airport",
     "no-temperature-report",
+    "no-fog-reading-near",
+    "weather-unavailable",
     "sample-data",
 ]
 InputKind = Literal["schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel"]
@@ -306,7 +308,9 @@ class RouteFogStop:
     sources: list[SourceRef]
     name: str | None = opt()
     fogProbability: FogProbability | None = opt()
-    airportText: str | None = opt()  # "Pantnagar airport, 73 km away." in the asked language
+    airportText: str | None = opt()  # "Fog reading from Bareilly airport, 10 km away." in the asked language
+    historyAirport: AirportRef | None = opt()  # the airport the fog history (and the fog model) is for
+    historyDistanceKm: float | None = opt()
     caveatTexts: list[str] | None = opt()  # one sentence per caveat, same order, in the asked language
 
 
@@ -389,7 +393,7 @@ class Spoken:
 class Constant:
     id: str
     value: float
-    unit: Literal["minutes", "factor"]
+    unit: Literal["minutes", "factor", "km", "hours"]
     text: str
     label: Literal["estimate"] = "estimate"
 

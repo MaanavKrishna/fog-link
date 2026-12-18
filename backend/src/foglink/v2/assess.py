@@ -25,6 +25,7 @@ from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
 from foglink.v2.model import (
     AppointmentLegInput,
+    Constant,
     CurrentStop,
     EstimateInput,
     FlightLegInput,
@@ -51,10 +52,25 @@ from foglink.v2.model import (
     WeakestLink,
 )
 from foglink.v2.moves import Facts, choose
-from foglink.v2.routefog import StopPoint, describe, stop_fog, supersede, worst
+from foglink.v2.routefog import (
+    FAR_LIMIT_KM,
+    NEAR_KM,
+    RECENT_REPORT_HOURS,
+    StopPoint,
+    candidate_airports,
+    describe,
+    stop_fog,
+    supersede,
+    worst,
+)
 from foglink.v2.text import duration, t
 
 STATION_SOURCE_IDS = ("osm", "datameet-railways")
+ROUTE_FOG_CONSTANTS = [
+    Constant("fog-near-km", NEAR_KM, "km", "An airport's report this close is used as the station's fog reading"),
+    Constant("fog-far-limit-km", FAR_LIMIT_KM, "km", "Beyond this no airport's report or history is shown"),
+    Constant("fog-recent-hours", RECENT_REPORT_HOURS, "hours", "The reading airport must have reported this recently"),
+]
 TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
 TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the likely case is tight
 SPEAK_TTL_SECONDS = 2 * 24 * 3600
@@ -319,33 +335,40 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
             if a is not None:
                 pass_at = TimeRange(when, when, when, "schedule")
                 points.append(StopPoint(code, a.name, a.lat, a.lon, leg_id, pass_at))
-    from foglink.v2.routefog import nearest_airport
-
+    # Every airport within reach of a stop is fetched in one weather call, so each stop can use the nearest one that
+    # has actually reported (see routefog.stop_fog).
     wanted: dict[str, Airport] = {}
     for p in points:
-        if p.lat is not None and p.lon is not None and (n := nearest_airport(p.lat, p.lon, airports)):
-            wanted[n[0].iata] = n[0]
+        if p.lat is not None and p.lon is not None:
+            for a in candidate_airports(p.lat, p.lon, airports):
+                wanted[a.iata] = a
     fog_list: list[AirportFog] = []
+    fetched = True
     if wanted:
         try:
             fog_list = deps.fog(sorted(wanted.values(), key=lambda a: a.iata))
         except SourceUnavailable:
-            fog_list = []
+            fog_list, fetched = [], False
     fog = {f.airport.iata: f for f in fog_list}
-    route_fog = [stop_fog(p, airports, fog, deps.data.climatology, now, deps.data.stations) for p in points]
     model = deps.fog_model() if deps.fog_model else None
+    known = model.has_history if model is not None else None
+    route_fog = [
+        stop_fog(p, airports, fog, deps.data.climatology, now, deps.data.stations, fetched, known) for p in points
+    ]
     if model is not None:
         for stop in route_fog:
-            if stop.airport is None or stop.passAt is None:
+            hist = stop.historyAirport
+            if hist is None or stop.passAt is None:
                 continue
-            fp = fogprob.probability(model, deps.store, stop.airport.icao, parse_iso(stop.passAt.likely), now, lang)
-            af_live = fog.get(stop.airport.iata)
+            fp = fogprob.probability(model, deps.store, hist.icao, parse_iso(stop.passAt.likely), now, lang)
+            # Only the history airport's own latest report is blended into its odds (the weights are per airport).
+            af_live = fog.get(hist.iata)
             if fp is not None and af_live is not None and af_live.source.freshness == "live" and af_live.observedAt:
                 fp = fogprob.blend_live(
                     fp,
                     model,
                     deps.data.fog_blend_weights,
-                    stop.airport.icao,
+                    hist.icao,
                     parse_iso(af_live.observedAt),
                     af_live.visibilityM,
                     now,
@@ -356,7 +379,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
                 stop.sources = [*stop.sources, fp.source]
                 if fp.method == "climatology" or stop.historicalPctBelow550 is None:
                     # The 11-winter figure (1 Nov to 28 Feb) replaces the 3-winter one where both exist.
-                    clim = model.climatology(stop.airport.icao, parse_iso(stop.passAt.likely).astimezone(IST).hour)
+                    clim = model.climatology(hist.icao, parse_iso(stop.passAt.likely).astimezone(IST).hour)
                     if clim is not None:
                         stop.historicalPctBelow550 = round(clim * 100, 1)
     route_fog = [describe(supersede(s, lang), lang) for s in route_fog]
@@ -474,7 +497,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     if final is not None:
         receiver = ReceiverSummary(final[0], final[2], None)
 
-    temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang)
+    temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang, fetched)
     spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps)
 
     sources = _sources(estimates, route_fog, temperature, deps)
@@ -493,7 +516,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         waitAvoided=wait,
         receiver=receiver,
         spoken=spoken,
-        constants=list(est.CONSTANTS),
+        constants=[*est.CONSTANTS, *ROUTE_FOG_CONSTANTS],
         sources=sources,
     )
 
@@ -793,37 +816,37 @@ def _temperature(
     route_fog: list[RouteFogStop],
     now: datetime,
     lang: Lang,
+    fetched: bool = True,
 ) -> tuple[Temperature | None, TemperatureNote | None]:
-    """Temperature outside at the start, from the first stop's reporting airport, or why there is none."""
+    """Temperature outside at the start, from the airport giving the first stop's live fog reading (the nearest one
+    that reported in the last 3 hours, in the weather just fetched), or why there is none. It never says an airport
+    did not report unless the fetch just made shows that."""
     if first is None:
         return None, None
     stop = next((s for s in route_fog if s.legId == first.id), None)
-    if stop is None or stop.airport is None:
-        return None, TemperatureNote("no-airport", t(lang, "temp.no-airport"))
+    if stop is None:
+        return None, None
+    if not fetched:
+        return None, TemperatureNote("weather-unavailable", t(lang, "rf.weather-unavailable"))
+    if stop.airport is None:
+        return None, TemperatureNote(
+            "no-fog-reading-near",
+            t(lang, "temp.none-near", km=round(FAR_LIMIT_KM), hours=round(RECENT_REPORT_HOURS)),
+        )
     af = fog.get(stop.airport.iata)
-    if af is None or not af.rawObservation or not af.observedAt or af.source.freshness != "live":
-        return None, TemperatureNote(
-            "airport-reports-rarely", t(lang, "temp.silent", city=stop.airport.city or stop.airport.name)
-        )
-    observed = parse_iso(af.observedAt)
-    if now - observed > timedelta(hours=3):
-        return None, TemperatureNote(
-            "airport-reports-rarely", t(lang, "temp.silent", city=stop.airport.city or stop.airport.name)
-        )
+    city = stop.airport.city or stop.airport.name
+    if af is None or not af.rawObservation or not af.observedAt:
+        return None, TemperatureNote("no-temperature-report", t(lang, "temp.none", city=city))
     try:
-        fields = parse_fields(af.rawObservation, observed)
+        fields = parse_fields(af.rawObservation, parse_iso(af.observedAt))
     except Exception:  # an unreadable report gives no temperature, nothing else changes
         fields = None
     if fields is None or fields.temperatureC is None:
-        return None, TemperatureNote(
-            "no-temperature-report", t(lang, "temp.none", city=stop.airport.city or stop.airport.name)
-        )
+        return None, TemperatureNote("no-temperature-report", t(lang, "temp.none", city=city))
     temp = Temperature(fields.temperatureC, af.observedAt, stop.airport.iata, "live", af.source)
     if "airport-far" in stop.caveats:
         km = round(stop.distanceKm or 0)
-        return temp, TemperatureNote(
-            "airport-far", t(lang, "temp.far", city=stop.airport.city or stop.airport.name, km=km)
-        )
+        return temp, TemperatureNote("airport-far", t(lang, "temp.far", city=city, km=km))
     return temp, None
 
 

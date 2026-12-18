@@ -165,8 +165,10 @@ def test_station_fog_airport_row_is_used(make_services: Callable[..., Services])
         datetime(2026, 12, 19, tzinfo=IST),
         {"HRI": station},
     )
-    assert stop.airport is not None and stop.airport.icao == "VILK" and stop.distanceKm == 101.0
-    assert stop.reportsEvery == "30min" and "airport-far" in stop.caveats
+    # The station's measured fog airport (101 km) gives the history; no weather was fetched as recent, so there is
+    # no live reading for the stop and it says so.
+    assert stop.historyAirport is not None and stop.historyAirport.icao == "VILK" and stop.historyDistanceKm == 101.0
+    assert stop.airport is None and "no-fog-reading-near" in stop.caveats
 
 
 WEIGHTS_FILE = MODEL_FILE.parent / "fog_blend_weights.json"

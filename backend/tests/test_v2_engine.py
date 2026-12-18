@@ -133,8 +133,9 @@ def test_assessment_on_recorded_run(services: Services) -> None:
     assert a.receiver is not None and a.receiver.place == "LKO"
     assert a.spoken.en.startswith("Leave home by") and "घर से" in a.spoken.hi
     assert {s.code for s in a.routeFog} >= {"MB", "LKO"}
-    assert all(s.airport is not None for s in a.routeFog)
-    assert any("airport-far" in s.caveats for s in a.routeFog)  # Hardoi is about 100 km from Lucknow airport
+    # The recorded airport reports are from 17 Dec, too old on 19 Dec: no stop shows a live reading, and says so.
+    assert all(s.airport is None and "no-fog-reading-near" in s.caveats for s in a.routeFog)
+    assert any(s.historyAirport is not None for s in a.routeFog)
     assert {c.id for c in a.constants} >= {"platform-margin", "fog-observed"}
     assert any(s.id == "railradar" for s in a.sources)
 
@@ -466,8 +467,8 @@ def test_missing_temperature_says_why(services: Services) -> None:
     a = assess(journey(MB_LKO), deps_for(services, None))
     # The recorded airport reports are from 17 Dec; on 19 Dec they are too old to give a temperature.
     assert a.temperature is None
-    assert a.temperatureNote is not None and a.temperatureNote.reasonCode == "airport-reports-rarely"
-    assert "3 hours" in a.temperatureNote.text
+    assert a.temperatureNote is not None and a.temperatureNote.reasonCode == "no-fog-reading-near"
+    assert "3 hours" in a.temperatureNote.text and "120 km" in a.temperatureNote.text
     hi = assess(journey(MB_LKO, lang="hi"), deps_for(services, None))
     assert hi.temperatureNote is not None and "तापमान" in hi.temperatureNote.text
 

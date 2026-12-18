@@ -125,3 +125,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   JHS -> VGLJ.
 - `JourneyAssessment.sources` includes "osm" and "datameet-railways" when station data is used;
   `StationBoard.sources?` lists every credit (OpenStreetMap when a Hindi station name is shown).
+
+## v2.8 (19 Dec 2026): fog reading from the nearest airport that reported
+- `RouteFogStop.airport` is the nearest airport that reported in the last 3 hours (checked in the weather just
+  fetched), within 120 km; 75-120 km carries "airport-far"; none gives "no-fog-reading-near". The fog history and
+  model use `historyAirport` (within 120 km), which may differ. Thresholds are in `constants` (unit "km", "hours").
+- `temperatureNote` never says an airport did not report unless the fetch just made shows it; a failed fetch gives
+  "weather-unavailable".

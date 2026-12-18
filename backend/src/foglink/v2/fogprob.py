@@ -112,6 +112,10 @@ class FogModel:
         found: dict[str, Any] = (self.raw.get("airportStatus") or {}).get(icao) or {}
         return found
 
+    def has_history(self, icao: str) -> bool:
+        """Whether the 11-winter climatology covers this airport."""
+        return icao in ((self.raw.get("climatology") or {}).get("byAirport") or {})
+
     def climatology(self, icao: str, hour: int) -> float | None:
         table = ((self.raw.get("climatology") or {}).get("byAirport") or {}).get(icao) or {}
         for row in table.get("byHour") or []:

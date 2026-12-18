@@ -476,6 +476,8 @@ export type ReasonCode =
   | "airport-far" // nearest reporting airport is far from this stop
   | "airport-reports-rarely"
   | "no-airport" // v2.6
+  | "no-fog-reading-near" // v2.8: no airport within 120 km reported in the last 3 hours (just checked)
+  | "weather-unavailable" // v2.8: the airport weather fetch failed
   | "no-temperature-report" // v2.6
   | "sample-data";
 
@@ -527,7 +529,9 @@ export interface RouteFogStop {
   name?: string;
   legId: string;
   passAt: TimeRange | null; // when the train or flight is expected here
-  airport: { iata: string; icao: string; name: string; city?: string } | null; // nearest reporting airport
+  /** v2.8: the nearest airport that reported in the last 3 hours, within 120 km (live report and forecast come
+   *  from it); null when none did ("no-fog-reading-near"). */
+  airport: { iata: string; icao: string; name: string; city?: string } | null;
   distanceKm: number | null;
   reportsEvery: "30min" | "hourly" | "patchy" | "unknown";
   live: { visibilityM: number | null; band: FogBand; observedAt: string } | null;
@@ -542,6 +546,10 @@ export interface RouteFogStop {
   /** v2.4: "Pantnagar airport, 73 km away." in the asked language, and one sentence per caveat (same order). */
   airportText?: string;
   caveatTexts?: string[];
+  /** v2.8: the airport the fog history and the fog model are for (the station's measured fog airport, within
+   *  120 km); may differ from `airport`. */
+  historyAirport?: { iata: string; icao: string; name: string; city?: string };
+  historyDistanceKm?: number;
 }
 
 /** v2.1. "model" only at the fog model's airports (GET /v2/model `modelAirports`), after its 18:00 IST issue and with
@@ -738,7 +746,7 @@ export interface JourneyAssessment {
   waitAvoided: { minutes: number; text: string; label: Label } | null;
   receiver: { arrival: TimeRange | null; place: string; shareCode: string | null } | null;
   spoken: { en: string; hi: string; audioKey: string }; // GET /v2/speak/:audioKey?lang=
-  constants: { id: string; value: number; unit: "minutes" | "factor"; text: string; label: "estimate" }[];
+  constants: { id: string; value: number; unit: "minutes" | "factor" | "km" | "hours"; text: string; label: "estimate" }[];
   sources: SourceRef[];
 }
 

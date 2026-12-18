@@ -82,6 +82,10 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "No reporting airport near the start, so no temperature.",
         "hi": "शुरुआत के पास कोई रिपोर्ट देने वाला हवाई अड्डा नहीं, इसलिए तापमान नहीं।",
     },
+    "temp.none-near": {
+        "en": "No temperature: no airport within {km} km has reported in the last {hours} hours.",
+        "hi": "तापमान नहीं: {km} किमी के भीतर किसी हवाई अड्डे ने पिछले {hours} घंटों में रिपोर्ट नहीं दी।",
+    },
     "temp.silent": {
         "en": "No temperature: {city} airport has not reported in the last 3 hours.",
         "hi": "तापमान नहीं: {city} हवाई अड्डे ने पिछले 3 घंटों में रिपोर्ट नहीं दी।",
@@ -179,10 +183,25 @@ _T: dict[str, dict[Lang, str]] = {
         "अगर यह आपने नहीं माँगा, तो इसे अनदेखा करें; आगे कुछ नहीं भेजा जाएगा।",
     },
     # route fog
-    "rf.airport": {"en": "{city} airport, {km} km away.", "hi": "{city} हवाई अड्डा, {km} किमी दूर।"},
+    "rf.airport": {
+        "en": "Fog reading from {city} airport, {km} km away.",
+        "hi": "कोहरे की रिपोर्ट {city} हवाई अड्डे से, {km} किमी दूर।",
+    },
+    "rf.history": {
+        "en": "Past winters' fog from {city} airport, {km} km away.",
+        "hi": "पिछली सर्दियों का कोहरा {city} हवाई अड्डे से, {km} किमी दूर।",
+    },
+    "rf.no-fog-reading-near": {
+        "en": "No fog reading near this station: no airport within {km} km has reported in the last {hours} hours.",
+        "hi": "इस स्टेशन के पास कोहरे की रिपोर्ट नहीं: {km} किमी के भीतर किसी हवाई अड्डे ने पिछले {hours} घंटों में रिपोर्ट नहीं दी।",
+    },
+    "rf.weather-unavailable": {
+        "en": "Airport weather could not be fetched just now.",
+        "hi": "हवाई अड्डे का मौसम अभी नहीं मिल सका।",
+    },
     "rf.airport-far": {
-        "en": "That airport is far from this station, so its weather may differ here.",
-        "hi": "यह हवाई अड्डा इस स्टेशन से दूर है, इसलिए यहाँ का मौसम अलग हो सकता है।",
+        "en": "That airport is over 75 km from this station, so its weather may differ here.",
+        "hi": "यह हवाई अड्डा इस स्टेशन से 75 किमी से ज़्यादा दूर है, इसलिए यहाँ का मौसम अलग हो सकता है।",
     },
     "rf.airport-reports-rarely": {
         "en": "That airport reports only now and then.",
