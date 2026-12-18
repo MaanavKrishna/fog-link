@@ -137,3 +137,12 @@ def test_missing_aws_sdk_says_so(monkeypatch: pytest.MonkeyPatch, make_services:
         media.speak("Leave home by 01:12.", "en")
     with pytest.raises(MediaError, match="not installed"):
         media.read_document(b"%PDF", "application/pdf")
+
+
+@pytest.mark.skipif(not (DATA / "airports.json").exists(), reason="airports.json not in the repository")
+def test_every_airport_has_a_hindi_city_name() -> None:
+    from foglink.v2.airport_names import CITY_HI
+
+    airports = json.loads((DATA / "airports.json").read_text())
+    missing = [a["iata"] for a in airports if a["iata"] not in CITY_HI]
+    assert missing == []

@@ -1100,6 +1100,11 @@ def _sources(
     if temp:
         seen.setdefault(temp.source.id, temp.source)
     # Station names, Hindi names, positions and fog airports come from stations.json: print its credits.
+    # Airport positions (the distances shown) come from airports.json, built from OurAirports.
+    if any(s.airport is not None or s.historyAirport is not None for s in route_fog):
+        found = deps.data.source("ourairports")
+        if found is not None:
+            seen.setdefault(found.id, found)
     if any(s.code in deps.data.stations for s in route_fog):
         for source_id in STATION_SOURCE_IDS:
             found = deps.data.source(source_id)
