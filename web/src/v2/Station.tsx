@@ -124,7 +124,7 @@ export function StationTonight({ now }: { now: number }) {
                 <span className="st-num time">{r.number}</span>
                 <span className="st-train">{r.name}</span>
                 <span className="st-when time">
-                  {boardTime(r.scheduledArr ?? r.scheduledDep, lang)}
+                  {boardTime(r.scheduledArrAt ?? r.scheduledDepAt ?? r.scheduledArr ?? r.scheduledDep, lang)}
                   {(r.expectedArr ?? r.expectedDep) && (r.delayMinutes ?? 0) >= 15 && <> {t("stExpected", { time: boardTime(r.expectedArr ?? r.expectedDep, lang) })}</>}
                 </span>
                 <span className="st-delay time">

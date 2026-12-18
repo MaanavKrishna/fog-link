@@ -93,6 +93,6 @@ export function CannotAssess({
 export function withStation(legs: JourneyLeg[], legId: string, s: Suggested): JourneyLeg[] {
   return legs.map((l) => {
     if (l.id !== legId || l.kind !== "train") return l;
-    return s.role === "from" ? { ...l, from: s.code, fromName: s.name } : { ...l, to: s.code, toName: s.name };
+    return s.role === "from" ? { ...l, from: s.code, fromName: s.name, fromNameHi: s.nameHi } : { ...l, to: s.code, toName: s.name, toNameHi: s.nameHi };
   });
 }

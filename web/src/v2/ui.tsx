@@ -59,7 +59,9 @@ export function minutesText(min: number, lang: Lang): string {
 export function placeName(l: JourneyLeg, which: "from" | "to", lang: Lang): string {
   if (l.kind !== "train" && l.kind !== "flight") return "";
   const code = which === "from" ? l.from : l.to;
-  const name = l.kind === "train" ? (which === "from" ? l.fromName : l.toName) : (AIRPORT_CITY[code] ?? undefined);
+  const hi = which === "from" ? l.fromNameHi : l.toNameHi;
+  if (lang === "hi" && hi) return hi;
+  const name = (which === "from" ? l.fromName : l.toName) ?? AIRPORT_CITY[code];
   return place(name || code, lang);
 }
 

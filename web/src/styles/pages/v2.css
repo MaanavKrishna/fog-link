@@ -1175,3 +1175,7 @@ h2[tabindex="-1"]:focus {
 .wy-why p { font-size: var(--t-15); color: var(--ink-2); }
 .how2-steps { list-style: decimal; }
 .how2-steps li::marker { color: var(--leave-ink); font-weight: 700; }
+.how2-aws { display: grid; gap: var(--s-3); }
+.how2-aws div { display: grid; gap: 2px; }
+.how2-aws dt { font-weight: 650; }
+.how2-aws dd { margin: 0; color: var(--ink-2); font-size: var(--t-15); }

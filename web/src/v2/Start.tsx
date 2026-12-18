@@ -464,8 +464,8 @@ function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: 
       {named ? (
         <>
           <TrainField label={t("fixNumber")} number={step.number} onPick={(x) => onChange({ number: x.number })} />
-          <StationField label={t("fixFrom")} name={step.fromName} code={step.from} onPick={(s) => onChange({ from: s.code, fromName: s.name })} />
-          <StationField label={t("fixTo")} name={step.toName} code={step.to} onPick={(s) => onChange({ to: s.code, toName: s.name })} />
+          <StationField label={t("fixFrom")} name={step.fromName} code={step.from} onPick={(s) => onChange({ from: s.code, fromName: s.name, fromNameHi: s.nameHi })} />
+          <StationField label={t("fixTo")} name={step.toName} code={step.to} onPick={(s) => onChange({ to: s.code, toName: s.name, toNameHi: s.nameHi })} />
         </>
       ) : (
         <>

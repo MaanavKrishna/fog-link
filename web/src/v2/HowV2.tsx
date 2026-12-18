@@ -10,6 +10,22 @@ import { v2api } from "./api";
 import type { FogModelCard } from "./types";
 import { Credits, Tag } from "./ui";
 
+/** The services in the deployed stack, as listed from it. Names are product names and stay in English. */
+const AWS = [
+  ["apigw", "Amazon API Gateway (HTTP API)"],
+  ["lambda", "AWS Lambda"],
+  ["ddb", "Amazon DynamoDB"],
+  ["sched", "Amazon EventBridge Scheduler"],
+  ["sfn", "AWS Step Functions"],
+  ["s3", "Amazon S3"],
+  ["textract", "Amazon Textract"],
+  ["transcribe", "Amazon Transcribe"],
+  ["polly", "Amazon Polly"],
+  ["ssm", "AWS Systems Manager Parameter Store"],
+  ["logs", "Amazon CloudWatch Logs"],
+  ["iam", "AWS IAM"],
+] as const;
+
 const ICAO_CITY: Record<string, string> = { VIDP: "Delhi", VILK: "Lucknow", VIAR: "Amritsar", VEPT: "Patna", VEGY: "Gaya" };
 
 export function HowV2() {
@@ -85,9 +101,17 @@ export function HowV2() {
         <p>{t("hwPrivacy")}</p>
       </section>
 
-      <section className="how2-s how2-gap" aria-labelledby="hw-aws">
+      <section className="how2-s" aria-labelledby="hw-aws">
         <h2 id="hw-aws">{t("hwAwsH")}</h2>
-        <p>{t("hwAwsGap")}</p>
+        <p>{t("hwAwsLead")}</p>
+        <dl className="how2-aws">
+          {AWS.map(([k, name]) => (
+            <div key={k}>
+              <dt lang="en">{name}</dt>
+              <dd>{t(`aws_${k}`)}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <Credits sources={sources} />
