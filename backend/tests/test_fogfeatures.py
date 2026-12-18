@@ -1,4 +1,5 @@
 import math
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -13,7 +14,9 @@ def at(ist: datetime) -> int:
     return int(ist.replace(tzinfo=IST).timestamp())
 
 
-def history(vis_at, hours=200, end=datetime(2026, 12, 18, 17, 30)) -> Reports:
+def history(
+    vis_at: Callable[[datetime], str], hours: int = 200, end: datetime = datetime(2026, 12, 18, 17, 30)
+) -> Reports:
     """Half-hourly reports for `hours` before `end`; vis_at(dt) gives the visibility group text."""
     items = []
     t = end - timedelta(hours=hours)
@@ -76,7 +79,7 @@ def test_reports_at_or_after_issue_time_are_not_read() -> None:
         (Reports([], []), DAY, "short_history"),
     ],
 )
-def test_refusals_say_why(reports, day, reason) -> None:
+def test_refusals_say_why(reports: Reports, day: date, reason: str) -> None:
     with pytest.raises(NoFeatures) as e:
         build_features(reports, day, 18)
     assert e.value.reason == reason
@@ -113,6 +116,7 @@ def test_features_match_the_reference_on_random_histories() -> None:
     if not REFERENCE.exists():
         pytest.skip("data pipeline reference implementation not present")
     spec = importlib.util.spec_from_file_location("fog_model_reference", REFERENCE)
+    assert spec is not None and spec.loader is not None
     ref = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ref)
     rng = random.Random(11)

@@ -2,6 +2,7 @@ import importlib.util
 import math
 import random
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -84,7 +85,7 @@ def test_wrong_feature_count_is_refused() -> None:
         {"calibration": {"x": [0.1, 0.5], "y": [0.1, 1.5]}},
     ],
 )
-def test_malformed_model_is_refused(change) -> None:
+def test_malformed_model_is_refused(change: dict[str, Any]) -> None:
     with pytest.raises(ModelFormatError):
         read_scorer({**GBT, **change}, 2)
 
@@ -103,17 +104,18 @@ def test_a_cycle_is_refused_when_walked() -> None:
 REFERENCE = Path(__file__).resolve().parents[2] / "data" / "build" / "fog_model_reference.py"
 
 
-def _reference():
+def _reference() -> Any:
     if not REFERENCE.exists():
         pytest.skip("data pipeline reference implementation not present")
     spec = importlib.util.spec_from_file_location("fog_model_reference", REFERENCE)
+    assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-def _random_tree(rng: random.Random, n: int, depth: int) -> list[dict]:
-    nodes: list[dict] = []
+def _random_tree(rng: random.Random, n: int, depth: int) -> list[dict[str, Any]]:
+    nodes: list[dict[str, Any]] = []
 
     def grow(d: int) -> int:
         i = len(nodes)
@@ -136,7 +138,7 @@ def _random_tree(rng: random.Random, n: int, depth: int) -> list[dict]:
     return nodes
 
 
-def _calibration(rng: random.Random) -> dict:
+def _calibration(rng: random.Random) -> dict[str, Any]:
     x = sorted(rng.random() for _ in range(12))
     y = sorted(rng.random() for _ in range(12))
     x[4] = x[5]  # a repeated breakpoint, as isotonic fits produce

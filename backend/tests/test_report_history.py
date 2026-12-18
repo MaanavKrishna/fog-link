@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import httpx
 
@@ -11,12 +12,13 @@ from foglink.adapters.aviationweather import (
     record_history,
 )
 from foglink.adapters.http import USER_AGENT, make_client
+from foglink.store.base import Store
 from foglink.store.local import SqliteStore
 
 NOW = datetime(2026, 12, 18, 18, 0, tzinfo=UTC)
 
 
-def report(icao: str, t: datetime) -> dict:
+def report(icao: str, t: datetime) -> dict[str, Any]:
     return {"icaoId": icao, "obsTime": int(t.timestamp()), "rawOb": f"METAR {icao} {t:%d%H%M}Z 0800 BR"}
 
 
@@ -24,7 +26,8 @@ class Upstream:
     """Answers like aviationweather.gov: every half hour for each asked airport over the asked hours."""
 
     def __init__(self, now: datetime) -> None:
-        self.now, self.seen = now, []
+        self.now = now
+        self.seen: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.seen.append(request)
@@ -33,7 +36,7 @@ class Upstream:
         return httpx.Response(200, json=rows[:400])
 
 
-def make(now: datetime, store: SqliteStore | None = None) -> tuple[AviationWeather, Upstream]:
+def make(now: datetime, store: Store | None = None) -> tuple[AviationWeather, Upstream]:
     upstream = Upstream(now)
     return AviationWeather(make_client(httpx.MockTransport(upstream)), store or SqliteStore(":memory:")), upstream
 
@@ -99,7 +102,7 @@ def test_backfill_marks_reports_and_is_idempotent() -> None:
     record_history(weather, ["VIDP"], NOW, force=True, backfill=True)  # re-run: same reports, nothing doubled
     assert history_status(store, "VIDP")["reports"] == first["reports"]
     later = NOW + timedelta(hours=2)
-    weather2, upstream2 = make(later, store)  # type: ignore[arg-type]
+    weather2, upstream2 = make(later, store)
     record_history(weather2, ["VIDP"], later, force=True)
     assert upstream2.seen[0].url.params["hours"] == str(HISTORY_FETCH_HOURS)  # ordinary refresh, not a backfill
     after = history_status(store, "VIDP")

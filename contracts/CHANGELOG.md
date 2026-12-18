@@ -87,3 +87,5 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   and whether 160+ hours exist before the next 18:00 IST issue.
 - A model-base blend now uses the data pipeline's `modelBase18` weights, for reports from 19:00 on; it can lower as
   well as raise the model figure. `FogProbability.blend.note` says which weights were used.
+- `stations.json` rows: `fogAirport.morningCoverage?` (share of 00-11 IST hours with a report), `fogAirport.fogMethod?`
+  ("model" | "climatology" | "no fog history"), `stateApproximate?`.

@@ -312,3 +312,12 @@ def test_flight_first_uses_airport_margin(services: Services) -> None:
     assert a.leaveHome is not None and a.leaveHome.platformMarginMinutes == est.AIRPORT_MARGIN_MINUTES
     assert a.leaveHome.range.latest == "2026-12-20T03:45:00+05:30"  # 06:00 - 90 - 45
     assert a.recommendedMove.kind == "leave-as-planned"
+
+
+def test_board_hindi_station_name_from_stations_file(services: Services) -> None:
+    from foglink.engine.contract import Station
+
+    lko = Station("LKO", "Lucknow Charbagh", 26.83, 80.92, "LKO", nameHi="लखनऊ चारबाग")
+    object.__setattr__(services.data, "stations", {"LKO": lko})
+    board = _app(services).get("/api/v2/stations/LKO/board?hours=8&lang=hi").json()
+    assert board["station"]["nameHi"] == "लखनऊ चारबाग"

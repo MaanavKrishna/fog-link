@@ -267,7 +267,9 @@ def register_v2(
     @app.get("/api/v2/stations/{code}/board")
     def board(code: str, request: Request, hours: int = 4, lang: LangQuery = "en") -> JSONResponse:
         s = services()
-        return JSONResponse(to_json(v2.station_board(rail_for(s), code, hours, lang, _client(request))))
+        return JSONResponse(
+            to_json(v2.station_board(rail_for(s), code, hours, lang, _client(request), s.data.stations))
+        )
 
     @app.get("/api/v2/search/stations")
     def search_stations(

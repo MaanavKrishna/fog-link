@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import re
 import secrets
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.api.requests import BadRequest
-from foglink.engine.contract import Lang
+from foglink.engine.contract import Lang, Station
 from foglink.engine.decode import from_json
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 from foglink.v2.assess import Deps, assess
@@ -124,7 +125,14 @@ def run_assessment(journey: Journey, deps: Deps) -> JourneyAssessment:
 # ---------- station board ----------
 
 
-def station_board(rail: RailRadarData, code: str, hours: int, lang: Lang, client: str | None) -> StationBoard:
+def station_board(
+    rail: RailRadarData,
+    code: str,
+    hours: int,
+    lang: Lang,
+    client: str | None,
+    stations: Mapping[str, Station] | None = None,
+) -> StationBoard:
     code = code.strip().upper()
     if not STATION_RE.fullmatch(code):
         raise BadRequest("a station code is 1-6 capital letters")
@@ -163,7 +171,12 @@ def station_board(rail: RailRadarData, code: str, hours: int, lang: Lang, client
         )
     delays = [x.delayMinutes for x in trains if x.delayMinutes is not None and x.state != "cancelled"]
     return StationBoard(
-        station=BoardStation(code, str(station.get("name") or code)),
+        # Hindi station name from stations.json (no extra RailRadar call); train names stay as RailRadar gives them.
+        station=BoardStation(
+            code,
+            str(station.get("name") or code),
+            nameHi=(stations or {}).get(code).nameHi if (stations or {}).get(code) is not None else None,  # type: ignore[union-attr]
+        ),
         windowHours=hours,
         trains=trains,
         lateCount=sum(1 for d in delays if d >= LATE_FROM_MINUTES),

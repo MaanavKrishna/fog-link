@@ -204,6 +204,8 @@ class FogAirportRef:
     distanceKm: float
     cadence: Literal["half-hourly", "hourly", "sparse"]
     medianGapMinutes: float | None = opt()
+    morningCoverage: float | None = opt()  # share of 00-11 IST hours with a report, 20 Nov to 18 Dec 2026
+    fogMethod: Literal["model", "climatology", "no fog history"] | None = opt()
 
 
 @dataclass(frozen=True)
@@ -218,6 +220,7 @@ class Station:
     fogAirport: FogAirportRef | None = opt()
     fogAirportDistant: bool | None = opt()
     sources: list[str] | None = opt()
+    stateApproximate: bool | None = opt()
 
 
 @dataclass(frozen=True)
