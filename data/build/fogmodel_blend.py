@@ -16,9 +16,13 @@ Method (written down before computing):
   clipped to [0, 1]. Buckets: 0-3 h (k = 0, 1, 2), 3-9 h (k = 3..8), 9-18 h (k = 9..17).
 - Reported per bucket and per lead hour: w, pairs, fog rate, and the Brier score of base, persistence and blend.
   Also per airport group (the airports where the model is in use, and all covered airports).
-- Caveat: the base here is climatology. Where the product's base is the fog model (which already uses the
-  latest report at 18:00 issue), the right weight on a newer live report is lower than this table says; that
-  weight was not derived. Use this table as an upper bound there.
+- Second base, the fog model: for the 18:00-issue model, the same closed form with base = the model's
+  out-of-fold probability on the training winters (5 folds of pairs of winters, the shipped configuration,
+  isotonic calibration fitted on those out-of-fold values, so the base is slightly optimistic), using only live
+  observations made after the 18:00 issue (T at or after 19:00 the evening before, so the persistence report
+  is newer than anything the model saw). Reported as group "modelBase18" for the model airports.
+- Climatology here means the share of fog hours at that IST hour among hours that also have a persistence
+  observation in the hour before (k = 0 pairs); the difference from the plain hourly rate is negligible.
 """
 
 from __future__ import annotations
@@ -54,7 +58,7 @@ def pairs_for(icao: str) -> pd.DataFrame:
         ok = ~np.isnan(y)
         t = tgt[ok]
         keep = (t.hour <= 11) & ((t.month >= 11) | (t.month <= 2))
-        rows.append(pd.DataFrame({"airport": icao, "k": k, "target_hour": t.hour[keep],
+        rows.append(pd.DataFrame({"airport": icao, "k": k, "target": t[keep], "target_hour": t.hour[keep],
                                   "pers": pers.to_numpy()[ok][keep], "y": y[ok][keep].astype(int)}))
     return pd.concat(rows, ignore_index=True)
 
@@ -73,13 +77,14 @@ def fit(d: pd.DataFrame) -> dict:
 def main() -> None:
     m = json.loads((OUT / "fog_model.json").read_text())
     allp = pd.concat([pairs_for(a) for a in m["airports"]], ignore_index=True)
-    # climatology from the same training winters: share of fog hours by airport and IST hour (k = 0 rows cover
-    # every labelled target hour exactly once)
+    # climatology from the same training winters: share of fog hours by airport and IST hour, over the k = 0
+    # pairs (labelled hours whose previous hour had a report)
     base = allp[allp["k"] == 0].groupby(["airport", "target_hour"])["y"].mean().rename("base")
     allp = allp.join(base, on=["airport", "target_hour"])
     groups = {"modelAirports": m["modelAirports"], "allCoveredAirports": m["airports"]}
-    out = {"what": "Weight on the live report (persistence) against hour-of-day climatology when blending a fog "
-                   "probability, by lead time. Derived from training winters 2015-16 to 2024-25 only.",
+    out = {"what": "Weight on the live report (persistence) against the base (hour-of-day climatology, or the "
+                   "18:00 fog model in group modelBase18) when blending a fog probability, by lead time. Derived "
+                   "from training winters 2015-16 to 2024-25 only.",
            "method": __doc__.split("Method (written down before computing):\n")[1].strip(),
            "trainingWinters": [f"{y}-{str(y + 1)[2:]}" for y in TRAIN_WINTERS],
            "formula": "p = (1 - w) * base + w * live, live = 1 if the latest report (within the last hour) is below "
@@ -90,6 +95,34 @@ def main() -> None:
         out["groups"][gname] = {"airports": aps,
                                 "byBucket": {b: fit(d[d["k"].isin(list(ks))]) for b, ks in BUCKETS.items()},
                                 "byLeadHour": [{"leadHours": k, **fit(d[d["k"] == k])} for k in range(18)]}
+    # model as base: out-of-fold 18:00-issue probabilities on the training winters
+    import fogmodel_train as ft
+    from sklearn.isotonic import IsotonicRegression
+
+    res = json.loads((ft.RAW / "fogmodel" / "results.json").read_text())["18:y550"]
+    kind, cfg = res["chosenKind"], res["models"][res["chosenKind"]]["config"]
+    ds = pd.read_pickle(ft.RAW / "fogmodel" / "dataset.pkl")
+    tr = ds[(ds["issue_hour"] == 18) & ds["airport"].isin(m["airports"]) & ds["winter"].isin(TRAIN_WINTERS)]
+    tr = tr.reset_index(drop=True)
+    o = ft.oof(tr, ft.Design(m["airports"]), kind, cfg, "y550")
+    p = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0).fit(o, tr["y550"]).predict(o)
+    mb = pd.DataFrame({"airport": tr["airport"],
+                       "target": pd.to_datetime(tr["date"]) + pd.to_timedelta(tr["target_hour"], unit="h"),
+                       "modelBase": p})
+    j = allp.merge(mb, on=["airport", "target"], how="inner")
+    issue = j["target"].dt.normalize() - pd.Timedelta(hours=6)  # 18:00 the evening before
+    obs = j["target"] - pd.to_timedelta(j["k"], unit="h")
+    j = j[obs >= issue + pd.Timedelta(hours=1)].assign(base=lambda d: d["modelBase"])
+    d = j[j["airport"].isin(m["modelAirports"])]
+    out["groups"]["modelBase18"] = {
+        "airports": m["modelAirports"],
+        "base": "18:00-issue fog model, out-of-fold on training winters (calibrated in-sample)",
+        "byBucket": {b: fit(d[d["k"].isin(list(ks))]) for b, ks in BUCKETS.items()},
+        "byLeadHour": [{"leadHours": k, **fit(d[d["k"] == k])} for k in range(18) if (d["k"] == k).any()]}
+    for r in out["groups"]["modelBase18"]["byBucket"].values():
+        r["brierModel"] = r.pop("brierClimatology")
+    for r in out["groups"]["modelBase18"]["byLeadHour"]:
+        r["brierModel"] = r.pop("brierClimatology")
     print(write_json("fog_blend_weights.json", out))
     for g, v in out["groups"].items():
         print(g)

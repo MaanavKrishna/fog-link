@@ -35,7 +35,7 @@ def main():
          "Skill is shown only where an airport had at least 5 fog mornings and 5 clear mornings (rule fixed in "
          "advance); the interval resamples whole mornings.\n",
          "| Airport | Product uses | Fog mornings / scored | Fog hours | Brier model | Brier climatology | "
-         "Brier persistence | Skill vs climatology [95%] | Skill vs persistence |",
+         "Brier persistence | Skill vs climatology [95%] | Skill vs persistence [95%] |",
          "|---|---|---|---|---|---|---|---|---|"]
     order = sorted(t["byAirport"], key=lambda a: (a not in t["modelAirports"], -t["byAirport"][a]["summary"]["fogMornings"]))
     for a in order:
@@ -45,7 +45,8 @@ def main():
         if isinstance(sk, dict):
             ci = sk["vsClimatologyCi95"]
             skc = f"{f(sk['vsClimatology'])} [{f(ci[0])}, {f(ci[1])}]" if ci else f(sk["vsClimatology"])
-            skp = f(sk["vsPersistence"])
+            pci = sk["vsPersistenceCi95"]
+            skp = f"{f(sk['vsPersistence'])} [{f(pci[0])}, {f(pci[1])}]" if pci else f(sk["vsPersistence"])
         else:
             skc, skp = "too few fog mornings", ""
         L.append(f"| {a} {NAMES.get(a, '')} | {s['productMethod']} | {s['fogMornings']} / {s['morningsScored']} | "
@@ -64,13 +65,28 @@ def main():
           "|---|---|---|---|"]
     for r in o["reliability"]:
         L.append(f"| {r['bin']} | {r['n']} | {f(r['meanPredicted'])} | {f(r['observedFrequency'])} |")
-    L += ["", "## What this says, and what it does not\n",
-          "- 18 mornings is a short test. Only Amritsar and Gaya among the model airports had enough fog mornings "
-          "to score skill; Delhi (1 fog morning), Lucknow (4) and Patna (2) did not.",
-          "- Amritsar: the model clearly beat climatology and persistence on these mornings.",
-          "- Gaya: the model's skill against climatology is small and its interval includes zero; every one of its "
-          "5 fog mornings was a miss at the display threshold (the model's peak stayed below 0.5).",
-          "- These numbers will change as December goes on; the file is a snapshot to 18 December.", ""]
+    L += ["", "## What this says, and what it does not\n"]
+    days = len(next(iter(t["byAirport"].values()))["mornings"])
+    scored = [a for a in t["modelAirports"] if isinstance(t["byAirport"][a]["summary"]["skill"], dict)]
+    thin = [a for a in t["modelAirports"] if a not in scored]
+    L.append(f"- {days} mornings is a short test. Among the model airports, skill could be scored at "
+             + (", ".join(NAMES.get(a, a) for a in scored) or "none")
+             + "; too few fog mornings at "
+             + ", ".join(f"{NAMES.get(a, a)} ({t['byAirport'][a]['summary']['fogMornings']})" for a in thin) + ".")
+    for a in scored:
+        s_ = t["byAirport"][a]["summary"]
+        sk = s_["skill"]
+        lo_c, lo_p = (sk["vsClimatologyCi95"] or [None])[0], (sk["vsPersistenceCi95"] or [None])[0]
+        verdict = ("beat climatology and persistence, with both intervals above zero"
+                   if lo_c is not None and lo_c > 0 and lo_p is not None and lo_p > 0 else
+                   "beat climatology with the interval above zero" if lo_c is not None and lo_c > 0 else
+                   "cannot be told apart from climatology (interval includes zero)")
+        misses = s_["outcomes"]["fog not forecast, fog seen (miss)"]
+        L.append(f"- {NAMES.get(a, a)}: the model {verdict}; {misses} of {s_['fogMornings']} fog mornings were "
+                 "misses at the 0.5 display threshold.")
+    L += ["- The intervals resample single mornings, as the committed rules say. Fog comes in spells of "
+          "consecutive mornings, so the true uncertainty is larger than these intervals show.",
+          f"- A snapshot to {t['period']['to']}; the numbers will change as the winter goes on.", ""]
     (ROOT / "FORWARD_TEST.md").write_text("\n".join(L) + "\n")
     print("wrote", ROOT / "FORWARD_TEST.md")
 

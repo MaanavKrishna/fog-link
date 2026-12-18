@@ -53569,7 +53569,7 @@
     "VILK"
   ],
   "climatology": {
-    "what": "share of labelled hours with a report below 550 m (p550) or 200 m (p200), by IST hour, 1 Nov to 28 Feb of every listed winter; n = labelled hours",
+    "what": "share of labelled hours with a report below 550 m (p550) or 200 m (p200), by IST hour, mornings of 2 Nov to 28 Feb of every listed winter whose 18:00 issue the evening before had a report within 2 h (the model's labelled rows); n = labelled hours",
     "byAirport": {
       "VAAH": {
         "winters": [
@@ -56355,7 +56355,7 @@
       "reliability": true
     },
     "airportRule": "Per-airport check from the ship gate fixed before scoring, applied to every covered airport: on the held-out winter, Brier skill against hour-of-day climatology at least 0.05 with the 95% 7-day block-bootstrap lower bound above 0, and Brier skill against seasonal climatology x persistence at least 0.",
-    "selectionNote": "The ship gate was fixed before the held-out winter 2025-26 was scored, the winter was scored once, and the configuration as a whole failed it (Jaipur). Shipping the model only at airports that pass the per-airport check is a selection made after seeing held-out results, so the held-out numbers for those airports are optimistic. The December 2026 forward test (out/track_record_fog.json) is the unbiased check. The model was not re-tuned or refitted on the held-out winter.",
+    "selectionNote": "The ship gate was fixed before the held-out winter 2025-26 was scored, the winter was scored once, and the configuration as a whole failed it (Jaipur). Shipping the model only at airports that pass the per-airport check is a selection made after seeing held-out results, so the held-out numbers for those airports are optimistic. The December 2026 forward test (out/track_record_fog.json) is the cleaner check: its rules were committed before it was scored. Applying the per-airport check to airports outside the six named main airports (which is how Gaya qualified) was also decided after the held-out result. The model was not re-tuned or refitted on the held-out winter.",
     "allConfigurations": {
       "18:y550": {
         "chosenKind": "gbt",

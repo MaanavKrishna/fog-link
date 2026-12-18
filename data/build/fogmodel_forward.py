@@ -7,8 +7,9 @@ Rules, fixed and committed before any December 2026 morning was scored:
 - Mornings: target dates 1 to 18 Dec 2026, IST hours 00 to 11. Forecast issued 18:00 IST the evening before, from
   the 168 h of reports before issue (raw/iem_recent/, never used in training or selection).
 - The forecast is computed exactly as the backend will: the dependency-free reference implementation
-  (fog_model_reference.py) reading out/fog_model.json. If it refuses (no report in the 2 h before issue, or
-  too little history), the morning is recorded as "no forecast" with the reason and is not scored.
+  (fog_model_reference.py) reading out/fog_model.json. If it refuses (no report in the 2 h before issue; the
+  committed text also said "or too little history", but the reference has no such check: correction of wording
+  only, 19 Dec), the morning is recorded as "no forecast" with the reason and is not scored.
 - Label per hour: 1 if any report in [h:00, h+1:00) IST shows prevailing visibility below 550 m, 0 if reports
   exist and none does, unscored if the hour has no report with a visibility. Same rule as training.
 - Baselines: climatology = fog_model.json "climatology" p550 for the airport and hour (11 winters);

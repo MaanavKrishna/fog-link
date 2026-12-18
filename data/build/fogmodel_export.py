@@ -80,7 +80,9 @@ SELECTION_NOTE = ("The ship gate was fixed before the held-out winter 2025-26 wa
                   "and the configuration as a whole failed it (Jaipur). Shipping the model only at airports that pass "
                   "the per-airport check is a selection made after seeing held-out results, so the held-out numbers "
                   "for those airports are optimistic. The December 2026 forward test (out/track_record_fog.json) "
-                  "is the unbiased check. The model was not re-tuned or refitted on the held-out winter.")
+                  "is the cleaner check: its rules were committed before it was scored. Applying the per-airport check to "
+                  "airports outside the six named main airports (which is how Gaya qualified) was also decided after "
+                  "the held-out result. The model was not re-tuned or refitted on the held-out winter.")
 
 
 def airport_status(res_model: dict, covered: list[str], all_icaos: list[str]) -> dict:
@@ -192,7 +194,9 @@ def main() -> None:
         "airportStatus": status,
         "modelAirports": model_airports,
         "climatology": {"what": "share of labelled hours with a report below 550 m (p550) or 200 m (p200), by IST "
-                                "hour, 1 Nov to 28 Feb of every listed winter; n = labelled hours",
+                                "hour, mornings of 2 Nov to 28 Feb of every listed winter whose 18:00 issue the "
+                                "evening before had a report within 2 h (the model's labelled rows); n = labelled "
+                                "hours",
                         "byAirport": clim},
         "trainingWinters": [f"{y}-{str(y + 1)[2:]}" for y in TRAIN_WINTERS],
         "testWinter": f"{TEST_WINTER}-{str(TEST_WINTER + 1)[2:]}",

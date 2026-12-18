@@ -119,8 +119,12 @@ def main():
                  "the named main airports, also qualifies.")
         L.append("- Nothing was re-tuned or refitted on the held-out winter: the shipped trees and calibration "
                  "are the ones trained on 2015-16 to 2024-25 and scored once.")
-        L.append("- The unbiased check is the forward test on December 2026 mornings the model has never seen: "
-                 "`out/track_record_fog.json`, summarised in `FORWARD_TEST.md`.\n")
+        L.append("- Applying the per-airport check to airports outside the six named main airports (how Gaya "
+                 "qualified) was also decided after the held-out result.")
+        L.append("- The cleaner check is the forward test on December 2026 mornings the model has never seen: "
+                 "`out/track_record_fog.json`, summarised in `FORWARD_TEST.md`. Its rules were committed before it "
+                 "was scored (the December reports were downloaded shortly before the model file was written, but "
+                 "not looked at before the rules were committed).\n")
     else:
         L.append("**Outcome: no configuration passed the ship gate, so no model is shipped. "
                  "`out/fog_model.json` does not exist.** The product keeps using hour-of-day fog climatology "

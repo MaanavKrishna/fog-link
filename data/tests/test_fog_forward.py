@@ -43,6 +43,6 @@ def test_blend_weights():
         assert list(g["byBucket"]) == ["0-3 h", "3-9 h", "9-18 h"]
         for r in list(g["byBucket"].values()) + g["byLeadHour"]:
             assert 0 <= r["weightPersistence"] <= 1
-            assert r["brierBlend"] <= min(r["brierClimatology"], r["brierPersistence"]) + 1e-9
+            assert r["brierBlend"] <= min(r.get("brierClimatology", r.get("brierModel")), r["brierPersistence"]) + 1e-9
         w = [g["byBucket"][k]["weightPersistence"] for k in ("0-3 h", "3-9 h", "9-18 h")]
         assert w[0] > w[1] > w[2]

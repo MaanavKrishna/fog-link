@@ -1,6 +1,6 @@
 {
-  "what": "Weight on the live report (persistence) against hour-of-day climatology when blending a fog probability, by lead time. Derived from training winters 2015-16 to 2024-25 only.",
-  "method": "- Data: archived airport reports, winters 2015-16 to 2024-25 (1 Nov to 28 Feb), at the 22 airports the fog model\n  covers. The held-out winter 2025-26 and December 2026 are not used.\n- Hourly label (same as the model): fog in hour [H, H+1) IST = 1 if any report in it shows visibility below 550 m,\n  0 if reports exist and none does; hours without a report are dropped.\n- Live persistence at an observation time T (every full hour): 1 if the latest report in [T-1 h, T) shows\n  visibility below 550 m, else 0; skipped when that hour has no report.\n- Base: hour-of-day climatology for the airport (share of fog hours at that IST hour), from the same training\n  winters.\n- Lead k = hours from T to the start of the target hour, k = 0..17. Only target hours 00 to 11 IST are used, the\n  hours the product forecasts.\n- Blend: p = (1 - w) * base + w * persistence. The weight w that minimises the Brier score over all\n  (airport, T, k) pairs in a lead bucket has a closed form: w = sum((y - base) * (pers - base)) / sum((pers - base)^2),\n  clipped to [0, 1]. Buckets: 0-3 h (k = 0, 1, 2), 3-9 h (k = 3..8), 9-18 h (k = 9..17).\n- Reported per bucket and per lead hour: w, pairs, fog rate, and the Brier score of base, persistence and blend.\n  Also per airport group (the airports where the model is in use, and all covered airports).\n- Caveat: the base here is climatology. Where the product's base is the fog model (which already uses the\n  latest report at 18:00 issue), the right weight on a newer live report is lower than this table says; that\n  weight was not derived. Use this table as an upper bound there.",
+  "what": "Weight on the live report (persistence) against the base (hour-of-day climatology, or the 18:00 fog model in group modelBase18) when blending a fog probability, by lead time. Derived from training winters 2015-16 to 2024-25 only.",
+  "method": "- Data: archived airport reports, winters 2015-16 to 2024-25 (1 Nov to 28 Feb), at the 22 airports the fog model\n  covers. The held-out winter 2025-26 and December 2026 are not used.\n- Hourly label (same as the model): fog in hour [H, H+1) IST = 1 if any report in it shows visibility below 550 m,\n  0 if reports exist and none does; hours without a report are dropped.\n- Live persistence at an observation time T (every full hour): 1 if the latest report in [T-1 h, T) shows\n  visibility below 550 m, else 0; skipped when that hour has no report.\n- Base: hour-of-day climatology for the airport (share of fog hours at that IST hour), from the same training\n  winters.\n- Lead k = hours from T to the start of the target hour, k = 0..17. Only target hours 00 to 11 IST are used, the\n  hours the product forecasts.\n- Blend: p = (1 - w) * base + w * persistence. The weight w that minimises the Brier score over all\n  (airport, T, k) pairs in a lead bucket has a closed form: w = sum((y - base) * (pers - base)) / sum((pers - base)^2),\n  clipped to [0, 1]. Buckets: 0-3 h (k = 0, 1, 2), 3-9 h (k = 3..8), 9-18 h (k = 9..17).\n- Reported per bucket and per lead hour: w, pairs, fog rate, and the Brier score of base, persistence and blend.\n  Also per airport group (the airports where the model is in use, and all covered airports).\n- Second base, the fog model: for the 18:00-issue model, the same closed form with base = the model's\n  out-of-fold probability on the training winters (5 folds of pairs of winters, the shipped configuration,\n  isotonic calibration fitted on those out-of-fold values, so the base is slightly optimistic), using only live\n  observations made after the 18:00 issue (T at or after 19:00 the evening before, so the persistence report\n  is newer than anything the model saw). Reported as group \"modelBase18\" for the model airports.\n- Climatology here means the share of fog hours at that IST hour among hours that also have a persistence\n  observation in the hour before (k = 0 pairs); the difference from the plain hourly rate is negligible.",
   "trainingWinters": [
     "2015-16",
     "2016-17",
@@ -427,6 +427,197 @@
           "brierClimatology": 0.03543,
           "brierPersistence": 0.04758,
           "brierBlend": 0.03402
+        }
+      ]
+    },
+    "modelBase18": {
+      "airports": [
+        "VEGY",
+        "VEPT",
+        "VIAR",
+        "VIDP",
+        "VILK"
+      ],
+      "base": "18:00-issue fog model, out-of-fold on training winters (calibrated in-sample)",
+      "byBucket": {
+        "0-3 h": {
+          "weightPersistence": 0.607,
+          "pairs": 187648,
+          "fogRate": 0.1686,
+          "brierPersistence": 0.06869,
+          "brierBlend": 0.05458,
+          "brierModel": 0.08824
+        },
+        "3-9 h": {
+          "weightPersistence": 0.224,
+          "pairs": 337488,
+          "fogRate": 0.1741,
+          "brierPersistence": 0.13948,
+          "brierBlend": 0.08626,
+          "brierModel": 0.0907
+        },
+        "9-18 h": {
+          "weightPersistence": 0.061,
+          "pairs": 192894,
+          "fogRate": 0.1635,
+          "brierPersistence": 0.15362,
+          "brierBlend": 0.08849,
+          "brierModel": 0.08876
+        }
+      },
+      "byLeadHour": [
+        {
+          "leadHours": 0,
+          "weightPersistence": 0.804,
+          "pairs": 63062,
+          "fogRate": 0.1692,
+          "brierPersistence": 0.03528,
+          "brierBlend": 0.03194,
+          "brierModel": 0.08852
+        },
+        {
+          "leadHours": 1,
+          "weightPersistence": 0.588,
+          "pairs": 62484,
+          "fogRate": 0.1686,
+          "brierPersistence": 0.07218,
+          "brierBlend": 0.05656,
+          "brierModel": 0.08826
+        },
+        {
+          "leadHours": 2,
+          "weightPersistence": 0.441,
+          "pairs": 62102,
+          "fogRate": 0.1679,
+          "brierPersistence": 0.0991,
+          "brierBlend": 0.06948,
+          "brierModel": 0.08792
+        },
+        {
+          "leadHours": 3,
+          "weightPersistence": 0.346,
+          "pairs": 61674,
+          "fogRate": 0.1677,
+          "brierPersistence": 0.11673,
+          "brierBlend": 0.07656,
+          "brierModel": 0.08785
+        },
+        {
+          "leadHours": 4,
+          "weightPersistence": 0.282,
+          "pairs": 61365,
+          "fogRate": 0.1681,
+          "brierPersistence": 0.12662,
+          "brierBlend": 0.0808,
+          "brierModel": 0.0879
+        },
+        {
+          "leadHours": 5,
+          "weightPersistence": 0.226,
+          "pairs": 61091,
+          "fogRate": 0.1687,
+          "brierPersistence": 0.13473,
+          "brierBlend": 0.08383,
+          "brierModel": 0.08815
+        },
+        {
+          "leadHours": 6,
+          "weightPersistence": 0.182,
+          "pairs": 55833,
+          "fogRate": 0.1762,
+          "brierPersistence": 0.14622,
+          "brierBlend": 0.08871,
+          "brierModel": 0.09155
+        },
+        {
+          "leadHours": 7,
+          "weightPersistence": 0.143,
+          "pairs": 51068,
+          "fogRate": 0.1821,
+          "brierPersistence": 0.15677,
+          "brierBlend": 0.09255,
+          "brierModel": 0.09434
+        },
+        {
+          "leadHours": 8,
+          "weightPersistence": 0.108,
+          "pairs": 46457,
+          "fogRate": 0.1863,
+          "brierPersistence": 0.16583,
+          "brierBlend": 0.09544,
+          "brierModel": 0.09648
+        },
+        {
+          "leadHours": 9,
+          "weightPersistence": 0.082,
+          "pairs": 41833,
+          "fogRate": 0.1884,
+          "brierPersistence": 0.17202,
+          "brierBlend": 0.09702,
+          "brierModel": 0.09762
+        },
+        {
+          "leadHours": 10,
+          "weightPersistence": 0.06,
+          "pairs": 37197,
+          "fogRate": 0.1877,
+          "brierPersistence": 0.17518,
+          "brierBlend": 0.09749,
+          "brierModel": 0.09781
+        },
+        {
+          "leadHours": 11,
+          "weightPersistence": 0.045,
+          "pairs": 32195,
+          "fogRate": 0.1826,
+          "brierPersistence": 0.17335,
+          "brierBlend": 0.09607,
+          "brierModel": 0.09624
+        },
+        {
+          "leadHours": 12,
+          "weightPersistence": 0.038,
+          "pairs": 26975,
+          "fogRate": 0.1696,
+          "brierPersistence": 0.162,
+          "brierBlend": 0.09154,
+          "brierModel": 0.09165
+        },
+        {
+          "leadHours": 13,
+          "weightPersistence": 0.058,
+          "pairs": 21780,
+          "fogRate": 0.1432,
+          "brierPersistence": 0.13691,
+          "brierBlend": 0.082,
+          "brierModel": 0.0822
+        },
+        {
+          "leadHours": 14,
+          "weightPersistence": 0.074,
+          "pairs": 16448,
+          "fogRate": 0.1121,
+          "brierPersistence": 0.10755,
+          "brierBlend": 0.07034,
+          "brierModel": 0.07058
+        },
+        {
+          "leadHours": 15,
+          "weightPersistence": 0.086,
+          "pairs": 10974,
+          "fogRate": 0.0843,
+          "brierPersistence": 0.08147,
+          "brierBlend": 0.05776,
+          "brierModel": 0.05797
+        },
+        {
+          "leadHours": 16,
+          "weightPersistence": 0.079,
+          "pairs": 5492,
+          "fogRate": 0.0595,
+          "brierPersistence": 0.05899,
+          "brierBlend": 0.04398,
+          "brierModel": 0.04409
         }
       ]
     }

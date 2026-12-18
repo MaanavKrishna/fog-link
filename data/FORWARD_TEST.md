@@ -12,14 +12,14 @@ Forecast: issued 18:00 IST the evening before, probability that the airport repo
 
 Skill is shown only where an airport had at least 5 fog mornings and 5 clear mornings (rule fixed in advance); the interval resamples whole mornings.
 
-| Airport | Product uses | Fog mornings / scored | Fog hours | Brier model | Brier climatology | Brier persistence | Skill vs climatology [95%] | Skill vs persistence |
+| Airport | Product uses | Fog mornings / scored | Fog hours | Brier model | Brier climatology | Brier persistence | Skill vs climatology [95%] | Skill vs persistence [95%] |
 |---|---|---|---|---|---|---|---|---|
-| VIAR Amritsar | model | 12 / 18 | 117 | 0.14980 | 0.32017 | 0.28704 | 0.532 [0.252, 0.731] | 0.478 |
-| VEGY Gaya | model | 5 / 18 | 20 | 0.07281 | 0.07921 | 0.10185 | 0.081 [-0.102, 0.352] | 0.285 |
+| VIAR Amritsar | model | 12 / 18 | 117 | 0.14980 | 0.32017 | 0.28704 | 0.532 [0.252, 0.731] | 0.478 [0.266, 0.627] |
+| VEGY Gaya | model | 5 / 18 | 20 | 0.07281 | 0.07921 | 0.10185 | 0.081 [-0.102, 0.352] | 0.285 [-0.067, 0.611] |
 | VILK Lucknow | model | 4 / 18 | 26 | 0.06910 | 0.10616 | 0.09259 | too few fog mornings |  |
 | VEPT Patna | model | 2 / 18 | 3 | 0.01553 | 0.02086 | 0.02778 | too few fog mornings |  |
 | VIDP Delhi | model | 1 / 18 | 2 | 0.01324 | 0.05219 | 0.01852 | too few fog mornings |  |
-| VOBL Bengaluru | climatology | 9 / 18 | 31 | 0.10470 | 0.11886 | 0.15741 | 0.119 [-0.019, 0.230] | 0.335 |
+| VOBL Bengaluru | climatology | 9 / 18 | 31 | 0.10470 | 0.11886 | 0.15741 | 0.119 [-0.019, 0.230] | 0.335 [0.061, 0.557] |
 | VEBS Bhubaneswar | climatology | 2 / 18 | 3 | 0.01420 | 0.01397 | 0.02778 | too few fog mornings |  |
 | VERC Ranchi | climatology | 2 / 18 | 3 | 0.02256 | 0.01348 | 0.02778 | too few fog mornings |  |
 | VECC Kolkata | climatology | 1 / 18 | 2 | 0.01121 | 0.00910 | 0.01852 | too few fog mornings |  |
@@ -66,8 +66,9 @@ Display convention only (not used in any score): fog is called "forecast" when t
 
 ## What this says, and what it does not
 
-- 18 mornings is a short test. Only Amritsar and Gaya among the model airports had enough fog mornings to score skill; Delhi (1 fog morning), Lucknow (4) and Patna (2) did not.
-- Amritsar: the model clearly beat climatology and persistence on these mornings.
-- Gaya: the model's skill against climatology is small and its interval includes zero; every one of its 5 fog mornings was a miss at the display threshold (the model's peak stayed below 0.5).
-- These numbers will change as December goes on; the file is a snapshot to 18 December.
+- 18 mornings is a short test. Among the model airports, skill could be scored at Gaya, Amritsar; too few fog mornings at Patna (2), Delhi (1), Lucknow (4).
+- Gaya: the model cannot be told apart from climatology (interval includes zero); 5 of 5 fog mornings were misses at the 0.5 display threshold.
+- Amritsar: the model beat climatology and persistence, with both intervals above zero; 2 of 12 fog mornings were misses at the 0.5 display threshold.
+- The intervals resample single mornings, as the committed rules say. Fog comes in spells of consecutive mornings, so the true uncertainty is larger than these intervals show.
+- A snapshot to 2026-12-18; the numbers will change as the winter goes on.
 
