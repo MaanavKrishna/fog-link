@@ -87,3 +87,13 @@ describe("every reason code in the contract has wording", () => {
     }
   });
 });
+
+import { withStation } from "./CannotAssess";
+describe("one-tap station fix", () => {
+  it("swaps only the named end of the named leg", () => {
+    const legs: JourneyLeg[] = [{ kind: "train", id: "l1", number: "12003", from: "LKO", to: "NDLS", date: "2026-12-20", fromName: "Lucknow Charbagh", toName: "New Delhi" }];
+    const out = withStation(legs, "l1", { code: "LJN", name: "Lucknow Junction", role: "from" });
+    expect(out[0]).toMatchObject({ from: "LJN", fromName: "Lucknow Junction", to: "NDLS", toName: "New Delhi" });
+    expect(withStation(legs, "other", { code: "LJN", name: "x", role: "from" })).toEqual(legs);
+  });
+});

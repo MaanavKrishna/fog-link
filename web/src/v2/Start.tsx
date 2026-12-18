@@ -118,6 +118,10 @@ export function Start({
   const lowConfidence = (r?.fields ?? []).some((f) => f.confidence === "low");
   const discardedCount = (r?.discarded ?? []).reduce((n, d) => n + d.count, 0);
   const hasAppointment = steps.some((s) => s.kind === "appointment");
+  // A parser note that names a leg's train or flight number sits next to that leg; the rest go under the list.
+  const legNumber = (s: JourneyLeg) => (s.kind === "train" || s.kind === "flight" ? s.number : null);
+  const notesFor = (s: JourneyLeg) => (r?.notes ?? []).filter((n) => !!legNumber(s) && n.includes(legNumber(s)!));
+  const looseNotes = (r?.notes ?? []).filter((n) => !steps.some((s) => !!legNumber(s) && n.includes(legNumber(s)!)));
   const travel = steps.filter((s) => s.kind === "train" || s.kind === "flight");
   const ready = travel.length > 0 && missing.length === 0;
 
@@ -305,6 +309,11 @@ export function Start({
                       {editing === s.id ? t("editDone") : t("edit")}
                     </button>
                   </div>
+                  {notesFor(s).map((n, i) => (
+                    <p key={i} className="chip-note">
+                      {n}
+                    </p>
+                  ))}
                   {miss && (
                     <p className="chip-miss">
                       {t("missing")}:{" "}
@@ -320,9 +329,9 @@ export function Start({
             })}
           </ol>
 
-          {r.notes.length > 0 && (
+          {looseNotes.length > 0 && (
             <ul className="read-notes">
-              {r.notes.map((n, i) => (
+              {looseNotes.map((n, i) => (
                 <li key={i}>{n}</li>
               ))}
             </ul>

@@ -1099,3 +1099,34 @@ h2[tabindex="-1"]:focus {
 .credits-k { font-weight: 640; }
 .credits ul { list-style: none; display: grid; gap: 2px; }
 .credits a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 3px; }
+
+/* ---------- a trip that cannot be timed ---------- */
+.cannot-title {
+  font-size: var(--t-32);
+  font-weight: 650;
+  font-stretch: var(--w-semi);
+  line-height: 1.15;
+  text-wrap: pretty;
+  max-width: 34rem;
+}
+.cannot-next {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-3);
+  max-width: 30rem;
+}
+.cannot-next .board {
+  justify-content: center;
+}
+.cannot-next .textbtn {
+  justify-self: start;
+}
+.v2-cannot .leave {
+  gap: var(--s-3);
+}
+.leg-timetable {
+  font-size: var(--t-15);
+  color: var(--tight-text);
+  font-weight: 560;
+}
+.chip-note { font-size: var(--t-15); color: var(--tight-text); font-weight: 560; padding-left: calc(28px + var(--s-3)); }

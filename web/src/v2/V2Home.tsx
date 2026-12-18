@@ -5,6 +5,7 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { Start, type StartInput } from "./Start";
 import { AnswerScreen } from "./Answer";
+import { CannotAssess, withStation } from "./CannotAssess";
 import { makeReader, v2api } from "./api";
 import { sampleAnswer, sampleParse, samplePartial } from "./sample";
 import type { Journey, JourneyAssessment, JourneyLeg } from "./types";
@@ -138,6 +139,15 @@ export function V2Home({ now }: { now: number }) {
           setEditing(false);
           setTrip({ ...input, at: Date.now() });
         }}
+      />
+    );
+  if (answer.s === "ok" && answer.a.recommendedMove.kind === "cannot-assess")
+    return (
+      <CannotAssess
+        a={answer.a}
+        onEdit={() => setEditing(true)}
+        onRetry={() => assess(trip)}
+        onUseStation={(legId, s) => setTrip({ ...trip, legs: withStation(trip.legs, legId, s), at: Date.now() })}
       />
     );
   if (answer.s === "ok") {

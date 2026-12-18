@@ -32,6 +32,7 @@ export type Headline =
  */
 export function headlineAndMove(a: JourneyAssessment): { headline: Headline; move: Move } {
   const m = a.recommendedMove;
+  if (m.kind === "cannot-assess") return { headline: { state: "unknown" }, move: m };
   if (m.kind === "wait-at-home" && m.until)
     return { headline: { state: "wait", at: m.until, by: m.deadline && m.deadline !== m.until ? m.deadline : undefined }, move: m };
   if (m.kind === "leave-by" && m.deadline) return { headline: { state: "by", at: m.deadline }, move: m };

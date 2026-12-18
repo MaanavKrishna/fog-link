@@ -123,6 +123,9 @@ export function AnswerScreen({
         {headline.state === "wait" && headline.by && (
           <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
         )}
+        {a.legs.find((l) => l.legId === first?.id)?.inputs[0]?.reasonCode === "timetable-not-live" && (
+          <p className="leg-timetable">{t("timetableOnly")}</p>
+        )}
         {lh && !point && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
@@ -395,6 +398,7 @@ function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; 
         {est && (est.state === "delayed" || est.state === "on-time") && (
           <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
         )}
+        {est?.inputs[0]?.reasonCode === "timetable-not-live" && <p className="leg-timetable">{t("timetableOnly")}</p>}
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
