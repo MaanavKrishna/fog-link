@@ -4,7 +4,7 @@
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
-import { bandWord, vis } from "../lib/answer";
+import { bandWord, vis } from "../lib/fogwords";
 import type { JourneyAssessment, Lang, RouteFogStop } from "./types";
 import { AIRPORT_CITY, Tag, clockText } from "./ui";
 

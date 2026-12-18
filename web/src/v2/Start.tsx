@@ -8,7 +8,7 @@ import { PlaneIcon, TrainIcon } from "../components/Icons";
 import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
 import { Lamps } from "../components/Lamps";
-import { vis } from "../lib/answer";
+import { vis } from "../lib/fogwords";
 import { TonightStrip, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
 import { StationField, TrainField } from "./Search";

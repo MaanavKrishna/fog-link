@@ -2,6 +2,7 @@
 import { API_BASE, ApiError, apiHttp } from "../api/client";
 import type { FogModelCard, FogTrackRecord, Journey, JourneyAssessment, Lang, ParseResult, ReceiverView, StationBoard, StationHit, TrackRecord, TrainHit, VoiceJob } from "./types";
 import type { Reader } from "./Start";
+import { redactTicket } from "../lib/privacy";
 
 async function upload<T>(path: string, body: Blob): Promise<{ status: number; json: T }> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -35,7 +36,8 @@ async function voice(b: Blob, lang: Lang): Promise<ParseResult> {
 
 export function makeReader(lang: Lang): Reader {
   return {
-    text: (text) => apiHttp<ParseResult>("POST", "/v2/parse", { text, lang }),
+    // PNR, phone numbers, emails and booking references are removed here, before the text leaves the device.
+    text: (text) => apiHttp<ParseResult>("POST", "/v2/parse", { text: redactTicket(text), lang }),
     file: async (f) => (await upload<ParseResult>(`/v2/parse/upload?lang=${lang}`, f)).json,
     voice: (b) => voice(b, lang),
   };

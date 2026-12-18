@@ -66,21 +66,21 @@ The home route is the whole-trip flow, on the `/api/v2` contract:
 `/record` Track record, `/rights` What you can do (options in the order they help, each rule with its source, tied
 to the saved trip), `/how` How it works, `/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` receiver
 view. Pick a flight was removed. Page code is in `src/v2/`, strings in `src/i18n/pages/v2.ts`, styles in
-`src/styles/pages/v2.css`. The v1 landing and trip screens in `src/screens/` are no longer on any route.
+`src/styles/pages/v2.css`.
 
 ## Layout
 
-- `src/api/` typed client with fallback (`client.ts`); types re-exported from `../contracts/types.ts` via the
+- `src/App.tsx` the shell: language, theme, top bar, service notice, and the page for the route.
+- `src/v2/` every screen: `V2Home` (Start and Answer), `RouteFog`, `CannotAssess`, `Keep` (watch and send),
+  `Receiver`, `Station`, `Record` and `FogRecord`, `FogTonight`, `WhatYouCanDo`, `HowV2`; `api.ts` the `/api/v2` calls;
+  `journey.ts` the headline rule and dates; `ui.tsx` labels, times and credits; `sample.ts` and `recorded/` the
+  labelled sample and recorded answers.
+- `src/api/` typed client with the short-lived cache; types re-exported from `../contracts/types.ts` via the
   `@contracts` alias, never redefined.
-- `src/App.tsx` the shell: language, theme, the trip, assessment, health, share.
-- `src/screens/Landing.tsx` and `src/screens/Trip.tsx` the two screens.
-- `src/components/Lamps.tsx` the signature scene; `src/lib/lamps.ts` the metres-to-lamps mapping and projection.
-- `src/lib/answer.ts` the on-screen sentences, composed from the API's structured fields.
-- `src/components/TripSheets.tsx` Why, Your rights, Sources and Watch sheets; `Sheet.tsx` the native-dialog sheet.
-- `src/lib/time.ts` IST formatting and countdowns; `src/lib/trip.ts` share link and local storage.
-- `src/i18n/strings.ts` every interface string in English and Hindi.
-- `src/styles/tokens.css` and `src/styles/app.css` (fonts: `@fontsource-variable/anek-latin` and `anek-devanagari`,
-  bundled, so `font-src 'self'` holds).
+- `src/components/Lamps.tsx` the scene; `src/lib/lamps.ts` metres to lamps; `src/lib/fogwords.ts` visibility in words;
+  `src/lib/privacy.ts` removes PNR, phone numbers, emails and booking references from pasted text before it is sent.
+- `src/i18n/strings.ts` shell strings (the product name is `appName`); `src/i18n/pages/v2.ts` every screen's strings.
+- `src/styles/tokens.css`, `app.css`, `pages/v2.css`.
 
 ## Gotchas
 

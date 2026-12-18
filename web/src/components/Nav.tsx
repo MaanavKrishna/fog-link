@@ -14,7 +14,7 @@ const LINKS: { view: View; href: string; key: StringKey }[] = [
 ];
 
 /** Wide screens: the pages as quiet links in the top bar. Phones: one Menu button that opens them in a sheet. */
-export function Nav({ view, hasTrip, onNewTrip }: { view: View; hasTrip: boolean; onNewTrip?: () => void }) {
+export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const label = (k: StringKey) => (k === "navTrip" && !hasTrip ? t("navCheck") : t(k));
@@ -33,20 +33,6 @@ export function Nav({ view, hasTrip, onNewTrip }: { view: View; hasTrip: boolean
       <Sheet open={open} title={t("appName")} onClose={() => setOpen(false)}>
         <nav aria-label={t("navLabel")}>
           <ul className="menu-list">
-            {hasTrip && view === "home" && onNewTrip && (
-              <li>
-                <button
-                  type="button"
-                  className="menu-item"
-                  onClick={() => {
-                    setOpen(false);
-                    onNewTrip();
-                  }}
-                >
-                  {t("newTrip")}
-                </button>
-              </li>
-            )}
             {LINKS.map((l) => (
               <li key={l.view}>
                 <a href={l.href} className="menu-item" aria-current={l.view === view ? "page" : undefined}>
