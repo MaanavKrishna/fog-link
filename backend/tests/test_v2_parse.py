@@ -94,9 +94,9 @@ def test_irctc_sms_reads_train_leg() -> None:
 def test_irctc_sms_drops_personal_data_and_keeps_the_train_number() -> None:
     r = parse(IRCTC_SMS)
     assert discarded(r) == {"pnr": 1, "name": 1, "phone": 1}
-    assert r.recognisedText is not None
-    assert "12230" in r.recognisedText
-    assert "2345678901" not in r.recognisedText and "RAVI" not in r.recognisedText
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
 
 
 def test_fare_is_not_a_train_number() -> None:
@@ -273,7 +273,7 @@ def test_hinglish_voice_transcript() -> None:
     assert appt.by == "2026-12-21T09:00:00+05:30"  # 9 in the morning after a 22:00 departure
     assert appt.place == "office"
     assert any("Lucknow Mail" in n for n in r.notes)
-    assert r.recognisedText == HINGLISH_VOICE
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
 
 
 def test_hindi_text_with_appointment() -> None:
@@ -399,7 +399,7 @@ def test_odd_input_never_raises(text: str) -> None:
 def test_long_input_is_capped_with_note() -> None:
     text = "12230 NDLS-LKO 20 Dec. " + "word " * 3000 + "PNR 2345678901"
     r = parse(text)
-    assert r.recognisedText is not None and len(r.recognisedText) <= 5000
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
     assert any("5000" in n for n in r.notes)
     assert r.legs[0].number == "12230"  # type: ignore[union-attr]
 
@@ -407,7 +407,7 @@ def test_long_input_is_capped_with_note() -> None:
 def test_cap_does_not_leave_part_of_a_pnr() -> None:
     text = "x" * 4990 + " PNR 2345678901"
     r = parse(text)
-    assert r.recognisedText is not None and "23456" not in r.recognisedText
+    assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
     assert r.legs == []
 
 
@@ -472,7 +472,7 @@ def test_privacy_nothing_personal_in_the_result() -> None:
         out = dumped(r)
         for secret in SECRETS:
             assert secret not in out, secret
-        assert r.recognisedText is not None and "[removed]" in r.recognisedText
+        assert r.recognisedText is None  # never returned (see test_privacy_free_text_is_never_returned)
         assert {"pnr", "name", "phone", "email", "booking-ref"} <= set(discarded(r))
         assert any(leg.kind == "train" for leg in r.legs) and any(leg.kind == "flight" for leg in r.legs)
 
@@ -537,3 +537,21 @@ def test_every_note_has_english_and_hindi_with_the_same_placeholders() -> None:
         assert holes(texts["en"]) == holes(texts["hi"]), key
         assert _DEVANAGARI.search(texts["hi"]), key
         assert not _DEVANAGARI.search(texts["en"]), key
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "12230 MB to LKO 19 Dec 22:00. Passenger: RAVI KUMAR M 34 CNF/B2/34",
+        "main Sunita Sharma hoon, kal 12230 se Moradabad se Lucknow jaana hai",
+        "Booking ID TK1234567 flight 6E 2135 DEL to LKO 20 Dec",
+        "Aadhaar 1234 5678 9012 train 12230 MB LKO 19 Dec",
+        "pay to ravi.k@okaxis train 12230 MB LKO 19 Dec, UPI ravikumar@ybl",
+    ],
+)
+def test_privacy_free_text_is_never_returned(text: str) -> None:
+    """Only the fields the parser read come back; the recognised text is not returned at all."""
+    out = json.dumps(to_json(parse_text(text, TODAY, STATIONS, AIRPORTS, "en", "voice")), ensure_ascii=False)
+    for bad in ("RAVI", "KUMAR", "Sunita", "Sharma", "TK1234567", "5678 9012", "okaxis", "ravikumar", "ybl", "CNF/B2"):
+        assert bad not in out, bad
+    assert "recognisedText" not in out

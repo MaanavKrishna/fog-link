@@ -1302,7 +1302,9 @@ def parse_text(
         notes=list(dict.fromkeys(notes)),
         input=input_kind,
         sources=[],
-        recognisedText=cleaned,
+        # Never returned: free text can hold personal data the scrubber does not know (a name in a sentence, an
+        # Aadhaar or UPI id). Only the fields the parser read come back.
+        recognisedText=None,
     )
 
 

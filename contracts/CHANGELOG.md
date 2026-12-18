@@ -102,3 +102,7 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   `productMethodReasonText`, `FogTrackMorning.outcomeText`. `?lang=` on `/v2/model`, `/v2/track-record`,
   `/v2/track-record/fog`.
 - `GET /v2/speak` answers 503 with a plain reason when the AWS SDK is missing (local runs only).
+
+## v2.5 (19 Dec 2026): review fixes
+- `ParseResult.recognisedText` is never returned: only the fields the parser read come back.
+- Night watch: email is refused for now ("push only"); a watch starts at most 7 days before the first departure.

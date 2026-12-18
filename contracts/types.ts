@@ -754,7 +754,8 @@ export interface ParseResult {
   discarded: { kind: "name" | "pnr" | "booking-ref" | "phone" | "email"; count: number }[];
   notes: string[];
   input: "text" | "image" | "pdf" | "voice";
-  /** Voice and upload: the recognised text with discarded parts replaced by "[removed]". */
+  /** v2.5: no longer returned (free text can hold personal data the scrubber does not know). Kept in the type for
+   *  compatibility; always absent. */
   recognisedText?: string;
   sources: SourceRef[]; // e.g. Amazon Textract / Amazon Transcribe credit
 }
