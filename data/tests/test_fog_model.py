@@ -93,7 +93,36 @@ def test_model_card_fields():
     for k in ("features", "baseFeatures", "airports", "issueHours", "trainingWinters", "testWinter", "heldOutMetrics",
               "gate", "models", "source"):
         assert k in m, k
-    assert m["gate"]["passed"] is True
+    assert "selectionNote" in m["gate"] and "airportRule" in m["gate"]
+    st = m["airportStatus"]
+    assert set(m["modelAirports"]) == {a for a, s in st.items() if s["method"] == "model"}
+    assert set(m["modelAirports"]) <= set(m["airports"])
+    for a, s in st.items():
+        assert s["method"] in ("model", "climatology") and s["reason"], a
+        assert a in m["climatology"]["byAirport"], a
+        if s["method"] == "model":  # the per-airport rule, re-checked from the stored numbers
+            h = s["heldOut"]
+            assert h["bssVsClimatology"] >= 0.05 and h["bssVsClimatologyCi95"][0] > 0, a
+            assert h["bssVsSeasonalClimatologyXPersistence"] >= 0, a
+    for a, c in m["climatology"]["byAirport"].items():
+        assert [r["hour"] for r in c["byHour"]] == list(range(12)), a
+        for r in c["byHour"]:
+            assert r["p550"] is None or 0 <= r["p200"] <= r["p550"] <= 1, (a, r)
+
+
+@pytest.mark.skipif(not MODEL.exists(), reason="model not shipped")
+def test_model_test_vectors_from_raw_reports():
+    from datetime import date, datetime
+
+    from fog_model_reference import features, parse_report, predict, vector
+    m = json.loads(MODEL.read_text())
+    for tv in m["testVectors"]:
+        reps = [parse_report(r["raw"], datetime.fromisoformat(r["valid"][:16])) for r in tv["reports"]]
+        f, oh = features(reps, datetime.fromisoformat(tv["issue"][:19]), date.fromisoformat(tv["targetDate"]),
+                         tv["targetHour"], m["airports"], tv["airport"], date.fromisoformat(tv["seasonStart"]))
+        x = vector(m, f, oh)
+        assert [None if v != v else v for v in x] == tv["x"], tv["airport"]
+        assert abs(predict(m["models"][tv["model"]], x) - tv["expected"]) < 1e-6
 
 
 
