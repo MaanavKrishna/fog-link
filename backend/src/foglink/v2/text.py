@@ -1,0 +1,152 @@
+"""v2 sentences in English and Hindi, as templates. Code fills the numbers; no text model writes anything here.
+Times stay as HH:MM digits and codes stay in Latin letters in both languages."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from foglink.engine.contract import Lang
+
+APP_NAME = "Fog Link"  # the one place the product name lives
+
+_T: dict[str, dict[Lang, str]] = {
+    # estimate inputs
+    "in.schedule": {"en": "Scheduled {time}", "hi": "तय समय {time}"},
+    "in.live": {
+        "en": "Running {minutes} min late now, near {place} (live)",
+        "hi": "अभी {minutes} मिनट देर से, {place} के पास (लाइव)",
+    },
+    "in.live_ontime": {"en": "On time now, near {place} (live)", "hi": "अभी समय पर, {place} के पास (लाइव)"},
+    "in.further_loss": {
+        "en": "Usually loses {minutes} more min before {stop} (history)",
+        "hi": "आम तौर पर {stop} तक {minutes} मिनट और देर होती है (इतिहास)",
+    },
+    "in.further_gain": {
+        "en": "Usually makes up {minutes} min before {stop} (history)",
+        "hi": "आम तौर पर {stop} तक {minutes} मिनट की भरपाई होती है (इतिहास)",
+    },
+    "in.history_delay": {
+        "en": "Usually {minutes} min late at {stop} (history)",
+        "hi": "आम तौर पर {stop} पर {minutes} मिनट देर (इतिहास)",
+    },
+    "in.no_live": {
+        "en": "No live position yet: schedule and history only",
+        "hi": "अभी लाइव जानकारी नहीं: केवल समय-सारणी और इतिहास",
+    },
+    "in.fog": {
+        "en": "Fog {kind} on the remaining route: latest time widened by {minutes} min (estimate)",
+        "hi": "आगे के रास्ते पर कोहरा {kind}: सबसे देर का समय {minutes} मिनट बढ़ाया (अनुमान)",
+    },
+    "fogkind.observed": {"en": "reported now", "hi": "अभी दर्ज"},
+    "fogkind.forecast": {"en": "forecast", "hi": "पूर्वानुमान में"},
+    "fogkind.usual": {"en": "usual at this hour", "hi": "इस समय आम"},
+    "in.home": {"en": "{minutes} min from home", "hi": "घर से {minutes} मिनट"},
+    "in.margin": {"en": "{minutes} min margin before departure", "hi": "रवानगी से {minutes} मिनट पहले"},
+    "in.flight_live": {"en": "Airline board: {state} (live)", "hi": "एयरलाइन बोर्ड: {state} (लाइव)"},
+    "in.flight_schedule": {"en": "Schedule only ({note})", "hi": "केवल समय-सारणी ({note})"},
+    "in.observed": {"en": "Already happened at {time} (live)", "hi": "{time} पर हो चुका (लाइव)"},
+    # leave home
+    "leave.text": {
+        "en": "Leave home between {earliest} and {latest}. Do not leave after {latest}: the train could leave from "
+        "{time} at the earliest.",
+        "hi": "घर से {earliest} से {latest} के बीच निकलें। {latest} के बाद न निकलें: ट्रेन सबसे जल्दी {time} पर जा सकती है।",
+    },
+    "leave.flight": {
+        "en": "Leave home between {earliest} and {latest} to be at the airport {margin} min before departure.",
+        "hi": "रवानगी से {margin} मिनट पहले हवाई अड्डे पहुँचने के लिए घर से {earliest} से {latest} के बीच निकलें।",
+    },
+    "wait.text": {
+        "en": "About {hours} of waiting on a cold platform avoided (estimate).",
+        "hi": "ठंडे प्लेटफ़ॉर्म पर लगभग {hours} का इंतज़ार बचा (अनुमान)।",
+    },
+    # handovers
+    "ho.safe": {"en": "Safe: {min} to {max} min to spare.", "hi": "सुरक्षित: {min} से {max} मिनट बचते हैं।"},
+    "ho.tight": {
+        "en": "Tight: likely {likely} min to spare, but as little as {min} min.",
+        "hi": "कम समय: संभवतः {likely} मिनट बचेंगे, पर {min} मिनट तक भी हो सकते हैं।",
+    },
+    "ho.miss": {
+        "en": "Likely to miss: {likely} min to spare against {needed} needed.",
+        "hi": "छूटने की संभावना: ज़रूरत {needed} मिनट, बचते {likely} मिनट।",
+    },
+    "ho.unknown": {"en": "Cannot time this handover yet.", "hi": "यह बदलाव अभी आँका नहीं जा सकता।"},
+    "weak.handover": {
+        "en": "Weakest link: the change from {a} to {b}.",
+        "hi": "सबसे कमज़ोर कड़ी: {a} से {b} का बदलाव।",
+    },
+    "weak.leg": {"en": "Weakest link: {a}.", "hi": "सबसे कमज़ोर कड़ी: {a}।"},
+    # moves
+    "move.leave-as-planned": {
+        "en": "Leave as planned; we keep checking.",
+        "hi": "योजना के अनुसार निकलें; हम जाँचते रहेंगे।",
+    },
+    "move.wait-at-home": {
+        "en": "Wait at home until {until}. The train is running late.",
+        "hi": "{until} तक घर पर रुकें। ट्रेन देर से चल रही है।",
+    },
+    "move.take-alternative-train": {
+        "en": "Take train {number} instead: it gives about {spare} min to spare.",
+        "hi": "इसकी जगह ट्रेन {number} लें: लगभग {spare} मिनट बचेंगे।",
+    },
+    "move.cancel-and-refund": {
+        "en": "Train {number} is 3+ hours late at your station: cancel for a full refund before it leaves "
+        "(about {deadline} at the earliest).",
+        "hi": "ट्रेन {number} आपके स्टेशन पर 3+ घंटे देर है: पूरे रिफ़ंड के लिए इसके चलने से पहले रद्द करें (सबसे जल्दी लगभग {deadline})।",
+    },
+    "move.cancel-and-refund.cancelled": {
+        "en": "Train {number} is cancelled: the fare is refunded in full.",
+        "hi": "ट्रेन {number} रद्द है: पूरा किराया वापस मिलता है।",
+    },
+    "move.rebook-or-refund-flight": {
+        "en": "Flight {number}: over 6 hours late or cancelled, the airline must offer another flight or a full "
+        "refund. In fog no meals, hotel or compensation are owed.",
+        "hi": "फ़्लाइट {number}: 6 घंटे से ज़्यादा देर या रद्द हो तो एयरलाइन को दूसरी फ़्लाइट या पूरा रिफ़ंड देना "
+        "होगा। कोहरे में भोजन, होटल या मुआवज़ा देय नहीं।",
+    },
+    "move.tell-receiver": {
+        "en": "Tell the person meeting you: likely arrival {likely} (between {earliest} and {latest}).",
+        "hi": "आपको लेने आने वाले को बताएँ: संभावित पहुँच {likely} ({earliest} से {latest} के बीच)।",
+    },
+    # spoken
+    "say.leave": {"en": "Leave home by {latest}.", "hi": "घर से {latest} तक निकलें।"},
+    "say.train": {
+        "en": "{name} is running {minutes} minutes late.",
+        "hi": "{name} {minutes} मिनट देर से चल रही है।",
+    },
+    "say.train_ontime": {"en": "{name} is running on time.", "hi": "{name} समय पर चल रही है।"},
+    "say.arrive": {
+        "en": "You will likely reach {place} at {likely}, between {earliest} and {latest}.",
+        "hi": "आप संभवतः {likely} पर {place} पहुँचेंगे, {earliest} से {latest} के बीच।",
+    },
+    "say.fog": {"en": "Fog is {kind} on the way.", "hi": "रास्ते में कोहरा {kind}।"},
+    "say.move": {"en": "Best move: {text}", "hi": "सबसे अच्छा कदम: {text}"},
+    "say.estimate": {
+        "en": "These are estimates, not guarantees.",
+        "hi": "ये अनुमान हैं, गारंटी नहीं।",
+    },
+    # receiver
+    "recv.text": {
+        "en": "Likely arrival at {place}: {likely} (between {earliest} and {latest}).",
+        "hi": "{place} पर संभावित पहुँच: {likely} ({earliest} से {latest} के बीच)।",
+    },
+    "recv.leave": {
+        "en": " Leave between {earliest} and {latest} to meet them.",
+        "hi": " मिलने के लिए {earliest} से {latest} के बीच निकलें।",
+    },
+    "recv.unknown": {"en": "Arrival cannot be estimated yet.", "hi": "पहुँच का अनुमान अभी नहीं लग सकता।"},
+    "hours": {"en": "{h} h {m} min", "hi": "{h} घंटे {m} मिनट"},
+    "minutes": {"en": "{m} min", "hi": "{m} मिनट"},
+}
+
+
+def t(lang: Lang, key: str, **values: Any) -> str:
+    return _T[key][lang].format(**values)
+
+
+def both(key: str, **values: Any) -> dict[Lang, str]:
+    return {"en": t("en", key, **values), "hi": t("hi", key, **values)}
+
+
+def duration(lang: Lang, minutes: int) -> str:
+    h, m = divmod(max(0, minutes), 60)
+    return t(lang, "hours", h=h, m=m) if h else t(lang, "minutes", m=m)

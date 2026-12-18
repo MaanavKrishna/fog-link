@@ -1,0 +1,780 @@
+"""Whole-trip assessment: leave-home time, per-leg ranges, handovers, fog along the route, and the one best move.
+Plain code throughout; every number carries a label and a source."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from foglink.adapters.http import SourceUnavailable
+from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
+from foglink.adapters.railradar_v2 import RailRadarData
+from foglink.data import DataSet
+from foglink.engine.contract import Airport, AirportFog, Lang, Leg, LegStatus, SourceRef
+from foglink.engine.lookup import lookup_flight
+from foglink.engine.metar_fields import parse_fields
+from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso
+from foglink.store.base import Store
+from foglink.v2 import estimate as est
+from foglink.v2.model import (
+    AppointmentLegInput,
+    CurrentStop,
+    EstimateInput,
+    FlightLegInput,
+    GroundLegInput,
+    Handover,
+    HandoverRef,
+    Journey,
+    JourneyAssessment,
+    JourneyLeg,
+    Label,
+    LeaveHome,
+    LegEstimate,
+    MinutesRange,
+    Move,
+    ReasonCode,
+    ReceiverSummary,
+    RouteFogStop,
+    Spoken,
+    Temperature,
+    TimeRange,
+    TrainLegInput,
+    WaitAvoided,
+    WeakestLink,
+)
+from foglink.v2.moves import Facts, choose
+from foglink.v2.routefog import StopPoint, stop_fog, worst
+from foglink.v2.text import duration, t
+
+TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
+TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the likely case is tight
+SPEAK_TTL_SECONDS = 2 * 24 * 3600
+LIVE_WINDOW_DAYS = (-2, 1)  # RailRadar has a live run from two days back to tomorrow
+
+
+@dataclass
+class Deps:
+    data: DataSet
+    store: Store
+    rail: RailRadarData
+    fog: Callable[[Sequence[Airport]], list[AirportFog]]
+    flight_status: Callable[[Leg, datetime, Lang], LegStatus]
+    clock: Callable[[], datetime]
+    client: str | None = None
+
+
+@dataclass
+class TrainWork:
+    leg: TrainLegInput
+    halts: list[est.Halt]
+    board: est.Halt | None
+    alight: est.Halt | None
+    run: est.LiveRun | None
+    history: dict[str, tuple[int, int]]
+    name: str | None
+    schedule_label: str  # "live" when RailRadar answered, "schedule" for the bundled timetable
+    notes: list[str]
+    live_fetched_at: str | None = None
+
+
+def _rng(e: est.StopEstimate) -> TimeRange:
+    return TimeRange(to_ist_iso(e.earliest), to_ist_iso(e.likely), to_ist_iso(e.latest), e.label)
+
+
+def _shift(r: TimeRange, minutes: int, label: str | None = None) -> TimeRange:
+    d = timedelta(minutes=minutes)
+    return TimeRange(
+        to_ist_iso(parse_iso(r.earliest) + d),
+        to_ist_iso(parse_iso(r.likely) + d),
+        to_ist_iso(parse_iso(r.latest) + d),
+        label or r.label,  # type: ignore[arg-type]
+    )
+
+
+# ---------- trains ----------
+
+
+def _halts_from_timetable(deps: Deps, number: str, start: date) -> tuple[list[est.Halt], str | None]:
+    tt = deps.data.trains.get(number)
+    if tt is None:
+        return [], None
+    stations = deps.data.stations
+    route = []
+    for i, s in enumerate(tt.stops, start=1):
+        arr_day = s.day - 1 if (s.arr and s.dep and s.arr > s.dep) else s.day
+        route.append(
+            {
+                "sequence": i,
+                "station": {
+                    "code": s.code,
+                    "name": s.name or s.code,
+                    "lat": stations[s.code].lat if s.code in stations else None,
+                    "lng": stations[s.code].lon if s.code in stations else None,
+                },
+                "arrival": s.arr,
+                "departure": s.dep,
+                "arrivalDay": arr_day,
+                "departureDay": s.day,
+            }
+        )
+    return est.halts_from_schedule({"route": route}, start), tt.name
+
+
+def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
+    notes: list[str] = []
+    boarding = date.fromisoformat(leg.date)
+    schedule: dict[str, Any] | None = None
+    if deps.rail.configured:
+        try:
+            schedule, _ = deps.rail.schedule(leg.number, deps.client)
+        except (SourceUnavailable, ValueError) as e:
+            notes.append(str(e)[:160])
+    halts: list[est.Halt] = []
+    name: str | None = None
+    label = "schedule"
+    start = boarding
+    if schedule:
+        found = est.start_date_for(schedule, leg.from_, boarding)
+        start = found or boarding
+        halts = est.halts_from_schedule(schedule, start)
+        name = (schedule.get("train") or {}).get("name")
+        label = "live"
+    else:
+        tt = deps.data.trains.get(leg.number)
+        if tt is not None:
+            day = next((s.day for s in tt.stops if s.code == leg.from_), 1)
+            start = boarding - timedelta(days=day - 1)
+        halts, name = _halts_from_timetable(deps, leg.number, start)
+    board = next((h for h in halts if h.code == leg.from_.upper()), None)
+    alight = next((h for h in halts if h.code == leg.to.upper()), None)
+
+    run: est.LiveRun | None = None
+    history: dict[str, tuple[int, int]] = {}
+    fetched: str | None = None
+    today = now.astimezone(IST).date()
+    if deps.rail.configured and board is not None:
+        if LIVE_WINDOW_DAYS[0] <= (start - today).days <= LIVE_WINDOW_DAYS[1]:
+            try:
+                live, fetched = deps.rail.live(leg.number, start.isoformat(), deps.client)
+                run = est.live_run(live)
+            except (SourceUnavailable, ValueError) as e:
+                notes.append(str(e)[:160])
+        try:
+            hist, _ = deps.rail.delay_history(leg.number, deps.client)
+            history = est.delay_history(hist)
+        except (SourceUnavailable, ValueError) as e:
+            notes.append(str(e)[:160])
+    return TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
+
+
+def _passed(run: est.LiveRun | None, code: str) -> bool:
+    if run is None or run.current_code is None or code not in run.order or run.current_code not in run.order:
+        return False
+    return run.order.index(code) < run.order.index(run.current_code) or code in run.observed
+
+
+def _segment(w: TrainWork, upto: est.Halt) -> list[est.Halt]:
+    """Halts after the train's current position (or the boarding stop) up to `upto`."""
+    start_code = (
+        w.run.current_code if (w.run and w.run.live and w.run.current_code) else (w.board.code if w.board else "")
+    )
+    codes = [h.code for h in w.halts]
+    i0 = codes.index(start_code) if start_code in codes else 0
+    i1 = codes.index(upto.code)
+    return w.halts[i0 + 1 : i1 + 1] if i1 > i0 else []
+
+
+def _fog_widen(w: TrainWork, target: est.Halt, fog_by_code: dict[str, RouteFogStop]) -> tuple[int, str | None]:
+    seg = _segment(w, target)
+    stops = [fog_by_code[h.code] for h in seg if h.code in fog_by_code]
+    kind, share = worst(stops)
+    if not seg or kind is None:
+        return 0, None
+    first = seg[0].arr or seg[0].dep
+    last = target.arr or target.dep
+    hours = ((last - first).total_seconds() / 3600 if first and last else 0.0) * share
+    return est.fog_widen_minutes(hours, kind), kind
+
+
+def _train_inputs(
+    w: TrainWork, target: est.Halt, e: est.StopEstimate, lang: Lang, fog_kind: str | None
+) -> list[EstimateInput]:
+    src = replace(RR_SOURCE, freshness="live") if w.schedule_label == "live" else None
+    sched = target.arr or target.dep
+    out = [
+        EstimateInput(
+            "schedule",
+            0,
+            "on-time-so-far",
+            t(lang, "in.schedule", time=ist_hhmm(sched)) if sched else "",
+            "schedule",
+            src,
+        )
+    ]
+    if e.exact:
+        out.append(
+            EstimateInput(
+                "live-delay", None, "on-time-so-far", t(lang, "in.observed", time=ist_hhmm(e.likely)), "live", src
+            )
+        )
+        return out
+    if e.live_delay is not None and w.run is not None:
+        place = w.run.current_name or w.run.current_code or ""
+        key = "in.live" if e.live_delay > 0 else "in.live_ontime"
+        reason: ReasonCode = "running-late" if e.live_delay >= 15 else "on-time-so-far"
+        out.append(
+            EstimateInput(
+                "live-delay", e.live_delay, reason, t(lang, key, minutes=e.live_delay, place=place), "live", src
+            )
+        )
+        if e.further_loss is not None:
+            key = "in.further_loss" if e.further_loss >= 0 else "in.further_gain"
+            out.append(
+                EstimateInput(
+                    "usual-further-loss",
+                    max(0, e.further_loss),
+                    "usual-further-loss",
+                    t(lang, key, minutes=abs(e.further_loss), stop=target.name or target.code),
+                    "history",
+                    replace(RR_SOURCE, freshness="history"),
+                )
+            )
+    else:
+        out.append(EstimateInput("live-delay", None, "no-live-data", t(lang, "in.no_live"), "schedule", None))
+        if e.history_delay is not None:
+            out.append(
+                EstimateInput(
+                    "usual-further-loss",
+                    max(0, e.history_delay),
+                    "usual-further-loss",
+                    t(lang, "in.history_delay", minutes=e.history_delay, stop=target.name or target.code),
+                    "history",
+                    replace(RR_SOURCE, freshness="history"),
+                )
+            )
+    if e.fog_widen and fog_kind:
+        fog_reasons: dict[str, ReasonCode] = {"observed": "fog-observed-on-route", "forecast": "fog-forecast-on-route"}
+        reason = fog_reasons.get(fog_kind, "fog-usual-on-route")
+        out.append(
+            EstimateInput(
+                "route-fog",
+                0,
+                reason,
+                t(lang, "in.fog", kind=t(lang, f"fogkind.{fog_kind}"), minutes=e.fog_widen),
+                "estimate",
+                None,
+                widenMinutes=e.fog_widen,
+            )
+        )
+    return out
+
+
+# ---------- the assessment ----------
+
+
+def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
+    now = deps.clock()
+    lang = journey.lang
+    trains = {leg.id: _train_work(deps, leg, now) for leg in journey.legs if isinstance(leg, TrainLegInput)}
+    flights = {leg.id: _flight_leg(deps, leg, lang) for leg in journey.legs if isinstance(leg, FlightLegInput)}
+
+    # Stops along each train leg and the flight airports, then one weather fetch for every nearest airport.
+    airports = list(deps.data.airports.values())
+    points: list[StopPoint] = []
+    for leg_id, w in trains.items():
+        if w.board is None or w.alight is None:
+            continue
+        codes = [h.code for h in w.halts]
+        for h in w.halts[codes.index(w.board.code) : codes.index(w.alight.code) + 1]:
+            e = est.estimate_stop(h, "arr" if h is not w.board else "dep", w.run, w.history, 0)
+            lat, lon = h.lat, h.lon
+            if lat is None and h.code in deps.data.stations:
+                lat, lon = deps.data.stations[h.code].lat, deps.data.stations[h.code].lon
+            points.append(StopPoint(h.code, h.name, lat, lon, leg_id, _rng(e) if e else None))
+    for leg_id, (v1leg, _) in flights.items():
+        if v1leg is None:
+            continue
+        for code, when in ((v1leg.from_, v1leg.scheduledDep), (v1leg.to, v1leg.scheduledArr)):
+            a = deps.data.airports.get(code)
+            if a is not None:
+                pass_at = TimeRange(when, when, when, "schedule")
+                points.append(StopPoint(code, a.name, a.lat, a.lon, leg_id, pass_at))
+    from foglink.v2.routefog import nearest_airport
+
+    wanted: dict[str, Airport] = {}
+    for p in points:
+        if p.lat is not None and p.lon is not None and (n := nearest_airport(p.lat, p.lon, airports)):
+            wanted[n[0].iata] = n[0]
+    fog_list: list[AirportFog] = []
+    if wanted:
+        try:
+            fog_list = deps.fog(sorted(wanted.values(), key=lambda a: a.iata))
+        except SourceUnavailable:
+            fog_list = []
+    fog = {f.airport.iata: f for f in fog_list}
+    route_fog = [stop_fog(p, airports, fog, deps.data.climatology, now) for p in points]
+    fog_by_leg_code = {(s.legId, s.code): s for s in route_fog}
+
+    # Per-leg estimates.
+    estimates: dict[str, LegEstimate] = {}
+    first_train_delay: int | None = None
+    for leg in journey.legs:
+        if isinstance(leg, TrainLegInput):
+            estimates[leg.id] = _train_estimate(trains[leg.id], fog_by_leg_code, lang)
+        elif isinstance(leg, FlightLegInput):
+            estimates[leg.id] = _flight_estimate(deps, leg, flights[leg.id], fog, now, lang)
+
+    timed = [leg for leg in journey.legs if not isinstance(leg, GroundLegInput)]
+    handovers = _handovers(journey.legs, estimates, lang)
+
+    # Leave home for the first timed leg.
+    leave: LeaveHome | None = None
+    wait: WaitAvoided | None = None
+    first = timed[0] if timed else None
+    if first is not None and first.id in estimates and estimates[first.id].depart is not None:
+        dep = estimates[first.id].depart
+        assert dep is not None
+        margin = est.PLATFORM_MARGIN_MINUTES if isinstance(first, TrainLegInput) else est.AIRPORT_MARGIN_MINUTES
+        travel = journey.homeToFirstMinutes
+        sched_dep = parse_iso(estimates[first.id].scheduledDep or dep.earliest)
+        advised = parse_iso(dep.earliest) - timedelta(minutes=margin + travel)
+        by_schedule = sched_dep - timedelta(minutes=margin + travel)
+        if isinstance(first, TrainLegInput):
+            text = t(
+                lang,
+                "leave.text",
+                earliest=ist_hhmm(by_schedule),
+                latest=ist_hhmm(advised),
+                time=ist_hhmm(parse_iso(dep.earliest)),
+            )
+        else:
+            text = t(lang, "leave.flight", earliest=ist_hhmm(by_schedule), latest=ist_hhmm(advised), margin=margin)
+        leave = LeaveHome(
+            TimeRange(to_ist_iso(by_schedule), to_ist_iso(advised), to_ist_iso(advised), "estimate"),
+            travel,
+            margin,
+            first.id,
+            text,
+        )
+        saved = round((advised - by_schedule).total_seconds() / 60)
+        if saved > 0:
+            wait = WaitAvoided(saved, t(lang, "wait.text", hours=duration(lang, saved)), "estimate")
+        if isinstance(first, TrainLegInput):
+            first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
+
+    weakest = _weakest(handovers, estimates, journey.legs, lang)
+
+    # Moves.
+    facts = Facts(lang=lang, now=now, handovers=handovers)
+    rule_ids = {r.trigger: r.id for r in deps.data.rules if r.trigger}
+    facts.refund_rule_id = rule_ids.get("train-late-over-3h")
+    facts.cancel_rule_id = rule_ids.get("train-cancelled")
+    facts.flight_rule_id = rule_ids.get("flight-delayed-over-6h")
+    if isinstance(first, TrainLegInput):
+        fe = estimates[first.id]
+        facts.first_train_id, facts.first_train_number = first.id, first.number
+        facts.first_train_state = fe.state
+        facts.first_train_departed = fe.state in ("departed", "arrived")
+        facts.first_train_delay_at_board = first_train_delay
+        facts.first_train_earliest_departure = parse_iso(fe.depart.earliest) if fe.depart else None
+        facts.leave_home_latest = parse_iso(leave.range.latest) if leave else None
+    for leg in journey.legs:
+        e2 = estimates.get(leg.id)
+        if e2 is None:
+            continue
+        if isinstance(leg, TrainLegInput) and e2.state == "cancelled" and facts.cancelled_train is None:
+            facts.cancelled_train = (leg.id, leg.number)
+        if isinstance(leg, FlightLegInput) and facts.flight_trouble is None and e2.depart and e2.scheduledDep:
+            late = (parse_iso(e2.depart.likely) - parse_iso(e2.scheduledDep)).total_seconds() / 60
+            if e2.state == "cancelled" or late > 360:
+                facts.flight_trouble = (leg.id, leg.number)
+    final = _final_arrival(journey.legs, estimates)
+    if final is not None:
+        facts.final_arrival = final[0]
+        facts.final_arrival_late_minutes = final[1]
+    recommended, others = choose(facts)
+    other: Lang = "hi" if lang == "en" else "en"
+    in_both: dict[Lang, Move] = {lang: recommended, other: choose(replace(facts, lang=other))[0]}
+
+    receiver = None
+    if final is not None:
+        receiver = ReceiverSummary(final[0], final[2], None)
+
+    temperature = _temperature(first, deps, fog, points)
+    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps)
+
+    sources = _sources(estimates, route_fog, temperature, deps)
+    return JourneyAssessment(
+        generatedAt=to_ist_iso(now),
+        journey=_resolved(journey, estimates),
+        leaveHome=leave,
+        legs=[estimates[leg.id] for leg in journey.legs if leg.id in estimates],
+        handovers=handovers,
+        weakestLink=weakest,
+        routeFog=route_fog,
+        temperature=temperature,
+        recommendedMove=recommended,
+        otherMoves=others,
+        waitAvoided=wait,
+        receiver=receiver,
+        spoken=spoken,
+        constants=list(est.CONSTANTS),
+        sources=sources,
+    )
+
+
+def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFogStop], lang: Lang) -> LegEstimate:
+    leg = w.leg
+    by_code = {code: s for (lid, code), s in fog_by_leg_code.items() if lid == leg.id}
+    src = RR_SOURCE if w.schedule_label == "live" else None
+    if w.board is None or w.alight is None:
+        return LegEstimate(leg.id, "train", "unknown", None, None, [], src, name=w.name)
+    dep_widen, _ = _fog_widen(w, w.board, by_code)
+    arr_widen, arr_kind = _fog_widen(w, w.alight, by_code)
+    dep = est.estimate_stop(w.board, "dep", w.run, w.history, dep_widen)
+    arr = est.estimate_stop(w.alight, "arr", w.run, w.history, arr_widen)
+    state = "unknown"
+    run = w.run
+    if run is not None:
+        if run.status == "cancelled" or w.board.code in run.cancelled_codes:
+            state = "cancelled"
+        elif run.status == "not-started":
+            state = "not-started"
+        elif w.alight.code in run.observed and run.observed[w.alight.code][0] is not None:
+            state = "arrived"
+        elif _passed(run, w.board.code):
+            state = "departed"
+        elif run.live and run.delay_now is not None:
+            state = "delayed" if run.delay_now >= 15 else "on-time"
+    if state == "cancelled":
+        dep = arr = None
+    inputs = _train_inputs(w, w.alight, arr, lang, arr_kind) if arr else []
+    current = None
+    if run is not None and run.current_code:
+        current = CurrentStop(run.current_code, run.updated_at, "live" if run.live else "schedule", run.current_name)
+    live_src = replace(RR_SOURCE, freshness="live", asOf=w.live_fetched_at) if run is not None and run.live else src
+    return LegEstimate(
+        legId=leg.id,
+        kind="train",
+        state=state,  # type: ignore[arg-type]
+        depart=_rng(dep) if dep else None,
+        arrive=_rng(arr) if arr else None,
+        inputs=inputs,
+        source=live_src,
+        currentStop=current,
+        platform=(run.platforms.get(w.board.code) if run else None),
+        scheduledDep=to_ist_iso(w.board.dep) if w.board.dep else None,
+        scheduledArr=to_ist_iso(w.alight.arr) if w.alight.arr else None,
+        name=w.name,
+    )
+
+
+def _flight_leg(deps: Deps, leg: FlightLegInput, lang: Lang) -> tuple[Leg | None, str | None]:
+    if leg.scheduledDep and leg.scheduledArr:
+        return Leg(leg.id, "flight", leg.number, leg.from_, leg.to, leg.scheduledDep, leg.scheduledArr), None
+    found = lookup_flight(
+        deps.data.schedule, leg.number, date.fromisoformat(leg.date), deps.data.source("dgca-schedule"), lang
+    )
+    for f in found.legs:
+        if (f.from_ == leg.from_ and f.to == leg.to) or not leg.from_:
+            return replace(f, id=leg.id), None
+    return None, found.note
+
+
+def _flight_estimate(
+    deps: Deps,
+    leg: FlightLegInput,
+    resolved: tuple[Leg | None, str | None],
+    fog: dict[str, AirportFog],
+    now: datetime,
+    lang: Lang,
+) -> LegEstimate:
+    v1, note = resolved
+    if v1 is None:
+        return LegEstimate(leg.id, "flight", "unknown", None, None, [], None)
+    status = deps.flight_status(v1, now, lang)
+    sched_dep, sched_arr = parse_iso(v1.scheduledDep), parse_iso(v1.scheduledArr)
+    block = sched_arr - sched_dep
+    likely = parse_iso(status.expectedDep) if status.expectedDep else sched_dep
+    af = fog.get(v1.from_)
+    kind = None
+    if af is not None:
+        for p in af.timeline:
+            start = parse_iso(p.time)
+            if start <= likely < start + timedelta(hours=1):
+                bad = p.band in ("fog", "dense") or (p.variation is not None and p.variation.band in ("fog", "dense"))
+                kind = ("observed" if p.freshness == "live" else "forecast") if bad else None
+                break
+    widen = est.fog_widen_minutes(4.0, kind) if kind else 0  # a fogged-in departure: up to 4 h of hold-ups
+    label: Label = "live" if status.freshness == "live" else "schedule"
+    dep = TimeRange(
+        to_ist_iso(likely),
+        to_ist_iso(likely),
+        to_ist_iso(likely + timedelta(minutes=est.SPREAD_BASE_MINUTES + widen)),
+        label,
+    )
+    arr = _shift(dep, round(block.total_seconds() / 60), label)
+    inputs = [
+        EstimateInput(
+            "schedule",
+            0,
+            "on-time-so-far",
+            t(lang, "in.schedule", time=ist_hhmm(sched_dep)),
+            "schedule",
+            deps.data.source("dgca-schedule"),
+        ),
+        EstimateInput(
+            "live-delay",
+            status.delayMinutes,
+            "running-late"
+            if (status.delayMinutes or 0) >= 15
+            else ("on-time-so-far" if label == "live" else "no-live-data"),
+            t(lang, "in.flight_live", state=status.state)
+            if label == "live"
+            else t(lang, "in.flight_schedule", note=status.note or note or ""),
+            label,
+            status.source,
+        ),
+    ]
+    if widen and kind:
+        inputs.append(
+            EstimateInput(
+                "route-fog",
+                0,
+                "fog-observed-on-route" if kind == "observed" else "fog-forecast-on-route",
+                t(lang, "in.fog", kind=t(lang, f"fogkind.{kind}"), minutes=widen),
+                "estimate",
+                af.source if af else None,
+                widenMinutes=widen,
+            )
+        )
+    state_map = {
+        "on-time": "on-time",
+        "delayed": "delayed",
+        "cancelled": "cancelled",
+        "diverted": "diverted",
+        "departed": "departed",
+        "arrived": "arrived",
+    }
+    return LegEstimate(
+        leg.id,
+        "flight",
+        state_map.get(status.state, "unknown"),  # type: ignore[arg-type]
+        dep,
+        arr,
+        inputs,
+        status.source or deps.data.source("dgca-schedule"),
+        platform=status.platformOrGate,
+        scheduledDep=v1.scheduledDep,
+        scheduledArr=v1.scheduledArr,
+        name=v1.name,
+    )
+
+
+def _needed(a: JourneyLeg, b: JourneyLeg) -> int:
+    if isinstance(b, AppointmentLegInput):
+        return 0
+    if isinstance(b, FlightLegInput):
+        return est.AIRPORT_MARGIN_MINUTES
+    return TRAIN_CHANGE_MINUTES
+
+
+def _handovers(legs: list[JourneyLeg], estimates: dict[str, LegEstimate], lang: Lang) -> list[Handover]:
+    out: list[Handover] = []
+    prev: JourneyLeg | None = None
+    ground = 0
+    for leg in legs:
+        if isinstance(leg, GroundLegInput):
+            ground += leg.minutes
+            continue
+        if prev is not None:
+            out.append(_handover(prev, leg, ground, estimates, lang))
+        prev, ground = leg, 0
+    return out
+
+
+def _handover(a: JourneyLeg, b: JourneyLeg, ground: int, estimates: dict[str, LegEstimate], lang: Lang) -> Handover:
+    needed = _needed(a, b)
+    arr = estimates[a.id].arrive if a.id in estimates else None
+    nxt: TimeRange | None
+    if isinstance(b, AppointmentLegInput):
+        nxt = TimeRange(b.by, b.by, b.by, "schedule")
+    else:
+        nxt = estimates[b.id].depart if b.id in estimates else None
+    if arr is None or nxt is None:
+        return Handover(a.id, b.id, "unknown", None, needed, "no-live-data", t(lang, "ho.unknown"))
+
+    def gap(x: str, y: str) -> int:
+        return round((parse_iso(y) - parse_iso(x)).total_seconds() / 60) - ground
+
+    # The next train or flight can only leave later, never earlier than its earliest; an appointment is fixed.
+    worst_case = gap(arr.latest, nxt.earliest)
+    likely = gap(arr.likely, nxt.likely)
+    best = gap(arr.earliest, nxt.latest)
+    rng = MinutesRange(min(worst_case, likely), likely, max(best, likely))
+    if rng.min >= needed:
+        verdict, reason, text = "safe", "handover-safe", t(lang, "ho.safe", min=rng.min - needed, max=rng.max - needed)
+    elif rng.likely >= needed + TIGHT_MARGIN_MINUTES or rng.likely >= needed:
+        verdict, reason, text = (
+            "tight",
+            "handover-tight",
+            t(lang, "ho.tight", likely=rng.likely - needed, min=rng.min - needed),
+        )
+    else:
+        verdict, reason, text = "miss", "handover-miss", t(lang, "ho.miss", likely=rng.likely, needed=needed)
+    if isinstance(b, AppointmentLegInput) and verdict != "safe":
+        reason = "appointment-at-risk"
+    return Handover(a.id, b.id, verdict, rng, needed, reason, text)  # type: ignore[arg-type]
+
+
+def _label(leg: JourneyLeg) -> str:
+    if isinstance(leg, TrainLegInput | FlightLegInput):
+        return f"{leg.number} {leg.from_}-{leg.to}"
+    if isinstance(leg, AppointmentLegInput):
+        return leg.place
+    return "ground"
+
+
+def _weakest(
+    handovers: list[Handover], estimates: dict[str, LegEstimate], legs: list[JourneyLeg], lang: Lang
+) -> WeakestLink | None:
+    by_id = {leg.id: leg for leg in legs}
+    rank = {"miss": 0, "tight": 1, "unknown": 2, "safe": 3}
+    if handovers:
+        h = min(handovers, key=lambda h: (rank[h.verdict], h.bufferMinutes.min if h.bufferMinutes else 0))
+        return WeakestLink(
+            h.reasonCode,
+            t(lang, "weak.handover", a=_label(by_id[h.fromLegId]), b=_label(by_id[h.toLegId])),
+            handover=HandoverRef(h.fromLegId, h.toLegId),
+        )
+    widest: tuple[int, str] | None = None
+    for leg_id, e in estimates.items():
+        if e.arrive:
+            spread = round((parse_iso(e.arrive.latest) - parse_iso(e.arrive.earliest)).total_seconds() / 60)
+            if widest is None or spread > widest[0]:
+                widest = (spread, leg_id)
+    if widest is None:
+        return None
+    e = estimates[widest[1]]
+    fallback: ReasonCode = "running-late" if e.state == "delayed" else "on-time-so-far"
+    reason = next((i.reasonCode for i in e.inputs if i.kind == "route-fog"), fallback)
+    return WeakestLink(reason, t(lang, "weak.leg", a=_label(by_id[widest[1]])), legId=widest[1])
+
+
+def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) -> tuple[TimeRange, int, str] | None:
+    for leg in reversed(legs):
+        if isinstance(leg, TrainLegInput | FlightLegInput):
+            e = estimates.get(leg.id)
+            if e is None or e.arrive is None:
+                return None
+            late = 0
+            if e.scheduledArr:
+                late = round((parse_iso(e.arrive.likely) - parse_iso(e.scheduledArr)).total_seconds() / 60)
+            return e.arrive, late, leg.to
+    return None
+
+
+def _temperature(
+    first: JourneyLeg | None, deps: Deps, fog: dict[str, AirportFog], points: list[StopPoint]
+) -> Temperature | None:
+    if first is None or not points:
+        return None
+    from foglink.v2.routefog import nearest_airport
+
+    p = next((p for p in points if p.leg_id == first.id), None)
+    if p is None or p.lat is None or p.lon is None:
+        return None
+    found = nearest_airport(p.lat, p.lon, list(deps.data.airports.values()))
+    if found is None:
+        return None
+    af = fog.get(found[0].iata)
+    if af is None or not af.rawObservation or not af.observedAt:
+        return None
+    try:
+        fields = parse_fields(af.rawObservation, parse_iso(af.observedAt))
+    except Exception:  # an unreadable report gives no temperature, nothing else changes
+        return None
+    if fields.temperatureC is None:
+        return None
+    return Temperature(fields.temperatureC, af.observedAt, found[0].iata, "live", af.source)
+
+
+def _spoken(
+    estimates: dict[str, LegEstimate],
+    trains: dict[str, TrainWork],
+    leave: LeaveHome | None,
+    move: dict[Lang, Move],
+    route_fog: list[RouteFogStop],
+    final: tuple[TimeRange, int, str] | None,
+    deps: Deps,
+) -> Spoken:
+    out: dict[Lang, list[str]] = {"en": [], "hi": []}
+    for lang in ("en", "hi"):
+        if leave is not None:
+            out[lang].append(t(lang, "say.leave", latest=leave.range.latest[11:16]))
+        first_train = next((w for w in trains.values()), None)
+        if first_train and first_train.run and first_train.run.live and first_train.run.delay_now is not None:
+            name = first_train.name or first_train.leg.number
+            key = "say.train" if first_train.run.delay_now >= 5 else "say.train_ontime"
+            out[lang].append(t(lang, key, name=name, minutes=first_train.run.delay_now))
+        if final is not None:
+            a = final[0]
+            out[lang].append(
+                t(
+                    lang,
+                    "say.arrive",
+                    place=final[2],
+                    likely=a.likely[11:16],
+                    earliest=a.earliest[11:16],
+                    latest=a.latest[11:16],
+                )
+            )
+        kinds = [k for k in ("observed", "forecast") if any(_ev(s) == k for s in route_fog)]
+        if kinds:
+            out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
+        out[lang].append(t(lang, "say.move", text=move[lang].text))
+        out[lang].append(t(lang, "say.estimate"))
+    en, hi = " ".join(out["en"]), " ".join(out["hi"])
+    key = hashlib.sha256(json.dumps([en, hi], ensure_ascii=False).encode()).hexdigest()[:24]
+    deps.store.put("speak-text", key, {"en": en, "hi": hi}, SPEAK_TTL_SECONDS)
+    return Spoken(en, hi, key)
+
+
+def _ev(stop: RouteFogStop) -> str | None:
+    from foglink.v2.routefog import evidence
+
+    return evidence(stop)
+
+
+def _sources(
+    estimates: dict[str, LegEstimate], route_fog: list[RouteFogStop], temp: Temperature | None, deps: Deps
+) -> list[SourceRef]:
+    seen: dict[str, SourceRef] = {}
+    for e in estimates.values():
+        if e.source:
+            seen.setdefault(e.source.id, e.source)
+        for i in e.inputs:
+            if i.source:
+                seen.setdefault(i.source.id, i.source)
+    for s in route_fog:
+        for src in s.sources:
+            seen.setdefault(src.id, src)
+    if temp:
+        seen.setdefault(temp.source.id, temp.source)
+    return list(seen.values())
+
+
+def _resolved(journey: Journey, estimates: dict[str, LegEstimate]) -> Journey:
+    legs: list[JourneyLeg] = []
+    for leg in journey.legs:
+        e = estimates.get(leg.id)
+        if isinstance(leg, TrainLegInput | FlightLegInput) and e is not None:
+            leg = replace(
+                leg, scheduledDep=leg.scheduledDep or e.scheduledDep, scheduledArr=leg.scheduledArr or e.scheduledArr
+            )
+        legs.append(leg)
+    return replace(journey, legs=legs)

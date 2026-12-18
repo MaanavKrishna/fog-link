@@ -1,0 +1,324 @@
+"""v2 service functions behind /api/v2: request checks, the assessment, station board, search, alternatives and the
+receiver share. Plain code; RailRadar reads go through RailRadarData's cache and budget."""
+
+from __future__ import annotations
+
+import re
+import secrets
+from datetime import date, datetime, timedelta
+from typing import Any
+
+from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
+from foglink.adapters.railradar_v2 import RailRadarData
+from foglink.api.requests import BadRequest
+from foglink.engine.contract import Lang
+from foglink.engine.decode import from_json
+from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
+from foglink.v2.assess import Deps, assess
+from foglink.v2.model import (
+    Alternatives,
+    AppointmentLegInput,
+    BoardStation,
+    BoardTrain,
+    FlightLegInput,
+    GroundLegInput,
+    Journey,
+    JourneyAssessment,
+    Label,
+    ReceiverView,
+    StationBoard,
+    StationHit,
+    TimeRange,
+    TrainAlternative,
+    TrainHit,
+    TrainLegInput,
+)
+from foglink.v2.text import t
+
+TRAIN_RE = re.compile(r"^\d{5}$")
+STATION_RE = re.compile(r"^[A-Z]{1,6}$")
+FLIGHT_RE = re.compile(r"^[A-Z0-9]{2} ?\d{1,4}$")
+IATA_RE = re.compile(r"^[A-Z]{3}$")
+ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,20}$")
+SHARE_RE = re.compile(r"^[a-z0-9]{8}$")
+SHARE_TTL_SECONDS = 3 * 24 * 3600
+MAX_LEGS = 8
+LATE_FROM_MINUTES = 15
+
+
+def _iso(text: str, field: str) -> datetime:
+    try:
+        value = parse_iso(text)
+    except (ValueError, TypeError) as e:
+        raise BadRequest(f"{field} must be an ISO time with offset") from e
+    if value.tzinfo is None:
+        raise BadRequest(f"{field} must carry a UTC offset")
+    return value
+
+
+def journey_from_body(body: Any, today: date) -> Journey:
+    """Strict decode plus range checks. Codes are upper-cased; nothing personal is accepted (no name fields)."""
+    if not isinstance(body, dict) or set(body) - {"journey"}:
+        raise BadRequest("Body must be { journey }")
+    raw = body.get("journey")
+    if not isinstance(raw, dict):
+        raise BadRequest("journey is required")
+    legs = raw.get("legs")
+    if isinstance(legs, list):
+        for leg in legs:
+            if isinstance(leg, dict):
+                for k in ("from", "to", "number"):
+                    if isinstance(leg.get(k), str):
+                        leg[k] = leg[k].strip().upper()
+    journey = from_json(Journey, raw, "$.journey", strict=True)
+    if not 1 <= len(journey.legs) <= MAX_LEGS:
+        raise BadRequest(f"journey.legs must have 1 to {MAX_LEGS} legs")
+    if not 0 <= journey.homeToFirstMinutes <= 600:
+        raise BadRequest("homeToFirstMinutes must be 0 to 600")
+    ids = set()
+    for i, leg in enumerate(journey.legs):
+        where = f"journey.legs[{i}]"
+        if not ID_RE.fullmatch(leg.id) or leg.id in ids:
+            raise BadRequest(f"{where}.id must be unique, 1-20 letters, digits, - or _")
+        ids.add(leg.id)
+        if isinstance(leg, TrainLegInput):
+            if not TRAIN_RE.fullmatch(leg.number):
+                raise BadRequest(f"{where}.number must be a 5-digit train number")
+            for code in (leg.from_, leg.to):
+                if not STATION_RE.fullmatch(code):
+                    raise BadRequest(f"{where}: station codes are 1-6 capital letters")
+            _date(leg.date, today, where)
+        elif isinstance(leg, FlightLegInput):
+            if not FLIGHT_RE.fullmatch(leg.number):
+                raise BadRequest(f"{where}.number must be a flight number like 6E 2135")
+            for code in (leg.from_, leg.to):
+                if not IATA_RE.fullmatch(code):
+                    raise BadRequest(f"{where}: airports are 3-letter IATA codes")
+            _date(leg.date, today, where)
+        elif isinstance(leg, AppointmentLegInput):
+            if not 1 <= len(leg.place) <= 80:
+                raise BadRequest(f"{where}.place must be 1-80 characters")
+            _iso(leg.by, f"{where}.by")
+        elif isinstance(leg, GroundLegInput) and not 0 <= leg.minutes <= 600:
+            raise BadRequest(f"{where}.minutes must be 0 to 600")
+        for key in ("scheduledDep", "scheduledArr"):
+            value = getattr(leg, key, None)
+            if value:
+                _iso(value, f"{where}.{key}")
+    return journey
+
+
+def _date(text: str, today: date, where: str) -> None:
+    try:
+        d = date.fromisoformat(text)
+    except ValueError as e:
+        raise BadRequest(f"{where}.date must be YYYY-MM-DD") from e
+    if not today - timedelta(days=2) <= d <= today + timedelta(days=30):
+        raise BadRequest(f"{where}.date must be within 2 days back and 30 days ahead")
+
+
+def run_assessment(journey: Journey, deps: Deps) -> JourneyAssessment:
+    return assess(journey, deps)
+
+
+# ---------- station board ----------
+
+
+def station_board(rail: RailRadarData, code: str, hours: int, lang: Lang, client: str | None) -> StationBoard:
+    code = code.strip().upper()
+    if not STATION_RE.fullmatch(code):
+        raise BadRequest("a station code is 1-6 capital letters")
+    if hours not in (2, 4, 6, 8):
+        raise BadRequest("hours must be 2, 4, 6 or 8")
+    data, fetched = rail.station_board(code, hours, client)
+    station = data.get("station") or {}
+    trains: list[BoardTrain] = []
+    for item in data.get("trains") or []:
+        tr, stop, live = item.get("train") or {}, item.get("stop") or {}, item.get("live") or {}
+        delay = live.get("delayMinutes")
+        kind = live.get("type")
+        state = (
+            "cancelled"
+            if kind == "cancelled"
+            else "departed"
+            if kind == "departed"
+            else "delayed"
+            if isinstance(delay, int) and delay >= LATE_FROM_MINUTES
+            else "on-time"
+            if isinstance(delay, int)
+            else "unknown"
+        )
+        trains.append(
+            BoardTrain(
+                number=str(tr.get("number", "")),
+                scheduledArr=stop.get("arrival"),
+                scheduledDep=stop.get("departure"),
+                expectedArr=live.get("expectedArrivalTime"),
+                expectedDep=live.get("expectedDepartureTime"),
+                delayMinutes=delay if isinstance(delay, int) else None,
+                state=state,  # type: ignore[arg-type]
+                name=tr.get("name"),
+                platform=stop.get("platform"),
+            )
+        )
+    delays = [x.delayMinutes for x in trains if x.delayMinutes is not None and x.state != "cancelled"]
+    return StationBoard(
+        station=BoardStation(code, str(station.get("name") or code)),
+        windowHours=hours,
+        trains=trains,
+        lateCount=sum(1 for d in delays if d >= LATE_FROM_MINUTES),
+        worstDelayMinutes=max(delays) if delays else None,
+        fetchedAt=fetched,
+        label="live",
+        source=RR_SOURCE,
+    )
+
+
+# ---------- search ----------
+
+
+def search_stations(rail: RailRadarData, q: str, lang: Lang, client: str | None) -> list[StationHit]:
+    try:
+        rows, _ = rail.search_stations(q, lang, client)
+    except ValueError as e:
+        raise BadRequest(str(e)) from e
+    out = []
+    for r in rows or []:
+        name = str(r.get("name", ""))
+        out.append(StationHit(str(r.get("code", "")), name, "live", nameHi=name if lang == "hi" else None))
+    return out
+
+
+def search_trains(rail: RailRadarData, q: str, client: str | None) -> list[TrainHit]:
+    try:
+        rows, _ = rail.search_trains(q, client)
+    except ValueError as e:
+        raise BadRequest(str(e)) from e
+    return [
+        TrainHit(str(r.get("number", "")), str(r.get("name", "")), "live", from_=r.get("source"), to=r.get("dest"))
+        for r in rows or []
+    ]
+
+
+# ---------- alternatives ----------
+
+
+def alternatives(
+    rail: RailRadarData,
+    origin: str,
+    destination: str,
+    day: date,
+    after: datetime,
+    need_by: datetime | None,
+    leg_id: str | None,
+    client: str | None,
+) -> Alternatives:
+    origin, destination = origin.strip().upper(), destination.strip().upper()
+    for code in (origin, destination):
+        if not STATION_RE.fullmatch(code):
+            raise BadRequest("station codes are 1-6 capital letters")
+    data, _ = rail.between(origin, destination, day.isoformat(), client)
+    out: list[TrainAlternative] = []
+    for item in (data or {}).get("trains") or []:
+        tr, frm, to, live = (
+            item.get("train") or {},
+            item.get("from") or {},
+            item.get("to") or {},
+            item.get("live") or {},
+        )
+        if live.get("type") in ("not-running", "cancelled") or not frm.get("departure") or not to.get("arrival"):
+            continue
+        dep = _clock(day, frm["departure"], 1)
+        arr = _clock(day, to["arrival"], 1 + int(to.get("day", 1)) - int(frm.get("day", 1)))
+        delay = live.get("delayMinutes") if isinstance(live.get("delayMinutes"), int) else None
+        exp_dep = parse_iso(live["expectedDepartureTime"]) if live.get("expectedDepartureTime") else dep
+        if exp_dep < after:
+            continue
+        exp_arr = arr + timedelta(minutes=delay or 0)
+        label: Label = "live" if delay is not None else "schedule"
+        spare = round((need_by - exp_arr).total_seconds() / 60) if need_by else None
+        out.append(
+            TrainAlternative(
+                number=str(tr.get("number", "")),
+                from_=str(frm.get("code", origin)),
+                to=str(to.get("code", destination)),
+                depart=TimeRange(to_ist_iso(exp_dep), to_ist_iso(exp_dep), to_ist_iso(exp_dep), label),
+                arrive=TimeRange(
+                    to_ist_iso(exp_arr), to_ist_iso(exp_arr), to_ist_iso(exp_arr + timedelta(minutes=10)), label
+                ),
+                liveDelayMinutes=delay,
+                spareMinutes=spare,
+                replacesLegId=leg_id or "",
+                label=label,
+                source=RR_SOURCE,
+                name=tr.get("name"),
+            )
+        )
+    out.sort(key=lambda a: a.arrive.likely if a.arrive else "")
+    return Alternatives(leg_id, out[:6], [], [RR_SOURCE])
+
+
+def _clock(day: date, hhmm: str, day_no: int) -> datetime:
+    h, m = (int(x) for x in hhmm.split(":")[:2])
+    return datetime(day.year, day.month, day.day, h, m, tzinfo=IST) + timedelta(days=day_no - 1)
+
+
+# ---------- share (receiver view) ----------
+
+
+def create_share(store: Any, journey: Journey) -> str:
+    code = "".join(secrets.choice("abcdefghjkmnpqrstuvwxyz23456789") for _ in range(8))
+    from foglink.engine.contract import to_json
+
+    store.put("share", code, {"journey": to_json(journey)}, SHARE_TTL_SECONDS)
+    return code
+
+
+def load_share(store: Any, code: str) -> Journey:
+    from foglink.service import NotFound
+
+    if not SHARE_RE.fullmatch(code):
+        raise NotFound("share not found")
+    hit = store.get("share", code)
+    if hit is None:
+        raise NotFound("share not found")
+    return from_json(Journey, hit["journey"], strict=True)
+
+
+def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lang) -> ReceiverView:
+    r = a.receiver
+    arrival = r.arrival if r else None
+    leave_at = None
+    if arrival is not None and travel is not None:
+        d = timedelta(minutes=travel)
+        leave_at = TimeRange(
+            to_ist_iso(parse_iso(arrival.earliest) - d),
+            to_ist_iso(parse_iso(arrival.likely) - d),
+            to_ist_iso(parse_iso(arrival.latest) - d),
+            "estimate",
+        )
+    last = next((leg for leg in reversed(a.legs) if leg.kind in ("train", "flight")), None)
+    if arrival is None:
+        text = t(lang, "recv.unknown")
+    else:
+        text = t(
+            lang,
+            "recv.text",
+            place=r.place if r else "",
+            likely=arrival.likely[11:16],
+            earliest=arrival.earliest[11:16],
+            latest=arrival.latest[11:16],
+        )
+        if leave_at is not None:
+            text += t(lang, "recv.leave", earliest=leave_at.earliest[11:16], latest=leave_at.latest[11:16])
+    return ReceiverView(
+        code=code,
+        place=r.place if r else "",
+        arrival=arrival,
+        leaveAt=leave_at,
+        state=last.state if last else "unknown",
+        updatedAt=a.generatedAt,
+        lang=lang,
+        text=text,
+        sources=a.sources,
+    )

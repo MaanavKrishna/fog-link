@@ -33,25 +33,31 @@ MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is
 #   per-client daily budgets in the adapters; this cap only bounds the Lambda work of a fast slider.
 # - text: can call the text model (also capped per client per day). Called on demand, not on every change.
 # - watch: creates schedules and sends email.
+# - media: v2 upload and voice parsing and speech (Amazon Textract, Transcribe, Polly are paid per use).
 # - preview: the web server's link previews, many visitors behind one address (see PREVIEW_HEADER).
-LIMITS = {"read": 240, "assess": 120, "text": 20, "watch": 20, "preview": 300}
+LIMITS = {"read": 240, "assess": 120, "text": 20, "watch": 20, "media": 10, "preview": 300}
 # All groups together, per client per minute (not for previews): one visitor can use at most this share of the
 # stage-wide API Gateway throttle (infra API_THROTTLE, 25 requests/s), so one visitor cannot lock out everyone else.
 CLIENT_TOTAL_PER_MINUTE = 300
 # The web server's link previews (server-side, many visitors behind one address) send this header with a secret from
 # its own configuration; they get their own, larger per-minute bucket. Daily allowances still apply to them.
 PREVIEW_HEADER = b"x-foglink-preview"
-ASSESS_PATHS = {"/api/trip/assess"}
+ASSESS_PATHS = {"/api/trip/assess", "/api/v2/assess", "/api/v2/alternatives"}
+# v2 reads that can reach RailRadar (cached and budgeted) count with assessments.
+ASSESS_PREFIXES = ("/api/v2/stations/", "/api/v2/search/", "/api/v2/share")
+MEDIA_PREFIXES = ("/api/v2/parse/upload", "/api/v2/parse/voice", "/api/v2/speak/")
 TEXT_PATHS = {"/api/ticket/parse", "/api/explain"}
 
 
 def route_group(path: str) -> str:
     """The rate-limit group of a request path (previews are decided by header, not path)."""
-    if path in ASSESS_PATHS:
+    if path in ASSESS_PATHS or path.startswith(ASSESS_PREFIXES):
         return "assess"
+    if path.startswith(MEDIA_PREFIXES):
+        return "media"
     if path in TEXT_PATHS:
         return "text"
-    if path == "/api/watch" or path.startswith("/api/watch/"):
+    if path in ("/api/watch", "/api/v2/watch") or path.startswith(("/api/watch/", "/api/v2/watch/")):
         return "watch"
     return "read"
 

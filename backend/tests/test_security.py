@@ -137,7 +137,11 @@ def test_route_groups() -> None:
     assert route_group("/api/ticket/parse") == route_group("/api/explain") == "text"
     assert route_group("/api/watch") == route_group("/api/watch/abc/confirm") == "watch"
     assert route_group("/api/watchtower") == "read"
-    assert LIMITS == {"read": 240, "assess": 120, "text": 20, "watch": 20, "preview": 300}
+    assert route_group("/api/v2/assess") == route_group("/api/v2/stations/LKO/board") == "assess"
+    assert route_group("/api/v2/parse/voice") == route_group("/api/v2/speak/abc") == "media"
+    assert route_group("/api/v2/parse") == "read"
+    assert route_group("/api/v2/watch") == "watch"
+    assert LIMITS == {"read": 240, "assess": 120, "text": 20, "watch": 20, "media": 10, "preview": 300}
     assert CLIENT_TOTAL_PER_MINUTE == 300
 
 
@@ -163,7 +167,7 @@ def _limiter(tmp_path: Any) -> RateLimiter:
 
 
 def test_group_limits_are_exact(tmp_path: Any) -> None:
-    for group in ("read", "assess", "text", "watch", "preview"):
+    for group in ("read", "assess", "text", "watch", "media", "preview"):
         limiter = _limiter(tmp_path / group)
         allowed = [limiter.allow("visitor", group) for _ in range(LIMITS[group] + 1)]
         assert allowed[:-1] == [True] * LIMITS[group] and allowed[-1] is False, group

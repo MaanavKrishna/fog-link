@@ -24,6 +24,7 @@ from foglink.adapters.http import SourceUnavailable
 from foglink.api import requests as req
 from foglink.api.guard import GuardMiddleware, RateLimiter
 from foglink.api.requests import BadRequest
+from foglink.api.v2 import register_v2
 from foglink.engine.contract import to_json
 from foglink.engine.decode import DecodeError
 from foglink.service import NotFound, Services, services_from_env
@@ -245,4 +246,5 @@ def create_app(
     def sources() -> JSONResponse:
         return _ok(services().sources())
 
+    register_v2(app, services)
     return app

@@ -1,0 +1,501 @@
+"""v2 shapes from contracts/types.ts (the section after "v2 (19 Dec 2026)"), field for field, camelCase on purpose.
+Serialised with foglink.engine.contract.to_json; `opt()` fields are left out of the JSON when unset."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
+
+from foglink.engine.contract import FogBand, Lang, PlanOption, SourceRef, opt
+
+Label = Literal["live", "forecast", "history", "estimate", "schedule", "sample"]
+JourneyLegKind = Literal["train", "flight", "appointment", "ground"]
+EstimateState = Literal["on-time", "delayed", "cancelled", "diverted", "departed", "arrived", "not-started", "unknown"]
+HandoverVerdict = Literal["safe", "tight", "miss", "unknown"]
+MoveKind = Literal[
+    "leave-as-planned",
+    "wait-at-home",
+    "take-alternative-train",
+    "cancel-and-refund",
+    "rebook-or-refund-flight",
+    "tell-receiver",
+]
+ReasonCode = Literal[
+    "on-time-so-far",
+    "running-late",
+    "late-over-3h",
+    "cancelled",
+    "not-started-yet",
+    "no-live-data",
+    "fog-observed-on-route",
+    "fog-forecast-on-route",
+    "fog-usual-on-route",
+    "usual-further-loss",
+    "handover-safe",
+    "handover-tight",
+    "handover-miss",
+    "appointment-at-risk",
+    "refund-open-until-departure",
+    "refund-window-closed",
+    "flight-delay-over-6h",
+    "flight-cancelled",
+    "better-train-available",
+    "receiver-should-wait",
+    "airport-far",
+    "airport-reports-rarely",
+    "sample-data",
+]
+InputKind = Literal["schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel"]
+
+
+@dataclass
+class TimeRange:
+    earliest: str
+    likely: str
+    latest: str
+    label: Label
+
+
+@dataclass
+class MinutesRange:
+    min: int
+    likely: int
+    max: int
+
+
+# ---------- input ----------
+
+
+@dataclass
+class TrainLegInput:
+    id: str
+    number: str
+    from_: str
+    to: str
+    date: str
+    kind: Literal["train"] = "train"
+    fromName: str | None = opt()
+    toName: str | None = opt()
+    scheduledDep: str | None = opt()
+    scheduledArr: str | None = opt()
+
+
+@dataclass
+class FlightLegInput:
+    id: str
+    number: str
+    from_: str
+    to: str
+    date: str
+    kind: Literal["flight"] = "flight"
+    scheduledDep: str | None = opt()
+    scheduledArr: str | None = opt()
+
+
+@dataclass
+class AppointmentLegInput:
+    id: str
+    place: str
+    by: str
+    kind: Literal["appointment"] = "appointment"
+    what: Literal["check-in", "exam", "interview", "event", "other"] | None = opt()
+
+
+@dataclass
+class GroundLegInput:
+    id: str
+    minutes: int
+    kind: Literal["ground"] = "ground"
+    note: str | None = opt()
+
+
+JourneyLeg = TrainLegInput | FlightLegInput | AppointmentLegInput | GroundLegInput
+
+
+@dataclass
+class Journey:
+    legs: list[JourneyLeg]
+    homeToFirstMinutes: int
+    lang: Lang
+
+
+# ---------- output ----------
+
+
+@dataclass
+class EstimateInput:
+    kind: InputKind
+    minutes: int | None
+    reasonCode: ReasonCode
+    text: str
+    label: Label
+    source: SourceRef | None
+    widenMinutes: int | None = opt()
+
+
+@dataclass
+class CurrentStop:
+    code: str
+    at: str | None
+    label: Label
+    name: str | None = opt()
+
+
+@dataclass
+class LegEstimate:
+    legId: str
+    kind: JourneyLegKind
+    state: EstimateState
+    depart: TimeRange | None
+    arrive: TimeRange | None
+    inputs: list[EstimateInput]
+    source: SourceRef | None
+    currentStop: CurrentStop | None = opt()
+    platform: str | None = opt()
+    scheduledDep: str | None = opt()
+    scheduledArr: str | None = opt()
+    name: str | None = opt()
+
+
+@dataclass
+class Handover:
+    fromLegId: str
+    toLegId: str
+    verdict: HandoverVerdict
+    bufferMinutes: MinutesRange | None
+    neededMinutes: int
+    reasonCode: ReasonCode
+    text: str
+
+
+@dataclass
+class HandoverRef:
+    fromLegId: str
+    toLegId: str
+
+
+@dataclass
+class WeakestLink:
+    reasonCode: ReasonCode
+    text: str
+    legId: str | None = opt()
+    handover: HandoverRef | None = opt()
+
+
+@dataclass
+class AirportRef:
+    iata: str
+    icao: str
+    name: str
+
+
+@dataclass
+class LiveFog:
+    visibilityM: int | None
+    band: FogBand
+    observedAt: str
+
+
+@dataclass
+class ForecastFog:
+    visibilityM: int | None
+    band: FogBand
+    hour: str
+
+
+@dataclass
+class RouteFogStop:
+    code: str
+    legId: str
+    passAt: TimeRange | None
+    airport: AirportRef | None
+    distanceKm: float | None
+    reportsEvery: Literal["30min", "hourly", "patchy", "unknown"]
+    live: LiveFog | None
+    forecast: ForecastFog | None
+    historicalPctBelow550: float | None
+    method: Literal["live", "forecast", "climatology", "none"]
+    caveats: list[ReasonCode]
+    sources: list[SourceRef]
+    name: str | None = opt()
+
+
+@dataclass
+class Temperature:
+    celsius: float
+    observedAt: str
+    airportIata: str
+    label: Label
+    source: SourceRef
+
+
+@dataclass
+class TrainAlternative:
+    number: str
+    from_: str
+    to: str
+    depart: TimeRange | None
+    arrive: TimeRange | None
+    liveDelayMinutes: int | None
+    spareMinutes: int | None
+    replacesLegId: str
+    label: Label
+    source: SourceRef | None
+    name: str | None = opt()
+
+
+@dataclass
+class Move:
+    kind: MoveKind
+    rank: int
+    reasonCode: ReasonCode
+    text: str
+    legId: str | None = opt()
+    until: str | None = opt()
+    deadline: str | None = opt()
+    ruleId: str | None = opt()
+    alternative: TrainAlternative | None = opt()
+
+
+@dataclass
+class LeaveHome:
+    range: TimeRange
+    homeToFirstMinutes: int
+    platformMarginMinutes: int
+    firstLegId: str
+    text: str
+
+
+@dataclass
+class WaitAvoided:
+    minutes: int
+    text: str
+    label: Label
+
+
+@dataclass
+class ReceiverSummary:
+    arrival: TimeRange | None
+    place: str
+    shareCode: str | None
+
+
+@dataclass
+class Spoken:
+    en: str
+    hi: str
+    audioKey: str
+
+
+@dataclass
+class Constant:
+    id: str
+    value: float
+    unit: Literal["minutes", "factor"]
+    text: str
+    label: Literal["estimate"] = "estimate"
+
+
+@dataclass
+class JourneyAssessment:
+    generatedAt: str
+    journey: Journey
+    leaveHome: LeaveHome | None
+    legs: list[LegEstimate]
+    handovers: list[Handover]
+    weakestLink: WeakestLink | None
+    routeFog: list[RouteFogStop]
+    temperature: Temperature | None
+    recommendedMove: Move
+    otherMoves: list[Move]
+    waitAvoided: WaitAvoided | None
+    receiver: ReceiverSummary | None
+    spoken: Spoken
+    constants: list[Constant]
+    sources: list[SourceRef]
+
+
+@dataclass
+class ReceiverView:
+    code: str
+    place: str
+    arrival: TimeRange | None
+    leaveAt: TimeRange | None
+    state: EstimateState
+    updatedAt: str
+    lang: Lang
+    text: str
+    sources: list[SourceRef]
+    placeName: str | None = opt()
+
+
+# ---------- ways in ----------
+
+
+@dataclass
+class ParseField:
+    legId: str
+    field: str
+    value: str
+    confidence: Literal["high", "medium", "low"]
+
+
+@dataclass
+class MissingFields:
+    legId: str
+    fields: list[str]
+
+
+@dataclass
+class Discarded:
+    kind: Literal["name", "pnr", "booking-ref", "phone", "email"]
+    count: int
+
+
+@dataclass
+class ParseResult:
+    legs: list[JourneyLeg]
+    fields: list[ParseField]
+    missing: list[MissingFields]
+    discarded: list[Discarded]
+    notes: list[str]
+    input: Literal["text", "image", "pdf", "voice"]
+    sources: list[SourceRef]
+    recognisedText: str | None = opt()
+
+
+@dataclass
+class VoiceJob:
+    jobId: str
+    status: Literal["pending", "done", "failed"]
+    result: ParseResult | None = opt()
+    error: str | None = opt()
+
+
+# ---------- boards, search, alternatives, record ----------
+
+
+@dataclass
+class BoardStation:
+    code: str
+    name: str
+    nameHi: str | None = opt()
+
+
+@dataclass
+class BoardTrain:
+    number: str
+    scheduledArr: str | None
+    scheduledDep: str | None
+    expectedArr: str | None
+    expectedDep: str | None
+    delayMinutes: int | None
+    state: Literal["on-time", "delayed", "cancelled", "arrived", "departed", "unknown"]
+    name: str | None = opt()
+    platform: str | None = opt()
+
+
+@dataclass
+class StationBoard:
+    station: BoardStation
+    windowHours: int
+    trains: list[BoardTrain]
+    lateCount: int
+    worstDelayMinutes: int | None
+    fetchedAt: str
+    label: Label
+    source: SourceRef
+
+
+@dataclass
+class StationHit:
+    code: str
+    name: str
+    label: Label
+    nameHi: str | None = opt()
+
+
+@dataclass
+class TrainHit:
+    number: str
+    name: str
+    label: Label
+    from_: str | None = opt()
+    to: str | None = opt()
+
+
+@dataclass
+class Alternatives:
+    forLegId: str | None
+    trains: list[TrainAlternative]
+    flights: list[PlanOption]
+    sources: list[SourceRef]
+
+
+@dataclass
+class Probability:
+    probability: float
+
+
+@dataclass
+class TrackRecordEntry:
+    id: str
+    kind: Literal["train-arrival", "leave-home", "fog"]
+    subject: str
+    saidAt: str
+    said: TimeRange | Probability
+    actual: str | None
+    outcome: Literal["within", "early", "late", "hit", "miss", "pending"]
+    errorMinutes: int | None
+
+
+@dataclass
+class TrackRecord:
+    since: str
+    total: int
+    settled: int
+    within: int
+    misses: int
+    medianErrorMinutes: float | None
+    recent: list[TrackRecordEntry]
+    recentMisses: list[TrackRecordEntry]
+    note: str
+
+
+# ---------- watch ----------
+
+
+@dataclass
+class NightWatchCreated:
+    id: str
+    token: str
+    status: Literal["active", "pending-email"]
+    shareCode: str
+    endsAt: str
+
+
+@dataclass
+class WatchAlert:
+    at: str
+    reasonCode: ReasonCode
+    text: str
+
+
+@dataclass
+class Channels:
+    push: bool
+    email: bool
+
+
+@dataclass
+class NightWatchView:
+    id: str
+    status: Literal["active", "pending-email", "ended", "stopped"]
+    thresholdMinutes: int
+    lastLeaveHome: TimeRange | None
+    lastMove: MoveKind | None
+    lastCheckedAt: str | None
+    nextCheckAt: str | None
+    endsAt: str
+    alerts: list[WatchAlert] = field(default_factory=list)
+    channels: Channels = field(default_factory=lambda: Channels(False, False))

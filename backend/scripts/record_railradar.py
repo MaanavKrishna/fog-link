@@ -30,11 +30,13 @@ def main(paths: list[str]) -> None:
             if not parts.path.startswith(ALLOWED_PREFIXES) or "ntes" in parts.path or "pnr" in parts.path:
                 sys.exit(f"refused path {parts.path}")
             response = client.get(target, headers={"X-Api-Key": key})
-            out = ROOT / (parts.path.removeprefix("/") + ".json")  # served by path (RecordedTransport ignores the query)
+            # Saved by path: RecordedTransport ignores the query.
+            out = ROOT / (parts.path.removeprefix("/") + ".json")
             out.parent.mkdir(parents=True, exist_ok=True)
             body = response.json()
             out.write_text(json.dumps(body, ensure_ascii=False, indent=1) + "\n")
-            print(response.status_code, target, "->", out.relative_to(ROOT.parent.parent), len(response.content), "bytes")
+            size = len(response.content)
+            print(response.status_code, target, "->", out.relative_to(ROOT.parent.parent), size, "bytes")
 
 
 if __name__ == "__main__":

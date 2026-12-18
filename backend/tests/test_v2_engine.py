@@ -1,0 +1,283 @@
+"""v2 engine on real recorded RailRadar data (Lucknow Mail 12230, 19 Dec 2026 00:14 IST, 47 min late near Hapur)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from foglink.adapters.http import RecordedTransport
+from foglink.api.app import create_app
+from foglink.api.v2 import deps_for
+from foglink.engine.contract import to_json
+from foglink.engine.timeutil import IST, parse_iso
+from foglink.service import Services
+from foglink.v2 import estimate as est
+from foglink.v2.assess import assess
+from foglink.v2.model import (
+    AppointmentLegInput,
+    GroundLegInput,
+    Handover,
+    Journey,
+    MinutesRange,
+    TimeRange,
+    TrainAlternative,
+    TrainLegInput,
+)
+from foglink.v2.moves import Facts, choose
+
+NOW = datetime(2026, 12, 19, 0, 15, tzinfo=IST)
+REC = Path(__file__).parent / "recorded" / "api.railradar.in" / "v1" / "trains" / "12230"
+
+
+def _load(name: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads((REC.parent / name).read_text())["data"]
+    return data
+
+
+@pytest.fixture
+def services(make_services: Callable[..., Services]) -> Services:
+    return make_services(now=NOW, train_key="test-key")
+
+
+def journey(*legs: Any, home: int = 30, lang: str = "en") -> Journey:
+    return Journey(list(legs), home, lang)  # type: ignore[arg-type]
+
+
+MB_LKO = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-19")
+
+
+# ---------- estimator ----------
+
+
+def _parts() -> tuple[list[est.Halt], est.LiveRun, dict[str, tuple[int, int]]]:
+    schedule = _load("12230.json")
+    start = est.start_date_for(schedule, "MB", date(2026, 12, 19))
+    assert start == date(2026, 12, 18)  # the night train left New Delhi the evening before
+    return (
+        est.halts_from_schedule(schedule, start),
+        est.live_run(_load("12230/live.json")),
+        est.delay_history(_load("12230/delay.json")),
+    )
+
+
+def test_live_delay_plus_usual_further_loss() -> None:
+    halts, run, hist = _parts()
+    assert run.live and run.delay_now == 47 and run.current_code == "HPU"
+    lko = next(h for h in halts if h.code == "LKO")
+    e = est.estimate_stop(lko, "arr", run, hist, fog_widen=0)
+    assert e is not None
+    # scheduled 06:40 + 47 live + (26 usual at LKO - 22 usual leaving HPU = 4) = 07:31
+    assert e.likely == datetime(2026, 12, 19, 7, 31, tzinfo=IST)
+    assert e.further_loss == 4 and e.live_delay == 47 and e.label == "estimate"
+    assert e.latest - e.likely == timedelta(minutes=est.SPREAD_BASE_MINUTES + round(0.5 * 4))
+    assert e.earliest <= e.likely <= e.latest
+
+
+def test_fog_widens_only_the_latest_time() -> None:
+    halts, run, hist = _parts()
+    lko = next(h for h in halts if h.code == "LKO")
+    calm = est.estimate_stop(lko, "arr", run, hist, 0)
+    foggy = est.estimate_stop(lko, "arr", run, hist, est.fog_widen_minutes(6, "observed"))
+    assert calm and foggy
+    assert foggy.likely == calm.likely and foggy.earliest == calm.earliest
+    assert foggy.latest - calm.latest == timedelta(minutes=90)
+    assert est.fog_widen_minutes(20, "observed") == est.FOG_WIDEN_CAP_MINUTES
+    assert est.fog_widen_minutes(2, None) == 0
+    assert (
+        est.fog_widen_minutes(2, "usual") < est.fog_widen_minutes(2, "forecast") < est.fog_widen_minutes(2, "observed")
+    )
+
+
+def test_observed_stop_is_a_fact() -> None:
+    halts, run, hist = _parts()
+    gzb = next(h for h in halts if h.code == "GZB")
+    e = est.estimate_stop(gzb, "arr", run, hist, 30)
+    assert e is not None and e.exact and e.earliest == e.likely == e.latest and e.label == "live"
+
+
+def test_without_live_data_history_is_used() -> None:
+    halts, _, hist = _parts()
+    mb = next(h for h in halts if h.code == "MB")
+    e = est.estimate_stop(mb, "dep", None, hist, 0)
+    assert e is not None and e.label == "history" and e.history_delay == 27
+    assert e.earliest == mb.dep  # never before the scheduled departure
+    assert e.likely == mb.dep + timedelta(minutes=27)
+
+
+# ---------- assessment ----------
+
+
+def test_assessment_on_recorded_run(services: Services) -> None:
+    a = assess(journey(MB_LKO), deps_for(services, None))
+    leg = a.legs[0]
+    assert leg.state == "delayed" and leg.name == "Lucknow Mail"
+    assert leg.depart and leg.arrive
+    assert leg.arrive.likely == "2026-12-19T07:31:00+05:30"
+    kinds = [i.kind for i in leg.inputs]
+    assert kinds[:3] == ["schedule", "live-delay", "usual-further-loss"]
+    assert a.leaveHome is not None
+    # Never advise arriving after the earliest plausible departure: leave <= earliest - margin - travel.
+    latest_leave = parse_iso(a.leaveHome.range.latest)
+    assert latest_leave == parse_iso(leg.depart.earliest) - timedelta(minutes=est.PLATFORM_MARGIN_MINUTES + 30)
+    assert a.recommendedMove.kind == "wait-at-home"
+    assert a.recommendedMove.until == a.leaveHome.range.latest
+    assert a.waitAvoided is not None and a.waitAvoided.minutes > 0
+    assert a.receiver is not None and a.receiver.place == "LKO"
+    assert a.spoken.en.startswith("Leave home by") and "घर से" in a.spoken.hi
+    assert {s.code for s in a.routeFog} >= {"MB", "LKO"}
+    assert all(s.airport is not None for s in a.routeFog)
+    assert any("airport-far" in s.caveats for s in a.routeFog)  # Hardoi is about 100 km from Lucknow airport
+    assert {c.id for c in a.constants} >= {"platform-margin", "fog-observed"}
+    assert any(s.id == "railradar" for s in a.sources)
+
+
+def test_appointment_handover(services: Services) -> None:
+    j = journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Office", "2026-12-19T09:30:00+05:30"))
+    a = assess(j, deps_for(services, None))
+    (h,) = a.handovers
+    assert h.verdict == "safe" and h.bufferMinutes is not None and h.bufferMinutes.min >= 0
+    early = journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Office", "2026-12-19T08:00:00+05:30"))
+    (h2,) = assess(early, deps_for(services, None)).handovers
+    assert h2.verdict == "miss" and h2.reasonCode == "appointment-at-risk"
+
+
+def test_calls_are_cached(services: Services, transport: RecordedTransport) -> None:
+    deps = deps_for(services, None)
+    assess(journey(MB_LKO), deps)
+    rr = [r for r in transport.requests if r.url.host == "api.railradar.in"]
+    assert sorted(r.url.path for r in rr) == ["/v1/trains/12230", "/v1/trains/12230/delay", "/v1/trains/12230/live"]
+    assess(journey(MB_LKO), deps)
+    assert len([r for r in transport.requests if r.url.host == "api.railradar.in"]) == 3
+
+
+def test_no_key_falls_back_without_calls(make_services: Callable[..., Services], transport: RecordedTransport) -> None:
+    s = make_services(now=NOW)
+    a = assess(journey(MB_LKO), deps_for(s, None))
+    assert not [r for r in transport.requests if r.url.host == "api.railradar.in"]
+    assert a.legs[0].state == "unknown"
+
+
+# ---------- moves ----------
+
+
+def _h(verdict: str) -> Handover:
+    return Handover("a", "b", verdict, MinutesRange(0, 0, 0), 30, "handover-safe", "")  # type: ignore[arg-type]
+
+
+def _tr(earliest: str, likely: str, latest: str) -> TimeRange:
+    return TimeRange(earliest, likely, latest, "estimate")
+
+
+def test_moves_table() -> None:
+    base = dict(lang="en", now=NOW, first_train_id="l1", first_train_number="12230")
+    # Nothing wrong: leave as planned.
+    m, others = choose(Facts(**base, first_train_delay_at_board=5))  # type: ignore[arg-type]
+    assert m.kind == "leave-as-planned" and others == []
+    # Running late: wait at home until the leave time.
+    later = NOW + timedelta(hours=1)
+    m, _ = choose(Facts(**base, first_train_delay_at_board=50, leave_home_latest=later))  # type: ignore[arg-type]
+    assert m.kind == "wait-at-home" and m.until is not None
+    # Cancelled train: refund first.
+    m, _ = choose(Facts(**base, cancelled_train=("l1", "12230")))  # type: ignore[arg-type]
+    assert m.kind == "cancel-and-refund" and m.reasonCode == "cancelled"
+    # 3+ hours late and a handover would be missed: refund before departure is the headline, with its deadline.
+    dep = NOW + timedelta(hours=4)
+    f = Facts(
+        **base,  # type: ignore[arg-type]
+        first_train_delay_at_board=200,
+        first_train_earliest_departure=dep,
+        leave_home_latest=dep - timedelta(minutes=50),
+        handovers=[_h("miss")],
+    )
+    m, others = choose(f)
+    assert m.kind == "cancel-and-refund" and m.reasonCode == "refund-open-until-departure"
+    assert m.deadline == "2026-12-19T04:15:00+05:30"
+    # Same delay but the trip still works: wait at home first, refund listed after.
+    f.handovers = [_h("safe")]
+    m, others = choose(f)
+    assert m.kind == "wait-at-home" and others[-1].kind == "cancel-and-refund"
+    # Refund window closed once the train has left.
+    f.first_train_departed = True
+    m, _ = choose(f)
+    assert m.kind != "cancel-and-refund"
+    # Missed handover with a better train: take it.
+    alt = TrainAlternative("12004", "NDLS", "LKO", None, None, 0, 40, "l2", "live", None)
+    m, _ = choose(Facts(**base, handovers=[_h("miss")], alternative=alt))  # type: ignore[arg-type]
+    assert m.kind == "take-alternative-train" and m.alternative is alt
+    # Flight in trouble.
+    m, _ = choose(Facts(**base, flight_trouble=("f1", "6E 2135")))  # type: ignore[arg-type]
+    assert m.kind == "rebook-or-refund-flight"
+    # Ranks are 1..n.
+    m, others = choose(
+        Facts(
+            **base,
+            first_train_delay_at_board=50,
+            leave_home_latest=later,  # type: ignore[arg-type]
+            final_arrival=_tr(*(NOW.isoformat(),) * 3),
+            final_arrival_late_minutes=60,
+        )
+    )
+    assert [m.rank, *[o.rank for o in others]] == [1, 2]
+
+
+# ---------- API ----------
+
+
+def _app(services: Services) -> TestClient:
+    return TestClient(create_app(lambda: services))
+
+
+def test_api_assess_board_search_share(services: Services) -> None:
+    client = _app(services)
+    body = {"journey": to_json(journey(MB_LKO))}
+    r = client.post("/api/v2/assess", json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    assert out["recommendedMove"]["kind"] == "wait-at-home"
+    assert out["legs"][0]["arrive"]["label"] == "estimate"
+    assert "name" not in json.dumps(out["journey"]).lower().replace("fromname", "").replace("toname", "")
+
+    bad = {"journey": {**body["journey"], "passengerName": "x"}}
+    assert client.post("/api/v2/assess", json=bad).status_code == 400
+    wrong = {"journey": {**body["journey"], "legs": [{**body["journey"]["legs"][0], "number": "1234"}]}}
+    assert client.post("/api/v2/assess", json=wrong).status_code == 400
+
+    b = client.get("/api/v2/stations/LKO/board?hours=8")
+    assert b.status_code == 200, b.text
+    board = b.json()
+    assert board["station"]["code"] == "LKO" and board["trains"] and board["label"] == "live"
+    assert board["worstDelayMinutes"] == max(
+        t["delayMinutes"] for t in board["trains"] if t["delayMinutes"] is not None and t["state"] != "cancelled"
+    )
+    assert client.get("/api/v2/stations/LKO/board?hours=5").status_code == 400
+
+    hits = client.get("/api/v2/search/stations?q=lucknow&lang=hi").json()
+    assert hits[0]["code"] == "LKO" and hits[0]["nameHi"]
+    trains = client.get("/api/v2/search/trains?q=12230").json()
+    assert trains[0]["number"] == "12230" and trains[0]["from"] == "NDLS"
+
+    code = client.post("/api/v2/share", json=body).json()["code"]
+    view = client.get(f"/api/v2/share/{code}?travel=45&lang=hi")
+    assert view.status_code == 200, view.text
+    v = view.json()
+    assert v["arrival"]["likely"] == "2026-12-19T07:31:00+05:30"
+    assert v["leaveAt"]["likely"] == "2026-12-19T06:46:00+05:30"
+    assert "LKO" in v["text"]
+    assert client.get("/api/v2/share/zzzzzzzz").status_code == 404
+    assert client.get("/api/v2/share/BAD").status_code == 404
+
+
+def test_api_alternatives(services: Services) -> None:
+    client = _app(services)
+    r = client.get("/api/v2/alternatives?from=NDLS&to=LKO&date=2026-12-19&after=2026-12-19T00:00:00%2B05:30")
+    assert r.status_code == 200, r.text
+    alts = r.json()
+    for t in alts["trains"]:
+        assert t["label"] in ("live", "schedule")
+        assert t["depart"]["likely"] >= "2026-12-19T00:00"
