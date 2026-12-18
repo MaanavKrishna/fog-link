@@ -281,3 +281,34 @@ def test_api_alternatives(services: Services) -> None:
     for t in alts["trains"]:
         assert t["label"] in ("live", "schedule")
         assert t["depart"]["likely"] >= "2026-12-19T00:00"
+
+
+def test_train_then_flight(services: Services) -> None:
+    from foglink.v2.model import FlightLegInput
+
+    flight = FlightLegInput(
+        "f1",
+        "IX 2173",
+        "LKO",
+        "DEL",
+        "2026-12-19",
+        scheduledDep="2026-12-19T06:00:00+05:30",
+        scheduledArr="2026-12-19T07:20:00+05:30",
+    )
+    a = assess(journey(MB_LKO, GroundLegInput("g", 40), flight), deps_for(services, None))
+    f = a.legs[1]
+    assert f.kind == "flight" and f.scheduledDep == "2026-12-19T06:00:00+05:30"
+    assert f.depart is not None and f.depart.label == "schedule"  # no live board at Lucknow: schedule, labelled
+    (h,) = a.handovers
+    assert h.verdict == "miss" and h.neededMinutes == est.AIRPORT_MARGIN_MINUTES
+    assert a.weakestLink is not None and a.weakestLink.handover is not None
+
+
+def test_flight_first_uses_airport_margin(services: Services) -> None:
+    from foglink.v2.model import FlightLegInput
+
+    flight = FlightLegInput("f1", "AI 2409", "DEL", "BLR", "2026-12-20")  # from the DGCA schedule
+    a = assess(journey(flight, home=45), deps_for(services, None))
+    assert a.leaveHome is not None and a.leaveHome.platformMarginMinutes == est.AIRPORT_MARGIN_MINUTES
+    assert a.leaveHome.range.latest == "2026-12-20T03:45:00+05:30"  # 06:00 - 90 - 45
+    assert a.recommendedMove.kind == "leave-as-planned"

@@ -125,6 +125,34 @@ Counted per 15-minute IST quarter. Aircraft addresses are replaced by a salted h
 registration or address is stored or returned. The pulse fills as `/api/pulse` is called (the web app polls it);
 on AWS a scheduled call would keep it filled.
 
+## v2: whole trip and leave-home time (`/api/v2`, `src/foglink/v2/`)
+
+Shapes are in `contracts/types.ts` after "v2 (19 Dec 2026)". Plain code decides every number; no text model is used.
+
+- **Estimate** (`v2/estimate.py`): arrival at the user's stop = schedule + live delay now + usual further loss
+  between the train's current stop and that stop (RailRadar delay history), as a range. Fog observed, forecast or
+  usual near the remaining stops widens the latest time. All widening numbers are named estimates and are returned in
+  `JourneyAssessment.constants`.
+- **Leave home**: latest leave = earliest plausible departure − home minutes − platform margin (20 min; airport 90
+  min, our assumption). Never later than that.
+- **Route fog** (`v2/routefog.py`): per stop, nearest reporting airport and distance; `airport-far` past 80 km,
+  `airport-reports-rarely` when its last report is over 3 h old.
+- **Moves** (`v2/moves.py`): ordered table: cancelled train, refund before departure (3+ h late, IRCTC clause 6;
+  headline only when a handover would be missed), flight over 6 h, alternative train, wait at home, tell receiver.
+- **Ways in**: `v2/parse.py` (English, Hindi, Hinglish; names, PNR, booking references, phones, emails removed first,
+  counts only), Amazon Textract for uploads (bytes, never stored), Amazon Transcribe for voice (clip in the private
+  media bucket, deleted with transcript and job once read), Amazon Polly Kajal for the spoken summary (cached by
+  text hash; `GET /api/v2/speak/:key` speaks only a summary this server generated).
+- **Night watch** (`v2/nightwatch.py`): one Step Functions execution per watch, recheck every 30 min inside the
+  trip window; Web Push (`v2/webpush.py`, RFC 8291 + VAPID, push hosts allow-listed) and email to a confirmed address.
+- **Track record** (`v2/track.py`): every train arrival range is logged and settled from arrivals RailRadar later
+  observed in data already fetched (no extra calls).
+- RailRadar caches: live 10 min, delay history 12 h, station board 15 min, schedule and search 7 days; same budget as
+  v1 (450/month, 40/day), 12 per client per day. `scripts/record_railradar.py` records fixtures (each path = 1 call).
+- Environment: `FOGLINK_MEDIA_BUCKET`, `FOGLINK_NIGHTWATCH_ARN`, `FOGLINK_VAPID_SUBJECT`, SSM `vapid-private-key`.
+- Local: without a media bucket, speech is cached in `.local/`; voice needs the bucket. Without a state machine,
+  run a check with `uv run python -m foglink.v2.nightwatch check <id>`.
+
 ## Watch my trip
 
 `POST /api/watch` `{ trip: { legs, transferMinutes? }, email, lang? }` stores the trip and emails a confirmation link;
@@ -266,6 +294,10 @@ on 17 Dec 2026 it reported "No known vulnerabilities found" for the 57 locked ru
   the weather job does not fetch history. aviationweather.gov returns at most 400 rows and about 7 days back.
 
 ## Not verified
+
+- v2: Amazon Transcribe with real audio, Textract on a real ticket photo, Web Push to a real browser, the Step
+  Functions night watch end to end. Polly Kajal en-IN and hi-IN with the exact call parameters was checked in the
+  account on 19 Dec 2026.
 
 - RailRadar and AeroDataBox have not been called with a key. Their adapters are built and tested against their
   published OpenAPI specs: RailRadar's recorded response is assembled from the spec's example values, AeroDataBox's
