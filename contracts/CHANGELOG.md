@@ -170,3 +170,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - `StationBoard.trains[].scheduledArrAt?` / `scheduledDepAt?` as full ISO times; train names are English only.
 - A request slower than 3 s logs its stages (start-up, keys, stations.json, each outside call) at INFO; the API is
   warmed once at the end of every deployment.
+
+## v2.13 (19 Dec 2026): weather from a stored copy
+- The weather job refreshes every airport in airports.json every 5 minutes (91 airports, 3 batches, 6 calls, one
+  retry each); requests read that stored copy and never wait on aviationweather.gov. A copy older than 20 minutes is
+  still served, with its reports' own observed times; only an airport with nothing stored is fetched on a request,
+  with a 3 s limit.
+- `StationHit.note?`: an old code (ALD, MGS) returns only its current station, with "ALD is now PRYJ".

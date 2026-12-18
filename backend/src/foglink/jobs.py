@@ -40,12 +40,10 @@ def _airports(variable: str, default: str) -> list[str]:
 
 
 def refresh_weather(services: Services) -> dict[str, Any]:
-    airports = [services.airport(code) for code in _airports("FOGLINK_WEATHER_AIRPORTS", DEFAULT_WEATHER_AIRPORTS)]
-    try:
-        fog = services.fog(airports)
-    except SourceUnavailable as e:
-        return {"job": "weather", "ok": False, "error": str(e)}
-    result: dict[str, Any] = {"job": "weather", "ok": True, "airports": [f.airport.iata for f in fog]}
+    # Every airport we know, so a request never has to fetch: about 91 airports in 3 batches, 6 calls per run.
+    icaos = sorted({a.icao for a in services.data.airports.values()})
+    counts = services.weather.refresh_all(icaos)
+    result: dict[str, Any] = {"job": "weather", "ok": counts["ok"] > 0, **counts}
     # The fog model needs 7 days of reports before its 18:00 issue; keep them for the airports it covers only.
     model = services.data.fog_model
     icaos = sorted(set((model or {}).get("modelAirports") or []))

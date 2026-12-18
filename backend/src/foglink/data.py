@@ -11,7 +11,7 @@ import json
 import os
 import time
 from dataclasses import dataclass, fields
-from functools import cached_property
+from functools import cached_property, lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -166,5 +166,7 @@ def _station(row: dict[str, Any]) -> Station:
     return Station(**values)
 
 
+@lru_cache(maxsize=1)
 def dataset_from_env() -> DataSet:
+    """One DataSet per process, shared by the services and by station search (which needs no keys)."""
     return DataSet(Path(os.environ.get("FOGLINK_DATA_DIR", str(DEFAULT_DATA_DIR))), STAND_IN_DIR)

@@ -134,3 +134,9 @@ def test_slow_requests_log_their_stages(
     names = [name for name, _ in lines[-1]["stages"]]
     assert any(n.startswith("call api.railradar.in/v1/trains/12230") for n in names)
     assert not any("?" in n for n in names)  # no query strings (no data) in the log
+
+
+def test_old_code_returns_only_its_current_station(index: search.StationIndex) -> None:
+    hits = index.search("ALD")
+    assert [h.code for h in hits] == ["PRYJ"] and hits[0].note == "ALD is now PRYJ"
+    assert [h.code for h in index.search("MGS")] == ["DDU"]

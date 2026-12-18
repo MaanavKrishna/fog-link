@@ -564,6 +564,7 @@ class StationHit:
     name: str
     label: Label
     nameHi: str | None = opt()
+    note: str | None = opt()  # e.g. "ALD is now PRYJ" for an old code
 
 
 @dataclass

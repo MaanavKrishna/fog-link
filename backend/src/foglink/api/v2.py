@@ -25,6 +25,7 @@ from foglink.adapters.http import Budget, BudgetExhausted
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.api import requests as req
 from foglink.api.requests import BadRequest
+from foglink.data import DataSet, dataset_from_env
 from foglink.engine.contract import Lang, Leg, LegStatus, to_json
 from foglink.engine.timeutil import IST, parse_iso
 from foglink.service import NotFound, Services
@@ -49,14 +50,18 @@ def rail_for(services: Services) -> RailRadarData:
     return cached
 
 
-def station_index(services: Services) -> search.StationIndex:
-    """Built once per Services from stations.json and the code aliases; station search never calls RailRadar."""
-    if not hasattr(services, "_station_index"):
-        object.__setattr__(
-            services, "_station_index", search.StationIndex(services.data.stations, services.data.station_aliases)
-        )
-    found: search.StationIndex = services._station_index  # type: ignore[attr-defined]
+def data_index(data: DataSet) -> search.StationIndex:
+    """One index per DataSet (kept on it), shared by the keyless path and the services path."""
+    found = data.__dict__.get("_search_index")
+    if found is None:
+        found = search.StationIndex(data.stations, data.station_aliases)
+        data.__dict__["_search_index"] = found
     return found
+
+
+def station_index(services: Services) -> search.StationIndex:
+    """Built once per station list from stations.json and the code aliases; station search never calls RailRadar."""
+    return data_index(services.data)
 
 
 def model_for(services: Services) -> fogprob.FogModel | None:
@@ -141,6 +146,13 @@ def register_v2(
     vapid_key: Callable[[], str | None] = vapid_public_key,
 ) -> None:
     media = lru_cache(maxsize=1)(media_factory)
+
+    def search_index() -> search.StationIndex:
+        # Station search needs only the data, not the keys from SSM: a cold container answers without them.
+        cache = getattr(services, "cache_info", None)
+        if cache is not None and cache().currsize == 0:
+            return data_index(dataset_from_env())
+        return station_index(services())
 
     def spend(service: str, request: Request) -> None:
         monthly, daily, per_client = MEDIA_LIMITS[service]
@@ -333,7 +345,7 @@ def register_v2(
     def search_stations(
         request: Request, q: Annotated[str, Query(max_length=60)], lang: LangQuery = "en"
     ) -> JSONResponse:
-        return JSONResponse(to_json(station_index(services()).search(q)))
+        return JSONResponse(to_json(search_index().search(q)))
 
     @app.get("/api/v2/search/trains")
     def search_trains(request: Request, q: Annotated[str, Query(max_length=60)]) -> JSONResponse:

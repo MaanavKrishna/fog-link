@@ -76,6 +76,10 @@ class StationIndex:
         upper = query.strip().upper()
         ranked: list[tuple[int, int, str, _Entry]] = []
         target = self.aliases.get(upper)
+        if target is not None and target in self.by_code:
+            # An old code (ALD, MGS) finds only its current station, saying the code changed.
+            e = self.by_code[target]
+            return [StationHit(e.code, e.name, "schedule", nameHi=e.name_hi, note=f"{upper} is now {e.code}")]
         for e in self.entries:
             if e.code == upper:
                 rank = 0

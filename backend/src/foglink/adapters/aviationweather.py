@@ -1,11 +1,13 @@
 """aviationweather.gov (NOAA/NWS Aviation Weather Center): latest reports and forecasts. No key.
 
-Each airport's report and forecast are cached for 300 s, so no airport is asked for more than once per endpoint
-every 5 minutes.
+The weather job keeps a stored copy for every airport in airports.json, refreshed every 5 minutes in a few batched
+calls. Requests read that copy and never wait on the source; each report keeps its own observed time, which is what
+"reported in the last 3 hours" is judged on.
 """
 
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -18,6 +20,12 @@ from foglink.store.base import Store
 BASE_URL = "https://aviationweather.gov/api/data"
 CACHE_SECONDS = 300
 NAMESPACE = "awc"
+KEEP_SECONDS = 6 * 3600  # a stored copy is served up to this old (with its real observed time), then dropped
+ERROR_SECONDS = 120  # an airport the source failed for, with nothing stored, is not asked again for 2 minutes
+REQUEST_TIMEOUT = 3.0  # a request that must fetch (nothing stored) waits at most this long per call
+REFRESH_BATCH = 40  # airports per call: 3 hours of reports is at most about 6 rows each (240), under 400 rows
+REPORT_HOURS = 3  # as far back as "reported in the last 3 hours" looks
+RETRY_PAUSE = 1.0  # the job retries a failed call once (the source answers 502 now and then)
 # Rolling history of reports per airport, kept for the fog probability features (the latest report and the days
 # before it). Refreshed by the scheduled weather job at most once an hour.
 # aviationweather.gov returns at most 400 rows per response (checked 18 Dec 2026: three airports over 168 hours came
@@ -46,10 +54,14 @@ class RawWeather:
 class AviationWeather:
     def __init__(self, client: httpx.Client, store: Store) -> None:
         self._client, self._store = client, store
+        self._last_error = "aviationweather.gov unavailable"
 
-    def _get(self, endpoint: str, params: dict[str, str]) -> list[dict[str, Any]]:
+    def _get(self, endpoint: str, params: dict[str, str], timeout: float | None = None) -> list[dict[str, Any]]:
         try:
-            response = self._client.get(f"{BASE_URL}/{endpoint}", params=params)
+            if timeout is not None:
+                response = self._client.get(f"{BASE_URL}/{endpoint}", params=params, timeout=timeout)
+            else:
+                response = self._client.get(f"{BASE_URL}/{endpoint}", params=params)
         except (httpx.HTTPError, httpx.InvalidURL) as e:
             raise SourceUnavailable(f"aviationweather.gov unreachable: {type(e).__name__}") from e
         if response.status_code == 204:
@@ -60,14 +72,14 @@ class AviationWeather:
         return data if isinstance(data, list) else []
 
     def fetch(self, icaos: list[str]) -> RawWeather:
-        """Latest report and forecast per airport. Each airport is cached on its own for 5 minutes, so the scheduled
-        poller warms the cache for every request, and only airports missing from it are fetched (two calls, one per
-        endpoint, for the whole missing set)."""
+        """Latest report and forecast per airport, for the request path: from the stored copy the weather job keeps
+        (every airport in airports.json, every 5 minutes). Only an airport with nothing stored at all is fetched
+        here, with a short timeout; an outage then gives "weather unavailable", never a long wait."""
         wanted = sorted({i.upper() for i in icaos})
         entries = {i: self._store.get(NAMESPACE, i) for i in wanted}
         missing = [i for i, e in entries.items() if e is None]
         if missing:
-            entries.update(self._refresh(missing))
+            entries.update(self._refresh(missing, timeout=REQUEST_TIMEOUT))
         failed = [i for i, e in entries.items() if e is not None and "error" in e]
         if failed and len(failed) == len(wanted):
             raise SourceUnavailable(entries[failed[0]]["error"])  # type: ignore[index]
@@ -78,17 +90,58 @@ class AviationWeather:
             fetchedAt=min((e["fetchedAt"] for e in ok.values()), default=_now_iso()),
         )
 
-    def _refresh(self, icaos: list[str]) -> dict[str, dict[str, Any]]:
+    def refresh_all(self, icaos: list[str]) -> dict[str, int]:
+        """The weather job: refresh every airport, in batches small enough for one response each (two calls per
+        batch, one per endpoint). Returns counts for the job log."""
+        wanted = sorted({i.upper() for i in icaos})
+        batches = [wanted[k : k + REFRESH_BATCH] for k in range(0, len(wanted), REFRESH_BATCH)]
+        ok = failed = 0
+        for batch in batches:
+            result = self._refresh(batch, retries=1)
+            for entry in result.values():
+                if "error" in entry:
+                    failed += 1
+                else:
+                    ok += 1
+        return {
+            "airports": len(wanted),
+            "batches": len(batches),
+            "requests": 2 * len(batches),
+            "ok": ok,
+            "failed": failed,
+        }
+
+    def _refresh(self, icaos: list[str], timeout: float | None = None, retries: int = 0) -> dict[str, dict[str, Any]]:
         ids = ",".join(icaos)
         fetched_at = _now_iso()
-        try:
-            metar_rows = self._get("metar", {"ids": ids, "format": "json", "hours": "3"})
-            taf_rows = self._get("taf", {"ids": ids, "format": "json"})
-        except SourceUnavailable as e:
-            failure = {"error": str(e), "fetchedAt": fetched_at}
+
+        def read(endpoint: str, params: dict[str, str]) -> list[dict[str, Any]] | None:
+            for attempt in range(retries + 1):
+                try:
+                    return self._get(endpoint, params, timeout)
+                except SourceUnavailable as e:
+                    last = e
+                    if attempt < retries:
+                        time.sleep(RETRY_PAUSE)
+            self._last_error = str(last)
+            return None
+
+        # Reports and forecasts are separate calls: one failing keeps the other, and the stored copy of the failed part.
+        metar_got = read("metar", {"ids": ids, "format": "json", "hours": str(REPORT_HOURS)})
+        taf_got = read("taf", {"ids": ids, "format": "json"})
+        if metar_got is None and taf_got is None:
+            failure = {"error": self._last_error, "fetchedAt": fetched_at}
+            out: dict[str, dict[str, Any]] = {}
             for icao in icaos:
-                self._store.put(NAMESPACE, icao, failure, CACHE_SECONDS)  # not asked again for 5 minutes
-            return dict.fromkeys(icaos, failure)
+                previous = self._store.get(NAMESPACE, icao)
+                if previous is not None and "error" not in previous:
+                    out[icao] = previous  # a failed refresh never replaces a good stored copy
+                else:
+                    self._store.put(NAMESPACE, icao, failure, ERROR_SECONDS)  # not asked again for a while
+                    out[icao] = failure
+            return out
+        metar_rows = metar_got or []
+        taf_rows = taf_got or []
         newest: dict[str, tuple[int, str]] = {}
         for row in metar_rows:
             station, raw, obs = row.get("icaoId"), row.get("rawOb"), row.get("obsTime") or 0
@@ -98,12 +151,18 @@ class AviationWeather:
         for row in sorted(taf_rows, key=lambda r: r.get("issueTime") or ""):
             if row.get("icaoId") and row.get("rawTAF"):
                 forecasts[row["icaoId"]] = row["rawTAF"]  # later issue wins
-        out: dict[str, dict[str, Any]] = {}
+        result: dict[str, dict[str, Any]] = {}
         for icao in icaos:
-            entry = {"obs": newest.get(icao, (0, None))[1], "fc": forecasts.get(icao), "fetchedAt": fetched_at}
-            self._store.put(NAMESPACE, icao, entry, CACHE_SECONDS)
-            out[icao] = entry
-        return out
+            previous = self._store.get(NAMESPACE, icao) or {}
+            if "error" in previous:
+                previous = {}
+            # No report in this window: keep the last one with its own observed time (judged by that time later).
+            obs = newest.get(icao, (0, None))[1] or previous.get("obs")
+            fc = forecasts.get(icao) or previous.get("fc")
+            entry = {"obs": obs, "fc": fc, "fetchedAt": fetched_at}
+            self._store.put(NAMESPACE, icao, entry, KEEP_SECONDS)
+            result[icao] = entry
+        return result
 
 
 @dataclass(frozen=True)
