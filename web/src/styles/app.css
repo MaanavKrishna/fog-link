@@ -150,6 +150,126 @@ a {
   }
 }
 
+/* Navigation: links on wide screens, a menu sheet on phones */
+.nav-links {
+  display: none;
+}
+.nav-links a {
+  text-decoration: none;
+  color: var(--ink-2);
+}
+.nav-links a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--sodium);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+.wide-only {
+  display: none;
+}
+.menu-list {
+  display: grid;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  font-size: var(--t-20);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+.menu-item[aria-current="page"] {
+  color: var(--sodium);
+}
+@media (min-width: 1024px) {
+  .nav-links {
+    display: flex;
+    gap: var(--s-1);
+    margin-right: var(--s-3);
+  }
+  .menu-btn {
+    display: none;
+  }
+  .wide-only {
+    display: inline-flex;
+  }
+}
+
+/* Secondary pages share one shell */
+.page {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
+  padding: calc(84px + env(safe-area-inset-top)) var(--gutter) calc(var(--s-8) + env(safe-area-inset-bottom));
+  max-width: 1200px;
+  outline: none;
+}
+.page-title {
+  font-size: var(--t-hero);
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+html[lang="hi"] .page-title {
+  line-height: 1.22;
+  letter-spacing: 0;
+}
+.page-lead {
+  margin-top: var(--s-4);
+  font-size: var(--t-20);
+  line-height: 1.45;
+  color: var(--ink-2);
+  max-width: 36rem;
+  text-wrap: pretty;
+}
+/* Loading, empty and error states share one voice: a line of words, and a way on. */
+.state {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: start;
+  max-width: 34rem;
+  padding: var(--s-5) 0;
+}
+.state p:first-child {
+  font-size: var(--t-20);
+  font-weight: 620;
+}
+.state[data-kind="error"] p:first-child {
+  color: var(--ink);
+}
+.loading-line {
+  position: relative;
+  width: min(280px, 70%);
+  height: 2px;
+  overflow: hidden;
+  background: var(--rule);
+  border-radius: 1px;
+}
+.loading-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, var(--sodium), transparent);
+  animation: sweep 1.4s var(--ease-in-out) infinite;
+}
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-line::after { animation: none; transform: translateX(75%); }
+}
+
 /* The one primary action: a solid Board-yellow block, squared like a station name board. */
 .board {
   display: flex;
@@ -276,6 +396,14 @@ a {
 .c-sky-low { stop-color: var(--sc-sky-low); }
 .c-sky-glow { stop-color: var(--sc-sky-glow); }
 .c-halo { stop-color: var(--sc-halo); }
+.c-dawn-top { stop-color: var(--sc-dawn-top); }
+.c-dawn-mid { stop-color: var(--sc-dawn-mid); }
+.c-dawn-low { stop-color: var(--sc-dawn-low); }
+.dawn { transition: opacity var(--d-state) var(--ease-out); }
+.c-clock { fill: var(--sc-clock); }
+.c-clock-rim { fill: var(--sc-post); }
+.c-clock-hand { stroke: var(--sc-sign-ink); stroke-linecap: round; }
+.hand { transition: transform var(--d-state) var(--ease-out); }
 .c-skyline { fill: var(--sc-skyline); }
 .c-ground { fill: var(--sc-ground); }
 .fog-layer { fill: var(--sc-fog); transition: opacity var(--d-state) var(--ease-out); }
@@ -822,10 +950,16 @@ html[lang="hi"] .answer-title {
   display: flex;
   gap: var(--s-2);
   padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
-  background: var(--bar-bg);
-  backdrop-filter: blur(16px) saturate(1.3);
-  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  background: var(--bg);
   border-top: 1px solid var(--rule);
+}
+/* Text scrolling under the bar fades out above it instead of showing through. */
+.actionbar::before {
+  content: "";
+  position: absolute;
+  inset: -28px 0 100% 0;
+  background: linear-gradient(to bottom, transparent, var(--bg));
+  pointer-events: none;
 }
 .actionbar .board {
   flex: 1;
@@ -902,6 +1036,22 @@ html[lang="hi"] .answer-title {
   font-size: var(--t-13);
   color: var(--ink-2);
   text-decoration-thickness: 1.5px;
+}
+.j-ex {
+  display: block;
+  font-family: var(--font-latin);
+  font-stretch: var(--w-normal);
+  font-size: var(--t-13);
+  font-weight: 560;
+  color: var(--tight-text);
+}
+html[lang="hi"] .j-ex {
+  font-family: var(--font-deva);
+}
+.j-time.is-example {
+  text-decoration: underline dashed var(--tight-text);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
 }
 .j-time ins {
   text-decoration: none;
@@ -1262,6 +1412,9 @@ html[lang="hi"] .answer-title {
     padding-top: 120px;
     padding-bottom: var(--s-6);
     align-content: center;
+  }
+  .actionbar::before {
+    display: none;
   }
   .actionbar {
     position: static;

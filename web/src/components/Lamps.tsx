@@ -70,6 +70,8 @@ export function Lamps({
   still = false,
   className = "",
   board,
+  at,
+  fogShare,
 }: {
   visibilityM: number | null;
   variant?: SceneVariant;
@@ -77,15 +79,23 @@ export function Lamps({
   className?: string;
   /** Station name for the platform board, Hindi above English as on Indian Railways boards. */
   board?: { hi: string; en: string };
+  /** The moment shown, so the platform clock and the dawn light move as the arrival time moves. */
+  at?: number;
+  /** Instead of a visibility: how often it was foggy (0 to 1), from history. Thickens the fog for the picture
+   *  only; no distance is implied, so captions must state the share, never metres. */
+  fogShare?: number;
 }) {
   const uid = useId().replace(/:/g, "");
   const id = (n: string) => `${uid}-${n}`;
-  const v = visibilityM;
+  // A share of foggy hours drawn as fog: 0 shows clear air (5 km), 1 shows thick fog (100 m), on a log scale.
+  const v = visibilityM ?? (fogShare === undefined ? null : 5000 * Math.pow(100 / 5000, Math.max(0, Math.min(1, fogShare))));
   const density = fogDensity(v);
   const station = variant === "station";
   const lamps = station ? stationLamps() : airportLamps();
   const B = boundaries(station);
   const slices = B.slice(0, -1).map((far, i) => ({ far, near: B[i + 1] }));
+  const minutes = at === undefined ? null : istMinutes(at);
+  const light = minutes === null ? 0 : daylight(minutes);
   const lit = [...lamps].sort((a, b) => b.d - a.d).filter((l) => transmission(l.d, v) >= 0.004);
 
   return (
@@ -103,6 +113,11 @@ export function Lamps({
             <stop offset="0.38" className="c-halo" stopOpacity="0.18" />
             <stop offset="1" className="c-halo" stopOpacity="0" />
           </radialGradient>
+          <linearGradient id={id("dawn")} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" className="c-dawn-top" />
+            <stop offset="0.75" className="c-dawn-mid" />
+            <stop offset="1" className="c-dawn-low" />
+          </linearGradient>
           <radialGradient id={id("pool")}>
             <stop offset="0" className="c-halo" stopOpacity="0.5" />
             <stop offset="1" className="c-halo" stopOpacity="0" />
@@ -118,13 +133,15 @@ export function Lamps({
         </defs>
 
         <rect width={W} height={HT} fill={`url(#${id("sky")})`} />
+        {/* Dawn: the sky over the far end brightens as the shown time moves towards sunrise. */}
+        <rect className="dawn" width={W} height={HORIZON + 4} fill={`url(#${id("dawn")})`} style={{ opacity: light }} />
         <path className="c-skyline" d={skyline()} />
         <rect y={HORIZON} width={W} height={HT - HORIZON} className="c-ground" />
         <rect className="fog-layer" width={W} height={HT} style={{ opacity: fogLayer(20000, FAR, v) }} />
 
         {slices.map(({ far, near }) => (
           <g key={far}>
-            {station ? <StationSlice far={far} near={near} lamps={lamps} id={id} board={board} /> : <AirportSlice far={far} near={near} />}
+            {station ? <StationSlice far={far} near={near} lamps={lamps} id={id} board={board} minutes={minutes} /> : <AirportSlice far={far} near={near} />}
             <rect className="fog-layer" width={W} height={HT} style={{ opacity: fogLayer(far, near, v) }} />
           </g>
         ))}
@@ -169,7 +186,21 @@ function step(d: number) {
   return d < 60 ? 1.6 : d < 200 ? 4 : d < 600 ? 12 : 40;
 }
 
-function StationSlice({ far, near, lamps, id, board }: { far: number; near: number; lamps: Lamp[]; id: (n: string) => string; board?: { hi: string; en: string } }) {
+function StationSlice({
+  far,
+  near,
+  lamps,
+  id,
+  board,
+  minutes,
+}: {
+  far: number;
+  near: number;
+  lamps: Lamp[];
+  id: (n: string) => string;
+  board?: { hi: string; en: string };
+  minutes: number | null;
+}) {
   const out: React.ReactNode[] = [];
   out.push(<polygon key="bed" className="c-bed" points={quad(far, near, [0.6, -0.9], [6, -0.9])} />);
   const n0 = Math.max(near, -52);
@@ -206,6 +237,31 @@ function StationSlice({ far, near, lamps, id, board }: { far: number; near: numb
       const head = P(l.d, l.lat, l.h);
       out.push(<line key="pole" className="c-post" x1={base.x} y1={base.y} x2={head.x} y2={head.y} strokeWidth={Math.max(0.5, 3 * s)} />);
     }
+  }
+  if (minutes !== null && near === BOARD_D) {
+    // The platform clock, hanging beside the board, shows the moment the scene is drawn for.
+    const c = P(BOARD_D, -0.05, 2.02);
+    const r = 0.27 * c.k;
+    const top = P(BOARD_D, -0.05, 2.9);
+    const hr = ((minutes / 60) % 12) * 30;
+    const mn = (minutes % 60) * 6;
+    const hand = (deg: number, len: number) => {
+      const a = ((deg - 90) * Math.PI) / 180;
+      return { x2: c.x + Math.cos(a) * len, y2: c.y + Math.sin(a) * len };
+    };
+    out.push(
+      <g key="clock" className="platform-clock">
+        <line className="c-post" x1={top.x} y1={top.y} x2={c.x} y2={c.y - r} strokeWidth="2.4" />
+        <circle className="c-clock-rim" cx={c.x} cy={c.y} r={r} />
+        <circle className="c-clock" cx={c.x} cy={c.y} r={r * 0.86} />
+        {Array.from({ length: 12 }, (_, i) => {
+          const a = (i * 30 * Math.PI) / 180;
+          return <line key={i} className="c-clock-hand" x1={c.x + Math.sin(a) * r * 0.7} y1={c.y - Math.cos(a) * r * 0.7} x2={c.x + Math.sin(a) * r * 0.8} y2={c.y - Math.cos(a) * r * 0.8} strokeWidth={i % 3 ? 1 : 2} />;
+        })}
+        <line className="c-clock-hand hand" x1={c.x} y1={c.y} {...hand(hr, r * 0.45)} strokeWidth="3.2" />
+        <line className="c-clock-hand hand" x1={c.x} y1={c.y} {...hand(mn, r * 0.68)} strokeWidth="2" />
+      </g>,
+    );
   }
   if (board && near === BOARD_D) {
     const tl = P(BOARD_D, -2.0, 2.3);
@@ -261,6 +317,20 @@ function AirportSlice({ far, near }: { far: number; near: number }) {
     out.push(<rect key="terminal" className="c-structure" x={a.x} y={b.y} width={b.x - a.x} height={a.y - b.y} />);
   }
   return <>{out}</>;
+}
+
+/** Minutes past midnight in India for an instant. */
+function istMinutes(at: number): number {
+  const d = new Date(at + 5.5 * 3600_000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+/** 0 at night to 1 in full day, for the sky's tint only: winter dawn in North India from about 06:15 to 07:45,
+ *  dusk from about 17:15 to 18:30. Drawing only; nothing shown as a fact depends on it. */
+export function daylight(minutes: number): number {
+  const up = (minutes - 375) / 90;
+  const down = (1110 - minutes) / 75;
+  return Math.max(0, Math.min(1, up, down));
 }
 
 /** A soft, irregular horizon of trees and low buildings, the same every time. */

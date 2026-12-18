@@ -199,7 +199,7 @@ function TripView({
   return (
     <div className="trip">
       <div className="stage-wrap">
-        <Lamps visibilityM={fp?.visibilityM ?? null} variant={ans.focus.variant} board={boardName} className="stage" />
+        <Lamps visibilityM={fp?.visibilityM ?? null} variant={ans.focus.variant} board={boardName} at={ans.focus.at} className="stage" />
         <p className="caption" aria-hidden="true">
           <span className="cap-place">
             {ans.focus.name}, <span className="time">{when(ans.focus.at, now, lang)}</span>
@@ -451,7 +451,10 @@ function JourneyLeg({
   return (
     <>
       <li className={`stop ${first ? "first end" : ""}`}>
-        <span className="j-time time">{formatIST(dep)}</span>
+        <span className={`j-time time${illustrative ? " is-example" : ""}`}>
+          {formatIST(dep)}
+          {illustrative && <span className="j-ex">{t("exampleTime")}</span>}
+        </span>
         <span className="j-rail">
           <span className="j-node" />
         </span>
@@ -481,9 +484,10 @@ function JourneyLeg({
         </div>
       </li>
       <li className={`stop ${last ? "last end" : ""}`}>
-        <span className="j-time time">
+        <span className={`j-time time${illustrative ? " is-example" : ""}`}>
           {lateFrom !== null && <del>{formatIST(lateFrom)}</del>}
           {lateFrom !== null ? <ins>{formatIST(arr)}</ins> : formatIST(arr)}
+          {illustrative && <span className="j-ex">{t("exampleTime")}</span>}
         </span>
         <span className="j-rail">
           <span className="j-node" />

@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/anek-latin/wdth.css";
 import "@fontsource-variable/anek-devanagari/wdth.css";
 import "../src/styles/app.css";
+import "../src/styles/pages/plan.css";
+import "../src/styles/pages/fog.css";
+import "../src/styles/pages/rights.css";
+import "../src/styles/pages/how.css";
 
 export const metadata: Metadata = {
   title: "Fog Link",

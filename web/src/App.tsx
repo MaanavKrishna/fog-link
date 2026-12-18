@@ -7,6 +7,13 @@ import { useNow } from "./lib/hooks";
 import { decodeTrip, loadSavedTrip, saveTrip, shareUrl, tripFromHash, type SavedTrip } from "./lib/trip";
 import { Landing } from "./screens/Landing";
 import { TripScreen, type Shown } from "./screens/Trip";
+import type { View } from "./ClientApp";
+import { Nav } from "./components/Nav";
+import type { PageProps } from "./views/types";
+import { PlanPage } from "./views/PlanPage";
+import { FogNowPage } from "./views/FogNowPage";
+import { RightsPage } from "./views/RightsPage";
+import { HowPage } from "./views/HowPage";
 
 type AssessState = { s: "idle" } | { s: "loading"; prev?: Shown & { key: string } } | ({ s: "ok"; key: string } & Shown) | { s: "error"; busy: boolean };
 /** Identity of a trip's legs, so a refresh can keep showing the last result but a new trip cannot. */
@@ -27,7 +34,7 @@ function initialLang(): Lang {
   }
 }
 
-export function App({ sharedCode }: { sharedCode?: string }) {
+export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?: View }) {
   // ---------- language and theme ----------
   const [lang, setLangState] = useState<Lang>(initialLang);
   const setLang = useCallback((l: Lang) => {
@@ -122,7 +129,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
   // ---------- landing data ----------
   const [examples, setExamples] = useState<{ list: ExampleTrip[]; origin: Origin } | null>(null);
   useEffect(() => {
-    if (trip) return;
+    if (trip || view !== "home") return;
     let live = true;
     api
       .examples(lang)
@@ -131,11 +138,11 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     return () => {
       live = false;
     };
-  }, [trip, lang, epoch]);
+  }, [trip, lang, epoch, view]);
 
   const [delhi, setDelhi] = useState<{ fog: AirportFog[]; origin: Origin } | null | "error">(null);
   useEffect(() => {
-    if (trip) return;
+    if (trip || view !== "home") return;
     let live = true;
     api
       .fog(["DEL"])
@@ -144,7 +151,7 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     return () => {
       live = false;
     };
-  }, [trip, epoch]);
+  }, [trip, epoch, view]);
 
   // ---------- navigation ----------
   // Focus the answer (or the "checking" line that stands in for it while the trip loads).
@@ -168,6 +175,17 @@ export function App({ sharedCode }: { sharedCode?: string }) {
     setTrip({ ...trip, legs, illustrative: trip.illustrative?.filter((x) => legs.some((l) => l.id === x)) });
     window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     focusAnswer();
+  };
+
+  // From Pick a flight: put the flight into the trip, replacing a flight on the same route, then open the trip.
+  const useFlight = (leg: Leg) => {
+    const base = readOnly ? null : trip;
+    const legs = [...(base?.legs ?? []).filter((l) => !(l.mode === "flight" && l.from === leg.from && l.to === leg.to)), leg].sort(
+      (a, b) => Date.parse(a.scheduledDep) - Date.parse(b.scheduledDep),
+    );
+    const next: SavedTrip = { legs, transferMinutes: base?.transferMinutes, illustrative: base?.illustrative?.filter((id) => legs.some((l) => l.id === id)) };
+    saveTrip(next);
+    window.location.assign("/");
   };
 
   const [shareMsg, setShareMsg] = useState<string | null>(null);
@@ -201,20 +219,22 @@ export function App({ sharedCode }: { sharedCode?: string }) {
             className="wordmark"
             href="/"
             onClick={(e) => {
+              if (view !== "home") return; // a real link to the start from other pages
               e.preventDefault();
               if (trip) newTrip();
             }}
-            aria-label={trip ? t("home") : undefined}
+            aria-label={trip && view === "home" ? t("home") : undefined}
           >
             <LampMark />
             <span>{t("appName")}</span>
           </a>
-          {trip && !readOnly && (
-            <button type="button" className="quiet" onClick={newTrip}>
+          <Nav view={view} hasTrip={!!trip && !readOnly} onNewTrip={newTrip} />
+          {trip && !readOnly && view === "home" && (
+            <button type="button" className="quiet wide-only" onClick={newTrip}>
               {t("newTrip")}
             </button>
           )}
-          {trip && readOnly && (
+          {trip && readOnly && view === "home" && (
             <button
               type="button"
               className="quiet"
@@ -235,7 +255,17 @@ export function App({ sharedCode }: { sharedCode?: string }) {
           </button>
         </header>
 
-        {trip ? (
+        {view !== "home" ? (
+          <PageView
+            view={view}
+            props={{
+              now,
+              trip: readOnly ? null : trip,
+              assessment: shown && !readOnly ? { a: shown.a, origin: shown.origin } : undefined,
+              onUseFlight: useFlight,
+            }}
+          />
+        ) : trip ? (
           <>
             {readOnly && <p className="sr-only">{t("sharedTrip")}</p>}
             <TripScreen
@@ -259,4 +289,11 @@ export function App({ sharedCode }: { sharedCode?: string }) {
       </div>
     </I18nContext.Provider>
   );
+}
+
+function PageView({ view, props }: { view: Exclude<View, "home">; props: PageProps }) {
+  if (view === "plan") return <PlanPage {...props} />;
+  if (view === "fog") return <FogNowPage {...props} />;
+  if (view === "rights") return <RightsPage {...props} />;
+  return <HowPage {...props} />;
 }

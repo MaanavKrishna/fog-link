@@ -107,6 +107,10 @@
   --sc-structure: #616c82;
   --sc-sign: #f6c90e;
   --sc-sign-ink: #111522;
+  --sc-dawn-top: #b8c6d8;
+  --sc-dawn-mid: #f3e6da;
+  --sc-dawn-low: #ffd9b0;
+  --sc-clock: #f4f5f2;
   --sc-pool: 0.45;
   --sc-glow: 0.95;
   --sc-blend: normal;
@@ -156,6 +160,10 @@
   --sc-structure: #05081c;
   --sc-sign: #e9bd0d;
   --sc-sign-ink: #0d1020;
+  --sc-dawn-top: #2c3f6e;
+  --sc-dawn-mid: #8b6f86;
+  --sc-dawn-low: #e59a62;
+  --sc-clock: #e9e6dc;
   --sc-pool: 0.8;
   --sc-glow: 1;
   --sc-blend: screen;
