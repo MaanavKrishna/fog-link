@@ -141,6 +141,15 @@ bar and the slider's stretch names.
 - **Phones:** the scene is the top half of the screen and fades into the page; the caption sits top right on it.
   Content follows in one column. The action bar is fixed at the bottom.
 
+## Pages
+
+Every page uses the same shell (`.page`, `.page-title`, `.page-lead`) and the same states (`src/components/State.tsx`:
+a line of words and a thin sodium sweep for loading, plain words and a way on for empty, the problem and a retry for
+errors). Fog now leads with Delhi's lamps and visibility in large numerals, then a ribbon cropped to how far the
+forecast reaches. Pick a flight draws the day as one haze ribbon of past-winter fog with every flight as a dot.
+Landing counts appear only once the API has a baseline to compare against. When the live service does not answer,
+one Board-yellow notice says so on every screen, and every saved or sample figure carries its own label.
+
 ## Voice
 
 A calm person who knows the railways. "It's tight." "You'll make it." "You'll probably miss this flight." "If the

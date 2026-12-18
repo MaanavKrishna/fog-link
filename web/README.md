@@ -42,6 +42,14 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
   `CONTRACT-REQUESTS.md` item 8 for the expected shape).
 - Airport counts are compared with "usual" only when the bucket's `baseline` is present.
 
+## Pages
+
+`/` landing and trip, `/fog` Fog now, `/plan` Pick a flight, `/rights` Your rights, `/how` How it works,
+`/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` shared read-only trip. Each secondary page is
+`src/views/<Name>Page.tsx` with its strings in `src/i18n/pages/<name>.ts` ({ en, hi }) and styles in
+`src/styles/pages/<name>.css`. Share image: `public/share.png` (set `FOGLINK_SITE_URL` to the public origin so link
+previews get absolute URLs).
+
 ## Layout
 
 - `src/api/` typed client with fallback (`client.ts`); types re-exported from `../contracts/types.ts` via the
