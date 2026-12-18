@@ -477,6 +477,13 @@ export type ReasonCode =
   | "airport-reports-rarely"
   | "no-airport" // v2.6
   | "no-fog-reading-near" // v2.8: no airport within 120 km reported in the last 3 hours (just checked)
+  | "train-data-limit" // v2.9: our RailRadar allowance is used up; LegEstimate.problem.resetsAt
+  | "train-not-found"
+  | "train-does-not-run-this-way" // problem.trainRoute gives where it really runs
+  | "station-not-on-route"
+  | "train-does-not-run-that-day"
+  | "source-down"
+  | "timetable-not-live" // an input: the leg is timed from the timetable (cached), not live
   | "weather-unavailable" // v2.8: the airport weather fetch failed
   | "no-temperature-report" // v2.6
   | "sample-data";
@@ -505,6 +512,8 @@ export interface LegEstimate {
   scheduledArr?: string;
   name?: string; // train or flight name
   source: SourceRef | null;
+  /** v2.9: why this leg cannot be timed (then depart and arrive are null and the move is "cannot-assess"). */
+  problem?: { reasonCode: ReasonCode; text: string; resetsAt?: string; trainRoute?: { from: string; to: string } };
 }
 
 export interface Handover {
@@ -685,6 +694,7 @@ export interface TrainAlternative {
 }
 
 export type MoveKind =
+  | "cannot-assess" // v2.9: a train leg could not be timed; LegEstimate.problem says why; no leave time is given
   | "leave-as-planned"
   | "leave-by" // v2.4: now is inside the leave window: leave by `deadline`
   | "leave-now" // v2.4: the latest safe leave time (`deadline`) has passed

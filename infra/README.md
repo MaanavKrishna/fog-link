@@ -91,6 +91,7 @@ line, not in `cdk.json`.
 | `publicBaseUrl` | unset | Watch: web app origin for the confirm and stop links, `https` (http only for localhost). Required with `watchEnabled`; should also be in `corsOrigins` |
 | `mailSandboxRecipients` | unset | Watch: comma-separated verified recipient addresses, only while SES is in the sandbox (see below) |
 | `vapidSubject` | `mailto:alerts@example.invalid` | Night watch: the VAPID subject (`mailto:` or `https:` URL) sent with web pushes, so a push service can contact the sender. Set a real contact address before a public demo |
+| `railradarMonthly`, `railradarDaily`, `railradarPerClient`, `railradarPerWatch` | unset (backend defaults 450, 40, 20, 30) | RailRadar call allowances for the API and the night watch, e.g. `-c railradarDaily=200` after a plan upgrade. Windows are UTC days and months |
 | `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first. `cdk.json` also sets `false`; turn it on with `-c pulseEnabled=true` only once adsb.fi has agreed |
 
 ## Deploy
@@ -208,6 +209,17 @@ aws lambda invoke --region ap-south-1 --function-name "$(aws cloudformation desc
 
 The answer lists the airports and report counts; `GET /api/v2/model` then shows `history` per airport (backfilled
 versus live, and `ready` for the next 18:00 issue).
+
+### 7b. Read the API allowance counters
+
+`GET /api/health` shows `allowances` (used and limit, day and month; no client ids). The raw counters are in the
+cache table, one item per window; the day is the UTC calendar day (resets 00:00 UTC = 05:30 IST):
+
+```bash
+TABLE=$(aws cloudformation describe-stacks --region ap-south-1 --stack-name FogLink --query "Stacks[0].Outputs[?OutputKey=='TableName'].OutputValue" --output text)
+aws dynamodb get-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{\"S\":\"budget#railradar:$(date -u +%Y-%m-%d)\"}}" --query Item.n.N
+aws dynamodb get-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{\"S\":\"budget#railradar:$(date -u +%Y-%m)\"}}" --query Item.n.N
+```
 
 ### 8. Tear down
 

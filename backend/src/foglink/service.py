@@ -14,7 +14,10 @@ from foglink.adapters.aviationweather import AviationWeather, RawWeather
 from foglink.adapters.explain import Explanation, explain
 from foglink.adapters.http import Budget, SourceUnavailable, make_client
 from foglink.adapters.llm import TextModel, text_model_from_env
+from foglink.adapters.railradar import DAILY_LIMIT as RR_DAILY
+from foglink.adapters.railradar import MONTHLY_LIMIT as RR_MONTHLY
 from foglink.adapters.railradar import RailRadar
+from foglink.adapters.railradar_v2 import PER_CLIENT_DAILY_V2 as RR_PER_CLIENT
 from foglink.adapters.ticket import TicketParse, parse_ticket_with_model
 from foglink.data import DataSet, dataset_from_env
 from foglink.engine.alternatives import Need, flight_alternatives, train_alternatives
@@ -137,6 +140,11 @@ class Services:
             },
             "dataFiles": self.data.origins(),
             "features": {"watch": watch_available()},
+            # Totals only, never client ids: how much of each capped source is left (windows in UTC).
+            "allowances": {
+                "railradar": Budget(self.store, "railradar", RR_MONTHLY, RR_DAILY, RR_PER_CLIENT).usage(),
+                "aerodatabox": self.flights.budget.usage(),
+            },
         }
 
     # ---------- fog ----------

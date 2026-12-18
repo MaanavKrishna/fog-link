@@ -13,6 +13,7 @@ JourneyLegKind = Literal["train", "flight", "appointment", "ground"]
 EstimateState = Literal["on-time", "delayed", "cancelled", "diverted", "departed", "arrived", "not-started", "unknown"]
 HandoverVerdict = Literal["safe", "tight", "miss", "unknown"]
 MoveKind = Literal[
+    "cannot-assess",
     "leave-as-planned",
     "leave-by",
     "leave-now",
@@ -50,6 +51,13 @@ ReasonCode = Literal[
     "no-temperature-report",
     "no-fog-reading-near",
     "weather-unavailable",
+    "train-data-limit",
+    "train-not-found",
+    "train-does-not-run-this-way",
+    "station-not-on-route",
+    "train-does-not-run-that-day",
+    "source-down",
+    "timetable-not-live",
     "sample-data",
 ]
 InputKind = Literal["schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel"]
@@ -149,6 +157,24 @@ class CurrentStop:
 
 
 @dataclass
+class TrainRoute:
+    """Where the train really runs (source and destination codes), offered when the asked stations do not fit."""
+
+    from_: str
+    to: str
+
+
+@dataclass
+class LegProblem:
+    """Why a leg cannot be timed. The whole assessment then answers with the move "cannot-assess"."""
+
+    reasonCode: ReasonCode
+    text: str
+    resetsAt: str | None = opt()  # train-data-limit: when the allowance opens again
+    trainRoute: TrainRoute | None = opt()
+
+
+@dataclass
 class LegEstimate:
     legId: str
     kind: JourneyLegKind
@@ -162,6 +188,7 @@ class LegEstimate:
     scheduledDep: str | None = opt()
     scheduledArr: str | None = opt()
     name: str | None = opt()
+    problem: LegProblem | None = opt()
 
 
 @dataclass

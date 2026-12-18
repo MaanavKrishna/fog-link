@@ -140,3 +140,12 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Hindi sentences use Hindi airport city names (backend/src/foglink/v2/airport_names.py).
 - `ReceiverView.text` states the rule: leave at `leaveAt.likely` for the likely arrival (`arrival.likely`), or at
   `leaveAt.earliest` not to miss an arrival as early as `arrival.earliest`.
+
+## v2.9 (19 Dec 2026): never a confident answer without the train
+- `MoveKind` "cannot-assess" and `LegEstimate.problem` with reason codes train-data-limit (with `resetsAt`),
+  train-not-found, train-does-not-run-this-way (with `trainRoute`), station-not-on-route,
+  train-does-not-run-that-day, source-down. No leave time, other moves or wait-avoided are given then.
+- A leg timed from a cached schedule or the timetable while live data could not be read carries the input
+  "timetable-not-live".
+- `GET /api/health` adds `allowances` per capped source: day and month used and limit, per-client share, reset rule
+  (UTC days and months). RailRadar limits are set by CDK context (`railradarDaily` and friends).

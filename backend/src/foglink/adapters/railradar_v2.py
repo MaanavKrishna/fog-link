@@ -16,7 +16,15 @@ from typing import Any
 
 import httpx
 
-from foglink.adapters.http import ERROR_TTL_SECONDS, Budget, BudgetExhausted, SourceUnavailable, cached, json_object
+from foglink.adapters.http import (
+    ERROR_TTL_SECONDS,
+    Budget,
+    BudgetExhausted,
+    SourceUnavailable,
+    cached,
+    env_int,
+    json_object,
+)
 from foglink.adapters.railradar import BASE_URL, DAILY_LIMIT, MONTHLY_LIMIT, SOURCE
 from foglink.store.base import Store
 
@@ -31,10 +39,10 @@ BOARD_SECONDS = 15 * 60
 STATIC_SECONDS = 7 * 24 * 3600
 BETWEEN_LIVE_SECONDS = 10 * 60
 # v2 reads a few endpoints per trip (schedule, live, delay history); all are cached and shared between visitors.
-PER_CLIENT_DAILY_V2 = 12
+PER_CLIENT_DAILY_V2 = env_int("FOGLINK_RAILRADAR_PER_CLIENT", 20)
 # A night watch is its own client ("nightwatch:<id>"): a recheck every 30 minutes reads at most one live run.
 WATCH_CLIENT_PREFIX = "nightwatch:"
-PER_WATCH_DAILY = 30
+PER_WATCH_DAILY = env_int("FOGLINK_RAILRADAR_PER_WATCH", 30)
 BOARD_HOURS = (2, 4, 6, 8)
 
 __all__ = ["SOURCE", "RailRadarData"]
@@ -45,6 +53,13 @@ class RailRadarData:
         self._client, self._store, self._key = client, store, api_key or None
         self.budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT, PER_CLIENT_DAILY_V2)
         self.watch_budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT, PER_WATCH_DAILY)
+
+    def remaining(self, client: str | None) -> int:
+        budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
+        return budget.remaining(client)
+
+    def is_cached(self, namespace: str, key: str) -> bool:
+        return self._store.get(namespace, key) is not None
 
     @property
     def configured(self) -> bool:

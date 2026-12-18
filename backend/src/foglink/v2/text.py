@@ -163,6 +163,41 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "These are estimates, not guarantees.",
         "hi": "ये अनुमान हैं, गारंटी नहीं।",
     },
+    # cannot assess
+    "cant.train-data-limit": {
+        "en": "We could not read train {number}: today's train data allowance is used up. It opens again at {reset}.",
+        "hi": "ट्रेन {number} की जानकारी नहीं पढ़ी जा सकी: आज की ट्रेन डेटा सीमा पूरी हो गई। यह {reset} पर फिर खुलेगी।",
+    },
+    "cant.train-not-found": {
+        "en": "Train {number} was not found. Please check the number.",
+        "hi": "ट्रेन {number} नहीं मिली। कृपया नंबर जाँच लें।",
+    },
+    "cant.train-does-not-run-this-way": {
+        "en": "Train {number} runs from {a} to {b}, not from {frm} to {to}. "
+        "Please check the direction or the stations.",
+        "hi": "ट्रेन {number} {a} से {b} जाती है, {frm} से {to} नहीं। कृपया दिशा या स्टेशन जाँच लें।",
+    },
+    "cant.station-not-on-route": {
+        "en": "Train {number} runs from {a} to {b} and does not stop at both {frm} and {to}. "
+        "Please check the stations.",
+        "hi": "ट्रेन {number} {a} से {b} जाती है और {frm} व {to} दोनों पर नहीं रुकती। कृपया स्टेशन जाँच लें।",
+    },
+    "cant.train-does-not-run-that-day": {
+        "en": "Train {number} does not run from your station on {date}; it runs on: {days}.",
+        "hi": "ट्रेन {number} {date} को आपके स्टेशन से नहीं चलती; यह इन दिनों चलती है: {days}।",
+    },
+    "cant.source-down": {
+        "en": "Train data is not available just now. Please try again in a few minutes.",
+        "hi": "ट्रेन डेटा अभी उपलब्ध नहीं है। कृपया कुछ मिनट बाद फिर कोशिश करें।",
+    },
+    "cant.no-leave-time": {
+        "en": "No leave time is given until the train can be read.",
+        "hi": "ट्रेन की जानकारी मिलने तक निकलने का समय नहीं बताया जाएगा।",
+    },
+    "in.timetable": {
+        "en": "Timetable, not live: live train data could not be read",
+        "hi": "समय-सारणी, लाइव नहीं: लाइव ट्रेन डेटा नहीं पढ़ा जा सका",
+    },
     # night watch
     "nw.title": {"en": "{app}: your trip changed", "hi": "{app}: आपकी यात्रा में बदलाव"},
     "nw.leave_later": {

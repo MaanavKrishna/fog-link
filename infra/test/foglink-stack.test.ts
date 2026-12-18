@@ -632,3 +632,19 @@ test("night watch: failed-executions alarm (1 or more in an hour) to the alert t
     AlarmActions: [{ Ref: Match.stringLikeRegexp("^Alarms") }],
   });
 });
+
+
+test("RailRadar allowances come from context, on the API and the night watch only", () => {
+  const plain = synth();
+  for (const fn of Object.values(plain.findResources("AWS::Lambda::Function"))) {
+    assert.ok(!JSON.stringify((fn as any).Properties.Environment ?? {}).includes("FOGLINK_RAILRADAR_"));
+  }
+  const raised = synth({ railradarLimits: { monthly: 9000, daily: 400, perClient: 60, perWatch: 50 } });
+  const withEnv = Object.entries(raised.findResources("AWS::Lambda::Function")).filter(([, fn]) =>
+    JSON.stringify((fn as any).Properties.Environment ?? {}).includes("FOGLINK_RAILRADAR_DAILY"),
+  );
+  assert.deepEqual(withEnv.map(([id]) => id.replace(/[0-9A-F]{8}$/, "")).sort(), ["ApiFunction", "NightWatchCheck"]);
+  const vars = (withEnv[0][1] as any).Properties.Environment.Variables;
+  assert.equal(vars.FOGLINK_RAILRADAR_MONTHLY, "9000");
+  assert.equal(vars.FOGLINK_RAILRADAR_PER_CLIENT, "60");
+});

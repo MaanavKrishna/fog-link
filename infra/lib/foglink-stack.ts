@@ -43,6 +43,8 @@ export interface FogLinkConfig {
   readonly watch?: Partial<WatchConfig>;
   /** VAPID subject (a mailto: or https: URL) the night watch puts in web push requests. */
   readonly vapidSubject?: string;
+  /** RailRadar allowances (calls), raised without a code change; unset keeps the backend defaults. */
+  readonly railradarLimits?: { monthly?: number; daily?: number; perClient?: number; perWatch?: number };
 }
 
 export const DEFAULT_VAPID_SUBJECT = "mailto:alerts@example.invalid";
@@ -121,7 +123,22 @@ export class FogLinkStack extends Stack {
     // ---------- media bucket (voice clips, transcripts, spoken answers) ----------
     const mediaBucket = addMediaBucket(this);
 
+    // RailRadar allowances from context, for the API and the night watch (backend reads FOGLINK_RAILRADAR_*).
+    const limits = config.railradarLimits ?? {};
+    const railradarEnv: Record<string, string> = Object.fromEntries(
+      (
+        [
+          ["FOGLINK_RAILRADAR_MONTHLY", limits.monthly],
+          ["FOGLINK_RAILRADAR_DAILY", limits.daily],
+          ["FOGLINK_RAILRADAR_PER_CLIENT", limits.perClient],
+          ["FOGLINK_RAILRADAR_PER_WATCH", limits.perWatch],
+        ] as const
+      )
+        .filter(([, v]) => v !== undefined && Number.isInteger(v) && v > 0)
+        .map(([k, v]) => [k, String(v)]),
+    );
     const apiEnv: Record<string, string> = {
+      ...railradarEnv,
       FOGLINK_SSM_PREFIX: config.ssmPrefix,
       // Exactly the parameters the role may read (ReadApiKeys, ReadWebPushKey, and ReadWatchKeys with the watch);
       // the backend requests only these. Set again below once the watch is known.
@@ -168,6 +185,7 @@ export class FogLinkStack extends Stack {
         FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
         FOGLINK_MEDIA_BUCKET: mediaBucket.bucketName,
         FOGLINK_VAPID_SUBJECT: config.vapidSubject ?? DEFAULT_VAPID_SUBJECT,
+        ...railradarEnv,
       },
       description: "Fog Link night watch: re-check one watched trip and push what changed",
     });

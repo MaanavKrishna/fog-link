@@ -3,16 +3,20 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 import threading
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from foglink.store.base import Store
+
+log = logging.getLogger("foglink.budget")
 
 USER_AGENT = "foglink-student-project"
 # Bounded: no retries, a short connect timeout, and a read timeout well inside the API's own limit.
@@ -93,22 +97,71 @@ class Budget:
 
     def spend(self, units: int, client: str | None = None) -> None:
         """Count `units`, or raise BudgetExhausted. With a client id, that client's daily share is checked first,
-        so one caller cannot use up the day's allowance for everyone."""
+        so one caller cannot use up the day's allowance for everyone. Windows: the day is the UTC calendar day
+        (resets at 00:00 UTC = 05:30 IST), the month the UTC calendar month."""
         month_key, day_key = self._keys()
         if client is not None and self.per_client_daily is not None:
             mine = self._store.incr("budget", f"{day_key}:{client}", units, ttl_seconds=2 * 24 * 3600)
             if mine > self.per_client_daily:
-                raise BudgetExhausted(f"{self._name} allowance for this client is used up for today")
+                log.warning(
+                    "budget %s blocked a call: per-client daily share (%s) used", self._name, self.per_client_daily
+                )
+                raise BudgetExhausted(f"{self._name} allowance for this client is used up for today", "client")
         day = self._store.incr("budget", day_key, units, ttl_seconds=2 * 24 * 3600)
         if day > self.daily:
-            raise BudgetExhausted(f"{self._name} allowance is used up")  # refused today: the month is not charged
+            log.warning("budget %s blocked a call: daily total (%s) used", self._name, self.daily)
+            raise BudgetExhausted(
+                f"{self._name} allowance is used up", "day"
+            )  # refused today: the month is not charged
         month = self._store.incr("budget", month_key, units, ttl_seconds=40 * 24 * 3600)
         if month > self.monthly:
-            raise BudgetExhausted(f"{self._name} allowance is used up")
+            log.warning("budget %s blocked a call: monthly total (%s) used", self._name, self.monthly)
+            raise BudgetExhausted(f"{self._name} allowance is used up", "month")
+
+    def usage(self) -> dict[str, Any]:
+        """Counts for /api/health: no client ids, only totals and limits."""
+        month_key, day_key = self._keys()
+        return {
+            "day": {"used": int(self._store.get("budget", day_key) or 0), "limit": self.daily},
+            "month": {"used": int(self._store.get("budget", month_key) or 0), "limit": self.monthly},
+            "perClientDaily": self.per_client_daily,
+            "resets": "daily at 00:00 UTC (05:30 IST); monthly on the 1st at 00:00 UTC",
+        }
+
+    def remaining(self, client: str | None = None) -> int:
+        """Calls this client could still make today (the smallest of its share, the day and the month)."""
+        month_key, day_key = self._keys()
+        left = [
+            self.daily - int(self._store.get("budget", day_key) or 0),
+            self.monthly - int(self._store.get("budget", month_key) or 0),
+        ]
+        if client is not None and self.per_client_daily is not None:
+            left.append(self.per_client_daily - int(self._store.get("budget", f"{day_key}:{client}") or 0))
+        return max(0, min(left))
 
 
 class BudgetExhausted(SourceUnavailable):
-    """A capped source's daily or monthly allowance is spent; callers fall back to schedule data."""
+    """A capped source's daily or monthly allowance is spent; callers fall back to schedule data. `scope` says which
+    allowance: "client" (this caller's daily share), "day" or "month"."""
+
+    def __init__(self, message: str, scope: str = "day") -> None:
+        super().__init__(message)
+        self.scope = scope
+
+
+def next_reset(scope: str, now: datetime | None = None) -> datetime:
+    """When an allowance opens again: the next 00:00 UTC, or the 1st of next month 00:00 UTC."""
+    now = (now or datetime.now(UTC)).astimezone(UTC)
+    if scope == "month":
+        year, month = (now.year + 1, 1) if now.month == 12 else (now.year, now.month + 1)
+        return datetime(year, month, 1, tzinfo=UTC)
+    return datetime(now.year, now.month, now.day, tzinfo=UTC) + timedelta(days=1)
+
+
+def env_int(name: str, default: int) -> int:
+    """A positive whole number from the environment (set by infra from CDK context), else the default."""
+    raw = os.environ.get(name, "")
+    return int(raw) if raw.isdigit() and int(raw) > 0 else default
 
 
 class MinInterval:

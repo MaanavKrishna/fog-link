@@ -487,3 +487,90 @@ def test_old_station_code_in_a_request(services: Services) -> None:
     }
     j = v2.journey_from_body(body, date(2026, 12, 19))
     assert j.legs[0].from_ == "PRYJ"  # type: ignore[union-attr]
+
+
+# ---------- a train we cannot time is never "leave as planned" ----------
+
+
+def _cant(a: Any) -> str:
+    assert a.recommendedMove.kind == "cannot-assess", a.recommendedMove
+    assert a.otherMoves == [] and a.leaveHome is None and a.waitAvoided is None
+    assert a.legs[0].problem is not None and a.legs[0].depart is None
+    assert a.recommendedMove.text in a.spoken.en or a.recommendedMove.text.split(".")[0] in a.spoken.en
+    assert "Leave as planned" not in a.spoken.en
+    return str(a.recommendedMove.reasonCode)
+
+
+def test_cannot_assess_when_the_allowance_is_spent(services: Services) -> None:
+    from datetime import UTC
+
+    services.store.put("budget", f"railradar:{datetime.now(UTC):%Y-%m-%d}", 10_000)
+    a = assess(journey(MB_LKO), deps_for(services, "visitor"))
+    assert _cant(a) == "train-data-limit"
+    problem = a.legs[0].problem
+    assert problem is not None and problem.resetsAt is not None and problem.resetsAt.endswith("05:30:00+05:30")
+    assert "05:30" in a.recommendedMove.text
+    hi = assess(journey(MB_LKO, lang="hi"), deps_for(services, "visitor"))
+    assert hi.recommendedMove.kind == "cannot-assess" and "ट्रेन" in hi.recommendedMove.text
+
+
+def test_cached_schedule_still_answers_when_the_allowance_is_spent(services: Services) -> None:
+    from datetime import UTC
+
+    for ns, key, name in (("rr-schedule", "12230", "12230.json"), ("rr-delay", "12230", "12230/delay.json")):
+        services.store.put(ns, key, {"value": _load(name), "fetchedAt": "2026-12-19T00:00:00+00:00"}, 3600)
+    services.store.put("budget", f"railradar:{datetime.now(UTC):%Y-%m-%d}", 10_000)
+    a = assess(journey(MB_LKO), deps_for(services, "visitor"))
+    assert a.recommendedMove.kind != "cannot-assess" and a.leaveHome is not None
+    assert a.legs[0].inputs[0].reasonCode == "timetable-not-live" and "not live" in a.legs[0].inputs[0].text
+
+
+def test_cannot_assess_unknown_train(services: Services) -> None:
+    a = assess(journey(TrainLegInput("l1", "99999", "MB", "LKO", "2026-12-19")), deps_for(services, None))
+    assert _cant(a) == "train-not-found"
+
+
+def test_cannot_assess_wrong_direction_offers_the_real_route(services: Services) -> None:
+    a = assess(journey(TrainLegInput("l1", "12230", "LKO", "MB", "2026-12-19")), deps_for(services, None))
+    assert _cant(a) == "train-does-not-run-this-way"
+    route = a.legs[0].problem.trainRoute  # type: ignore[union-attr]
+    assert route is not None and (route.from_, route.to) == ("NDLS", "LKO")
+    assert "New Delhi" in a.recommendedMove.text and "Lucknow Charbagh" in a.recommendedMove.text
+
+
+def test_cannot_assess_station_not_on_route(services: Services) -> None:
+    a = assess(journey(TrainLegInput("l1", "12230", "MB", "CNB", "2026-12-19")), deps_for(services, None))
+    assert _cant(a) == "station-not-on-route"
+
+
+def test_cannot_assess_train_not_running_that_day(services: Services) -> None:
+    schedule = _load("12230.json")
+    schedule = {**schedule, "train": {**schedule["train"], "runDays": ["mon"]}}
+    services.store.put("rr-schedule", "12230", {"value": schedule, "fetchedAt": "2026-12-19T00:00:00+00:00"}, 3600)
+    a = assess(journey(MB_LKO), deps_for(services, None))  # boards 19 Dec: the run left New Delhi on Fri 18 Dec
+    assert _cant(a) == "train-does-not-run-that-day" and "mon" in a.recommendedMove.text
+
+
+def test_cannot_assess_when_the_source_is_down(services: Services) -> None:
+    services.store.put(
+        "rr-schedule", "12230", {"error": "RailRadar answered 503 for /trains/12230", "fetchedAt": "x"}, 60
+    )
+    a = assess(journey(MB_LKO), deps_for(services, None))
+    assert _cant(a) == "source-down"
+
+
+def test_health_shows_allowances(services: Services) -> None:
+    body = _app(services).get("/api/health").json()
+    rr = body["allowances"]["railradar"]
+    assert rr["day"]["limit"] > 0 and rr["month"]["limit"] > 0 and "00:00 UTC" in rr["resets"]
+    assert "visitor" not in json.dumps(body)
+
+
+def test_budget_block_logs_one_warning(services: Services, caplog: pytest.LogCaptureFixture) -> None:
+    import logging
+    from datetime import UTC
+
+    services.store.put("budget", f"railradar:{datetime.now(UTC):%Y-%m-%d}", 10_000)
+    with caplog.at_level(logging.WARNING, "foglink.budget"):
+        assess(journey(MB_LKO), deps_for(services, "visitor"))
+    assert any("blocked a call" in r.getMessage() for r in caplog.records)

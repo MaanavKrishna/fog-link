@@ -12,7 +12,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from typing import Any
 
-from foglink.adapters.http import SourceUnavailable
+from foglink.adapters.http import BudgetExhausted, SourceUnavailable, next_reset
 from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.data import DataSet
@@ -39,6 +39,7 @@ from foglink.v2.model import (
     Label,
     LeaveHome,
     LegEstimate,
+    LegProblem,
     MinutesRange,
     Move,
     ReasonCode,
@@ -49,6 +50,7 @@ from foglink.v2.model import (
     TemperatureNote,
     TimeRange,
     TrainLegInput,
+    TrainRoute,
     WaitAvoided,
     WeakestLink,
 )
@@ -108,6 +110,7 @@ class TrainWork:
     schedule_label: str  # "live" when RailRadar answered, "schedule" for the bundled timetable
     notes: list[str]
     live_fetched_at: str | None = None
+    problem: tuple[str, dict[str, str]] | None = None  # why this leg cannot be timed (reason code, details)
 
 
 def _rng(e: est.StopEstimate) -> TimeRange:
@@ -153,10 +156,24 @@ def _halts_from_timetable(deps: Deps, number: str, start: date) -> tuple[list[es
     return est.halts_from_schedule({"route": route}, start), tt.name
 
 
+DAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def _source_problem(e: Exception) -> tuple[str, dict[str, str]]:
+    """Why a RailRadar read failed, as a reason code (and when a spent allowance opens again)."""
+    if isinstance(e, BudgetExhausted):
+        return "train-data-limit", {"resetsAt": to_ist_iso(next_reset(e.scope))}
+    text = str(e)
+    if isinstance(e, ValueError) or "TRAIN_NOT_FOUND" in text or "answered 404" in text:
+        return "train-not-found", {}
+    return "source-down", {}
+
+
 def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
     notes: list[str] = []
     boarding = date.fromisoformat(leg.date)
     schedule: dict[str, Any] | None = None
+    problem: tuple[str, dict[str, str]] | None = None
     if deps.rail.configured and not deps.time_left():
         notes.append("out-of-time")
     if deps.rail.configured and deps.time_left():
@@ -164,6 +181,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
             schedule, _ = deps.rail.schedule(leg.number, deps.client)
         except (SourceUnavailable, ValueError) as e:
             notes.append(str(e)[:160])
+            problem = _source_problem(e)
     halts: list[est.Halt] = []
     name: str | None = None
     label = "schedule"
@@ -174,34 +192,94 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
         halts = est.halts_from_schedule(schedule, start)
         name = (schedule.get("train") or {}).get("name")
         label = "live"
+        run_days = [str(d).lower()[:3] for d in (schedule.get("train") or {}).get("runDays") or []]
+        if found is not None and run_days and DAY_NAMES[start.weekday()] not in run_days:
+            problem = ("train-does-not-run-that-day", {"runDays": ",".join(run_days)})
     else:
         tt = deps.data.trains.get(leg.number)
         if tt is not None:
             day = next((s.day for s in tt.stops if s.code == leg.from_), 1)
             start = boarding - timedelta(days=day - 1)
         halts, name = _halts_from_timetable(deps, leg.number, start)
+        if halts:
+            label = "timetable"  # the bundled timetable, not live: said in the leg's inputs
+            problem = None
     board = next((h for h in halts if h.code == leg.from_.upper()), None)
     alight = next((h for h in halts if h.code == leg.to.upper()), None)
+    if halts and problem is None:
+        codes = [h.code for h in halts]
+        if board is not None and alight is not None and codes.index(board.code) > codes.index(alight.code):
+            problem = ("train-does-not-run-this-way", {"from": halts[0].code, "to": halts[-1].code})
+            board = alight = None
+        elif board is None or alight is None:
+            problem = ("station-not-on-route", {"from": halts[0].code, "to": halts[-1].code})
 
     run: est.LiveRun | None = None
     history: dict[str, tuple[int, int]] = {}
     fetched: str | None = None
     today = now.astimezone(IST).date()
-    if deps.rail.configured and board is not None and deps.time_left():
+    if deps.rail.configured and board is not None and alight is not None and problem is None and deps.time_left():
         if LIVE_WINDOW_DAYS[0] <= (start - today).days <= LIVE_WINDOW_DAYS[1]:
             try:
                 live, fetched = deps.rail.live(leg.number, start.isoformat(), deps.client)
                 run = est.live_run(live)
             except (SourceUnavailable, ValueError) as e:
                 notes.append(str(e)[:160])
+                if isinstance(e, BudgetExhausted):
+                    notes.append("live-limit")
+        # The delay history (usual further loss) is shared for 12 hours by every visitor; on the last call of a
+        # visitor's allowance the live read matters more, so the history is skipped then.
+        delay_key = deps.rail.delay_read(leg.number)
+        skip = not deps.rail.is_cached(delay_key[0], delay_key[1]) and deps.rail.remaining(deps.client) < 1
         try:
-            if not deps.time_left():
-                raise SourceUnavailable("out of time")
+            if not deps.time_left() or skip:
+                raise SourceUnavailable("delay history not read")
             hist, _ = deps.rail.delay_history(leg.number, deps.client)
             history = est.delay_history(hist)
         except (SourceUnavailable, ValueError) as e:
             notes.append(str(e)[:160])
-    return TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
+    work = TrainWork(leg, halts, board, alight, run, history, name, label, notes, fetched)
+    work.problem = problem if (board is None or alight is None or problem is not None) else None
+    if work.problem is None and (board is None or alight is None):
+        # Nothing read and no timetable: without a key (or out of time) we cannot say the train does not exist.
+        work.problem = ("train-not-found", {}) if deps.rail.configured and schedule is not None else ("source-down", {})
+    return work
+
+
+def _problem_text(w: TrainWork, lang: Lang) -> str:
+    assert w.problem is not None
+    code, detail = w.problem
+    number = w.leg.number
+    if code == "train-data-limit":
+        return t(lang, "cant.train-data-limit", number=number, reset=detail.get("resetsAt", "")[11:16])
+    if code in ("train-does-not-run-this-way", "station-not-on-route"):
+        a = next((h.name for h in w.halts if h.code == detail.get("from")), detail.get("from", ""))
+        b = next((h.name for h in w.halts if h.code == detail.get("to")), detail.get("to", ""))
+        return t(lang, f"cant.{code}", number=number, a=a, b=b, frm=w.leg.from_, to=w.leg.to)
+    if code == "train-does-not-run-that-day":
+        return t(
+            lang, "cant.train-does-not-run-that-day", number=number, date=w.leg.date, days=detail.get("runDays", "")
+        )
+    return t(lang, f"cant.{code}", number=number)
+
+
+def _problem(w: TrainWork, lang: Lang) -> LegProblem:
+    code, detail = w.problem or ("train-not-found", {})
+    route = None
+    if "from" in detail and "to" in detail:
+        route = TrainRoute(detail["from"], detail["to"])
+    return LegProblem(code, _problem_text(w, lang), detail.get("resetsAt"), route)  # type: ignore[arg-type]
+
+
+def _cannot_assess(w: TrainWork, lang: Lang) -> Move:
+    code = (w.problem or ("train-not-found", {}))[0]
+    return Move(
+        kind="cannot-assess",
+        rank=1,
+        reasonCode=code,  # type: ignore[arg-type]
+        text=_problem_text(w, lang) + " " + t(lang, "cant.no-leave-time"),
+        legId=w.leg.id,
+    )
 
 
 def _passed(run: est.LiveRun | None, code: str) -> bool:
@@ -503,6 +581,13 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     recommended, others = choose(facts)
     other: Lang = "hi" if lang == "en" else "en"
     in_both: dict[Lang, Move] = {lang: recommended, other: choose(replace(facts, lang=other))[0]}
+    # A train we could not time makes the whole answer say so: no "leave as planned", no invented leave time.
+    blocked = next((trains[tl.id] for tl in train_legs if trains[tl.id].problem is not None), None)
+    if blocked is not None:
+        recommended = _cannot_assess(blocked, lang)
+        others = []
+        in_both = {lang: recommended, other: _cannot_assess(blocked, other)}
+        leave, wait = (leave if leave is not None and blocked.leg.id != (first.id if first else None) else None), None
 
     receiver = None
     if final is not None:
@@ -536,8 +621,8 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
     leg = w.leg
     by_code = {code: s for (lid, code), s in fog_by_leg_code.items() if lid == leg.id}
     src = RR_SOURCE if w.schedule_label == "live" else None
-    if w.board is None or w.alight is None:
-        return LegEstimate(leg.id, "train", "unknown", None, None, [], src, name=w.name)
+    if w.problem is not None or w.board is None or w.alight is None:
+        return LegEstimate(leg.id, "train", "unknown", None, None, [], src, name=w.name, problem=_problem(w, lang))
     dep_widen, _ = _fog_widen(w, w.board, by_code)
     arr_widen, arr_kind = _fog_widen(w, w.alight, by_code)
     dep = est.estimate_stop(w.board, "dep", w.run, w.history, dep_widen)
@@ -560,6 +645,10 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
     inputs = _train_inputs(w, w.alight, arr, lang, arr_kind) if arr else []
     if "out-of-time" in w.notes:
         inputs.insert(0, EstimateInput("schedule", None, "no-live-data", t(lang, "in.out_of_time"), "schedule", None))
+    elif w.schedule_label == "timetable" or "live-limit" in w.notes:
+        inputs.insert(
+            0, EstimateInput("schedule", None, "timetable-not-live", t(lang, "in.timetable"), "schedule", None)
+        )
     current = None
     if run is not None and run.current_code:
         current = CurrentStop(run.current_code, run.updated_at, "live" if run.live else "schedule", run.current_name)

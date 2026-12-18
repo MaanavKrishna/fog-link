@@ -13,7 +13,7 @@ from typing import Any
 
 import httpx
 
-from foglink.adapters.http import Budget, BudgetExhausted, SourceUnavailable, cached, json_object
+from foglink.adapters.http import Budget, BudgetExhausted, SourceUnavailable, cached, env_int, json_object
 from foglink.engine.contract import Lang, Leg, LegState, LegStatus, SourceRef
 from foglink.engine.text import t
 from foglink.engine.timeutil import IST, minutes_between, parse_iso, to_ist_iso
@@ -22,8 +22,9 @@ from foglink.store.base import Store
 BASE_URL = "https://api.railradar.in/v1"
 TRAIN_NUMBER_RE = re.compile(r"^\d{5}$")  # only this ever reaches the request path
 CACHE_SECONDS = 600
-MONTHLY_LIMIT = 450
-DAILY_LIMIT = 40  # spread the month: one busy demo day cannot spend the whole allowance
+# Raised without a code change through FOGLINK_RAILRADAR_MONTHLY / _DAILY (set by infra from CDK context).
+MONTHLY_LIMIT = env_int("FOGLINK_RAILRADAR_MONTHLY", 450)
+DAILY_LIMIT = env_int("FOGLINK_RAILRADAR_DAILY", 40)  # spread the month: one busy day cannot spend it all
 PER_CLIENT_DAILY = 6  # one traveller's trip needs one or two trains, checked a few times
 # A train this many minutes behind schedule or more is shown as "delayed".
 DELAYED_FROM_MINUTES = 15

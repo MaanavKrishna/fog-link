@@ -15,6 +15,11 @@ function flag(key: string, fallback: boolean): boolean {
   return value === undefined ? fallback : value === "true";
 }
 
+function num(key: string): number | undefined {
+  const value = ctx(key);
+  return value === undefined ? undefined : Number(value);
+}
+
 const config: FogLinkConfig = {
   corsOrigins: (ctx("corsOrigins") ?? "http://localhost:5173").split(",").map((o) => o.trim()).filter(Boolean),
   weatherAirports: ctx("weatherAirports") ?? "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR",
@@ -28,6 +33,12 @@ const config: FogLinkConfig = {
   alertEmail: ctx("alertEmail"),
   watchEnabled: flag("watchEnabled", false),
   vapidSubject: ctx("vapidSubject"),
+  railradarLimits: {
+    monthly: num("railradarMonthly"),
+    daily: num("railradarDaily"),
+    perClient: num("railradarPerClient"),
+    perWatch: num("railradarPerWatch"),
+  },
   watch: {
     mailSender: ctx("mailSender"),
     mailIdentity: ctx("mailIdentity"),
