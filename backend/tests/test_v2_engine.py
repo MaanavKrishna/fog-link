@@ -470,3 +470,19 @@ def test_missing_temperature_says_why(services: Services) -> None:
     assert "3 hours" in a.temperatureNote.text
     hi = assess(journey(MB_LKO, lang="hi"), deps_for(services, None))
     assert hi.temperatureNote is not None and "तापमान" in hi.temperatureNote.text
+
+
+def test_old_station_code_in_a_request(services: Services) -> None:
+    from foglink.v2 import service as v2
+
+    body = {
+        "journey": {
+            "legs": [
+                {"kind": "train", "id": "l1", "number": "12302", "from": "ald", "to": "NDLS", "date": "2026-12-20"}
+            ],
+            "homeToFirstMinutes": 30,
+            "lang": "en",
+        }
+    }
+    j = v2.journey_from_body(body, date(2026, 12, 19))
+    assert j.legs[0].from_ == "PRYJ"  # type: ignore[union-attr]

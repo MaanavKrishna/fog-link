@@ -28,6 +28,7 @@ from foglink.v2.model import (
     ParseResult,
     TrainLegInput,
 )
+from foglink.v2.stations import rename_in_text
 
 __all__ = ["AirportLike", "StationLike", "parse_text", "scrub"]
 
@@ -1684,7 +1685,7 @@ def _parse(
     lang: Lang = "en",
 ) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
     places = _Places(stations, airports)
-    text = _normalise_numbers(text)
+    text = rename_in_text(_normalise_numbers(text))  # old station codes (ALD, MGS, HBJ, JHS) to current ones
     pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today, lang)
     notes: list[str] = []
     items: list[_Transport | _Appointment | _Ground] = []

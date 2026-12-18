@@ -793,6 +793,7 @@ export interface StationBoard {
   fetchedAt: string;
   label: Label;
   source: SourceRef;
+  sources?: SourceRef[]; // v2.7: every credit to print, including OpenStreetMap when a Hindi station name is shown
 }
 
 export interface StationHit {

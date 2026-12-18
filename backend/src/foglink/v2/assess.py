@@ -54,6 +54,7 @@ from foglink.v2.moves import Facts, choose
 from foglink.v2.routefog import StopPoint, describe, stop_fog, supersede, worst
 from foglink.v2.text import duration, t
 
+STATION_SOURCE_IDS = ("osm", "datameet-railways")
 TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
 TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the likely case is tight
 SPEAK_TTL_SECONDS = 2 * 24 * 3600
@@ -907,6 +908,12 @@ def _sources(
             seen.setdefault(src.id, src)
     if temp:
         seen.setdefault(temp.source.id, temp.source)
+    # Station names, Hindi names, positions and fog airports come from stations.json: print its credits.
+    if any(s.code in deps.data.stations for s in route_fog):
+        for source_id in STATION_SOURCE_IDS:
+            found = deps.data.source(source_id)
+            if found is not None:
+                seen.setdefault(found.id, found)
     return list(seen.values())
 
 

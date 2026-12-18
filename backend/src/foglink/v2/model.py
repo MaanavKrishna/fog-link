@@ -504,6 +504,7 @@ class StationBoard:
     fetchedAt: str
     label: Label
     source: SourceRef
+    sources: list[SourceRef] | None = opt()  # every credit to print, including station names from stations.json
 
 
 @dataclass

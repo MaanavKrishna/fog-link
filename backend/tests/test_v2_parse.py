@@ -876,3 +876,10 @@ def test_labelled_code_missing_from_the_station_list() -> None:
     assert isinstance(leg, TrainLegInput) and (leg.number, leg.from_, leg.to) == ("12952", "NDLS", "MMCT")
     assert any("MMCT" in n and "not in our station list" in n for n in r.notes)
     assert r.missing == []
+
+
+def test_renamed_station_codes() -> None:
+    stations = {**STATIONS, "PRYJ": Station("PRYJ", "Prayagraj Junction", 25.44, 81.83, "IXD")}
+    r = parse_text("12302 ALD to NDLS 20 Dec", TODAY, stations, AIRPORTS, "en")
+    leg = r.legs[0]
+    assert isinstance(leg, TrainLegInput) and (leg.from_, leg.to) == ("PRYJ", "NDLS") and r.missing == []

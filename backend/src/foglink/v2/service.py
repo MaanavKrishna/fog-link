@@ -12,7 +12,7 @@ from typing import Any
 from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.api.requests import BadRequest
-from foglink.engine.contract import Lang, Station
+from foglink.engine.contract import Lang, SourceRef, Station
 from foglink.engine.decode import from_json
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 from foglink.v2.assess import Deps, assess
@@ -34,6 +34,7 @@ from foglink.v2.model import (
     TrainHit,
     TrainLegInput,
 )
+from foglink.v2.stations import current_code
 from foglink.v2.text import t
 
 TRAIN_RE = re.compile(r"^\d{5}$")
@@ -71,6 +72,10 @@ def journey_from_body(body: Any, today: date) -> Journey:
                 for k in ("from", "to", "number"):
                     if isinstance(leg.get(k), str):
                         leg[k] = leg[k].strip().upper()
+                if leg.get("kind") == "train":
+                    for k in ("from", "to"):
+                        if isinstance(leg.get(k), str):
+                            leg[k] = current_code(leg[k])  # a renamed station's old code
     journey = from_json(Journey, raw, "$.journey", strict=True)
     if not 1 <= len(journey.legs) <= MAX_LEGS:
         raise BadRequest(f"journey.legs must have 1 to {MAX_LEGS} legs")
@@ -123,6 +128,19 @@ def run_assessment(journey: Journey, deps: Deps) -> JourneyAssessment:
 
 
 # ---------- station board ----------
+
+
+def _osm(stations: Mapping[str, Station] | None, code: str) -> SourceRef | None:
+    """The OpenStreetMap credit when the board shows a Hindi station name from stations.json."""
+    st = (stations or {}).get(code)
+    if st is None or not st.nameHi:
+        return None
+    return SourceRef(
+        "osm",
+        "Station locations and Hindi names: © OpenStreetMap contributors (ODbL)",
+        "https://www.openstreetmap.org/copyright",
+        "history",
+    )
 
 
 def station_board(
@@ -184,6 +202,7 @@ def station_board(
         fetchedAt=fetched,
         label="live",
         source=RR_SOURCE,
+        sources=[RR_SOURCE, *([osm] if (osm := _osm(stations, code)) is not None else [])],
     )
 
 

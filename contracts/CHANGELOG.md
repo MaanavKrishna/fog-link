@@ -117,3 +117,11 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Spoken text (and the weakest-link sentence) names stations and trains instead of codes; Hindi uses the station's
   Hindi name when stations.json has one; times in `spoken` are 12-hour ("1:12 am", "रात 1:12").
 - The HTTP API now routes `DELETE /api/v2/watch/{watchId}`.
+
+## v2.7 (19 Dec 2026): full station list
+- stations.json now has 5,432 stations with fog airports; route fog uses each station's measured fog airport, so
+  "airport-far" is common (most stations are over 75 km from one).
+- Old station codes are read as current ones in parsed text and in requests: ALD -> PRYJ, MGS -> DDU, HBJ -> RKMP,
+  JHS -> VGLJ.
+- `JourneyAssessment.sources` includes "osm" and "datameet-railways" when station data is used;
+  `StationBoard.sources?` lists every credit (OpenStreetMap when a Hindi station name is shown).
