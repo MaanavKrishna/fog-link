@@ -6,7 +6,7 @@
   --chip-bg: rgba(255, 255, 255, 0.6);
 }
 [data-theme="dark"] {
-  /* The leave time glows like the lamps: a pale sodium, 12.9:1 on the night page. */
+  /* The leave time glows like the lamps: a pale sodium, 13.27:1 on the night page. */
   --leave-ink: #ffd08a;
   --chip-bg: rgba(255, 255, 255, 0.045);
 }
@@ -1057,3 +1057,4 @@ h2[tabindex="-1"]:focus {
   .v2-answer .actionbar .board { flex: 0 1 22rem; }
 }
 .speak-fail { flex-basis: 100%; font-size: var(--t-15); color: var(--tight-text); }
+.v2-page { max-width: 46rem; }

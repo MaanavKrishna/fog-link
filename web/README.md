@@ -42,10 +42,29 @@ For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API
   `CONTRACT-REQUESTS.md` item 8 for the expected shape).
 - Airport counts are compared with "usual" only when the bucket's `baseline` is present.
 
+## Whole-trip screens (v2, `src/v2/`)
+
+The home route is the whole-trip flow, on the `/api/v2` contract:
+
+- `Start.tsx`: paste, ticket photo or PDF (`POST /v2/parse/upload`), hold to speak (`POST /v2/parse/voice`, then the
+  job is polled), or type (`POST /v2/parse`). What came back shows as editable leg cards, what is still needed, and
+  that personal details were dropped; then "I must be at … by …" and minutes from home. `?sample` opens the sample
+  answer and `?sample=read` the "here is what I got" state of a half-read voice note.
+- `Answer.tsx`: the leave-home time, range, temperature, spoken answer (`GET /v2/speak/:audioKey`), best move and
+  other options, the door-to-door line with the weakest link first, and `RouteFog.tsx` (stop by stop). Wording comes
+  from the API's `reasonCode` and `MoveKind`, so a language flip makes no request.
+- `Keep.tsx`: keep watching (web push via `public/sw.js`, `GET /v2/push/key`, `POST /v2/watch`; iPhones are told
+  to add the site to the Home Screen first) and send to whoever meets you (`POST /v2/share`, plus a WhatsApp link).
+- `Receiver.tsx` at `/t/<code>`, `Station.tsx` at `/station`, `Record.tsx` at `/record`, `Tonight.tsx` (the
+  fog strip on Start, from v1 `/fog`).
+- Sample data (`sample.ts`) uses made-up numbers S-101, S-202 and is labelled sample everywhere.
+- The product name is the one key `appName` in `src/i18n/strings.ts`; the manifest and page titles read it.
+
 ## Pages
 
-`/` landing and trip, `/fog` Fog now, `/plan` Pick a flight, `/rights` Your rights, `/how` How it works,
-`/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` shared read-only trip. Each secondary page is
+`/` whole trip, `/station` Station tonight, `/record` Track record, `/fog` Fog now, `/plan` Pick a flight, `/rights` Your rights, `/how` How it works,
+`/watch/confirm` and `/watch/stop` (watch emails), `/t/<code>` receiver view. `/plan` (Pick a flight) still works
+but is no longer in the menu; the v1 landing and trip screens in `src/screens/` are no longer on the home route. Each secondary page is
 `src/views/<Name>Page.tsx` with its strings in `src/i18n/pages/<name>.ts` ({ en, hi }) and styles in
 `src/styles/pages/<name>.css`. Share image: `public/share.png` (set `FOGLINK_SITE_URL` to the public origin so link
 previews get absolute URLs).
@@ -65,6 +84,12 @@ previews get absolute URLs).
   bundled, so `font-src 'self'` holds).
 
 ## Gotchas
+
+- `pnpm typecheck` uses `tsconfig.check.json` (the app's own sources). Next adds its generated route types to
+  `tsconfig.json`, and those fail the unused-import checks once a route handler (the manifest) exists.
+- Ticket reading (`/v2/parse`) is never cached in the browser: the pasted text can hold names and PNR.
+- The security headers allow the microphone for this site only (`microphone=(self)`) and audio from the API origin
+  (`media-src`); without both, hold to speak and the spoken answer fail silently.
 
 - All times display in IST regardless of the device zone (`formatIST`), because tickets are in IST.
 - Verdicts always carry a shape (circle, triangle, square with a cross) and words as well as a colour.
@@ -103,7 +128,6 @@ previews get absolute URLs).
 
 ## Shared-link previews
 
-`/t/<code>` asks the backend for the verdict to write the page title and description, with a 6 s limit. The
-backend fetches weather for airports not in its cache (measured 5.6 s for two cold airports, 6 ms warm), so a
-cold trip touching three airports could miss the limit. The Share button therefore opens the link once in the
-background while the cache is warm; Next keeps the result for five minutes.
+`/t/<code>` asks the backend for the receiver view (`GET /api/v2/share/:code`, 5 s limit) only to write the link
+preview's title. Codes must match `[A-Za-z0-9_-]{4,32}`; anything else gets a plain page and never reaches the API.
+Links from the v1 trip share (long encoded trips) now show that page.

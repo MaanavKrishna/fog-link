@@ -60,6 +60,8 @@ const HI_PLACES: Record<string, string> = {
   Hyderabad: "हैदराबाद",
   Chennai: "चेन्नई",
   "Delhi airport": "दिल्ली एयरपोर्ट",
+  "Bengaluru airport": "बेंगलुरु एयरपोर्ट",
+  "Lucknow Charbagh": "लखनऊ चारबाग",
   Chandigarh: "चंडीगढ़",
   Srinagar: "श्रीनगर",
   Guwahati: "गुवाहाटी",

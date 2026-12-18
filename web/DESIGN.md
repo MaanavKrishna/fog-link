@@ -150,6 +150,19 @@ forecast reaches. Pick a flight draws the day as one haze ribbon of past-winter 
 Landing counts appear only once the API has a baseline to compare against. When the live service does not answer,
 one Board-yellow notice says so on every screen, and every saved or sample figure carries its own label.
 
+## The whole-trip screens
+
+The first moment is 10 pm at home on a fog night with a journey tomorrow. Start asks one question ("When should you
+leave home?") over tonight's scene, with one composer that takes a paste, a ticket photo or PDF, or a held voice
+note, and tonight's fog across the cities below it, thickest first. The answer screen puts the leave-home time in
+very large condensed numerals in a pale sodium (`--leave-ink`, night) over the station scene, then the range, the
+temperature and the spoken answer; then the one best move; then the door-to-door line, weakest link first, and fog
+along the route stop by stop. On wide screens the scene fills the window and all of this sits in the left column.
+
+Every number carries a small source label (`.tag`): live is a filled dot, forecast a ring, history three bars,
+estimate a diamond, timetable a square, and sample a hatched mark inside a dashed outline, so sample data never
+looks like the rest. The sample trip also carries a dashed banner.
+
 ## Voice
 
 A calm person who knows the railways. "It's tight." "You'll make it." "You'll probably miss this flight." "If the

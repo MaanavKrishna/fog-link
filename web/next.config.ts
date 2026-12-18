@@ -49,6 +49,9 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Type-check the app's own sources; Next's generated route validator fails the unused-import checks once a
+  // route handler (the manifest) exists.
+  typescript: { tsconfigPath: "tsconfig.check.json" },
   poweredByHeader: false,
   // Do not write files for coding tools into the project, and never show the dev overlay badge.
   agentRules: false,
