@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T23:21:56+05:30",
+  "generatedAt": "2026-12-19T01:31:24+05:30",
   "files": {
     "airports.json": {
       "rows": 88,
@@ -435,22 +435,104 @@
       ]
     },
     "sources.json": {
-      "rows": 15,
-      "builtAt": "2026-12-17T23:21:43+05:30",
-      "sha256": "d40853e84fcfbc5537f17cd3fc120280ba1d16a5f98c0458175a623d7ebc247f",
+      "rows": 17,
+      "builtAt": "2026-12-19T01:22:09+05:30",
+      "sha256": "e464cf4ef17cfdfc8e5df24932b21926afdab7cb0db03490088eb738c7225f9a",
       "sources": []
     },
     "stations.json": {
-      "rows": 41,
-      "builtAt": "2026-12-17T23:21:56+05:30",
-      "sha256": "3892beac59f61421b660086d644888ca8faf7897f05317394929db7aa2b456fa",
+      "rows": 5432,
+      "builtAt": "2026-12-19T01:31:24+05:30",
+      "sha256": "da69a86cacb935e060adfa97ac74d34292c968e907f6fd4e4409c6883f36a27b",
       "sources": [
         {
           "sourceId": "osm",
-          "url": "https://overpass-api.de/api/interpreter",
-          "localFile": "raw/osm/stations_overpass_v2.json",
-          "fetchedAt": "2026-12-17T18:38:21+05:30",
-          "sha256": "0f6150237ff82f0e7ba299ff628f910336a4548432e01e6add70ed3fe7ce616c"
+          "url": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+          "localFile": "raw/osm/state_IN-*.json, raw/osm/tiles/*.json",
+          "files": 52,
+          "fetchedAt": "2026-12-19T01:29:50+05:30",
+          "sha256": "ab2e4e744ce83679ece813b55e289f3f5656de9b584c6245ef740ed51c22171d",
+          "documentDate": "OSM data as of 2026-12-18"
+        },
+        {
+          "sourceId": "datameet-railways",
+          "url": "https://github.com/datameet/railways",
+          "localFile": "raw/datameet/stations.json",
+          "fetchedAt": "2026-12-19T00:13:12+05:30",
+          "sha256": "9bd5e1da3a859e5359a95f40b6009aa468efb177da4faac57ffdcd7daeb4df18",
+          "documentDate": "2016-08-08"
+        },
+        {
+          "sourceId": "datameet-railways",
+          "url": "https://github.com/datameet/railways",
+          "localFile": "raw/datameet/schedules.json",
+          "fetchedAt": "2026-12-19T00:13:23+05:30",
+          "sha256": "105d63816acb177eac30a7d156eb2d312625a42ddebd273edee810d2989878ec",
+          "documentDate": "2016-08-08"
+        },
+        {
+          "sourceId": "natural-earth",
+          "url": "https://github.com/nvkelso/natural-earth-vector",
+          "localFile": "raw/naturalearth/ne_10m_admin_1_states_provinces.geojson",
+          "fetchedAt": "2026-12-19T01:21:30+05:30",
+          "sha256": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+        },
+        {
+          "sourceId": "iem",
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "localFile": "raw/iem_recent/*.csv",
+          "files": 88,
+          "fetchedAt": "2026-12-19T00:32:25+05:30",
+          "sha256": "f93df8edb39780c73adf046399bea093b2ebfbb64985afe75d4871701c2a0c4f",
+          "documentDate": "2026-11-20 to 2026-12-18"
+        }
+      ]
+    },
+    "fog_model.json": {
+      "rows": 19,
+      "builtAt": "2026-12-19T00:39:16+05:30",
+      "sha256": "bb92bfec9e2929e899cab0498a7152d008e072cd73d0d61c7f3fcb588f64a493",
+      "sources": [
+        {
+          "sourceId": "iem",
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "localFile": "raw/iem_long/*.csv",
+          "files": 341,
+          "fetchedAt": "2026-12-18T03:39:51+05:30",
+          "sha256": "39626131602f4938dab7a0512ea4ea3b13c4f86ed0a81af825593d6523e783c2",
+          "documentDate": "winters 2015-16 to 2025-26"
+        }
+      ]
+    },
+    "fog_blend_weights.json": {
+      "rows": 5,
+      "builtAt": "2026-12-19T00:38:46+05:30",
+      "sha256": "8372c9442e7d10700f5440be9fef94e1d58e8efb9eb27ab45fd4092ba37ffe68",
+      "sources": [
+        {
+          "sourceId": "iem",
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "localFile": "raw/iem_long/*.csv",
+          "files": 341,
+          "fetchedAt": "2026-12-18T03:39:51+05:30",
+          "sha256": "39626131602f4938dab7a0512ea4ea3b13c4f86ed0a81af825593d6523e783c2",
+          "documentDate": "winters 2015-16 to 2024-25"
+        }
+      ]
+    },
+    "track_record_fog.json": {
+      "rows": 10,
+      "builtAt": "2026-12-19T00:39:20+05:30",
+      "sha256": "fa28aac038dc46d85ea8edf16095f30ab680d42b1971fe52bd23aaf3f1cc2366",
+      "sources": [
+        {
+          "sourceId": "iem",
+          "url": "https://mesonet.agron.iastate.edu/request/download.phtml",
+          "localFile": "raw/iem_recent/*.csv",
+          "files": 88,
+          "fetchedAt": "2026-12-19T00:32:25+05:30",
+          "sha256": "f93df8edb39780c73adf046399bea093b2ebfbb64985afe75d4871701c2a0c4f",
+          "documentDate": "2026-11-20 to 2026-12-18"
         }
       ]
     }

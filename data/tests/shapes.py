@@ -113,8 +113,21 @@ def rule(r, where):
 
 
 def station(s, where):
-    keys(s, ["code", "name", "lat", "lon", "nearestAirportIata"], where=where)
+    keys(s, ["code", "name", "lat", "lon", "nearestAirportIata"],
+         ["nameHi", "state", "fogAirport", "fogAirportDistant", "sources", "stateApproximate"], where=where)
     assert re.fullmatch(r"[A-Z]{1,5}", s["code"]), where
     assert isinstance(s["name"], str) and s["name"], where
-    assert is_num(s["lat"]) and 20 <= s["lat"] <= 36, where
-    assert is_num(s["lon"]) and 68 <= s["lon"] <= 90, where
+    assert is_num(s["lat"]) and 20 <= s["lat"] <= 37, where
+    assert is_num(s["lon"]) and 68 <= s["lon"] <= 97.5, where
+    if "nameHi" in s:
+        assert re.search(r"[\u0900-\u097F]", s["nameHi"]), where  # Devanagari
+    if "fogAirport" in s:
+        f = s["fogAirport"]
+        keys(f, ["icao", "iata", "distanceKm", "cadence", "medianGapMinutes", "morningCoverage", "fogMethod"],
+             where=where)
+        assert f["cadence"] in ("half-hourly", "hourly", "sparse"), where
+        assert f["fogMethod"] in ("model", "climatology", "no fog history"), where
+        assert 0.5 <= f["morningCoverage"] <= 1 and f["distanceKm"] >= 0, where
+        assert s["fogAirportDistant"] == (f["distanceKm"] > 75), where
+    if "sources" in s:
+        assert s["sources"] and set(s["sources"]) <= {"osm", "datameet"}, where

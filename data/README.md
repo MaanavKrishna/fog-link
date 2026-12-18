@@ -24,7 +24,10 @@ Needs `pdftotext` (poppler) on the PATH. All outside requests send the user agen
 | `out/on_time_fog_season.json` | `build_on_time_season.py` | `{ airport, airline, fogSeason?, latest, note? }[]` (see below) |
 | `out/rules.json` | `build_rules.py` | `Rule[]` |
 | `out/sources.json` | `sources.py` | `SourceRef[]` |
-| `out/stations.json` | `build_stations.py` | `{ code, name, lat, lon, nearestAirportIata }[]` |
+| `out/stations.json` | `fetch_iem_recent.py`, `build_stations.py` | `{ code, name, nameHi?, state, lat, lon, nearestAirportIata, fogAirport, fogAirportDistant, sources, stateApproximate? }[]` (see below) |
+| `out/fog_model.json` | `fogmodel_*.py` | fog probability model, per-airport method, 11-winter climatology (see below) |
+| `out/track_record_fog.json` | `fetch_iem_recent.py`, `fogmodel_forward.py` | forward test, 1 to 18 Dec 2026 (`FORWARD_TEST.md`) |
+| `out/fog_blend_weights.json` | `fogmodel_blend.py` | weight on the live report by lead time |
 
 ## Sources, licences and credit lines
 
@@ -38,7 +41,9 @@ Needs `pdftotext` (poppler) on the PATH. All outside requests send the user agen
 | PIB, Ministry of Railways, 24 Mar 2026 (PRID 2244597) | Revised cut-offs and TDR removal (the unsettled readings) | Government press release | see `sources.json` |
 | PIB, Ministry of Civil Aviation, 8 Feb 2024 (PRID 2004056) | The six CAT III airports | Government press release | see `sources.json` |
 | OurAirports | Airport names and coordinates | Public domain | "Airport locations: OurAirports (public domain)" |
-| OpenStreetMap via Overpass API | Station coordinates | ODbL | "Station locations: © OpenStreetMap contributors (ODbL)" |
+| OpenStreetMap via Overpass API (mirror maps.mail.ru) | Station codes, coordinates, Hindi names | ODbL | "Station locations and Hindi names: © OpenStreetMap contributors (ODbL)" |
+| datameet/railways (Aug 2016) | Station codes, positions and stops where OSM lacks them | CC0 (README of the repository) | "Station codes, positions and stops (2016): datameet/railways, released under CC0" |
+| Natural Earth admin-1, 1:10m | Which state a station is in | Public domain | "State boundaries: Natural Earth (public domain)" |
 
 `sources.json` also lists the live sources the backend uses (NOAA/NWS Aviation Weather Center, RailRadar,
 AeroDataBox, adsb.fi, Virtual Radar Server standing data, Strands Agents) with their credit lines.
@@ -161,6 +166,34 @@ downloadable without an account:
 The honest path for train legs is the traveller's own ticket: the scheduled departure and arrival on a
 pasted ticket are the traveller's data.
 
+## Stations (19 Dec 2026)
+
+`out/stations.json` has 5,432 stopping places with an Indian Railways code in Delhi, Punjab, Haryana,
+Chandigarh, Rajasthan, Uttar Pradesh, Bihar, Jharkhand, West Bengal, Uttarakhand, Himachal Pradesh, Jammu and
+Kashmir, Madhya Pradesh and Assam. The selection rules are in the docstring of `build/build_stations.py`; counts of what
+was dropped and why are in `raw/stations_build_log.json`. Things to know:
+
+- **fogAirport** is the nearest airport that reports at least 4 times a day and in at least half of the IST
+  hours 00 to 11, measured from the IEM archive, 20 Nov to 18 Dec 2026. Cadence is "sparse" when fewer than 90%
+  of those morning hours have a report. The archive can miss reports that aviationweather.gov serves live
+  (Varanasi and Raipur are half-hourly there per the plan, sparse here), so cadence is a measured lower bound.
+- **Distance**: 3,566 of 5,432 stations (66%) are more than 75 km from their fog airport
+  (`fogAirportDistant`); the median is about 100 km. Fog at a far airport is a regional hint, not a reading at
+  the station.
+- **Hindi names**: only 828 stations have one (OSM `name:hi`, Devanagari only). Datameet has none.
+- **State**: from the OSM state query, else the Natural Earth state polygon, else datameet. It agrees with
+  datameet's own state for 2,429 of 2,502 stations that have one; the 73 differences are all near state lines,
+  and either source can be the wrong one (Baswa, BU, is in Rajasthan, datameet says Haryana). Chandigarh
+  station (CDG) comes out as Haryana: the OSM Haryana query returns it. 1 row has `stateApproximate`.
+- **Renamed stations** use the current code (PRYJ, DDU, RKMP, VGLJ, AY). The 2016 codes (ALD, MGS, HBJ, JHS)
+  are dropped when they sit within 0.5 km of a current OSM station.
+- **Overpass**: overpass-api.de answered 502 on 19 Dec 2026, so the queries went to the public mirror
+  maps.mail.ru (same OSM data, as of 18 Dec 2026). Queries for Delhi, Chandigarh, Rajasthan, Jharkhand and
+  Jammu and Kashmir timed out, so those areas came in map boxes (`raw/osm/tiles/`). `build/fetch_osm_stations.py`
+  repeats the downloads; once the boxes exist a rerun reads only the cache.
+- **Not covered**: 392 OSM stations whose code is not in datameet and that carry no Indian Railways tag, and
+  datameet stations with no position (215), are left out.
+
 ## Fog probability model: shipped only where it earned it
 
 `out/fog_model.json` holds a per-airport, per-hour fog probability model (visibility below 550 m, IST hours 00 to
@@ -253,6 +286,6 @@ parsers:
   as 0.0 and carries a note.
 - **Purnia (PXN)**: OurAirports lists it as VEPU without an IATA code. It is matched by ICAO, and the point
   agrees with Wikidata Q7261339 (IATA PXN) within 50 m. Pithoragarh (NNS) is matched the same way (VIPG).
-- **Nearest airport** for a station is the closest airport in `airports.json`, which only holds airports
-  with Delhi flights (so Agra Cantonment maps to Gwalior). That airport may have no fog history (e.g.
-  Chandigarh); check `fog_climatology.json` before using it for a fog band.
+- **Nearest airport** (`nearestAirportIata`) for a station is the closest airport in `airports.json`, which
+  only holds airports with Delhi flights. Use `fogAirport` for fog instead: the nearest airport that actually
+  reports at night and early morning (see Stations below).

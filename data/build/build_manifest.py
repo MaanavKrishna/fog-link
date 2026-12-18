@@ -70,8 +70,25 @@ def main() -> None:
         ],
         "on_time_fog_season.json": traffic_docs(),
         "sources.json": [],
-        "stations.json": [doc(RAW / "osm" / "stations_overpass_v2.json", "https://overpass-api.de/api/interpreter",
-                              None, "osm")],
+        "stations.json": [
+            bundle(sorted((RAW / "osm").glob("state_IN-*.json")) + sorted((RAW / "osm" / "tiles").glob("t*.json")),
+                   "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "OSM data as of 2026-12-18", "osm",
+                   "raw/osm/state_IN-*.json, raw/osm/tiles/*.json"),
+            doc(RAW / "datameet" / "stations.json", "https://github.com/datameet/railways", "2016-08-08",
+                "datameet-railways"),
+            doc(RAW / "datameet" / "schedules.json", "https://github.com/datameet/railways", "2016-08-08",
+                "datameet-railways"),
+            doc(RAW / "naturalearth" / "ne_10m_admin_1_states_provinces.geojson",
+                "https://github.com/nvkelso/natural-earth-vector", None, "natural-earth"),
+            bundle(sorted((RAW / "iem_recent").glob("*.csv")), BY_ID["iem"]["url"], "2026-11-20 to 2026-12-18",
+                   "iem", "raw/iem_recent/*.csv"),
+        ],
+        "fog_model.json": [bundle(sorted((RAW / "iem_long").glob("*.csv")), BY_ID["iem"]["url"],
+                                  "winters 2015-16 to 2025-26", "iem", "raw/iem_long/*.csv")],
+        "fog_blend_weights.json": [bundle(sorted((RAW / "iem_long").glob("*.csv")), BY_ID["iem"]["url"],
+                                          "winters 2015-16 to 2024-25", "iem", "raw/iem_long/*.csv")],
+        "track_record_fog.json": [bundle(sorted((RAW / "iem_recent").glob("*.csv")), BY_ID["iem"]["url"],
+                                         "2026-11-20 to 2026-12-18", "iem", "raw/iem_recent/*.csv")],
     }
     files = {}
     for name, srcs in sources_for.items():

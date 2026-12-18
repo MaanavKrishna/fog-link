@@ -44,8 +44,13 @@ SOURCES = [
      "asOf": "2024-02-08", "freshness": "history"},
     {"id": "ourairports", "label": "Airport locations: OurAirports (public domain)",
      "url": "https://ourairports.com/data/", "freshness": "history"},
-    {"id": "osm", "label": "Station locations: © OpenStreetMap contributors (ODbL)",
-     "url": "https://www.openstreetmap.org/copyright", "freshness": "history"},
+    {"id": "osm", "label": "Station locations and Hindi names: © OpenStreetMap contributors (ODbL)",
+     "url": "https://www.openstreetmap.org/copyright", "asOf": "2026-12-18", "freshness": "history"},
+    {"id": "datameet-railways",
+     "label": "Station codes, positions and stops (2016): datameet/railways, released under CC0",
+     "url": "https://github.com/datameet/railways", "asOf": "2016-08-08", "freshness": "history"},
+    {"id": "natural-earth", "label": "State boundaries: Natural Earth (public domain)",
+     "url": "https://www.naturalearthdata.com", "freshness": "history"},
 ]
 
 BY_ID = {s["id"]: s for s in SOURCES}

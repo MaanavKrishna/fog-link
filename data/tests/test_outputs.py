@@ -275,11 +275,22 @@ def test_rule_quotes_are_verbatim():
 def test_stations():
     st = load("stations.json")
     iata = {a["iata"] for a in load("airports.json")}
-    assert 35 <= len(st) <= 50
+    assert len(st) >= 4000
+    states = {"Delhi", "Punjab", "Haryana", "Chandigarh", "Rajasthan", "Uttar Pradesh", "Bihar", "Jharkhand",
+              "West Bengal", "Uttarakhand", "Himachal Pradesh", "Jammu and Kashmir", "Madhya Pradesh", "Assam"}
+    icao = {a["icao"]: a for a in load("airports.json")}
     for i, s in enumerate(st):
         shapes.station(s, f"stations[{i}]")
         assert s["nearestAirportIata"] in iata
+        assert s["state"] in states, s["code"]
+        assert icao[s["fogAirport"]["icao"]]["iata"] == s["fogAirport"]["iata"]
     by = {s["code"]: s for s in st}
+    assert len(by) == len(st)  # one row per code
+    # renamed stations under their current codes, not the 2016 ones; major stations all present
+    assert {"PRYJ", "DDU", "RKMP", "VGLJ"} <= set(by) and not {"ALD", "MGS", "HBJ", "JHS"} & set(by)
+    assert {"NDLS", "DLI", "NZM", "LKO", "CNB", "BSB", "PNBE", "HWH", "SDAH", "JP", "ASR", "JAT", "BPL", "GKP"} <= set(by)
+    assert not any(re.search(r"\b(cabin|panel|block hut)\b", s["name"], re.I) for s in st)
+    assert by["NDLS"]["fogAirport"]["icao"] == "VIDP" and by["NDLS"]["fogAirport"]["cadence"] == "half-hourly"
     assert by["NDLS"]["nearestAirportIata"] == "DEL" and by["LKO"]["nearestAirportIata"] == "LKO"
     assert abs(by["NDLS"]["lat"] - 28.642) < 0.01 and abs(by["NDLS"]["lon"] - 77.22) < 0.01
 
