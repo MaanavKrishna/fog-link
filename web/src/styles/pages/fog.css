@@ -427,3 +427,9 @@ html[lang="hi"] .fog-num {
     transition: none;
   }
 }
+
+/* With no Delhi block, the list follows the title closely instead of leaving a gap. */
+.fog-head + .fog-others,
+.fog-head + .notice + .fog-others {
+  margin-top: var(--s-6);
+}

@@ -82,22 +82,24 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     const key = tripKey(tr);
     setAssess((cur) => {
       const last = cur.s === "ok" ? cur : cur.s === "loading" ? cur.prev : undefined;
-      return { s: "loading", prev: last && last.key === key ? { a: last.a, origin: last.origin, key } : undefined };
+      return { s: "loading", prev: last && last.key === key ? { a: last.a, origin: last.origin, key, lang: last.lang } : undefined };
     });
     try {
       const r = await api.assess({ legs: tr.legs, transferMinutes: tr.transferMinutes }, langRef.current);
-      if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin, key });
+      if (id === reqId.current) setAssess({ s: "ok", a: r.data, origin: r.origin, key, lang: langRef.current });
     } catch (e) {
       if (id === reqId.current) setAssess({ s: "error", busy: e instanceof ApiError && e.status === 429 });
     }
   }, []);
 
   // Re-assess when the trip or the language changes: the API writes its sentences in the requested language.
+  // Re-assess when the trip changes. Not on a language flip: the on-screen answer is composed here in either
+  // language, and the API's own sentences (in the Why sheet) say which language they are in.
   useEffect(() => {
     if (trip) runAssess(trip);
     else setAssess({ s: "idle" });
     if (!readOnly) saveTrip(trip);
-  }, [trip, readOnly, runAssess, lang]);
+  }, [trip, readOnly, runAssess]);
 
   // Health: every 20 s; re-check the trip every five minutes and as soon as the service comes back.
   const [epoch, setEpoch] = useState(0);
@@ -134,13 +136,13 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     if (trip || view !== "home") return;
     let live = true;
     api
-      .examples(lang)
+      .examples("en") // titles are composed here; nothing language-specific is used
       .then((r) => live && setExamples({ list: r.data, origin: r.origin }))
       .catch(() => live && setExamples({ list: [], origin: "sample" }));
     return () => {
       live = false;
     };
-  }, [trip, lang, epoch, view]);
+  }, [trip, epoch, view]);
 
   const [delhi, setDelhi] = useState<{ fog: AirportFog[]; origin: Origin } | null | "error">(null);
   useEffect(() => {

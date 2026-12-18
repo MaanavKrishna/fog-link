@@ -791,6 +791,16 @@ html[lang="hi"] .answer-title {
   color: var(--ink);
   text-wrap: pretty;
 }
+.answer-cause {
+  font-size: var(--t-17);
+  line-height: 1.45;
+  max-width: 32rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.answer-cause:empty {
+  display: none;
+}
 .trust {
   display: flex;
   flex-wrap: wrap;

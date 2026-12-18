@@ -113,7 +113,62 @@ function note(endpoint: string, origin: Origin) {
   listeners.forEach((l) => l());
 }
 
-async function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+// ---------- a short-lived answer cache ----------
+// The API has per-client rate limits, and the same question is often asked twice within a minute (a page load, a
+// language flip, moving between pages). Successful answers to read-only questions are reused for a short while,
+// in memory and in this tab's session storage (so they survive moving between pages). Never health, never watch.
+const CACHE_MS: [RegExp, number][] = [
+  [/^\/(rules|sources|airports|climatology\/)/, 30 * 60_000],
+  [/^\/(examples|plan|lookup)/, 5 * 60_000],
+  [/^\/(fog|pulse|trip\/assess)/, 60_000],
+];
+const inflight = new Map<string, Promise<unknown>>();
+function ttlFor(path: string): number {
+  return CACHE_MS.find(([re]) => re.test(path))?.[1] ?? 0;
+}
+function cacheGet(key: string, ttl: number): unknown {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return undefined;
+    const { at, v } = JSON.parse(raw) as { at: number; v: unknown };
+    return Date.now() - at < ttl ? v : undefined;
+  } catch {
+    return undefined;
+  }
+}
+function cachePut(key: string, v: unknown) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), v }));
+  } catch {
+    /* storage full or blocked: no cache, still correct */
+  }
+}
+
+/** Ask the API, reusing a recent answer to the identical question when it is safe to. */
+function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+  const ttl = method === "DELETE" || headers ? 0 : ttlFor(path);
+  if (!ttl || (method === "POST" && !path.startsWith("/trip/assess"))) return send<T>(method, path, body, headers);
+  const key = `foglink.api:${method} ${path} ${body ? JSON.stringify(body) : ""}`;
+  const hit = cacheGet(key, ttl);
+  if (hit !== undefined) return Promise.resolve(hit as T);
+  const running = inflight.get(key);
+  if (running) return running as Promise<T>;
+  const p = send<T>(method, path, body, headers).then(
+    (v) => {
+      cachePut(key, v);
+      inflight.delete(key);
+      return v;
+    },
+    (e) => {
+      inflight.delete(key);
+      throw e;
+    },
+  );
+  inflight.set(key, p);
+  return p;
+}
+
+async function send<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   try {

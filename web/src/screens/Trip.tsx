@@ -12,7 +12,8 @@ import { addDays, formatIST, istIso, toMs } from "../lib/time";
 import type { SavedTrip } from "../lib/trip";
 import { WHATIF_MAX, WHATIF_STEP } from "../lib/whatif";
 
-export type Shown = { a: TripAssessment; origin: Origin };
+/** An assessment, where it came from, and the language its own sentences are written in. */
+export type Shown = { a: TripAssessment; origin: Origin; lang?: "en" | "hi" };
 type SheetName = "why" | "rights" | "sources" | "watch" | null;
 
 const VERDICT_WORD: Record<Verdict, StringKey> = { safe: "verdictSafe", tight: "verdictTight", risky: "verdictRisky", unknown: "verdictUnknown" };
@@ -89,6 +90,7 @@ export function TripScreen({
       trip={trip}
       a={shown.a}
       origin={shown.origin}
+      apiLang={shown.lang}
       refreshing={loading}
       now={now}
       readOnly={readOnly}
@@ -109,6 +111,7 @@ function TripView({
   trip,
   a,
   origin,
+  apiLang,
   refreshing,
   now,
   readOnly,
@@ -125,6 +128,7 @@ function TripView({
   trip: SavedTrip;
   a: TripAssessment;
   origin: Origin;
+  apiLang?: "en" | "hi";
   refreshing: boolean;
   now: number;
   readOnly: boolean;
@@ -202,9 +206,7 @@ function TripView({
       <div className="stage-wrap">
         <Lamps visibilityM={fp?.visibilityM ?? null} variant={ans.focus.variant} board={boardName} at={ans.focus.at} className="stage" />
         <p className="caption" aria-hidden="true">
-          <span className="cap-place">
-            {ans.focus.name}, <span className="time">{when(ans.focus.at, now, lang)}</span>
-          </span>
+          <span className="cap-place">{t("capWhen", { place: ans.focus.name, when: when(ans.focus.at, now, lang) })}</span>
           <span className="cap-vis">
             {fp && fp.visibilityM !== null
               ? t("capVis", { vis: vis(fp.visibilityM, lang), band: bandWord(fp.band, lang) })
@@ -219,13 +221,31 @@ function TripView({
       <section className="hero" aria-labelledby="answer-title" aria-busy={refreshing}>
         <p className="verdict" data-v={ans.verdict}>
           <VerdictMark v={ans.verdict} />
-          <span className="sr-only">{t(VERDICT_WORD[ans.verdict])}: </span>
-          <span>{t(main ? "focusChange" : "focusLeave", { place: ans.focus.name })}</span>
+          {!main && <span className="sr-only">{t(VERDICT_WORD[ans.verdict])}: </span>}
+          <span>
+            {main
+              ? t(ans.verdict === "safe" ? "verdictAtSafe" : ans.verdict === "tight" ? "verdictAtTight" : ans.verdict === "risky" ? "verdictAtRisky" : "verdictAtUnknown", {
+                  place: ans.focus.name,
+                })
+              : t("focusLeave", { place: ans.focus.name })}
+          </span>
         </p>
         <h1 id="answer-title" className="answer-title" tabIndex={-1}>
           {ans.title}
         </h1>
         {ans.detail && <p className="answer-detail">{ans.detail}</p>}
+        {/* Say whether fog is part of the problem, so the scene and the answer never seem to disagree. */}
+        {main && ans.verdict !== "safe" && (
+          <p className="answer-cause">
+            {fp && fp.visibilityM !== null
+              ? fp.band === "fog" || fp.band === "dense"
+                ? t("causeFog", { vis: vis(fp.visibilityM, lang) })
+                : t("causeClear", { vis: vis(fp.visibilityM, lang) })
+              : history !== null && history > 0
+                ? t("causeHistory", { n: history })
+                : null}
+          </p>
+        )}
         <p className="sr-only">{sceneText}</p>
         <div className="trust">
           <span className="dot" aria-hidden="true" />
@@ -348,7 +368,7 @@ function TripView({
         </p>
       )}
 
-      <WhySheet open={sheet === "why"} onClose={() => setSheet(null)} a={a} trip={trip} />
+      <WhySheet open={sheet === "why"} onClose={() => setSheet(null)} a={a} trip={trip} apiLang={apiLang} />
       <RightsSheet open={sheet === "rights"} onClose={() => setSheet(null)} a={a} now={now} />
       <SourcesSheet open={sheet === "sources"} onClose={() => setSheet(null)} sources={a.sources} origin={origin} />
       <WatchSheet

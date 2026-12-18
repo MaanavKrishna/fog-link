@@ -30,7 +30,20 @@ function Ext({ href, children }: { href: string; children: React.ReactNode }) {
 
 // ---------- why ----------
 
-export function WhySheet({ open, onClose, a, trip }: { open: boolean; onClose: () => void; a: TripAssessment; trip: SavedTrip }) {
+export function WhySheet({
+  open,
+  onClose,
+  a,
+  trip,
+  apiLang,
+}: {
+  open: boolean;
+  onClose: () => void;
+  a: TripAssessment;
+  trip: SavedTrip;
+  /** The language the assessment's own sentences were written in (the app does not re-ask on a language flip). */
+  apiLang?: "en" | "hi";
+}) {
   const { t, lang } = useI18n();
   const [plain, setPlain] = useState<ExplainResult | null | "loading" | "error">(null);
   const key = `${lang}|${a.generatedAt}`;
@@ -53,12 +66,12 @@ export function WhySheet({ open, onClose, a, trip }: { open: boolean; onClose: (
     <Sheet open={open} title={t("whyTitle")} onClose={onClose}>
       <section>
         <h3>{t("whyApiSays")}</h3>
-        <p>{a.headline.text}</p>
+        <p lang={apiLang}>{a.headline.text}</p>
       </section>
       {a.connections.length > 0 && (
         <section>
           <h3>{t("whyTheMaths")}</h3>
-          <ul className="lines">
+          <ul className="lines" lang={apiLang}>
             {a.connections.flatMap((c) => c.arithmetic.map((line, i) => <li key={`${c.fromLegId}-${i}`}>{line}</li>))}
           </ul>
         </section>
@@ -71,7 +84,7 @@ export function WhySheet({ open, onClose, a, trip }: { open: boolean; onClose: (
               <p className="meta" style={{ marginBottom: "var(--s-2)" }}>
                 {legName(e.legId)}
               </p>
-              <ul className="lines">
+              <ul className="lines" lang={apiLang}>
                 {e.exposure.reasons.map((r, i) => (
                   <li key={i}>{r}</li>
                 ))}
@@ -83,7 +96,7 @@ export function WhySheet({ open, onClose, a, trip }: { open: boolean; onClose: (
       {a.assumptions.length > 0 && (
         <section>
           <h3>{t("whyAssumed")}</h3>
-          <ul className="lines">
+          <ul className="lines" lang={apiLang}>
             {a.assumptions.map((x) => (
               <li key={x.id}>{x.text}</li>
             ))}

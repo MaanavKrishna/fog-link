@@ -120,13 +120,13 @@ export function RightsPage(props: PageProps) {
     let live = true;
     setLoad({ s: "loading" });
     api
-      .rules(lang)
+      .rules("en") // each rule carries its Hindi text; one answer serves both languages
       .then((r) => live && setLoad({ s: "ok", rules: r.data, origin: r.origin }))
       .catch(() => live && setLoad({ s: "error" }));
     return () => {
       live = false;
     };
-  }, [lang]);
+  }, []);
   useEffect(fetchRules, [fetchRules]);
 
   const a = props.assessment?.a;

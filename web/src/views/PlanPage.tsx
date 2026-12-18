@@ -144,7 +144,9 @@ export function PlanPage({ now, onUseFlight }: PageProps) {
   const same = from === to;
 
   const [airports] = useLoad<Airport[]>(() => api.airports(), []);
-  const [plan, retryPlan] = useLoad<PlanOption[]>(same ? null : (fresh) => cachedPlan(from, to, date, lang, fresh), [from, to, date, lang, same]);
+  // Not re-asked on a language flip: the API's few sentences keep the language they were written in (marked below).
+  const planLang = useRef(lang);
+  const [plan, retryPlan] = useLoad<PlanOption[]>(same ? null : (fresh) => cachedPlan(from, to, date, planLang.current, fresh), [from, to, date, same]);
   const icao = airports.s === "ok" ? (airports.data.find((a) => a.iata === from)?.icao ?? null) : airports.s === "error" ? (FALLBACK_ICAO[from] ?? null) : null;
   const [clim] = useLoad<FogClimatology>(icao ? () => api.climatology(icao) : null, [icao]);
 

@@ -104,11 +104,11 @@ function cityName(f: AirportFog, lang: Lang): string {
 // ---------- page ----------
 
 export function FogNowPage({ now }: PageProps) {
-  const { t: gt, lang } = useI18n();
+  const { t: gt } = useI18n();
   const t = usePageT(fogStrings);
   const minute = Math.floor(now / MIN_MS) * MIN_MS;
   const [fog, retryFog] = useRefreshing<AirportFog[]>(() => api.fog([...FOG_AIRPORTS]), []);
-  const [pulse, retryPulse] = useRefreshing<Pulse>(() => api.pulse("DEL", lang), [lang]);
+  const [pulse, retryPulse] = useRefreshing<Pulse>(() => api.pulse("DEL"), []);
 
   const shown = useMemo(() => {
     if (fog.s !== "ok") return null;
@@ -154,6 +154,8 @@ export function FogNowPage({ now }: PageProps) {
           ) : (
             <header className="fog-head">
               <h1 className="fog-title">{t("title")}</h1>
+              {/* Delhi had no reading in this answer: say so in one line instead of leaving a gap. */}
+              <p className="fog-lead">{t("noDelhi")}</p>
             </header>
           )}
           {origin !== "api" && <p className="notice">{origin === "sample" ? gt("sampleData") : gt("fixtureData")}</p>}
