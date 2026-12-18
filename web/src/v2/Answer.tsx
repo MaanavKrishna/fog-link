@@ -10,7 +10,7 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
-import { headlineAndMove, isPoint } from "./journey";
+import { handoverKind, headlineAndMove, isPoint, timetableCause } from "./journey";
 import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
@@ -125,9 +125,7 @@ export function AnswerScreen({
         {headline.state === "wait" && headline.by && (
           <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
         )}
-        {a.legs.find((l) => l.legId === first?.id)?.inputs[0]?.reasonCode === "timetable-not-live" && (
-          <p className="leg-timetable">{t("timetableOnly")}</p>
-        )}
+        <TimetableLine est={a.legs.find((l) => l.legId === first?.id)} t={t} />
         {lh && !point && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
@@ -187,7 +185,7 @@ export function AnswerScreen({
           <div className={`weak weak-${weakH.verdict}`}>
             <p className="weak-k">{t("weakest")}</p>
             <p className="weak-what">
-              {t("handover", { place: handoverPlace(weakH, legs, lang) })} <VerdictWord v={weakH.verdict} t={t} />
+              {handoverTitle(weakH, legs, t, lang)} <VerdictWord v={weakH.verdict} t={t} />
             </p>
             <p className="weak-sub">{t(`rc_${weakH.reasonCode}` as keyof typeof v2Strings.en)}</p>
           </div>
@@ -214,7 +212,8 @@ export function AnswerScreen({
                 {hs.map((h) => (
                   <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} />
                 ))}
-                <StepRow l={l} est={est} t={t} lang={lang} legs={legs} />
+                {/* A fixed time reached through a handover is already named by it ("Reach X by T"). */}
+                {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} />}
               </Fragment>
             );
           })}
@@ -255,6 +254,19 @@ export function AnswerScreen({
       </div>
     </main>
   );
+}
+
+/** "Reach Exam centre, Lucknow by 10:00 am" into a fixed time; "Change at Lucknow" between trains and flights. */
+function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): string {
+  const k = handoverKind(h, legs);
+  if (k.kind === "reach") return t("reachBy", { place: placeLabel(k.place, legs, lang), time: clockText(k.by, lang) });
+  return t("handover", { place: handoverPlace(h, legs, lang) });
+}
+
+function TimetableLine({ est, t }: { est: LegEstimate | undefined; t: T }) {
+  const cause = timetableCause(est);
+  if (!cause) return null;
+  return <p className="leg-timetable">{t(cause === "notStarted" ? "ttNotStarted" : cause === "readFailed" ? "ttReadFailed" : "ttNoLive")}</p>;
 }
 
 function handoverPlace(h: Handover, legs: JourneyLeg[], lang: Lang): string {
@@ -357,7 +369,7 @@ function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: Jo
       <span className="ln-dot" aria-hidden="true" />
       <div>
         <p className="ln-title">
-          {t("handover", { place: handoverPlace(h, legs, lang) })} <VerdictWord v={h.verdict} t={t} />
+          {handoverTitle(h, legs, t, lang)} <VerdictWord v={h.verdict} t={t} />
         </p>
         {b && (
           <p className="ln-sub">
@@ -405,7 +417,7 @@ function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; 
         {est && (est.state === "delayed" || est.state === "on-time") && (
           <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
         )}
-        {est?.inputs[0]?.reasonCode === "timetable-not-live" && <p className="leg-timetable">{t("timetableOnly")}</p>}
+        <TimetableLine est={est} t={t} />
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />

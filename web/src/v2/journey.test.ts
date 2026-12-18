@@ -107,3 +107,30 @@ describe("board times", () => {
     expect(boardTime("bad", "en")).toBe("");
   });
 });
+
+import { handoverKind, timetableCause } from "./journey";
+import type { LegEstimate } from "./types";
+describe("why a leg is timed from the timetable", () => {
+  const est = (state: LegEstimate["state"], codes: string[]): LegEstimate =>
+    ({ legId: "l1", kind: "train", state, depart: null, arrive: null, inputs: codes.map((reasonCode) => ({ kind: "schedule", minutes: null, reasonCode, text: "", label: "schedule", source: null })), source: null }) as unknown as LegEstimate;
+  it("live legs say nothing", () => expect(timetableCause(est("delayed", ["running-late"]))).toBeNull());
+  it("a run that has not begun is not a failure", () => {
+    expect(timetableCause(est("not-started", ["timetable-not-live"]))).toBe("notStarted");
+    expect(timetableCause(est("unknown", ["timetable-not-live", "not-started-yet"]))).toBe("notStarted");
+  });
+  it("only a stated failure reads as could not be read", () => {
+    expect(timetableCause(est("unknown", ["timetable-not-live", "source-down"]))).toBe("readFailed");
+    expect(timetableCause(est("unknown", ["timetable-not-live", "no-live-data"]))).toBe("noLive");
+  });
+});
+
+describe("handover wording", () => {
+  const legs: JourneyLeg[] = [
+    { kind: "train", id: "l1", number: "12230", from: "MB", to: "LKO", date: "2026-12-20" },
+    { kind: "appointment", id: "a", place: "Exam centre, Lucknow", by: "2026-12-20T10:00:00+05:30" },
+    { kind: "flight", id: "f", number: "6E 2135", from: "LKO", to: "BLR", date: "2026-12-20" },
+  ];
+  const h = (to: string) => ({ fromLegId: "l1", toLegId: to, verdict: "safe", bufferMinutes: null, neededMinutes: 0, reasonCode: "handover-safe", text: "" }) as never;
+  it("into a fixed time is reach by", () => expect(handoverKind(h("a"), legs)).toEqual({ kind: "reach", place: "Exam centre, Lucknow", by: "2026-12-20T10:00:00+05:30" }));
+  it("between a train and a flight is a change", () => expect(handoverKind(h("f"), legs)).toEqual({ kind: "change" }));
+});
