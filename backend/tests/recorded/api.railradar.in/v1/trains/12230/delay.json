@@ -1,0 +1,159 @@
+{
+ "success": true,
+ "data": {
+  "trainNumber": "12230",
+  "trainName": "Lucknow Mail",
+  "source": {
+   "code": "NDLS",
+   "name": "नई दिल्ली"
+  },
+  "destination": {
+   "code": "LKO",
+   "name": "लखनऊ चारबाग"
+  },
+  "sourceStation": {
+   "code": "NDLS",
+   "name": "नई दिल्ली"
+  },
+  "destinationStation": {
+   "code": "LKO",
+   "name": "लखनऊ चारबाग"
+  },
+  "summary": {
+   "averageArrivalDelayMinutes": 23,
+   "averageDepartureDelayMinutes": 26,
+   "punctualityPercentage": 10,
+   "maxDelayStation": {
+    "stationCode": "HRI",
+    "stationName": "Hardoi",
+    "delayMinutes": 47
+   }
+  },
+  "route": [
+   {
+    "sequence": 1,
+    "stationCode": "NDLS",
+    "stationName": "New Delhi",
+    "day": 1,
+    "delayArrival": 0,
+    "delayDeparture": 7,
+    "arrivalDelayMinutes": 0,
+    "departureDelayMinutes": 7,
+    "scheduledDeparture": "22:00"
+   },
+   {
+    "sequence": 2,
+    "stationCode": "GZB",
+    "stationName": "Ghaziabad",
+    "day": 1,
+    "delayArrival": 13,
+    "delayDeparture": 24,
+    "arrivalDelayMinutes": 13,
+    "departureDelayMinutes": 24,
+    "scheduledArrival": "22:43",
+    "scheduledDeparture": "22:45"
+   },
+   {
+    "sequence": 3,
+    "stationCode": "HPU",
+    "stationName": "Hapur",
+    "day": 1,
+    "delayArrival": 20,
+    "delayDeparture": 22,
+    "arrivalDelayMinutes": 20,
+    "departureDelayMinutes": 22,
+    "scheduledArrival": "23:21",
+    "scheduledDeparture": "23:26"
+   },
+   {
+    "sequence": 4,
+    "stationCode": "MB",
+    "stationName": "Moradabad",
+    "day": 2,
+    "delayArrival": 21,
+    "delayDeparture": 27,
+    "arrivalDelayMinutes": 21,
+    "departureDelayMinutes": 27,
+    "scheduledArrival": "01:05",
+    "scheduledDeparture": "01:15"
+   },
+   {
+    "sequence": 5,
+    "stationCode": "RMU",
+    "stationName": "Rampur",
+    "day": 2,
+    "delayArrival": 27,
+    "delayDeparture": 32,
+    "arrivalDelayMinutes": 27,
+    "departureDelayMinutes": 32,
+    "scheduledArrival": "01:43",
+    "scheduledDeparture": "01:45"
+   },
+   {
+    "sequence": 6,
+    "stationCode": "BE",
+    "stationName": "Bareilly (NR)",
+    "day": 2,
+    "delayArrival": 31,
+    "delayDeparture": 35,
+    "arrivalDelayMinutes": 31,
+    "departureDelayMinutes": 35,
+    "scheduledArrival": "02:34",
+    "scheduledDeparture": "02:39"
+   },
+   {
+    "sequence": 7,
+    "stationCode": "SPN",
+    "stationName": "Shahjahanpur Jn",
+    "day": 2,
+    "delayArrival": 34,
+    "delayDeparture": 39,
+    "arrivalDelayMinutes": 34,
+    "departureDelayMinutes": 39,
+    "scheduledArrival": "03:42",
+    "scheduledDeparture": "03:44"
+   },
+   {
+    "sequence": 8,
+    "stationCode": "HRI",
+    "stationName": "Hardoi",
+    "day": 2,
+    "delayArrival": 42,
+    "delayDeparture": 47,
+    "arrivalDelayMinutes": 42,
+    "departureDelayMinutes": 47,
+    "scheduledArrival": "04:32",
+    "scheduledDeparture": "04:34"
+   },
+   {
+    "sequence": 9,
+    "stationCode": "AMG",
+    "stationName": "Alamnagar",
+    "day": 2,
+    "delayArrival": 18,
+    "delayDeparture": 30,
+    "arrivalDelayMinutes": 18,
+    "departureDelayMinutes": 30,
+    "scheduledArrival": "06:16",
+    "scheduledDeparture": "06:17"
+   },
+   {
+    "sequence": 10,
+    "stationCode": "LKO",
+    "stationName": "Lucknow Charbagh",
+    "day": 2,
+    "delayArrival": 26,
+    "delayDeparture": 0,
+    "arrivalDelayMinutes": 26,
+    "departureDelayMinutes": 0,
+    "scheduledArrival": "06:40"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-19T00:14:09+05:30",
+  "traceId": "4c45cedb-0934-43f9-838c-1bd5cad0a11e",
+  "source": "external",
+  "executionTime": 4
+ }
+}

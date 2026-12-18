@@ -1,0 +1,276 @@
+{
+ "success": true,
+ "data": {
+  "train": {
+   "number": "12230",
+   "name": "Lucknow Mail",
+   "type": "Superfast Express",
+   "category": "Express",
+   "source": {
+    "code": "NDLS",
+    "name": "New Delhi",
+    "lat": 28.64177,
+    "lng": 77.22027
+   },
+   "destination": {
+    "code": "LKO",
+    "name": "Lucknow Charbagh",
+    "lat": 26.83007,
+    "lng": 80.92448
+   },
+   "runDays": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+   ],
+   "distance": 491.8,
+   "duration": 520,
+   "avgSpeed": 56.7,
+   "maxSpeed": 78.6,
+   "totalHalts": 10,
+   "returnTrain": "12229",
+   "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR",
+   "classes": [
+    "1A",
+    "2A",
+    "3A",
+    "3E",
+    "SL"
+   ],
+   "availableClasses": [
+    "1A",
+    "2A",
+    "3A",
+    "3E",
+    "SL"
+   ],
+   "hasReversal": false,
+   "isPrsBookable": true
+  },
+  "route": [
+   {
+    "sequence": 1,
+    "station": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "lat": 28.64177,
+     "lng": 77.22027
+    },
+    "isHalt": true,
+    "platform": "12",
+    "speedToNextStationKmph": 34.6,
+    "departure": "22:00",
+    "departureDay": 1,
+    "distance": 0,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 9,
+    "station": {
+     "code": "GZB",
+     "name": "Ghaziabad",
+     "lat": 28.652901,
+     "lng": 77.428404
+    },
+    "isHalt": true,
+    "platform": "1",
+    "speedToNextStationKmph": 61.3,
+    "arrival": "22:43",
+    "arrivalDay": 1,
+    "departure": "22:45",
+    "departureDay": 1,
+    "haltMinutes": 2,
+    "distance": 24.8,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 16,
+    "station": {
+     "code": "HPU",
+     "name": "Hapur",
+     "lat": 28.73942,
+     "lng": 77.77889
+    },
+    "isHalt": true,
+    "platform": "2",
+    "speedToNextStationKmph": 63.1,
+    "arrival": "23:21",
+    "arrivalDay": 1,
+    "departure": "23:26",
+    "departureDay": 1,
+    "haltMinutes": 5,
+    "distance": 61.6,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 32,
+    "station": {
+     "code": "MB",
+     "name": "Moradabad",
+     "lat": 28.83168,
+     "lng": 78.76555
+    },
+    "isHalt": true,
+    "platform": "1",
+    "speedToNextStationKmph": 58.5,
+    "arrival": "01:05",
+    "arrivalDay": 2,
+    "departure": "01:15",
+    "departureDay": 2,
+    "haltMinutes": 10,
+    "distance": 165.7,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 37,
+    "station": {
+     "code": "RMU",
+     "name": "Rampur",
+     "lat": 28.77829,
+     "lng": 79.02406
+    },
+    "isHalt": true,
+    "platform": "1",
+    "speedToNextStationKmph": 77.3,
+    "arrival": "01:43",
+    "arrivalDay": 2,
+    "departure": "01:45",
+    "departureDay": 2,
+    "haltMinutes": 2,
+    "distance": 193,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 47,
+    "station": {
+     "code": "BE",
+     "name": "Bareilly (NR)",
+     "lat": 28.337026,
+     "lng": 79.410144
+    },
+    "isHalt": true,
+    "platform": "1",
+    "speedToNextStationKmph": 67.5,
+    "arrival": "02:34",
+    "arrivalDay": 2,
+    "departure": "02:39",
+    "departureDay": 2,
+    "haltMinutes": 5,
+    "distance": 256.1,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 59,
+    "station": {
+     "code": "SPN",
+     "name": "Shahjahanpur Jn",
+     "lat": 27.89382,
+     "lng": 79.904096
+    },
+    "isHalt": true,
+    "platform": "1",
+    "speedToNextStationKmph": 78.6,
+    "arrival": "03:42",
+    "arrivalDay": 2,
+    "departure": "03:44",
+    "departureDay": 2,
+    "haltMinutes": 2,
+    "distance": 327,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 70,
+    "station": {
+     "code": "HRI",
+     "name": "Hardoi",
+     "lat": 27.399662,
+     "lng": 80.147728
+    },
+    "isHalt": true,
+    "platform": "3",
+    "speedToNextStationKmph": 56.5,
+    "arrival": "04:32",
+    "arrivalDay": 2,
+    "departure": "04:34",
+    "departureDay": 2,
+    "haltMinutes": 2,
+    "distance": 389.9,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 82,
+    "station": {
+     "code": "AMG",
+     "name": "Alamnagar",
+     "lat": 26.84134,
+     "lng": 80.86834
+    },
+    "isHalt": true,
+    "platform": "2",
+    "speedToNextStationKmph": 15.4,
+    "arrival": "06:16",
+    "arrivalDay": 2,
+    "departure": "06:17",
+    "departureDay": 2,
+    "haltMinutes": 1,
+    "distance": 485.9,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   },
+   {
+    "sequence": 84,
+    "station": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "lat": 26.83007,
+     "lng": 80.92448
+    },
+    "isHalt": true,
+    "platform": "1",
+    "arrival": "06:40",
+    "arrivalDay": 2,
+    "distance": 491.8,
+    "isReversal": false,
+    "isReversed": false,
+    "legIndex": 0,
+    "coachPosition": "ENG-SLRD-GEN-GEN-A3-A2-A1-H1-B3-B2-B1-M2-M1-S8-S7-S6-S5-S4-S3-S2-S1-GEN-GEN-LPR"
+   }
+  ]
+ },
+ "meta": {
+  "timestamp": "2026-12-19T00:14:09+05:30",
+  "traceId": "371decaa-f07e-4034-b43a-aee8acaabfee",
+  "source": "database",
+  "executionTime": 31
+ }
+}

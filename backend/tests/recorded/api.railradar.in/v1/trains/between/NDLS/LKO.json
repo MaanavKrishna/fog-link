@@ -1,0 +1,340 @@
+{
+ "success": true,
+ "data": {
+  "from": {
+   "code": "NDLS",
+   "name": "New Delhi"
+  },
+  "to": {
+   "code": "LKO",
+   "name": "Lucknow Charbagh"
+  },
+  "trains": [
+   {
+    "train": {
+     "number": "20504",
+     "name": "New Delhi - Dibrugarh Rajdhani Express",
+     "type": "Rajdhani Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "fri",
+      "sat"
+     ],
+     "runningDaysBitmap": 55
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "11:25",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "18:40",
+     "day": 1,
+     "sequence": 84
+    },
+    "distance": 491.8,
+    "duration": 435,
+    "totalHaltsBetween": 2,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "15128",
+     "name": "Kashi Vishwanath Express",
+     "type": "Mail/Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "11:35",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "21:05",
+     "day": 1,
+     "sequence": 84
+    },
+    "distance": 491.8,
+    "duration": 570,
+    "totalHaltsBetween": 16,
+    "live": {
+     "type": "cancelled",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "12420",
+     "name": "Gomti Express",
+     "type": "Superfast Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "12:55",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "21:30",
+     "day": 1,
+     "sequence": 80
+    },
+    "distance": 512.4,
+    "duration": 515,
+    "totalHaltsBetween": 15,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "13292",
+     "name": "Rgd Shramjeevi Express",
+     "type": "Rajdhani Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "13:10",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "21:20",
+     "day": 1,
+     "sequence": 82
+    },
+    "distance": 491.8,
+    "duration": 490,
+    "totalHaltsBetween": 4,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "12392",
+     "name": "Shramjeevi SF Express",
+     "type": "Superfast Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "13:10",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "21:20",
+     "day": 1,
+     "sequence": 84
+    },
+    "distance": 491.8,
+    "duration": 490,
+    "totalHaltsBetween": 4,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "12556",
+     "name": "Gorakhdham SF Express",
+     "type": "Superfast Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "21:25",
+     "day": 1,
+     "sequence": 54
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "04:50",
+     "day": 2,
+     "sequence": 133
+    },
+    "distance": 512.4,
+    "duration": 445,
+    "totalHaltsBetween": 2,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "12230",
+     "name": "Lucknow Mail",
+     "type": "Superfast Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "22:00",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "06:40",
+     "day": 2,
+     "sequence": 84
+    },
+    "distance": 491.8,
+    "duration": 520,
+    "totalHaltsBetween": 8,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   },
+   {
+    "train": {
+     "number": "12430",
+     "name": "Lucknow AC SF Express",
+     "type": "Superfast Express",
+     "runDays": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat",
+      "sun"
+     ],
+     "runningDaysBitmap": 127
+    },
+    "from": {
+     "code": "NDLS",
+     "name": "New Delhi",
+     "city": "Delhi",
+     "departure": "23:25",
+     "day": 1,
+     "sequence": 1
+    },
+    "to": {
+     "code": "LKO",
+     "name": "Lucknow Charbagh",
+     "city": "Lucknow",
+     "arrival": "07:35",
+     "day": 2,
+     "sequence": 84
+    },
+    "distance": 491.8,
+    "duration": 490,
+    "totalHaltsBetween": 4,
+    "live": {
+     "type": "not-running",
+     "startDate": "2026-12-19"
+    }
+   }
+  ],
+  "count": 8
+ },
+ "meta": {
+  "timestamp": "2026-12-19T00:14:10+05:30",
+  "traceId": "8a6ab7b0-2190-493b-8281-fcf3a9e74dd4",
+  "source": "database",
+  "executionTime": 161
+ }
+}

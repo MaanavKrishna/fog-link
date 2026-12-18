@@ -1,0 +1,31 @@
+{
+ "success": true,
+ "data": [
+  {
+   "number": "12230",
+   "name": "Lucknow Mail",
+   "popularity": 10150,
+   "source": "NDLS",
+   "sourceName": "New Delhi",
+   "dest": "LKO",
+   "destName": "Lucknow Charbagh",
+   "destination": "Lucknow Charbagh",
+   "type": null,
+   "runDays": [
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun"
+   ]
+  }
+ ],
+ "meta": {
+  "timestamp": "2026-12-19T00:14:10+05:30",
+  "traceId": "5ecb7cf5-9594-4c6a-a939-364a001b0b0a",
+  "source": "database",
+  "executionTime": 0
+ }
+}
