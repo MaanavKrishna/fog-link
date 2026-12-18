@@ -300,11 +300,11 @@ export interface TrainOption {
 export interface Pulse {
   airport: string;
   windowMinutes: number;
-  buckets: { start: string; landings: number; takeoffs: number   /** v1.3: usual movements per 15 minutes in this IST hour from earlier days of polling (at least 3 days with
+  buckets: { start: string; landings: number; takeoffs: number }[];
+  /** v1.3: usual movements per 15 minutes in this IST hour from earlier days of polling (at least 3 days with
    *  45+ minutes covered). null, with baselineNote, until then: never call a count "lower than usual" without it. */
   baseline: { hourIST: number; days: number; landingsPer15: number; takeoffsPer15: number } | null;
   baselineNote?: string;
-}[];
   holding: number; // aircraft currently circling
   freshness: Freshness;
   note?: string;
@@ -368,3 +368,401 @@ export interface ApiError {
 //   Errors: 404 not-found (unknown id or wrong token), 400 bad-request, 429 watch-limit (detail = cap code).
 //   Email links: {FOGLINK_PUBLIC_BASE_URL}/watch/confirm#id=..&token=.. and /watch/stop#id=..&token=.. (fragment,
 //   so the token never reaches a server or CDN log).
+
+// =====================================================================================================================
+// v2 (19 Dec 2026): whole-trip, leave-home-time engine. Additive: every v1 shape and endpoint above stays.
+// v2 endpoints live under /api/v2. Every estimated time is a TimeRange; every figure carries a Label and a SourceRef.
+// Personal data: names, PNR, booking references, phone numbers and emails are dropped at parse time and never
+// returned, stored or logged. Plain code decides every number, verdict and move; no text model is used anywhere.
+// =====================================================================================================================
+
+/** How a figure was obtained. "estimate" = our own arithmetic on other inputs (its constants are labelled). */
+export type Label = "live" | "forecast" | "history" | "estimate" | "schedule" | "sample";
+
+/** Every estimated time. earliest <= likely <= latest, ISO 8601 with +05:30. */
+export interface TimeRange {
+  earliest: string;
+  likely: string;
+  latest: string;
+  label: Label;
+}
+
+/** A minutes figure with spread (buffers, delays). min <= likely <= max. */
+export interface MinutesRange {
+  min: number;
+  likely: number;
+  max: number;
+}
+
+// ---------- the trip (input) ----------
+
+export type JourneyLegKind = "train" | "flight" | "appointment" | "ground";
+
+export interface TrainLegInput {
+  kind: "train";
+  id: string;
+  number: string; // "12302"
+  from: string; // boarding station code "NDLS"
+  to: string; // alighting station code
+  date: string; // YYYY-MM-DD, the day the user boards (not the train's source day)
+  fromName?: string;
+  toName?: string;
+  scheduledDep?: string; // filled by the server from the schedule when absent
+  scheduledArr?: string;
+}
+
+export interface FlightLegInput {
+  kind: "flight";
+  id: string;
+  number: string; // "6E 2135"
+  from: string; // IATA
+  to: string;
+  date: string; // YYYY-MM-DD local departure date
+  scheduledDep?: string;
+  scheduledArr?: string;
+}
+
+/** "I must be at X by HH:MM": check-in close, an exam, an interview, a wedding. No personal names. */
+export interface AppointmentLegInput {
+  kind: "appointment";
+  id: string;
+  place: string; // station code, IATA or free text ("Exam centre, Lucknow")
+  by: string; // ISO time
+  what?: "check-in" | "exam" | "interview" | "event" | "other";
+}
+
+/** Getting from one point to the next on the ground (taxi, walk, metro). */
+export interface GroundLegInput {
+  kind: "ground";
+  id: string;
+  minutes: number; // 0-600
+  note?: string;
+}
+
+export type JourneyLeg = TrainLegInput | FlightLegInput | AppointmentLegInput | GroundLegInput;
+
+/** The v2 trip: an ordered chain. Handovers are between consecutive train/flight/appointment legs. */
+export interface Journey {
+  legs: JourneyLeg[]; // 1-8
+  homeToFirstMinutes: number; // home to the first station or airport, 0-600
+  lang: Lang;
+}
+
+// ---------- the assessment (output) ----------
+
+/** Plain reason codes. The web app owns their wording in en and hi; the API also sends `text` in the asked lang. */
+export type ReasonCode =
+  | "on-time-so-far"
+  | "running-late"
+  | "late-over-3h"
+  | "cancelled"
+  | "not-started-yet"
+  | "no-live-data"
+  | "fog-observed-on-route"
+  | "fog-forecast-on-route"
+  | "fog-usual-on-route"
+  | "usual-further-loss"
+  | "handover-safe"
+  | "handover-tight"
+  | "handover-miss"
+  | "appointment-at-risk"
+  | "refund-open-until-departure"
+  | "refund-window-closed"
+  | "flight-delay-over-6h"
+  | "flight-cancelled"
+  | "better-train-available"
+  | "receiver-should-wait"
+  | "airport-far" // nearest reporting airport is far from this stop
+  | "airport-reports-rarely"
+  | "sample-data";
+
+export interface EstimateInput {
+  kind: "schedule" | "live-delay" | "usual-further-loss" | "route-fog" | "platform-margin" | "home-travel";
+  minutes: number | null; // contribution to the likely time
+  widenMinutes?: number; // added to `latest` by this input (fog widening)
+  reasonCode: ReasonCode;
+  text: string; // one line, in the asked language
+  label: Label;
+  source: SourceRef | null;
+}
+
+export interface LegEstimate {
+  legId: string;
+  kind: JourneyLegKind;
+  state: "on-time" | "delayed" | "cancelled" | "diverted" | "departed" | "arrived" | "not-started" | "unknown";
+  depart: TimeRange | null; // at the user's boarding point
+  arrive: TimeRange | null; // at the user's alighting point
+  inputs: EstimateInput[]; // in the order they were applied
+  /** Trains: where the train is now, from the live feed. */
+  currentStop?: { code: string; name?: string; at: string | null; label: Label };
+  platform?: string;
+  scheduledDep?: string;
+  scheduledArr?: string;
+  name?: string; // train or flight name
+  source: SourceRef | null;
+}
+
+export interface Handover {
+  fromLegId: string;
+  toLegId: string;
+  verdict: "safe" | "tight" | "miss" | "unknown";
+  bufferMinutes: MinutesRange | null; // next departure (or appointment) minus arrival (+ ground minutes)
+  neededMinutes: number;
+  reasonCode: ReasonCode;
+  text: string;
+}
+
+export interface WeakestLink {
+  legId?: string;
+  handover?: { fromLegId: string; toLegId: string };
+  reasonCode: ReasonCode;
+  text: string;
+}
+
+export interface RouteFogStop {
+  code: string;
+  name?: string;
+  legId: string;
+  passAt: TimeRange | null; // when the train or flight is expected here
+  airport: { iata: string; icao: string; name: string } | null; // nearest reporting airport
+  distanceKm: number | null;
+  reportsEvery: "30min" | "hourly" | "patchy" | "unknown";
+  live: { visibilityM: number | null; band: FogBand; observedAt: string } | null;
+  forecast: { visibilityM: number | null; band: FogBand; hour: string } | null; // TAF hour nearest passAt
+  historicalPctBelow550: number | null; // climatology for the passAt hour
+  /** Which figure is used for this stop's fog, in this order of preference when available. */
+  method: "live" | "forecast" | "climatology" | "none";
+  caveats: ReasonCode[]; // "airport-far", "airport-reports-rarely"
+  sources: SourceRef[];
+}
+
+export interface Temperature {
+  celsius: number;
+  observedAt: string;
+  airportIata: string;
+  label: Label; // "live"
+  source: SourceRef;
+}
+
+export interface TrainAlternative {
+  number: string;
+  name?: string;
+  from: string;
+  to: string;
+  depart: TimeRange | null;
+  arrive: TimeRange | null;
+  liveDelayMinutes: number | null;
+  spareMinutes: number | null; // at the next handover, likely case
+  replacesLegId: string;
+  label: Label;
+  source: SourceRef | null;
+}
+
+export type MoveKind =
+  | "leave-as-planned"
+  | "wait-at-home"
+  | "take-alternative-train"
+  | "cancel-and-refund"
+  | "rebook-or-refund-flight"
+  | "tell-receiver";
+
+export interface Move {
+  kind: MoveKind;
+  rank: number; // 1 = recommended
+  reasonCode: ReasonCode;
+  text: string;
+  legId?: string;
+  until?: string; // wait-at-home: stay home until this time
+  deadline?: string | null; // cancel-and-refund: claim before this (the train's actual departure: estimated)
+  ruleId?: string; // from GET /rules
+  alternative?: TrainAlternative;
+}
+
+export interface LeaveHome {
+  range: TimeRange; // latest is never after the earliest plausible departure minus travel and margin
+  homeToFirstMinutes: number;
+  platformMarginMinutes: number;
+  firstLegId: string;
+  text: string;
+}
+
+export interface ReceiverView {
+  code: string; // short share code
+  place: string;
+  placeName?: string;
+  arrival: TimeRange | null;
+  /** Receiver's own leave-at, when they gave their travel minutes (?travel=). */
+  leaveAt: TimeRange | null;
+  state: LegEstimate["state"];
+  updatedAt: string;
+  lang: Lang;
+  text: string;
+  sources: SourceRef[];
+}
+
+export interface JourneyAssessment {
+  generatedAt: string;
+  journey: Journey; // as resolved (schedule times filled in)
+  leaveHome: LeaveHome | null; // null when the first leg cannot be timed
+  legs: LegEstimate[];
+  handovers: Handover[];
+  weakestLink: WeakestLink | null;
+  routeFog: RouteFogStop[];
+  temperature: Temperature | null; // at the origin's nearest reporting airport
+  recommendedMove: Move;
+  otherMoves: Move[]; // ranked
+  /** Scheduled departure minus advised arrival at the station; label "estimate". */
+  waitAvoided: { minutes: number; text: string; label: Label } | null;
+  receiver: { arrival: TimeRange | null; place: string; shareCode: string | null } | null;
+  spoken: { en: string; hi: string; audioKey: string }; // GET /v2/speak/:audioKey?lang=
+  constants: { id: string; value: number; unit: "minutes" | "factor"; text: string; label: "estimate" }[];
+  sources: SourceRef[];
+}
+
+// ---------- ways in ----------
+
+export interface ParseField {
+  legId: string;
+  field: string; // "number", "from", "to", "date", "time", "by"
+  value: string;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface ParseResult {
+  legs: JourneyLeg[];
+  fields: ParseField[];
+  missing: { legId: string; fields: string[] }[];
+  /** What was dropped and never returned or stored: counts only, never the values. */
+  discarded: { kind: "name" | "pnr" | "booking-ref" | "phone" | "email"; count: number }[];
+  notes: string[];
+  input: "text" | "image" | "pdf" | "voice";
+  /** Voice and upload: the recognised text with discarded parts replaced by "[removed]". */
+  recognisedText?: string;
+  sources: SourceRef[]; // e.g. Amazon Textract / Amazon Transcribe credit
+}
+
+export interface VoiceJob {
+  jobId: string;
+  status: "pending" | "done" | "failed";
+  result?: ParseResult;
+  error?: string;
+}
+
+// ---------- boards, search, alternatives, record ----------
+
+export interface StationBoard {
+  station: { code: string; name: string; nameHi?: string };
+  windowHours: number;
+  trains: {
+    number: string;
+    name?: string;
+    scheduledArr: string | null;
+    scheduledDep: string | null;
+    expectedArr: string | null;
+    expectedDep: string | null;
+    delayMinutes: number | null;
+    state: "on-time" | "delayed" | "cancelled" | "arrived" | "departed" | "unknown";
+    platform?: string;
+  }[];
+  lateCount: number; // delay >= 15 min
+  worstDelayMinutes: number | null;
+  fetchedAt: string;
+  label: Label;
+  source: SourceRef;
+}
+
+export interface StationHit {
+  code: string;
+  name: string;
+  nameHi?: string;
+  label: Label;
+}
+
+export interface TrainHit {
+  number: string;
+  name: string;
+  from?: string;
+  to?: string;
+  label: Label;
+}
+
+export interface Alternatives {
+  forLegId: string | null;
+  trains: TrainAlternative[];
+  flights: PlanOption[];
+  sources: SourceRef[];
+}
+
+export interface TrackRecordEntry {
+  id: string;
+  kind: "train-arrival" | "leave-home" | "fog";
+  subject: string; // "12302 at CNB", "VILK 06:00"
+  saidAt: string;
+  said: TimeRange | { probability: number };
+  actual: string | null; // actual time, or "fog" / "no-fog"
+  outcome: "within" | "early" | "late" | "hit" | "miss" | "pending";
+  errorMinutes: number | null;
+}
+
+export interface TrackRecord {
+  since: string;
+  total: number;
+  settled: number;
+  within: number; // actual inside the range we gave
+  misses: number;
+  medianErrorMinutes: number | null;
+  recent: TrackRecordEntry[];
+  recentMisses: TrackRecordEntry[];
+  note: string;
+}
+
+// ---------- watch and share ----------
+
+/** Standard Web Push subscription (PushSubscription.toJSON()). */
+export interface PushSubscriptionInput {
+  endpoint: string; // https only
+  keys: { p256dh: string; auth: string };
+}
+
+export interface NightWatchCreated {
+  id: string;
+  token: string; // shown once; send as X-Watch-Token
+  status: "active" | "pending-email";
+  shareCode: string;
+  endsAt: string;
+}
+
+export interface NightWatchView {
+  id: string;
+  status: "active" | "pending-email" | "ended" | "stopped";
+  thresholdMinutes: number;
+  lastLeaveHome: TimeRange | null;
+  lastMove: MoveKind | null;
+  lastCheckedAt: string | null;
+  nextCheckAt: string | null;
+  endsAt: string;
+  alerts: { at: string; reasonCode: ReasonCode; text: string }[];
+  channels: { push: boolean; email: boolean };
+}
+
+// v2 endpoints (prefix /api/v2, JSON unless noted; GET endpoints take ?lang=en|hi):
+//   POST /v2/assess          { journey: Journey }                       -> JourneyAssessment
+//   POST /v2/parse           { text: string, lang? }                    -> ParseResult
+//   POST /v2/parse/upload    body: image/jpeg|image/png|application/pdf, at most 4 MB -> ParseResult
+//                            (file read by Amazon Textract, then deleted; never stored)
+//   POST /v2/parse/voice     body: audio/webm|audio/ogg|audio/mp4|audio/wav|audio/mpeg, at most 4 MB, 60 s
+//                            -> 202 VoiceJob (pending); GET /v2/parse/voice/:jobId -> VoiceJob
+//   GET  /v2/speak/:audioKey?lang=en|hi        -> audio/mpeg (a summary this server generated; never arbitrary text)
+//   GET  /v2/stations/:code/board?hours=2|4|6|8 -> StationBoard
+//   GET  /v2/search/stations?q=&lang=          -> StationHit[]
+//   GET  /v2/search/trains?q=                  -> TrainHit[]
+//   GET  /v2/alternatives?from=&to=&date=&after=ISO[&legId=] -> Alternatives
+//   GET  /v2/track-record                      -> TrackRecord
+//   POST /v2/share           { journey: Journey }                       -> { code: string }
+//   GET  /v2/share/:code?travel=minutes&lang=  -> ReceiverView (no personal data)
+//   GET  /v2/push/key                          -> { vapidPublicKey: string | null }
+//   POST /v2/watch           { journey, push?: PushSubscriptionInput, email?: string, thresholdMinutes?: 10-120 }
+//                            -> 201 NightWatchCreated (at least one of push, email; email needs confirming)
+//   GET  /v2/watch/:id       header X-Watch-Token -> NightWatchView
+//   DELETE /v2/watch/:id     header X-Watch-Token -> 204
+//   Errors as v1: { error, detail? } with 400 / 404 / 413 / 429 / 502.

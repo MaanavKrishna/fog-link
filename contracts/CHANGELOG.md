@@ -47,3 +47,19 @@ All changes are additive unless marked otherwise. v1 code keeps working.
   `WatchView`. Confirm and stop links point at the web app's `/watch/confirm` and `/watch/stop` pages.
 - `GET /health` adds `features: { watch: boolean }` (false when email cannot be sent). Watch email links carry id and
   token after `#`.
+
+## v2.0 (19 Dec 2026): whole-trip, leave-home-time engine
+Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (listed at the end of `types.ts`).
+- `Journey` (the v2 trip): ordered `JourneyLeg`s (train, flight, appointment "be at X by T", ground minutes),
+  `homeToFirstMinutes`, `lang`.
+- `TimeRange { earliest, likely, latest, label }` for every estimated time; `MinutesRange`; `Label` adds "estimate".
+- `JourneyAssessment`: `leaveHome`, per-leg `LegEstimate` with labelled `EstimateInput`s, per-handover verdict
+  (safe / tight / miss), `weakestLink`, `routeFog` per stop (nearest airport, distance, live, forecast, history,
+  method, caveats), `temperature`, `recommendedMove` + ranked `otherMoves` with `ReasonCode`s, `waitAvoided`,
+  `receiver`, `spoken` (en and hi text, `audioKey` for `GET /v2/speak`), and the named estimate `constants`.
+- `ParseResult` (text, upload, voice) with per-field confidence and `discarded` counts (values never returned);
+  `VoiceJob` for the asynchronous voice path.
+- `StationBoard`, `StationHit`, `TrainHit`, `Alternatives`, `TrainAlternative`, `TrackRecord`, `ReceiverView`.
+- Night watch: `PushSubscriptionInput`, `NightWatchCreated`, `NightWatchView` (web push and/or verified email).
+- Correction: `Pulse.baseline`, `baselineNote` were written inside the `buckets` item type by mistake; they are
+  fields of `Pulse` (the JSON was always that way).
