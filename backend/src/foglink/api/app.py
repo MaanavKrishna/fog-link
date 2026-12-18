@@ -88,6 +88,7 @@ def create_app(
         openapi_url="/api/openapi.json" if docs else None,
     )
     services = lru_cache(maxsize=1)(services_factory)
+    app.state.services = services  # the keep-warm handler builds the same services the routes use
     limiter = lru_cache(maxsize=1)(lambda: RateLimiter(services().store, services().clock))
     rate_limits_on = os.environ.get("FOGLINK_RATE_LIMITS", "1") == "1"
     app.add_middleware(

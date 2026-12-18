@@ -147,10 +147,10 @@ test("SSM read is limited to the two source keys and the VAPID key, for the API 
   }
 });
 
-test("two schedules, flexible window off, bounded retries, each with its own role", () => {
+test("three schedules (pulse, weather, keep-warm), flexible window off, bounded retries, each with its own role", () => {
   const t = synth();
   const schedules = t.findResources("AWS::Scheduler::Schedule");
-  assert.equal(Object.keys(schedules).length, 2);
+  assert.equal(Object.keys(schedules).length, 3);
   t.hasResourceProperties("AWS::Scheduler::Schedule", {
     ScheduleExpression: "rate(1 minute)",
     FlexibleTimeWindow: { Mode: "OFF" },
@@ -161,7 +161,14 @@ test("two schedules, flexible window off, bounded retries, each with its own rol
     FlexibleTimeWindow: { Mode: "OFF" },
   });
   const roles = new Set(Object.values(schedules).map((s) => JSON.stringify((s as any).Properties.Target.RoleArn)));
-  assert.equal(roles.size, 2);
+  assert.equal(roles.size, 3);
+  // Keep-warm: every 5 minutes, the API function, with the warm-up event and no retries.
+  const warm = Object.values(schedules).find((s) => (s as any).Properties.Name.endsWith("-warm")) as any;
+  assert.ok(warm);
+  assert.equal(warm.Properties.ScheduleExpression, "rate(5 minutes)");
+  assert.equal(warm.Properties.Target.Input, JSON.stringify({ "foglink-warm": true }));
+  assert.match(JSON.stringify(warm.Properties.Target.Arn), /ApiFunction/);
+  assert.equal(warm.Properties.Target.RetryPolicy.MaximumRetryAttempts, 0);
 });
 
 test("functions log JSON and log groups keep two weeks", () => {

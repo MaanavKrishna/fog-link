@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 
-from foglink.adapters.http import Budget, SourceUnavailable, cached, json_object
+from foglink.adapters.http import ERROR_TTL_SECONDS, Budget, BudgetExhausted, SourceUnavailable, cached, json_object
 from foglink.adapters.railradar import BASE_URL, DAILY_LIMIT, MONTHLY_LIMIT, SOURCE
 from foglink.store.base import Store
 
@@ -53,6 +55,10 @@ class RailRadarData:
             raise SourceUnavailable("RailRadar has no key configured")
         budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
         budget.spend(1, client)
+        return self._http(path, params)
+
+    def _http(self, path: str, params: dict[str, str]) -> Any:
+        """One HTTP read, no budget or cache (safe to run in a thread: httpx.Client is thread-safe)."""
         try:
             response = self._client.get(f"{BASE_URL}{path}", params=params, headers={"X-Api-Key": self._key or ""})
         except (httpx.HTTPError, httpx.InvalidURL) as e:
@@ -66,6 +72,45 @@ class RailRadarData:
 
     def _cached(self, namespace: str, key: str, ttl: int, fetch: Callable[[], Any]) -> tuple[Any, str]:
         return cached(self._store, namespace, key, ttl, fetch)
+
+    def prefetch(self, reads: list[tuple[str, str, int, str, dict[str, str]]], client: str | None = None) -> None:
+        """Fill the cache for independent reads at once: (namespace, key, ttl, path, params). Cache lookups, budget
+        counting and cache writes stay on this thread; only the HTTP calls run side by side. A later `schedule()` or
+        `delay_history()` then answers from the cache."""
+        if not self.configured:
+            return
+        budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
+        todo = []
+        for namespace, key, ttl, path, params in reads:
+            if self._store.get(namespace, key) is not None:
+                continue
+            try:
+                budget.spend(1, client)
+            except BudgetExhausted:
+                continue  # the read itself will report the allowance
+            todo.append((namespace, key, ttl, path, params))
+        if not todo:
+            return
+        with ThreadPoolExecutor(max_workers=len(todo)) as pool:
+            futures = [pool.submit(self._http, path, params) for _, _, _, path, params in todo]
+        fetched_at = datetime.now(UTC).isoformat(timespec="seconds")
+        for (namespace, key, ttl, _, _), future in zip(todo, futures, strict=True):
+            try:
+                value = future.result()
+            except SourceUnavailable as e:
+                self._store.put(namespace, key, {"error": str(e), "fetchedAt": fetched_at}, min(ttl, ERROR_TTL_SECONDS))
+            else:
+                self._store.put(namespace, key, {"value": value, "fetchedAt": fetched_at}, ttl)
+
+    @staticmethod
+    def schedule_read(number: str) -> tuple[str, str, int, str, dict[str, str]]:
+        _train(number)
+        return ("rr-schedule", number, STATIC_SECONDS, f"/trains/{number}", {"haltsOnly": "true"})
+
+    @staticmethod
+    def delay_read(number: str) -> tuple[str, str, int, str, dict[str, str]]:
+        _train(number)
+        return ("rr-delay", number, DELAY_SECONDS, f"/trains/{number}/delay", {})
 
     # ---------- trains ----------
 

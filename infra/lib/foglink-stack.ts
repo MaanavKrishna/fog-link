@@ -313,6 +313,7 @@ export class FogLinkStack extends Stack {
       rate: string,
       retry: { attempts: number; maxAgeSeconds: number },
       enabled: boolean,
+      input?: Record<string, unknown>,
     ): void => {
       const scheduleName = `${this.stackName}-${name}`;
       const role = new iam.Role(this, `${name}ScheduleRole`, {
@@ -340,12 +341,16 @@ export class FogLinkStack extends Stack {
           arn: fn.functionArn,
           roleArn: role.roleArn,
           retryPolicy: { maximumRetryAttempts: retry.attempts, maximumEventAgeInSeconds: retry.maxAgeSeconds },
+          ...(input ? { input: JSON.stringify(input) } : {}),
         },
       });
     };
     // A missed pulse snapshot is replaced by the next one a minute later: no retry.
     schedule("pulse", pulseFn, "rate(1 minute)", { attempts: 0, maxAgeSeconds: 60 }, config.pulseEnabled);
     schedule("weather", weatherFn, "rate(5 minutes)", { attempts: 2, maxAgeSeconds: 240 }, true);
+    // Keep one API container warm so a judge's first click is not a cold start. The handler loads keys, data and
+    // the parser index and makes no RailRadar or AeroDataBox call (backend/src/foglink/api/lambda_handler.py).
+    schedule("warm", apiFn, "rate(5 minutes)", { attempts: 0, maxAgeSeconds: 60 }, true, { "foglink-warm": true });
 
     // ---------- cost and error alarms ----------
     if (config.alertEmail) {

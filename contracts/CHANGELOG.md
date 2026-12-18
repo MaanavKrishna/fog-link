@@ -132,3 +132,5 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   model use `historyAirport` (within 120 km), which may differ. Thresholds are in `constants` (unit "km", "hours").
 - `temperatureNote` never says an airport did not report unless the fetch just made shows it; a failed fetch gives
   "weather-unavailable".
+- Cold start: station list loads in about 0.03 s (was 0.8 s); a train's schedule and delay history are read side by
+  side; a 5-minute keep-warm event `{ "foglink-warm": true }` to the API function makes no outside data call.

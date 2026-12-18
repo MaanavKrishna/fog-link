@@ -311,7 +311,17 @@ def _train_inputs(
 def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     now = deps.clock()
     lang = journey.lang
-    trains = {leg.id: _train_work(deps, leg, now) for leg in journey.legs if isinstance(leg, TrainLegInput)}
+    # Schedules and delay histories for every train do not depend on each other: read them side by side first.
+    train_legs = [leg for leg in journey.legs if isinstance(leg, TrainLegInput)]
+    if train_legs and deps.rail.configured and deps.time_left():
+        reads = []
+        for tl in train_legs:
+            try:
+                reads += [deps.rail.schedule_read(tl.number), deps.rail.delay_read(tl.number)]
+            except ValueError:
+                continue
+        deps.rail.prefetch(reads, deps.client)
+    trains = {tl.id: _train_work(deps, tl, now) for tl in train_legs}
     flights = {leg.id: _flight_leg(deps, leg, lang) for leg in journey.legs if isinstance(leg, FlightLegInput)}
 
     # Stops along each train leg and the flight airports, then one weather fetch for every nearest airport.
