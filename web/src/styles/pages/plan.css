@@ -1,1 +1,522 @@
-/* PlanPage styles. */
+/* Pick a flight: the day as one ribbon, every flight a dot on it. */
+
+.plan-page {
+  /* The ribbon: white fog over a slate dawn sky by day; fog-white over the night page. */
+  --plan-fog: #ffffff;
+  --plan-band: #8e9db3;
+  /* Room for the fixed action bar on phones. */
+  padding-bottom: calc(132px + env(safe-area-inset-bottom));
+}
+
+/* ---------- route and day ---------- */
+.plan-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-4) var(--s-3);
+  margin-top: var(--s-6);
+  max-width: 44rem;
+}
+.plan-field {
+  display: grid;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.plan-field label,
+.plan-days legend {
+  font-size: var(--t-15);
+  color: var(--ink-2);
+  font-weight: 520;
+}
+.plan-field select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 36px 0 var(--s-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-field);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%) calc(100% - 19px) 50% / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) calc(100% - 14px) 50% / 6px 6px no-repeat,
+    var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 620;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+.plan-field select option {
+  background: var(--bg-raised);
+  color: var(--ink);
+}
+.plan-days {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.plan-days legend {
+  padding: 0;
+  margin-bottom: var(--s-1);
+}
+.plan-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-field);
+  overflow: hidden;
+}
+.plan-seg button {
+  display: grid;
+  gap: 0;
+  justify-items: center;
+  align-content: center;
+  min-height: 56px;
+  padding: var(--s-1) var(--s-2);
+  border: 0;
+  border-left: 1px solid var(--rule);
+  background: transparent;
+  font-weight: 640;
+  line-height: 1.25;
+  transition: background-color var(--d-quick) var(--ease-out);
+}
+.plan-seg button:first-child {
+  border-left: 0;
+}
+.plan-seg-date {
+  font-size: var(--t-13);
+  font-weight: 500;
+  color: var(--ink-2);
+  font-stretch: var(--w-semi);
+}
+.plan-seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.plan-seg button[aria-pressed="true"] .plan-seg-date {
+  color: inherit;
+  opacity: 0.8;
+}
+.plan-seg button:focus-visible {
+  outline-offset: -4px;
+}
+@media (hover: hover) {
+  .plan-seg button:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+}
+
+/* ---------- the readout and the ribbon ---------- */
+.plan-readout {
+  margin-top: var(--s-7);
+  font-size: var(--t-32);
+}
+.plan-readout .plan-sentence {
+  font-size: inherit;
+  min-height: 2lh;
+  max-width: 24ch;
+  animation: plan-arrive var(--d-state) var(--ease-out);
+}
+.plan-ribbon {
+  margin-top: var(--s-3);
+  margin-inline: calc(var(--s-2) * -1);
+  border-radius: var(--r-field);
+  outline: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.plan-ribbon:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.plan-ribbon svg {
+  display: block;
+  overflow: visible;
+}
+[data-theme="dark"] .plan-page {
+  --plan-fog: var(--ink);
+  --plan-band: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.plan-fog-stop {
+  stop-color: var(--plan-fog);
+}
+.plan-band-base {
+  fill: var(--plan-band);
+}
+.plan-tick {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+.plan-axis {
+  fill: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-stretch: var(--w-condensed);
+}
+.plan-sel {
+  transition: transform var(--d-state) var(--ease-out);
+}
+.plan-sel line {
+  stroke: var(--sodium);
+  stroke-width: 2;
+}
+.plan-sel-label {
+  transition: transform var(--d-state) var(--ease-out);
+}
+.plan-sel-time {
+  fill: var(--ink);
+  font-size: 20px;
+  font-weight: 680;
+  font-stretch: var(--w-condensed);
+}
+.plan-dot circle,
+.plan-dot rect {
+  transition: opacity var(--d-quick) var(--ease-out);
+}
+.plan-dot.plan-k-safe > :last-child {
+  fill: var(--clear);
+}
+.plan-dot.plan-k-worst > :last-child {
+  fill: var(--miss);
+}
+.plan-dot.plan-k-other > :last-child {
+  fill: var(--bg);
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.plan-dot.is-gone {
+  opacity: 0.35;
+}
+.plan-ring {
+  fill: none;
+  stroke: var(--sodium);
+  stroke-width: 2.5;
+  animation: plan-ring var(--d-state) var(--ease-out);
+}
+@keyframes plan-ring {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Key: the three shapes, each with its word. */
+.plan-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin-top: var(--s-3);
+  font-size: var(--t-15);
+  color: var(--ink-2);
+}
+.plan-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.plan-shape {
+  flex: none;
+}
+.plan-shape.plan-k-safe circle {
+  fill: var(--clear);
+}
+.plan-shape.plan-k-worst rect {
+  fill: var(--miss);
+}
+.plan-shape.plan-k-other circle {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+}
+.plan-caption {
+  margin-top: var(--s-2);
+}
+
+/* ---------- the chosen flight and the lists ---------- */
+.plan-body {
+  display: grid;
+  gap: var(--s-8);
+  margin-top: var(--s-7);
+}
+.plan-picked {
+  display: grid;
+  gap: var(--s-3);
+  align-content: start;
+  min-width: 0;
+  animation: plan-arrive var(--d-state) var(--ease-out);
+}
+/* Opacity only: the fixed action bar lives inside, and a transform would unpin it. */
+@keyframes plan-arrive {
+  from {
+    opacity: 0;
+  }
+}
+.plan-flight {
+  font-size: inherit;
+  font-weight: inherit;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+.plan-dep {
+  font-size: var(--t-answer);
+  font-weight: 680;
+  line-height: 0.95;
+}
+.plan-flight-what {
+  display: grid;
+  min-width: 0;
+}
+.plan-who {
+  font-weight: 640;
+  line-height: 1.3;
+}
+.plan-sentence {
+  font-size: var(--t-32);
+  font-weight: 660;
+  font-stretch: var(--w-semiwide);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  max-width: 22ch;
+  text-wrap: balance;
+}
+html[lang="hi"] .plan-sentence {
+  letter-spacing: 0;
+  line-height: 1.3;
+  font-stretch: var(--w-normal);
+}
+.plan-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 640;
+  font-size: var(--t-15);
+}
+.plan-tag.plan-k-safe {
+  color: var(--clear);
+}
+.plan-tag.plan-k-worst {
+  color: var(--miss);
+}
+.plan-scene-wrap {
+  position: relative;
+  margin-top: var(--s-2);
+  height: 176px;
+  border-radius: var(--r-field);
+  overflow: hidden;
+}
+.plan-scene {
+  position: absolute;
+  inset: 0;
+}
+.plan-scene-wrap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 82%, transparent), transparent 55%);
+  pointer-events: none;
+}
+.plan-cap {
+  position: absolute;
+  z-index: 1;
+  left: var(--s-4);
+  right: var(--s-4);
+  bottom: var(--s-3);
+  display: grid;
+  font-size: var(--t-15);
+  line-height: 1.3;
+}
+.plan-cap strong {
+  font-size: var(--t-20);
+  font-weight: 650;
+  font-stretch: var(--w-wide);
+}
+html[lang="hi"] .plan-cap strong {
+  font-stretch: var(--w-normal);
+}
+.plan-line {
+  max-width: var(--measure);
+}
+
+/* The one action. Fixed at the bottom on phones, in place on wide screens. */
+.plan-bar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 1px solid var(--rule);
+}
+.plan-bar .board {
+  flex-direction: row;
+}
+.plan-bar .board .count {
+  white-space: pre;
+}
+
+.plan-how summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--rule-strong);
+  list-style: none;
+}
+.plan-how summary::-webkit-details-marker {
+  display: none;
+}
+.plan-how .lines {
+  margin-top: var(--s-2);
+  font-size: var(--t-15);
+  color: var(--ink-2);
+}
+
+.plan-lists {
+  display: grid;
+  gap: var(--s-7);
+  align-content: start;
+  min-width: 0;
+}
+.plan-list {
+  border-bottom: 1px solid var(--rule);
+}
+.plan-row {
+  display: grid;
+  grid-template-columns: 4.2ch 1fr;
+  align-items: center;
+  gap: var(--s-4);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+  border: 0;
+  border-top: 1px solid var(--rule);
+  background: transparent;
+  text-align: left;
+  position: relative;
+  transition: background-color var(--d-quick) var(--ease-out);
+}
+.plan-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--sodium);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity var(--d-quick) var(--ease-out), transform var(--d-state) var(--ease-out);
+}
+.plan-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.plan-row[aria-pressed="true"]::before {
+  opacity: 1;
+  transform: none;
+}
+@media (hover: hover) {
+  .plan-row:hover {
+    background: color-mix(in srgb, var(--ink) 4%, transparent);
+  }
+}
+.plan-row:active {
+  transform: scale(0.99);
+}
+.plan-row.is-gone {
+  opacity: 0.55;
+}
+.plan-row-time {
+  font-size: var(--t-24);
+  line-height: 1;
+}
+.plan-row-what {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.plan-row-odds {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-15);
+  color: var(--ink-2);
+}
+.plan-row-odds.plan-k-safe {
+  color: var(--clear);
+  font-weight: 600;
+}
+.plan-row-odds.plan-k-worst {
+  color: var(--miss);
+  font-weight: 600;
+}
+.plan-ranknote {
+  margin-top: var(--s-3);
+}
+.plan-lists .textbtn {
+  margin-top: var(--s-2);
+}
+.plan-credit {
+  font-size: var(--t-13);
+}
+
+@media (min-width: 640px) {
+  .plan-controls {
+    grid-template-columns: 1fr 1fr 1.6fr;
+    align-items: end;
+  }
+  .plan-days {
+    grid-column: auto;
+  }
+  .plan-scene-wrap {
+    height: 220px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .plan-page {
+    padding-bottom: var(--s-8);
+  }
+  .plan-readout {
+    margin-top: var(--s-8);
+    font-size: clamp(2.25rem, 1.2rem + 1.8vw, 3rem);
+  }
+  .plan-readout .plan-sentence {
+    max-width: none;
+    min-height: 1lh;
+  }
+  .plan-axis {
+    font-size: 15px;
+  }
+  .plan-body {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: var(--s-8);
+  }
+  .plan-bar {
+    position: static;
+    padding: var(--s-2) 0 0;
+    background: none;
+    border: 0;
+    max-width: 30rem;
+  }
+  .plan-scene-wrap {
+    height: 240px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plan-sel,
+  .plan-sel-label,
+  .plan-row,
+  .plan-row::before,
+  .plan-seg button {
+    transition: none;
+  }
+  .plan-picked,
+  .plan-readout .plan-sentence,
+  .plan-ring {
+    animation: none;
+  }
+}
