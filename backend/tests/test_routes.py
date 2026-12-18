@@ -45,7 +45,7 @@ def test_every_served_method_is_routed(make_services: Callable[..., Services]) -
     for r in app.routes:
         if not isinstance(r, APIRoute) or not r.path.startswith("/api/"):
             continue
-        for method in r.methods - {"HEAD", "OPTIONS"}:
+        for method in (r.methods or set()) - {"HEAD", "OPTIONS"}:
             if r.path.startswith("/api/watch") and method == "DELETE":
                 continue  # v1 watch: routed only when infra deploys it (watchEnabled), tested in infra
             if not any(m == method and _matches(p, r.path) for m, p in routes):
