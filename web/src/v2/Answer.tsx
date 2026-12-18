@@ -10,7 +10,8 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
 import { RouteFog } from "./RouteFog";
-import { AIRPORT_CITY, Tag, boardName, clock, clockText, dayText, minutesText, placeName, rangeText } from "./ui";
+import { headlineAndMove } from "./journey";
+import { AIRPORT_CITY, Tag, boardName, placeLabel, clock, clockText, dayText, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
 const TEMP_MAX_AGE = 3 * 3600_000;
@@ -49,8 +50,9 @@ export function AnswerScreen({
   const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
 
   const now = recorded ? Date.parse(a.generatedAt) : Date.now();
-  const state = !lh ? "unknown" : now > Date.parse(lh.range.latest) ? "late" : now >= Date.parse(lh.range.earliest) ? "now" : "wait";
-  const leave = lh ? clock(lh.range.likely, lang) : null;
+  const { headline, move } = headlineAndMove(a, now);
+  const state = headline.state;
+  const leave = headline.state === "wait" ? clock(headline.at, lang) : null;
 
   return (
     <main id="main" className="v2-answer" tabIndex={-1}>
@@ -116,7 +118,7 @@ export function AnswerScreen({
         <h2 id="move-h" className="kicker">
           {t("doThis")}
         </h2>
-        <MoveBlock m={a.recommendedMove} t={t} lang={lang} big />
+        <MoveBlock m={move} t={t} lang={lang} big />
         {a.otherMoves.length > 0 && (
           <details className="options">
             <summary>
@@ -167,7 +169,7 @@ export function AnswerScreen({
                 {hs.map((h) => (
                   <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} />
                 ))}
-                <StepRow l={l} est={est} t={t} lang={lang} />
+                <StepRow l={l} est={est} t={t} lang={lang} legs={legs} />
               </Fragment>
             );
           })}
@@ -210,7 +212,7 @@ function handoverPlace(h: Handover, legs: JourneyLeg[], lang: Lang): string {
   const from = legs.find((l) => l.id === h.fromLegId);
   const to = legs.find((l) => l.id === h.toLegId);
   if (to && (to.kind === "train" || to.kind === "flight")) return placeName(to, "from", lang);
-  if (to?.kind === "appointment") return to.place;
+  if (to?.kind === "appointment") return placeLabel(to.place, legs, lang);
   return from && (from.kind === "train" || from.kind === "flight") ? placeName(from, "to", lang) : "";
 }
 
@@ -316,7 +318,7 @@ function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: Jo
   );
 }
 
-function StepRow({ l, est, t, lang }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang }) {
+function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang; legs: JourneyLeg[] }) {
   if (l.kind === "ground")
     return (
       <li className="ln ln-ground">
@@ -336,7 +338,7 @@ function StepRow({ l, est, t, lang }: { l: JourneyLeg; est?: LegEstimate; t: T; 
     return (
       <li className="ln ln-appt">
         <span className="ln-dot" aria-hidden="true" />
-        <p className="ln-title">{t("stepAppointment", { place: l.place, time: clockText(l.by, lang) })}</p>
+        <p className="ln-title">{t("stepAppointment", { place: placeLabel(l.place, legs, lang), time: clockText(l.by, lang) })}</p>
       </li>
     );
   return (

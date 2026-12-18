@@ -27,6 +27,15 @@ const ICAO_CITY: Record<string, string> = {
   VOHS: "Hyderabad",
 };
 
+/** The product's area: North and East India, where winter fog stops trains and flights. Others are listed apart. */
+const AREA = new Set(["VIDP", "VILK", "VIAR", "VEPT", "VEGY", "VIJP", "VEBN", "VECC", "VERC", "VICG", "VIAG", "VIKA"]);
+
+/** The plain verdict, from the API's skill: a sentence means too few mornings; a number is judged by its range. */
+export function verdictOf(s: FogTrackSummary): "better" | "notShown" | "tooFew" {
+  if (typeof s.skill === "string") return "tooFew";
+  return s.skill.vsClimatologyCi95[0] > 0 ? "better" : "notShown";
+}
+
 const OUT = {
   hit: "fog forecast, fog seen",
   miss: "fog not forecast, fog seen (miss)",
@@ -49,8 +58,10 @@ export function FogRecordSection() {
     rec && rec !== "none"
       ? Object.entries(rec.byAirport)
           .filter(([icao, v]) => rec.modelAirports.includes(icao) || v.summary.fogMornings > 0)
-          .sort(([a], [b]) => city(a).localeCompare(city(b)))
+          .sort(([a], [b]) => (ICAO_CITY[a] ?? a).localeCompare(ICAO_CITY[b] ?? b))
       : [];
+  const inArea = rows.filter(([icao]) => AREA.has(icao));
+  const elsewhere = rows.filter(([icao]) => !AREA.has(icao));
 
   return (
     <>
@@ -84,28 +95,46 @@ export function FogRecordSection() {
             <p>
               {t("recFogLead")} <Tag label="history" />
             </p>
-            <ul className="fogrec">
-              {rows.map(([icao, v]) => (
-                <li key={icao} className="fogrec-row">
-                  <p className="fogrec-city">
-                    {city(icao)} <span className="fogrec-method">{v.summary.productMethod === "model" ? t("recByModel") : t("recByHistory")}</span>
-                  </p>
-                  <p>{t("recMornings", { fog: v.summary.fogMornings, all: v.summary.morningsScored })}</p>
-                  {v.summary.fogMornings > 0 && (
-                    <p>
-                      {t("recCaught", { hit: v.summary.outcomes[OUT.hit] ?? 0, fog: v.summary.fogMornings })}
-                      {(v.summary.outcomes[OUT.miss] ?? 0) > 0 && <span className="rec-missword"> {t("recMissed", { n: v.summary.outcomes[OUT.miss] })}</span>}
-                      {(v.summary.outcomes[OUT.falseAlarm] ?? 0) > 0 && <> {t("recFalse", { n: v.summary.outcomes[OUT.falseAlarm] })}</>}
-                    </p>
-                  )}
-                  <Skill s={v.summary} />
-                </li>
-              ))}
-            </ul>
+            <h3 className="fogrec-group">{t("recArea")}</h3>
+            <Cards rows={inArea} city={city} />
+            {elsewhere.length > 0 && (
+              <>
+                <h3 className="fogrec-group">{t("recOther")}</h3>
+                <Cards rows={elsewhere} city={city} />
+              </>
+            )}
           </>
         )}
       </section>
     </>
+  );
+}
+
+function Cards({ rows, city }: { rows: [string, FogTrackRecord["byAirport"][string]][]; city: (icao: string) => string }) {
+  const t = usePageT(v2Strings);
+  return (
+    <ul className="fogrec">
+      {rows.map(([icao, v]) => {
+        const verdict = verdictOf(v.summary);
+        const miss = v.summary.outcomes[OUT.miss] ?? 0;
+        const fa = v.summary.outcomes[OUT.falseAlarm] ?? 0;
+        return (
+          <li key={icao} className={`fogrec-row fogrec-${verdict}`}>
+            <p className="fogrec-city">
+              {city(icao)} <span className="fogrec-method">{v.summary.productMethod === "model" ? t("recByModel") : t("recByHistory")}</span>
+            </p>
+            <p className="fogrec-verdict">{verdict === "better" ? t("recVBetter") : verdict === "notShown" ? t("recVNotShown") : t("recVTooFew")}</p>
+            <p className="fogrec-counts">
+              {t("recMornings", { fog: v.summary.fogMornings, all: v.summary.morningsScored })}
+              {v.summary.fogMornings > 0 && <> {t("recCaught", { hit: v.summary.outcomes[OUT.hit] ?? 0, fog: v.summary.fogMornings })}</>}
+              {miss > 0 && <span className="rec-missword"> {t("recMissed", { n: miss })}</span>}
+              {fa > 0 && <> {t("recFalse", { n: fa })}</>}
+            </p>
+            {verdict !== "tooFew" && <Skill s={v.summary} />}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

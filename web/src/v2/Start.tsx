@@ -11,7 +11,7 @@ import { Lamps } from "../components/Lamps";
 import { vis } from "../lib/answer";
 import { TonightStrip, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
-import { clockText, dayText, placeName } from "./ui";
+import { clockText, dayText, placeLabel, placeName } from "./ui";
 
 export interface StartInput {
   legs: JourneyLeg[];
@@ -117,6 +117,7 @@ export function Start({
   const missing = (r?.missing ?? []).filter((m) => m.fields.some((f) => !filled(steps.find((s) => s.id === m.legId), f)));
   const lowConfidence = (r?.fields ?? []).some((f) => f.confidence === "low");
   const discardedCount = (r?.discarded ?? []).reduce((n, d) => n + d.count, 0);
+  const hasAppointment = steps.some((s) => s.kind === "appointment");
   const travel = steps.filter((s) => s.kind === "train" || s.kind === "flight");
   const ready = travel.length > 0 && missing.length === 0;
 
@@ -272,7 +273,7 @@ export function Start({
                       {s.kind === "train" ? <TrainIcon /> : s.kind === "flight" ? <PlaneIcon /> : <RoadIcon />}
                     </span>
                     <div className="chip-text">
-                      <span className="chip-title">{stepTitle(s, t, lang)}</span>
+                      <span className="chip-title">{stepTitle(s, t, lang, steps)}</span>
                       {(s.kind === "train" || s.kind === "flight") && (
                         <span className="chip-sub">
                           {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
@@ -295,7 +296,12 @@ export function Start({
                         </span>
                       )}
                     </div>
-                    <button type="button" className="chip-edit" aria-expanded={editing === s.id} onClick={() => setEditing(editing === s.id ? null : s.id)}>
+                    <button
+                      type="button"
+                      className="chip-edit"
+                      aria-label={`${editing === s.id ? t("editDone") : t("edit")}: ${stepTitle(s, t, lang, steps)}`}
+                      aria-expanded={editing === s.id}
+                      onClick={() => setEditing(editing === s.id ? null : s.id)}>
                       {editing === s.id ? t("editDone") : t("edit")}
                     </button>
                   </div>
@@ -323,6 +329,7 @@ export function Start({
 
       {r && travel.length > 0 && (
         <section className="start-extra">
+          {!hasAppointment && (
           <div className="must-be">
             <label htmlFor={`${ids}-place`}>{t("mustBe")}</label>
             <div className="must-row">
@@ -333,6 +340,7 @@ export function Start({
               <input id={`${ids}-by`} className="field-in time" type="time" value={mustBy} onChange={(e) => setMustBy(e.target.value)} />
             </div>
           </div>
+          )}
           <div className="home-min">
             <span id={`${ids}-hm`}>{t("homeMinutes")}</span>
             <div className="stepper" role="group" aria-labelledby={`${ids}-hm`}>
@@ -356,7 +364,7 @@ export function Start({
             type="button"
             className="board"
             disabled={!ready}
-            onClick={() => onGo({ legs: steps, homeMinutes: homeMin, mustBe: mustPlace && mustBy ? { place: mustPlace, by: mustBy } : null, sample })}
+            onClick={() => onGo({ legs: steps, homeMinutes: homeMin, mustBe: !hasAppointment && mustPlace && mustBy ? { place: mustPlace, by: mustBy } : null, sample })}
           >
             <span className="label">{ready ? t("go") : t("goMissing")}</span>
           </button>
@@ -385,16 +393,34 @@ function filled(s: JourneyLeg | undefined, f: string): boolean {
   return v !== undefined && v !== null && v !== "";
 }
 
-function stepTitle(s: JourneyLeg, t: ReturnType<typeof usePageT<typeof v2Strings.en>>, lang: "en" | "hi"): string {
+function stepTitle(s: JourneyLeg, t: ReturnType<typeof usePageT<typeof v2Strings.en>>, lang: "en" | "hi", legs: JourneyLeg[]): string {
   if (s.kind === "train") return t("stepTrain", { number: s.number || "?" });
   if (s.kind === "flight") return t("stepFlight", { number: s.number || "?" });
   if (s.kind === "ground") return t("stepGround", { min: s.minutes, place: place(s.note, lang) });
-  return t("stepAppointment", { place: s.place, time: clockText(s.by, lang) });
+  return t("stepAppointment", { place: placeLabel(s.place, legs, lang), time: clockText(s.by, lang) });
 }
 
 function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: (p: Partial<JourneyLeg>) => void; onRemove: () => void }) {
   const t = usePageT(v2Strings);
   const id = useId();
+  if (step.kind === "appointment")
+    return (
+      <div className="step-edit">
+        <label htmlFor={`${id}-p`}>{t("mustBe")}</label>
+        <input id={`${id}-p`} className="field-in" value={step.place} onChange={(e) => onChange({ place: e.target.value })} />
+        <label htmlFor={`${id}-b`}>{t("by")}</label>
+        <input
+          id={`${id}-b`}
+          className="field-in time"
+          type="time"
+          value={step.by.slice(11, 16)}
+          onChange={(e) => e.target.value && onChange({ by: `${step.by.slice(0, 10)}T${e.target.value}:00+05:30` })}
+        />
+        <button type="button" className="textbtn remove" onClick={onRemove}>
+          {t("remove")}
+        </button>
+      </div>
+    );
   if (step.kind !== "train" && step.kind !== "flight") return null;
   const timeOf = (iso?: string) => (iso ? iso.slice(11, 16) : "");
   const date = step.date || new Date(Date.now() + 5.5 * 3600_000 + 86_400_000).toISOString().slice(0, 10);

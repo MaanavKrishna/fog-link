@@ -128,7 +128,7 @@ export function V2Home({ now }: { now: number }) {
           sampleMode === "read" && !trip
             ? { r: samplePartial(now), sample: true }
             : trip && editing
-            ? { r: { legs: trip.legs.filter((l) => l.kind !== "appointment"), fields: [], missing: [], discarded: [], notes: [], input: "text", sources: [] }, sample: trip.sample, homeMinutes: trip.homeMinutes, mustBe: trip.mustBe }
+            ? { r: { legs: trip.legs, fields: [], missing: [], discarded: [], notes: [], input: "text", sources: [] }, sample: trip.sample, homeMinutes: trip.homeMinutes, mustBe: trip.mustBe }
             : undefined
         }
         onSample={() => sampleParse(now)}

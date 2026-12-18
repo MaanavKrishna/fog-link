@@ -92,3 +92,16 @@ export function dayText(iso: string, lang: Lang): string {
 export function boardName(name: string): string {
   return name.length > 12 ? name.split(/\s+/)[0] : name;
 }
+
+/**
+ * A place as people say it: a station or airport code becomes the name the trip already gives it ("LKO" becomes
+ * "Lucknow"), or the airport's city; free text ("Exam centre, Lucknow") stays as written.
+ */
+export function placeLabel(p: string, legs: JourneyLeg[], lang: Lang): string {
+  for (const l of legs) {
+    if (l.kind !== "train" && l.kind !== "flight") continue;
+    if (l.to === p) return placeName(l, "to", lang);
+    if (l.from === p) return placeName(l, "from", lang);
+  }
+  return place(AIRPORT_CITY[p] ?? p, lang);
+}

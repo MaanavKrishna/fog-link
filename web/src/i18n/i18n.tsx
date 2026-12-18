@@ -77,5 +77,12 @@ const HI_PLACES: Record<string, string> = {
 /** Place name in the active language when a Hindi name is known; otherwise as given. */
 export function place(name: string | undefined, lang: Lang): string {
   if (!name) return "";
-  return lang === "hi" && Object.hasOwn(HI_PLACES, name) ? HI_PLACES[name] : name;
+  if (lang !== "hi") return name;
+  if (Object.hasOwn(HI_PLACES, name)) return HI_PLACES[name];
+  // "Moradabad Junction": the town's Hindi name with the station word after it.
+  const m = /^(.+?)\s+(Junction|Jn\.?|Central|Cantt\.?|City)$/.exec(name);
+  if (m && Object.hasOwn(HI_PLACES, m[1])) return `${HI_PLACES[m[1]]} ${HI_SUFFIX[m[2].replace(".", "")]}`;
+  return name;
 }
+
+const HI_SUFFIX: Record<string, string> = { Junction: "जंक्शन", Jn: "जं.", Central: "सेंट्रल", Cantt: "कैंट", City: "सिटी" };

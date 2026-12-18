@@ -15,7 +15,8 @@ export function StationTonight({ now }: { now: number }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<StationHit[]>([]);
   const [searchDown, setSearchDown] = useState(false);
-  const [code, setCode] = useState<string | null>(() => new URLSearchParams(location.search).get("code"));
+  // Before a search the page shows the recorded Lucknow board, labelled, so it explains itself.
+  const [code, setCode] = useState<string | null>(() => new URLSearchParams(location.search).get("code") ?? "recorded");
   const [board, setBoard] = useState<{ s: "idle" } | { s: "loading" } | { s: "ok"; b: StationBoard } | { s: "error" }>({ s: "idle" });
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function StationTonight({ now }: { now: number }) {
 
   useEffect(() => {
     if (!code) return;
-    history.replaceState(null, "", `/station?code=${encodeURIComponent(code)}`);
+    if (code !== "recorded") history.replaceState(null, "", `/station?code=${encodeURIComponent(code)}`);
     if (code === "sample") return setBoard({ s: "ok", b: sampleBoard(now) });
     if (code === "recorded") return setBoard({ s: "ok", b: recordedBoard as StationBoard });
     let live = true;
