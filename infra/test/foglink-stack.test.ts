@@ -40,7 +40,7 @@ test("HTTP API default stage is throttled and CORS has no wildcard", () => {
   const t = synth();
   t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
     StageName: "$default",
-    DefaultRouteSettings: { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 20 },
+    DefaultRouteSettings: { ThrottlingRateLimit: 25, ThrottlingBurstLimit: 50 },
   });
   t.hasResourceProperties("AWS::ApiGatewayV2::Api", {
     CorsConfiguration: { AllowOrigins: ["https://web.example.test"] },

@@ -17,7 +17,7 @@ and CDK documentation and has not been run against an account yet. See "Not veri
 
 | Resource | Settings | Why |
 |---|---|---|
-| HTTP API (API Gateway v2) | Route `GET, POST /api/{proxy+}` to the API function; `$default` stage throttled to 10 requests/s, burst 20; CORS from `corsOrigins` (no wildcard, methods GET and POST, header `content-type`) | See "Limits" |
+| HTTP API (API Gateway v2) | Route `GET, POST /api/{proxy+}` to the API function; `$default` stage throttled to 25 requests/s, burst 50; CORS from `corsOrigins` (no wildcard, methods GET and POST, header `content-type`) | See "Limits" |
 | API function | `foglink.api.lambda_handler.handler`, Python 3.12, arm64, 512 MB, 25 s | One outside call can take up to 12 s (the backend's HTTP timeout) and a live trip assessment takes about 8 s; 25 s leaves room and stays under the HTTP API's 30 s integration limit |
 | Weather job | `foglink.jobs.weather_handler`, 256 MB, 60 s, every 5 minutes | Two outside calls at most (reports and forecasts for the whole airport set); the backend caches them 5 minutes |
 | Pulse job | `foglink.jobs.pulse_handler`, 256 MB, 30 s, every minute | One adsb.fi snapshot per airport; adsb.fi allows 1 request/s and the backend polls each airport at most once a minute |
@@ -320,9 +320,10 @@ deleted with the group. Delete the two keys: `aws ssm delete-parameter --name /f
 
 ## Limits
 
-- **Throttle: 10 requests/s, burst 20, for the whole stage.** One page load makes a handful of API calls, so a few
-  people using the demo at once stay well under it, while a stuck client or a scraper gets HTTP 429 instead of a
-  Lambda bill. It is not what protects the paid quotas: the backend stops calling RailRadar at 450 of its
+- **Throttle: 25 requests/s, burst 50, for the whole stage.** The backend allows one client (an IPv4 address or an
+  IPv6 /64) at most 300 requests a minute across all routes (5/s; see `backend/README.md` for the per-route groups),
+  so it takes at least five clients at full speed to fill the stage, while a stuck client or a scraper gets HTTP 429
+  instead of a Lambda bill. It is not what protects the paid quotas: the backend stops calling RailRadar at 450 of its
   500 calls/month and AeroDataBox at 400 units/month, caches both, and counts both in the table. HTTP APIs cannot
   throttle per client (that would need a REST API with usage plans, or WAF, which HTTP APIs do not support).
 - **Budget counters live in the table.** `cdk destroy` and a new deploy start the month's counts at zero, while
@@ -362,8 +363,8 @@ enabled, is billed per token and is the item most likely to grow. The budget ema
 
 ## Known limits
 
-- The HTTP API throttle (10 requests/s, burst 20) is shared by every caller. The backend's per-client limits answer
-  over-limit callers quickly, but one caller could still fill the shared stage throttle. HTTP APIs cannot take an
+- The HTTP API throttle (25 requests/s, burst 50) is shared by every caller. One client is held to 5/s by the
+  backend, but five or more addresses acting together could still fill the shared stage throttle. HTTP APIs cannot take an
   AWS WAF; for a public launch, put CloudFront with a WAF rate-based rule in front, or move to a REST API with usage
   plans.
 - Reserved concurrency is not set: new accounts often have a total of 10, and reserving from it can fail the deploy.

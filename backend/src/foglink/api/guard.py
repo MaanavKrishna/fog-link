@@ -25,20 +25,37 @@ ASGIApp = Callable[[Scope, Receive, Send], Awaitable[None]]
 
 MAX_BODY_BYTES = 64 * 1024
 MAX_EXPLAIN_BODY_BYTES = 512 * 1024  # an assessment echoed back for /explain is larger
-# Requests per client per minute. "spend" endpoints can reach a paid or capped outside source.
-LIMITS = {"spend": 20, "read": 120, "preview": 300}
+# Requests per client per minute, by route group. A client is one IPv4 address or one IPv6 /64 (see client_key).
+# - read: static data plus cached airport weather (aviationweather.gov is free, cached 5 minutes per airport, and kept
+#   warm by the weather job; the pulse polls adsb.fi at most once a minute per tracked airport whatever the traffic).
+#   Sized for one person dragging the delay slider and flipping day, route and language quickly, with headroom.
+# - assess: can call RailRadar or AeroDataBox. Their quotas are protected by the cache and the monthly, daily and
+#   per-client daily budgets in the adapters; this cap only bounds the Lambda work of a fast slider.
+# - text: can call the text model (also capped per client per day). Called on demand, not on every change.
+# - watch: creates schedules and sends email.
+# - preview: the web server's link previews, many visitors behind one address (see PREVIEW_HEADER).
+LIMITS = {"read": 240, "assess": 120, "text": 20, "watch": 20, "preview": 300}
+# All groups together, per client per minute (not for previews): one visitor can use at most this share of the
+# stage-wide API Gateway throttle (infra API_THROTTLE, 25 requests/s), so one visitor cannot lock out everyone else.
+CLIENT_TOTAL_PER_MINUTE = 300
 # The web server's link previews (server-side, many visitors behind one address) send this header with a secret from
 # its own configuration; they get their own, larger per-minute bucket. Daily allowances still apply to them.
 PREVIEW_HEADER = b"x-foglink-preview"
-SPEND_PATHS = {
-    "/api/lookup",
-    "/api/trip/assess",
-    "/api/ticket/parse",
-    "/api/explain",
-    "/api/pulse",
-    "/api/plan",
-    "/api/fog",
-}
+ASSESS_PATHS = {"/api/trip/assess"}
+TEXT_PATHS = {"/api/ticket/parse", "/api/explain"}
+
+
+def route_group(path: str) -> str:
+    """The rate-limit group of a request path (previews are decided by header, not path)."""
+    if path in ASSESS_PATHS:
+        return "assess"
+    if path in TEXT_PATHS:
+        return "text"
+    if path == "/api/watch" or path.startswith("/api/watch/"):
+        return "watch"
+    return "read"
+
+
 CSP = b"content-security-policy"
 DOCS_PATHS = {"/api/docs", "/api/docs/oauth2-redirect"}  # the docs page loads its script from a CDN
 SECURITY_HEADERS = [
@@ -82,9 +99,14 @@ class RateLimiter:
         return hashlib.sha256(f"{self._salt(day)}:{client_key(address)}".encode()).hexdigest()[:20]
 
     def allow(self, who: str, bucket: str) -> bool:
-        """Count this request; False when the client is over its limit for the current minute."""
-        count = self._store.incr("rate", f"{bucket}:{who}:{self._clock():%Y%m%d%H%M}", 1, ttl_seconds=120)
-        return count <= LIMITS[bucket]
+        """Count this request; False when the client is over its group's limit, or over its total across groups,
+        for the current minute."""
+        minute = f"{self._clock():%Y%m%d%H%M}"
+        count = self._store.incr("rate", f"{bucket}:{who}:{minute}", 1, ttl_seconds=120)
+        if bucket == "preview":
+            return count <= LIMITS[bucket]
+        total = self._store.incr("rate", f"all:{who}:{minute}", 1, ttl_seconds=120)
+        return count <= LIMITS[bucket] and total <= CLIENT_TOTAL_PER_MINUTE
 
 
 async def _reply(send: Send, status: int, body: bytes, extra: list[tuple[bytes, bytes]] | None = None) -> None:
@@ -122,8 +144,7 @@ class GuardMiddleware:
         if limiter is not None and scope.get("method") != "OPTIONS":
             who = limiter.client_id(str((scope.get("client") or ("unknown", 0))[0]))
             scope.setdefault("state", {})["client"] = who  # read by the app for per-client allowances
-            spends = path in SPEND_PATHS or path.startswith("/api/watch")
-            bucket = "preview" if self._is_preview(scope) else "spend" if spends else "read"
+            bucket = "preview" if self._is_preview(scope) else route_group(path)
             if not limiter.allow(who, bucket):
                 body = b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
                 await _reply(send, 429, body, [(b"retry-after", b"60")])

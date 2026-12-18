@@ -194,9 +194,21 @@ its 500, 6 lookups per client per day; AeroDataBox 40 units/day and 400/month, 6
 model 200 calls/day, 2,000/month, 20 per client per day. Counters are increased before the call, so concurrent
 instances cannot overshoot, and when an allowance is used up the app answers with schedule data and says so. A
 caller can still vary the train number or date to reach a new cache entry, which is why the per-client share exists.
-Per client, the endpoints that can reach a capped source allow 20 requests a minute and the rest 120, counted under a
-salted, daily-rotated hash of the address (an IPv6 /64 counts as one client). API Gateway adds a stage-wide throttle
-on AWS.
+Per client and minute, by route group (`api/guard.py`), counted under a salted, daily-rotated hash of the address
+(one IPv4 address or one IPv6 /64 is one client; never a global count, so one visitor over a limit does not affect
+anyone else):
+
+| Group | Routes | Per minute |
+|---|---|---|
+| read | everything not below: plan, fog, lookup, pulse, airports, examples, rules, sources, health, climatology | 240 |
+| assess | `POST /api/trip/assess` (can reach RailRadar or AeroDataBox; their quotas are also held by cache and budgets) | 120 |
+| text | `POST /api/ticket/parse`, `POST /api/explain` (text model) | 20 |
+| watch | `/api/watch` and below | 20 |
+| all groups together | | 300 |
+| preview | link previews with the server's secret header; no total | 300 |
+
+Plan, fog and lookup are reads: static data plus airport weather cached 5 minutes per airport. The 300 total is
+5 requests/s, a fifth of the stage-wide API Gateway throttle (25/s, burst 50) on AWS.
 
 **Text model.** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data. Only lines with journey facts (times,
 dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced

@@ -2,9 +2,11 @@
 
 import json
 import logging
+import re
 import sqlite3
 from collections.abc import Callable
-from datetime import date
+from datetime import date, timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,7 +19,7 @@ from foglink.adapters.http import Budget, SourceUnavailable
 from foglink.adapters.ticket import parse_ticket, parse_ticket_with_model
 from foglink.api import app as app_module
 from foglink.api.app import create_app
-from foglink.api.guard import LIMITS, MAX_BODY_BYTES
+from foglink.api.guard import CLIENT_TOTAL_PER_MINUTE, LIMITS, MAX_BODY_BYTES, RateLimiter, route_group
 from foglink.engine.contract import Leg, TripAssessment
 from foglink.engine.decode import from_json
 from foglink.service import BudgetedTextModel, Services
@@ -112,13 +114,95 @@ def test_oversized_bodies_are_refused_before_parsing(client: TestClient) -> None
 # ---------- quota and abuse ----------
 
 
-def test_spend_endpoints_are_rate_limited_per_client(client: TestClient) -> None:
-    codes = [client.get("/api/pulse?airport=DEL").status_code for _ in range(LIMITS["spend"] + 1)]
-    assert codes[:-1] == [200] * LIMITS["spend"]
+def test_text_routes_are_rate_limited_per_client(client: TestClient) -> None:
+    codes = [post(client, "/api/ticket/parse", {"text": "x"}).status_code for _ in range(LIMITS["text"] + 1)]
+    assert 429 not in codes[:-1]
     assert codes[-1] == 429
-    r = client.get("/api/pulse?airport=DEL")
+    r = post(client, "/api/explain", {"text": "x"})
+    assert r.status_code == 429  # same group
     assert r.headers["retry-after"] == "60" and r.json()["error"] == "rate-limited"
-    assert client.get("/api/health").status_code == 200  # cheap reads have their own, larger allowance
+    assert client.get("/api/health").status_code == 200  # other groups have their own allowance
+    assert client.get("/api/plan?from=DEL&to=LKO&date=2026-12-19").status_code != 429
+
+
+def test_route_groups() -> None:
+    assert {p: route_group(p) for p in ["/api/plan", "/api/fog", "/api/lookup", "/api/pulse", "/api/health"]} == {
+        "/api/plan": "read",
+        "/api/fog": "read",
+        "/api/lookup": "read",
+        "/api/pulse": "read",
+        "/api/health": "read",
+    }
+    assert route_group("/api/trip/assess") == "assess"
+    assert route_group("/api/ticket/parse") == route_group("/api/explain") == "text"
+    assert route_group("/api/watch") == route_group("/api/watch/abc/confirm") == "watch"
+    assert route_group("/api/watchtower") == "read"
+    assert LIMITS == {"read": 240, "assess": 120, "text": 20, "watch": 20, "preview": 300}
+    assert CLIENT_TOTAL_PER_MINUTE == 300
+
+
+def test_fast_demo_session_is_never_limited(client: TestClient) -> None:
+    """One person using every screen quickly for a minute: day and route switches, language flips and a delay slider
+    dragged through many positions, with no debounce at all. Well under every limit."""
+    codes = []
+    for i in range(60):  # 60 plan reads: day, route and language changes
+        day = (RECORDED_AT.date() + timedelta(days=1 + i % 3)).isoformat()
+        route = ["from=DEL&to=LKO", "from=DEL&to=JAI", "from=LKO&to=DEL"][i % 3]
+        codes.append(client.get(f"/api/plan?{route}&date={day}&lang={'en' if i % 2 else 'hi'}").status_code)
+    for _ in range(20):  # fog, airports, examples, rules
+        codes += [client.get(p).status_code for p in ("/api/fog?airports=DEL,LKO", "/api/airports", "/api/rules")]
+    for minutes in range(0, 300, 5):  # 60 slider positions, each an assessment
+        body = {**TRIP, "assumeDelayMinutes": {TRIP["legs"][0]["id"]: minutes}}
+        codes.append(post(client, "/api/trip/assess", body).status_code)
+    assert len(codes) == 180
+    assert set(codes) == {200}
+
+
+def _limiter(tmp_path: Any) -> RateLimiter:
+    return RateLimiter(SqliteStore(tmp_path / "rate.db"), lambda: RECORDED_AT)
+
+
+def test_group_limits_are_exact(tmp_path: Any) -> None:
+    for group in ("read", "assess", "text", "watch", "preview"):
+        limiter = _limiter(tmp_path / group)
+        allowed = [limiter.allow("visitor", group) for _ in range(LIMITS[group] + 1)]
+        assert allowed[:-1] == [True] * LIMITS[group] and allowed[-1] is False, group
+
+
+def test_client_total_caps_all_groups_together(tmp_path: Any) -> None:
+    limiter = _limiter(tmp_path)
+    assert all(limiter.allow("v", "read") for _ in range(LIMITS["read"]))
+    room = CLIENT_TOTAL_PER_MINUTE - LIMITS["read"]
+    assert all(limiter.allow("v", "assess") for _ in range(room))
+    assert not limiter.allow("v", "assess")  # under the assess limit, but over the client total
+    assert not limiter.allow("v", "text")
+
+
+def test_one_visitor_over_limit_does_not_affect_another(tmp_path: Any) -> None:
+    limiter = _limiter(tmp_path)
+    for _ in range(CLIENT_TOTAL_PER_MINUTE + 50):
+        limiter.allow("abuser", "read")
+    assert not limiter.allow("abuser", "read")
+    assert limiter.allow("someone-else", "read") and limiter.allow("someone-else", "assess")
+
+
+def test_limits_reset_each_minute(tmp_path: Any) -> None:
+    now = [RECORDED_AT]
+    limiter = RateLimiter(SqliteStore(tmp_path / "rate.db"), lambda: now[0])
+    for _ in range(LIMITS["text"]):
+        limiter.allow("v", "text")
+    assert not limiter.allow("v", "text")
+    now[0] = RECORDED_AT + timedelta(minutes=1)
+    assert limiter.allow("v", "text")
+
+
+def test_one_visitor_stays_under_the_stage_throttle() -> None:
+    """The per-client total, per second, is well under the API Gateway stage rate (infra API_THROTTLE)."""
+    text = (Path(__file__).resolve().parents[2] / "infra" / "lib" / "foglink-stack.ts").read_text()
+    m = re.search(r"API_THROTTLE = \{ rateLimit: (\d+), burstLimit: (\d+) \}", text)
+    assert m, "API_THROTTLE not found"
+    rate = int(m.group(1))
+    assert rate / 4 >= CLIENT_TOTAL_PER_MINUTE / 60  # at least four visitors at full speed to fill the stage
 
 
 def test_rate_limit_keys_hold_no_address(make_services: Callable[..., Services], tmp_path: Any) -> None:
@@ -365,9 +449,9 @@ def test_crafted_years_and_upstream_garbage_do_not_crash(make_services: Callable
 
 def test_rate_limited_answers_carry_cors(client: TestClient) -> None:
     origin = {"Origin": "http://localhost:5173"}
-    for _ in range(LIMITS["spend"]):
-        client.get("/api/pulse?airport=DEL", headers=origin)
-    r = client.get("/api/pulse?airport=DEL", headers=origin)
+    for _ in range(LIMITS["text"]):
+        client.post("/api/ticket/parse", json={"text": "x"}, headers=origin)
+    r = client.post("/api/ticket/parse", json={"text": "x"}, headers=origin)
     assert r.status_code == 429 and r.headers["access-control-allow-origin"] == "http://localhost:5173"
 
 
@@ -388,10 +472,10 @@ def test_preview_header_gets_its_own_bucket(
     services = make_services()
     client = TestClient(create_app(lambda: services))
     good = {"x-foglink-preview": "s3cret-from-server-config"}
-    codes = [client.get("/api/pulse?airport=DEL", headers=good).status_code for _ in range(limits["spend"] + 5)]
+    codes = [client.get("/api/pulse?airport=DEL", headers=good).status_code for _ in range(limits["read"] + 5)]
     assert codes.count(429) == 0
     wrong = {"x-foglink-preview": "guess"}
-    codes = [client.get("/api/pulse?airport=DEL", headers=wrong).status_code for _ in range(limits["spend"] + 1)]
+    codes = [client.get("/api/pulse?airport=DEL", headers=wrong).status_code for _ in range(limits["read"] + 1)]
     assert codes[-1] == 429  # a wrong secret is an ordinary client
 
 

@@ -43,7 +43,7 @@ export interface FogLinkConfig {
 }
 
 /** HTTP API default-route throttle. See README "Limits" for why these numbers. */
-export const API_THROTTLE = { rateLimit: 10, burstLimit: 20 };
+export const API_THROTTLE = { rateLimit: 25, burstLimit: 50 };
 
 export class FogLinkStack extends Stack {
   constructor(scope: Construct, id: string, config: FogLinkConfig, props?: StackProps) {
