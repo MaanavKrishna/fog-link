@@ -52,7 +52,14 @@ class MediaError(Exception):
 
 
 def _client(name: str, region: str | None) -> Any:
-    boto3 = importlib.import_module("boto3")
+    try:
+        boto3 = importlib.import_module("boto3")
+    except ModuleNotFoundError as e:
+        # boto3 ships with the AWS Lambda Python runtime; a local run needs `uv run --with boto3` and AWS credentials.
+        raise MediaError(
+            f"{name} needs the AWS SDK for Python (boto3), which is not installed in this local environment; "
+            "on AWS Lambda it is part of the Python runtime"
+        ) from e
     return boto3.client(name, region_name=region) if region else boto3.client(name)
 
 
@@ -81,8 +88,9 @@ class Media:
             raise MediaError("upload a JPEG, PNG or PDF")
         if not body or len(body) > MAX_UPLOAD_BYTES:
             raise MediaError("file must be 1 byte to 4 MB")
+        textract = self._c("textract")  # outside the try: a missing SDK says so plainly
         try:
-            response = self._c("textract").detect_document_text(Document={"Bytes": body})
+            response = textract.detect_document_text(Document={"Bytes": body})
         except Exception as e:  # botocore errors carry no personal data; report the code only
             raise MediaError(f"Textract could not read the file ({_code(e)})") from e
         lines = [b.get("Text", "") for b in response.get("Blocks", []) if b.get("BlockType") == "LINE"]
@@ -98,11 +106,12 @@ class Media:
             raise MediaError("send webm, ogg, mp4, wav, mp3 or flac audio")
         if not body or len(body) > MAX_UPLOAD_BYTES:
             raise MediaError("audio must be 1 byte to 4 MB")
+        s3, transcribe = self._c("s3"), self._c("transcribe")
         job = JOB_PREFIX + secrets.token_hex(12)
         key = f"voice/in/{job}.{fmt}"
         try:
-            self._c("s3").put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
-            self._c("transcribe").start_transcription_job(
+            s3.put_object(Bucket=self.bucket, Key=key, Body=body, ContentType=content_type)
+            transcribe.start_transcription_job(
                 TranscriptionJobName=job,
                 Media={"MediaFileUri": f"s3://{self.bucket}/{key}"},
                 MediaFormat=fmt,
@@ -160,8 +169,9 @@ class Media:
         cached = self._read_cache(key)
         if cached is not None:
             return cached
+        polly = self._c("polly")
         try:
-            response = self._c("polly").synthesize_speech(
+            response = polly.synthesize_speech(
                 Engine="neural", VoiceId=VOICE, LanguageCode=LANGUAGES[lang], OutputFormat="mp3", Text=text
             )
             audio: bytes = response["AudioStream"].read()

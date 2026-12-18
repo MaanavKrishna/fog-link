@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import itertools
 import json
+import re
 from datetime import date
 
 import pytest
 
 from foglink.engine.contract import Airport, SourceRef, Station, to_json
 from foglink.v2.model import AppointmentLegInput, FlightLegInput, GroundLegInput, ParseResult, TrainLegInput
-from foglink.v2.parse import parse_text, scrub
+from foglink.v2.parse import NOTES, parse_text, scrub
 
 TODAY = date(2026, 12, 19)  # a Saturday
 
@@ -465,11 +467,73 @@ def test_privacy_nothing_personal_in_the_result() -> None:
             "then exam at 10 am, Smt. Sunita Devi, यात्री: सुनीता, booking reference Q7W8E9, ph 70123 45678",
         ]
     )
-    for kind in ("text", "voice", "image", "pdf"):
-        r = parse(text, input_kind=kind)
+    for kind, lang in itertools.product(("text", "voice", "image", "pdf"), ("en", "hi")):
+        r = parse(text, input_kind=kind, lang=lang)
         out = dumped(r)
         for secret in SECRETS:
             assert secret not in out, secret
         assert r.recognisedText is not None and "[removed]" in r.recognisedText
         assert {"pnr", "name", "phone", "email", "booking-ref"} <= set(discarded(r))
         assert any(leg.kind == "train" for leg in r.legs) and any(leg.kind == "flight" for leg in r.legs)
+
+
+def test_privacy_notes_quote_no_removed_name_in_hindi() -> None:
+    r = parse("Passenger: RAVI KUMAR, Lucknow Mail se Dilli se Lucknow kal, PNR 2345678901", lang="hi")
+    joined = " ".join(r.notes)
+    assert "Lucknow Mail" in joined
+    for secret in ("RAVI", "KUMAR", "2345678901"):
+        assert secret not in joined
+
+
+# ---------------------------------------------------------------- notes in the language asked
+
+
+_DEVANAGARI = re.compile(r"[\u0900-\u097f]")
+
+
+@pytest.mark.parametrize(
+    ("text", "hindi", "values"),
+    [
+        ("Delhi to Lucknow 20 Dec", "ट्रेन या फ़्लाइट नंबर नहीं मिला", ()),
+        (HINGLISH_VOICE, "ट्रेन का नाम 'Lucknow Mail' है, पर नंबर नहीं मिला", ("Lucknow Mail",)),
+        (HINGLISH_VOICE, "इसे अगले दिन का माना गया", ()),
+        ("12230 NDLS-LKO 21 Dec or 22 Dec", "दो तारीख़ें मिलीं; पहली तारीख़ ली गई", ()),
+        ("12230 NDLS-LKO 10 Dec 2026", "तारीख़ 2026-12-10 बीत चुकी है", ("2026-12-10",)),
+        ("hello, how are you?", "कोई ट्रेन, फ़्लाइट या अपॉइंटमेंट नहीं मिला", ()),
+        ("6E 2135 DEL to LKO 21 Dec 07:30, check-in closes 06:45", "चेक-इन को उसकी फ़्लाइट से पहले", ()),
+        ("12230 NDLS LKO 20 Dec", "को शुरुआत और", ("NDLS", "LKO")),
+        ("12230 NDLS-LKO 20 Dec 10:00 11:00 12:00", "कई समय मिले", ()),
+        ("12230 NDLS-LKO 20 Dec; phir 15007 LKO to BSB", "की तारीख़ नहीं मिली", ("15007",)),
+        ("exam at 3 pm", "अपॉइंटमेंट की तारीख़ नहीं मिली; आज", ()),
+        ("TRN:12230,DOJ:19-12-26,NDLS-LKO,Boarding at CNB", "बोर्डिंग स्टेशन CNB", ("CNB", "NDLS")),
+        ("12230 NDLS-LKO 31/02/2027", "पढ़ी नहीं जा सकी", ("31/02/2027",)),
+    ],
+)
+def test_notes_in_hindi(text: str, hindi: str, values: tuple[str, ...]) -> None:
+    en = parse(text).notes
+    hi = parse(text, lang="hi").notes
+    assert len(hi) == len(en) and en
+    match = next((n for n in hi if hindi in n), None)
+    assert match is not None, hi
+    assert _DEVANAGARI.search(match)
+    for value in values:
+        assert value in match
+    assert not any(_DEVANAGARI.search(n) for n in en)
+
+
+def test_long_input_note_in_hindi_keeps_the_number() -> None:
+    r = parse("12230 NDLS-LKO 20 Dec. " + "word " * 3000, lang="hi")
+    assert any("5000" in n and "अक्षरों" in n for n in r.notes)
+
+
+def test_every_note_has_english_and_hindi_with_the_same_placeholders() -> None:
+    def holes(template: str) -> set[str]:
+        return set(re.findall(r"{(\w+)}", template))
+
+    assert len(NOTES) >= 18
+    for key, texts in NOTES.items():
+        assert set(texts) == {"en", "hi"}, key
+        assert texts["en"] and texts["hi"], key
+        assert holes(texts["en"]) == holes(texts["hi"]), key
+        assert _DEVANAGARI.search(texts["hi"]), key
+        assert not _DEVANAGARI.search(texts["en"]), key

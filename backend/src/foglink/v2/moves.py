@@ -30,6 +30,7 @@ class Facts:
     first_train_delay_at_board: int | None = None  # likely minutes late at the boarding stop
     first_train_earliest_departure: datetime | None = None
     leave_home_latest: datetime | None = None
+    leave_home_earliest: datetime | None = None
     cancelled_train: tuple[str, str] | None = None  # (leg id, number)
     flight_trouble: tuple[str, str] | None = None  # (leg id, number): cancelled or likely over 6 h late
     handovers: list[Handover] = field(default_factory=list)
@@ -107,18 +108,41 @@ def r_alternative(f: Facts) -> Move | None:
     )
 
 
-def r_wait(f: Facts) -> Move | None:
-    late = f.first_train_delay_at_board
-    if f.first_train_departed or late is None or late < WAIT_AT_HOME_FROM_MINUTES or f.leave_home_latest is None:
+def r_leave(f: Facts) -> Move | None:
+    """One instruction about leaving home, from where `now` falls against the leave window [earliest, latest]:
+    before it, stay home (until `earliest`, leaving by `latest`); inside it, leave by `latest`; after it, leave now.
+    `earliest` is the leave time for the printed departure; `latest` the last safe one for the estimated departure."""
+    if f.first_train_departed or f.leave_home_latest is None:
         return None
-    if f.leave_home_latest <= f.now:
-        return None
+    latest = f.leave_home_latest
+    earliest = f.leave_home_earliest or latest
+    late = (f.first_train_delay_at_board or 0) >= WAIT_AT_HOME_FROM_MINUTES
+    if f.now >= latest:
+        return _move(
+            "leave-now",
+            "leave-time-passed",
+            t(f.lang, "move.leave-now", latest=ist_hhmm(latest)),
+            legId=f.first_train_id,
+            deadline=to_ist_iso(latest),
+        )
+    if f.now >= earliest:
+        key = "move.leave-by.late" if late else "move.leave-by"
+        return _move(
+            "leave-by",
+            "running-late" if late else "on-time-so-far",
+            t(f.lang, key, latest=ist_hhmm(latest)),
+            legId=f.first_train_id,
+            deadline=to_ist_iso(latest),
+        )
+    if not late:
+        return None  # on time and the window has not opened: "leave as planned" below says it
     return _move(
         "wait-at-home",
         "running-late",
-        t(f.lang, "move.wait-at-home", until=ist_hhmm(f.leave_home_latest)),
+        t(f.lang, "move.wait-at-home", until=ist_hhmm(earliest), latest=ist_hhmm(latest)),
         legId=f.first_train_id,
-        until=to_ist_iso(f.leave_home_latest),
+        until=to_ist_iso(earliest),
+        deadline=to_ist_iso(latest),
     )
 
 
@@ -134,13 +158,13 @@ def r_receiver(f: Facts) -> Move | None:
 
 
 # Order is priority: a cancelled train first, then a refund that is about to close while the trip fails, then a
-# flight in trouble, a better train for a handover that would be missed, waiting at home, and telling the receiver.
+# flight in trouble, a better train for a handover that would be missed, when to leave home, and telling the receiver.
 TABLE: list[tuple[str, Rule]] = [
     ("cancelled", r_cancelled),
     ("refund-open", r_refund_open),
     ("flight", r_flight),
     ("alternative", r_alternative),
-    ("wait", r_wait),
+    ("leave", r_leave),
     ("receiver", r_receiver),
 ]
 
@@ -158,7 +182,12 @@ def choose(f: Facts) -> tuple[Move, list[Move]]:
     ):
         applying.append(applying.pop(0))
     if not applying or all(m.kind == "tell-receiver" for m in applying[:1]):
-        applying.insert(0, _move("leave-as-planned", "on-time-so-far", t(f.lang, "move.leave-as-planned")))
+        text = (
+            t(f.lang, "move.leave-as-planned.by", latest=ist_hhmm(f.leave_home_latest))
+            if f.leave_home_latest is not None and not f.first_train_departed
+            else t(f.lang, "move.leave-as-planned")
+        )
+        applying.insert(0, _move("leave-as-planned", "on-time-so-far", text))
     for i, m in enumerate(applying, start=1):
         m.rank = i
     return applying[0], applying[1:]

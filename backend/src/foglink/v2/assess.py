@@ -48,7 +48,7 @@ from foglink.v2.model import (
     WeakestLink,
 )
 from foglink.v2.moves import Facts, choose
-from foglink.v2.routefog import StopPoint, stop_fog, worst
+from foglink.v2.routefog import StopPoint, describe, stop_fog, supersede, worst
 from foglink.v2.text import duration, t
 
 TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
@@ -345,6 +345,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
                     clim = model.climatology(stop.airport.icao, parse_iso(stop.passAt.likely).astimezone(IST).hour)
                     if clim is not None:
                         stop.historicalPctBelow550 = round(clim * 100, 1)
+    route_fog = [describe(supersede(s, lang), lang) for s in route_fog]
     fog_by_leg_code = {(s.legId, s.code): s for s in route_fog}
 
     # Keep score: settle earlier estimates from arrivals the live feed has observed (no extra calls).
@@ -429,7 +430,9 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         facts.first_train_departed = fe.state in ("departed", "arrived")
         facts.first_train_delay_at_board = first_train_delay
         facts.first_train_earliest_departure = parse_iso(fe.depart.earliest) if fe.depart else None
-        facts.leave_home_latest = parse_iso(leave.range.latest) if leave else None
+    if leave is not None:
+        facts.leave_home_latest = parse_iso(leave.range.latest)
+        facts.leave_home_earliest = parse_iso(leave.range.earliest)
     for leg in journey.legs:
         e2 = estimates.get(leg.id)
         if e2 is None:

@@ -81,8 +81,21 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "योजना के अनुसार निकलें; हम जाँचते रहेंगे।",
     },
     "move.wait-at-home": {
-        "en": "Wait at home until {until}. The train is running late.",
-        "hi": "{until} तक घर पर रुकें। ट्रेन देर से चल रही है।",
+        "en": "Stay at home until {until}, and leave by {latest} at the latest. The train is running late.",
+        "hi": "{until} तक घर पर रुकें, और {latest} तक ज़रूर निकल जाएँ। ट्रेन देर से चल रही है।",
+    },
+    "move.leave-by": {"en": "Leave by {latest} at the latest.", "hi": "{latest} तक ज़रूर निकल जाएँ।"},
+    "move.leave-by.late": {
+        "en": "Leave by {latest} at the latest. The train is running late, so there is no need to go earlier.",
+        "hi": "{latest} तक ज़रूर निकल जाएँ। ट्रेन देर से चल रही है, इसलिए पहले जाने की ज़रूरत नहीं।",
+    },
+    "move.leave-now": {
+        "en": "Leave now: the latest safe time to leave, {latest}, has passed.",
+        "hi": "अभी निकलें: निकलने का आख़िरी सुरक्षित समय, {latest}, निकल चुका है।",
+    },
+    "move.leave-as-planned.by": {
+        "en": "Leave as planned, by {latest} at the latest; we keep checking.",
+        "hi": "योजना के अनुसार निकलें, {latest} तक ज़रूर; हम जाँचते रहेंगे।",
     },
     "move.take-alternative-train": {
         "en": "Take train {number} instead: it gives about {spare} min to spare.",
@@ -143,6 +156,25 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "इस पते पर {app} यात्रा अलर्ट माँगे गए हैं। पाने के लिए खोलें: {link}\n"
         "अगर यह आपने नहीं माँगा, तो इसे अनदेखा करें; आगे कुछ नहीं भेजा जाएगा।",
     },
+    # route fog
+    "rf.airport": {"en": "{city} airport, {km} km away.", "hi": "{city} हवाई अड्डा, {km} किमी दूर।"},
+    "rf.airport-far": {
+        "en": "That airport is far from this station, so its weather may differ here.",
+        "hi": "यह हवाई अड्डा इस स्टेशन से दूर है, इसलिए यहाँ का मौसम अलग हो सकता है।",
+    },
+    "rf.airport-reports-rarely": {
+        "en": "That airport reports only now and then.",
+        "hi": "यह हवाई अड्डा कभी-कभार ही मौसम रिपोर्ट देता है।",
+    },
+    "rf.superseded.forecast": {
+        "en": "The official forecast for this hour has fog below 550 m ({vis}); it takes the place of the odds.",
+        "hi": "इस घंटे के आधिकारिक पूर्वानुमान में 550 मीटर से कम दृश्यता वाला कोहरा है ({vis}); यह संभावना की जगह लेता है।",
+    },
+    "rf.superseded.live": {
+        "en": "The airport is reporting fog below 550 m now ({vis}); that takes the place of the odds.",
+        "hi": "हवाई अड्डा अभी 550 मीटर से कम दृश्यता वाला कोहरा बता रहा है ({vis}); यह संभावना की जगह लेता है।",
+    },
+    "rf.vis": {"en": "{m} m", "hi": "{m} मीटर"},
     # receiver
     "recv.text": {
         "en": "Likely arrival at {place}: {likely} (between {earliest} and {latest}).",

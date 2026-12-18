@@ -126,7 +126,9 @@ def test_assessment_on_recorded_run(services: Services) -> None:
     latest_leave = parse_iso(a.leaveHome.range.latest)
     assert latest_leave == parse_iso(leg.depart.earliest) - timedelta(minutes=est.PLATFORM_MARGIN_MINUTES + 30)
     assert a.recommendedMove.kind == "wait-at-home"
-    assert a.recommendedMove.until == a.leaveHome.range.latest
+    # 00:15 is before the leave window (00:25 to 01:12): stay home until it opens, leave by its end.
+    assert a.recommendedMove.until == a.leaveHome.range.earliest
+    assert a.recommendedMove.deadline == a.leaveHome.range.latest
     assert a.waitAvoided is not None and a.waitAvoided.minutes > 0
     assert a.receiver is not None and a.receiver.place == "LKO"
     assert a.spoken.en.startswith("Leave home by") and "घर से" in a.spoken.hi
@@ -321,3 +323,25 @@ def test_board_hindi_station_name_from_stations_file(services: Services) -> None
     object.__setattr__(services.data, "stations", {"LKO": lko})
     board = _app(services).get("/api/v2/stations/LKO/board?hours=8&lang=hi").json()
     assert board["station"]["nameHi"] == "लखनऊ चारबाग"
+
+
+@pytest.mark.parametrize(
+    ("clock", "kind", "word"),
+    [
+        (datetime(2026, 12, 19, 0, 15, tzinfo=IST), "wait-at-home", "Stay at home until 00:25"),
+        (datetime(2026, 12, 19, 0, 50, tzinfo=IST), "leave-by", "Leave by 01:12"),
+        (datetime(2026, 12, 19, 1, 30, tzinfo=IST), "leave-now", "Leave now"),
+    ],
+)
+def test_one_instruction_before_inside_after_the_leave_window(
+    make_services: Callable[..., Services], clock: datetime, kind: str, word: str
+) -> None:
+    """The move agrees with the leave window: never "stay home until" once the window is open."""
+    s = make_services(now=clock, train_key="test-key")
+    a = assess(journey(MB_LKO), deps_for(s, None))
+    assert a.leaveHome is not None
+    assert (a.leaveHome.range.earliest[11:16], a.leaveHome.range.latest[11:16]) == ("00:25", "01:12")
+    assert a.recommendedMove.kind == kind and word in a.recommendedMove.text
+    assert all(m.kind != "wait-at-home" for m in [a.recommendedMove, *a.otherMoves]) or clock.minute == 15
+    hi = assess(journey(MB_LKO, lang="hi"), deps_for(s, None))
+    assert hi.recommendedMove.kind == kind and "01:12" in hi.recommendedMove.text

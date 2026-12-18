@@ -454,6 +454,7 @@ export interface Journey {
 export type ReasonCode =
   | "on-time-so-far"
   | "running-late"
+  | "leave-time-passed" // v2.4
   | "late-over-3h"
   | "cancelled"
   | "not-started-yet"
@@ -524,7 +525,7 @@ export interface RouteFogStop {
   name?: string;
   legId: string;
   passAt: TimeRange | null; // when the train or flight is expected here
-  airport: { iata: string; icao: string; name: string } | null; // nearest reporting airport
+  airport: { iata: string; icao: string; name: string; city?: string } | null; // nearest reporting airport
   distanceKm: number | null;
   reportsEvery: "30min" | "hourly" | "patchy" | "unknown";
   live: { visibilityM: number | null; band: FogBand; observedAt: string } | null;
@@ -536,6 +537,9 @@ export interface RouteFogStop {
   sources: SourceRef[];
   /** v2.1: chance of fog below 550 m in the passing hour, 00-11 IST only. Separate from any score; never a verdict. */
   fogProbability?: FogProbability;
+  /** v2.4: "Pantnagar airport, 73 km away." in the asked language, and one sentence per caveat (same order). */
+  airportText?: string;
+  caveatTexts?: string[];
 }
 
 /** v2.1. "model" only at the fog model's airports (GET /v2/model `modelAirports`), after its 18:00 IST issue and with
@@ -556,6 +560,9 @@ export interface FogProbability {
   /** v2.2: the latest airport report (from the last hour) blended in: p = (1 - weight) * base + weight * live, with
    *  weights by lead hour from data/out/fog_blend_weights.json. With a model base the report can only raise the
    *  figure, and only up to the climatology blend (weights against the model were not derived). */
+  /** v2.4: set when the official forecast (TAF) for the passing hour, or the airport's report at that time, has fog
+   *  below 550 m. Then show the forecast or report, not `probability`; `text` says why. */
+  supersededBy?: "forecast" | "live";
   blend?: {
     weight: number;
     leadHours: number;
@@ -580,6 +587,8 @@ export interface FogTrackRecord {
   modelAirports: string[];
   byAirport: Record<string, { summary: FogTrackSummary; mornings: FogTrackMorning[] }>;
   source: SourceRef;
+  note: string; // v2.4, in the asked language
+  lang: Lang;
 }
 export interface FogTrackSummary {
   productMethod: "model" | "climatology";
@@ -594,6 +603,8 @@ export interface FogTrackSummary {
   /** A sentence when there were too few fog mornings to score: show it as is, and no number. */
   skill: { vsClimatology: number; vsClimatologyCi95: number[]; vsPersistence: number; vsPersistenceCi95: number[] } | string;
   reliability: { bin: string; n: number; meanPredicted: number; observedFrequency: number }[];
+  skillText: string; // v2.4: `skill` as one sentence in the asked language (numbers, or the too-few sentence)
+  productMethodReasonText: string; // v2.4, in the asked language
 }
 export interface FogTrackMorning {
   date: string;
@@ -607,6 +618,7 @@ export interface FogTrackMorning {
   /** "fog forecast, fog seen" | "fog not forecast, fog seen (miss)" | "fog forecast, not seen (false alarm)" |
    *  "clear forecast, clear" | "no forecast" | "not scored: no reports that morning" (0.5 display threshold). */
   outcome: string;
+  outcomeText: string; // v2.4: `outcome` in the asked language
 }
 
 /** v2.1: GET /v2/model (404 when no model is shipped). */
@@ -626,6 +638,7 @@ export interface FogModelCard {
   sources: SourceRef[];
   /** v2.3: reports kept per model airport, split into backfilled (one fetch when collection started) and collected
    *  live; `ready` = 160+ hours of reports before the next 18:00 IST issue. */
+  selectionNoteShort?: string; // v2.4: one sentence in the asked language; `selectionNote` is the data's English text
   history?: {
     icao: string;
     reports: number;
@@ -663,6 +676,8 @@ export interface TrainAlternative {
 
 export type MoveKind =
   | "leave-as-planned"
+  | "leave-by" // v2.4: now is inside the leave window: leave by `deadline`
+  | "leave-now" // v2.4: the latest safe leave time (`deadline`) has passed
   | "wait-at-home"
   | "take-alternative-train"
   | "cancel-and-refund"
@@ -863,6 +878,7 @@ export interface NightWatchView {
 //   GET  /v2/track-record                      -> TrackRecord
 //   GET  /v2/model                             -> FogModelCard (v2.1; 404 when none is shipped)
 //   GET  /v2/track-record/fog[?airport=ICAO]   -> FogTrackRecord (v2.2; 404 when none is shipped)
+//   v2.4: GET /v2/model, /v2/track-record and /v2/track-record/fog take ?lang=en|hi.
 //   POST /v2/share           { journey: Journey }                       -> { code: string }
 //   GET  /v2/share/:code?travel=minutes&lang=  -> ReceiverView (no personal data)
 //   GET  /v2/push/key                          -> { vapidPublicKey: string | null }

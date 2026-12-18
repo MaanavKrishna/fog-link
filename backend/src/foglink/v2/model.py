@@ -14,6 +14,8 @@ EstimateState = Literal["on-time", "delayed", "cancelled", "diverted", "departed
 HandoverVerdict = Literal["safe", "tight", "miss", "unknown"]
 MoveKind = Literal[
     "leave-as-planned",
+    "leave-by",
+    "leave-now",
     "wait-at-home",
     "take-alternative-train",
     "cancel-and-refund",
@@ -23,6 +25,7 @@ MoveKind = Literal[
 ReasonCode = Literal[
     "on-time-so-far",
     "running-late",
+    "leave-time-passed",
     "late-over-3h",
     "cancelled",
     "not-started-yet",
@@ -186,7 +189,8 @@ class WeakestLink:
 class AirportRef:
     iata: str
     icao: str
-    name: str
+    name: str  # full name as published, e.g. "Pantnagar Airport"
+    city: str | None = opt()  # for composing "<city> airport" without doubling the word
 
 
 @dataclass
@@ -237,6 +241,7 @@ class FogProbability:
     source: SourceRef
     skill: FogSkill | None = opt()
     blend: FogBlend | None = opt()
+    supersededBy: Literal["forecast", "live"] | None = opt()
 
 
 @dataclass
@@ -280,6 +285,7 @@ class FogModelCard:
     airports: list[FogModelAirport]
     sources: list[SourceRef]
     history: list[FogHistoryStatus] | None = opt()
+    selectionNoteShort: str | None = opt()  # one sentence in the asked language; `selectionNote` is the data's text
 
 
 @dataclass
@@ -298,6 +304,8 @@ class RouteFogStop:
     sources: list[SourceRef]
     name: str | None = opt()
     fogProbability: FogProbability | None = opt()
+    airportText: str | None = opt()  # "Pantnagar airport, 73 km away." in the asked language
+    caveatTexts: list[str] | None = opt()  # one sentence per caveat, same order, in the asked language
 
 
 @dataclass

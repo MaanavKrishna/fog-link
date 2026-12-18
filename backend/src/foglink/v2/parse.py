@@ -65,6 +65,102 @@ YEARS_AHEAD = 2
 _DISCARD_ORDER: tuple[DiscardKind, ...] = ("pnr", "booking-ref", "name", "phone", "email")
 _RANK: dict[Conf, int] = {"low": 0, "medium": 1, "high": 2}
 
+# Every note the parser can return, in each language asked for. Codes, numbers, dates and times stay in Latin
+# digits and letters in both languages; a train name quoted from the text is kept as written.
+NOTES: dict[str, dict[Lang, str]] = {
+    "text_too_long": {
+        "en": "Text was longer than {max_chars} characters; only the start was read",
+        "hi": "पाठ {max_chars} अक्षरों से लंबा था; केवल शुरुआत का हिस्सा पढ़ा गया",
+    },
+    "unreadable": {
+        "en": "Could not read this text",
+        "hi": "यह पाठ पढ़ा नहीं जा सका",
+    },
+    "two_numbers": {
+        "en": "Two numbers found ({first}, {second}); used the first",
+        "hi": "दो नंबर मिले ({first}, {second}); पहला नंबर लिया गया",
+    },
+    "no_number": {
+        "en": "No train or flight number; read as a train",
+        "hi": "ट्रेन या फ़्लाइट नंबर नहीं मिला; इसे ट्रेन माना गया",
+    },
+    "train_named_no_number": {
+        "en": "Train named '{name}' but no number; add the train number",
+        "hi": "ट्रेन का नाम '{name}' है, पर नंबर नहीं मिला; ट्रेन नंबर जोड़ें",
+    },
+    "two_routes": {
+        "en": "Two routes found; used the first",
+        "hi": "दो रूट मिले; पहला रूट लिया गया",
+    },
+    "route_guessed": {
+        "en": "Read {start} as the start and {end} as the end; please check",
+        "hi": "{start} को शुरुआत और {end} को मंज़िल माना गया; कृपया जाँच लें",
+    },
+    "boarding_differs": {
+        "en": "Boarding station {code} differs from the ticket start {start}; used {code}",
+        "hi": "बोर्डिंग स्टेशन {code} टिकट के शुरुआती स्टेशन {start} से अलग है; {code} लिया गया",
+    },
+    "same_place": {
+        "en": "Start and end are the same place; please check",
+        "hi": "शुरुआत और मंज़िल एक ही जगह है; कृपया जाँच लें",
+    },
+    "bad_date": {
+        "en": "Could not read the date '{raw}'",
+        "hi": "तारीख़ '{raw}' पढ़ी नहीं जा सकी",
+    },
+    "two_dates_labelled": {
+        "en": "Two dates found; used the one labelled as the journey date",
+        "hi": "दो तारीख़ें मिलीं; यात्रा की तारीख़ के रूप में लिखी तारीख़ ली गई",
+    },
+    "two_dates": {
+        "en": "Two dates found; used the first",
+        "hi": "दो तारीख़ें मिलीं; पहली तारीख़ ली गई",
+    },
+    "date_past": {
+        "en": "The date {date} is in the past",
+        "hi": "तारीख़ {date} बीत चुकी है",
+    },
+    "several_times": {
+        "en": "Several times found; used the first as the departure",
+        "hi": "कई समय मिले; पहले समय को प्रस्थान का समय माना गया",
+    },
+    "arrival_next_day": {
+        "en": "Arrival read as the next day",
+        "hi": "पहुँचने का समय अगले दिन का माना गया",
+    },
+    "nothing_found": {
+        "en": "No train, flight or appointment found",
+        "hi": "कोई ट्रेन, फ़्लाइट या अपॉइंटमेंट नहीं मिला",
+    },
+    "check_in_moved": {
+        "en": "Check-in placed before its flight",
+        "hi": "चेक-इन को उसकी फ़्लाइट से पहले रखा गया",
+    },
+    "no_date_leg": {
+        "en": "No date for {number}; used the date before it",
+        "hi": "{number} की तारीख़ नहीं मिली; उससे पहले वाली तारीख़ ली गई",
+    },
+    "no_date_unnumbered_leg": {
+        "en": "No date for a leg; used the date before it",
+        "hi": "यात्रा के एक हिस्से की तारीख़ नहीं मिली; उससे पहले वाली तारीख़ ली गई",
+    },
+    "appointment_next_day": {
+        "en": "Appointment time is before the departure; read it as the next day",
+        "hi": "अपॉइंटमेंट का समय प्रस्थान से पहले है; इसे अगले दिन का माना गया",
+    },
+    "appointment_no_date": {
+        "en": "No date for the appointment; assumed today",
+        "hi": "अपॉइंटमेंट की तारीख़ नहीं मिली; आज की तारीख़ मानी गई",
+    },
+}
+
+
+def _note(lang: Lang, key: str, **values: object) -> str:
+    """One note from NOTES in the language asked for (English when the language has no entry)."""
+    texts = NOTES[key]
+    return (texts.get(lang) or texts["en"]).format(**values)
+
+
 _DEVA = "\u0900-\u097f"
 _L = rf"(?<![\w{_DEVA}])"  # word start that also works for Devanagari (vowel signs are not \w)
 _R = rf"(?![\w{_DEVA}])"
@@ -800,6 +896,7 @@ class _Transport:
     dep: tuple[time, Conf] | None = None
     arr: tuple[time, Conf] | None = None
     notes: list[str] = field(default_factory=list)
+    lang: Lang = "en"
 
 
 def _numbers(text: str) -> list[tuple[int, int, Mode, str, Conf]]:
@@ -839,8 +936,8 @@ def _mask(text: str, spans: list[tuple[int, int]]) -> str:
     return "".join(chars)
 
 
-def _read_transport(piece_start: int, text: str, places: _Places, today: date) -> _Transport:
-    leg = _Transport(start=piece_start, text=text)
+def _read_transport(piece_start: int, text: str, places: _Places, today: date, lang: Lang = "en") -> _Transport:
+    leg = _Transport(start=piece_start, text=text, lang=lang)
     numbers = _numbers(text)
     train_name = _TRAIN_NAME_RE.search(text)
     if numbers:
@@ -848,7 +945,7 @@ def _read_transport(piece_start: int, text: str, places: _Places, today: date) -
         leg.mode = first[2]
         leg.number = _Value(first[3], first[4])
         if len({n[3] for n in numbers}) > 1:
-            leg.notes.append(f"Two numbers found ({numbers[0][3]}, {numbers[1][3]}); used the first")
+            leg.notes.append(_note(lang, "two_numbers", first=numbers[0][3], second=numbers[1][3]))
     elif _FLIGHT_WORD_RE.search(text):
         leg.mode = "flight"
     masked = _mask(text, [(n[0], n[1]) for n in numbers] + ([train_name.span()] if train_name else []))
@@ -859,9 +956,9 @@ def _read_transport(piece_start: int, text: str, places: _Places, today: date) -
         if has_airport and not has_station:
             leg.mode = "flight"
         elif mentions:
-            leg.notes.append("No train or flight number; read as a train")
+            leg.notes.append(_note(lang, "no_number"))
     if leg.mode == "train" and leg.number is None and train_name is not None:
-        leg.notes.append(f"Train named '{train_name.group(0).strip()}' but no number; add the train number")
+        leg.notes.append(_note(lang, "train_named_no_number", name=train_name.group(0).strip()))
     _read_route(leg, masked, mentions)
     _read_date(leg, masked, today)
     _read_times(leg, masked)
@@ -881,7 +978,7 @@ def _read_route(leg: _Transport, text: str, mentions: list[_Mention]) -> None:
         leg.from_ = _Value(a.place.code(mode) or "", a.place.conf(mode))
         leg.to = _Value(b.place.code(mode) or "", b.place.conf(mode))
         if len({(p.place.code(mode), q.place.code(mode)) for p, q in pairs}) > 1:
-            leg.notes.append("Two routes found; used the first")
+            leg.notes.append(_note(leg.lang, "two_routes"))
     else:
         for m in valid:
             code = m.place.code(mode) or ""
@@ -901,24 +998,22 @@ def _read_route(leg: _Transport, text: str, mentions: list[_Mention]) -> None:
         if leg.from_ is None and leg.to is None and len(codes) == 2:
             leg.from_ = _Value(codes[0], "low")
             leg.to = _Value(codes[1], "low")
-            leg.notes.append(f"Read {codes[0]} as the start and {codes[1]} as the end; please check")
+            leg.notes.append(_note(leg.lang, "route_guessed", start=codes[0], end=codes[1]))
     for m in valid:
         if _BOARDING_RE.search(text[max(0, m.start - 25) : m.start]):
             code = m.place.code(mode) or ""
             if leg.from_ is not None and leg.from_.value != code:
-                leg.notes.append(
-                    f"Boarding station {code} differs from the ticket start {leg.from_.value}; used {code}"
-                )
+                leg.notes.append(_note(leg.lang, "boarding_differs", code=code, start=leg.from_.value))
             leg.from_ = _Value(code, "high")
             break
     if leg.from_ is not None and leg.to is not None and leg.from_.value == leg.to.value:
-        leg.notes.append("Start and end are the same place; please check")
+        leg.notes.append(_note(leg.lang, "same_place"))
 
 
 def _read_date(leg: _Transport, text: str, today: date) -> None:
     hits = _find_dates(text, today)
     for bad in (h for h in hits if h.value is None):
-        leg.notes.append(f"Could not read the date '{bad.raw}'")
+        leg.notes.append(_note(leg.lang, "bad_date", raw=bad.raw))
     good = [h for h in hits if h.value is not None]
     explicit = [h for h in good if h.kind == "explicit"]
     pool = explicit or [h for h in good if h.kind == "relative"] or [h for h in good if h.kind == "weekday"]
@@ -927,15 +1022,11 @@ def _read_date(leg: _Transport, text: str, today: date) -> None:
     labelled = [h for h in pool if h.labelled]
     chosen = labelled[0] if labelled else pool[0]
     if len({h.value for h in pool}) > 1:
-        leg.notes.append(
-            "Two dates found; used the one labelled as the journey date"
-            if labelled
-            else "Two dates found; used the first"
-        )
+        leg.notes.append(_note(leg.lang, "two_dates_labelled" if labelled else "two_dates"))
     leg.date = chosen.value
     leg.date_conf = "high" if chosen.labelled and chosen.conf == "high" else chosen.conf
     if leg.date is not None and leg.date < today:
-        leg.notes.append(f"The date {leg.date.isoformat()} is in the past")
+        leg.notes.append(_note(leg.lang, "date_past", date=leg.date.isoformat()))
 
 
 def _read_times(leg: _Transport, text: str) -> None:
@@ -957,7 +1048,7 @@ def _read_times(leg: _Transport, text: str) -> None:
         if arr is None and len(unlabelled) == 1:
             arr = (unlabelled[0].value, "medium" if leg.mode == "flight" else "low")
         elif unlabelled:
-            leg.notes.append("Several times found; used the first as the departure")
+            leg.notes.append(_note(leg.lang, "several_times"))
     leg.dep = dep
     leg.arr = arr
 
@@ -1143,13 +1234,13 @@ def _add_text(piece: _Piece, texts: list[str]) -> None:
         piece.appt.extra.extend(texts)
 
 
-def _merge_transport(pieces: list[_Piece], places: _Places, today: date) -> list[_Piece]:
+def _merge_transport(pieces: list[_Piece], places: _Places, today: date, lang: Lang = "en") -> list[_Piece]:
     """Join neighbouring transport parts that complete each other ("Flight 6E 2135" then "DEL to LKO")."""
     out: list[_Piece] = []
     for piece in pieces:
         if out and piece.kind == "transport" and out[-1].kind == "transport":
-            a = _read_transport(out[-1].start, out[-1].text, places, today)
-            b = _read_transport(piece.start, piece.text, places, today)
+            a = _read_transport(out[-1].start, out[-1].text, places, today, lang)
+            b = _read_transport(piece.start, piece.text, places, today, lang)
             if _complementary(a, b):
                 out[-1].text = out[-1].text + "\n" + piece.text
                 continue
@@ -1193,15 +1284,15 @@ def parse_text(
         cut = raw[:MAX_CHARS]
         space = max(cut.rfind(" "), cut.rfind("\n"))
         raw = cut[:space] if space > MAX_CHARS // 2 else cut
-        notes.append(f"Text was longer than {MAX_CHARS} characters; only the start was read")
+        notes.append(_note(lang, "text_too_long", max_chars=MAX_CHARS))
     try:
         cleaned, discarded = scrub(raw)
     except Exception:  # pragma: no cover - a safety net: never return text that was not scrubbed
-        return ParseResult([], [], [], [], [*notes, "Could not read this text"], input_kind, [], None)
+        return ParseResult([], [], [], [], [*notes, _note(lang, "unreadable")], input_kind, [], None)
     try:
-        legs, fields, missing, more = _parse(cleaned, today, stations, airports)
+        legs, fields, missing, more = _parse(cleaned, today, stations, airports, lang)
     except Exception:  # pragma: no cover - odd input must never break the caller
-        legs, fields, missing, more = [], [], [], ["Could not read this text"]
+        legs, fields, missing, more = [], [], [], [_note(lang, "unreadable")]
     notes.extend(more)
     return ParseResult(
         legs=legs,
@@ -1216,25 +1307,29 @@ def parse_text(
 
 
 def _parse(
-    text: str, today: date, stations: Mapping[str, StationLike], airports: Mapping[str, AirportLike]
+    text: str,
+    today: date,
+    stations: Mapping[str, StationLike],
+    airports: Mapping[str, AirportLike],
+    lang: Lang = "en",
 ) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
     places = _Places(stations, airports)
-    pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today)
+    pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today, lang)
     notes: list[str] = []
     items: list[_Transport | _Appointment | _Ground] = []
     for piece in pieces:
         if piece.kind == "transport":
-            leg = _read_transport(piece.start, piece.text, places, today)
+            leg = _read_transport(piece.start, piece.text, places, today, lang)
             notes.extend(leg.notes)
             items.append(leg)
         elif piece.appt is not None:
             items.append(piece.appt)
         elif piece.ground is not None:
             items.append(piece.ground)
-    items = _order_check_in(items, notes)
+    items = _order_check_in(items, notes, lang)
     if not any(isinstance(i, _Transport | _Appointment) for i in items):
-        notes.append("No train, flight or appointment found")
-    built = _build(items, today, places, notes)
+        notes.append(_note(lang, "nothing_found"))
+    built = _build(items, today, places, notes, lang)
     legs: list[JourneyLeg] = []
     fields: list[ParseField] = []
     missing: list[MissingFields] = []
@@ -1249,7 +1344,7 @@ def _parse(
 
 
 def _order_check_in(
-    items: list[_Transport | _Appointment | _Ground], notes: list[str]
+    items: list[_Transport | _Appointment | _Ground], notes: list[str], lang: Lang = "en"
 ) -> list[_Transport | _Appointment | _Ground]:
     """A check-in written after its flight is put before it: the traveller must be there first."""
     out = list(items)
@@ -1258,12 +1353,16 @@ def _order_check_in(
         is_check_in = isinstance(cur, _Appointment) and cur.what == "check-in"
         if is_check_in and isinstance(prev, _Transport) and prev.mode == "flight":
             out[i - 1], out[i] = cur, prev
-            notes.append("Check-in placed before its flight")
+            notes.append(_note(lang, "check_in_moved"))
     return out
 
 
 def _build(
-    items: list[_Transport | _Appointment | _Ground], today: date, places: _Places, notes: list[str]
+    items: list[_Transport | _Appointment | _Ground],
+    today: date,
+    places: _Places,
+    notes: list[str],
+    lang: Lang = "en",
 ) -> list[_Built]:
     built: list[_Built] = []
     last_date: tuple[date, time | None] | None = None
@@ -1272,12 +1371,16 @@ def _build(
             if item.date is None and last_date is not None:
                 item.date = last_date[0]
                 item.date_conf = "low"
-                notes.append(f"No date for {item.number.value if item.number else 'a leg'}; used the date before it")
+                notes.append(
+                    _note(lang, "no_date_leg", number=item.number.value)
+                    if item.number
+                    else _note(lang, "no_date_unnumbered_leg")
+                )
             built.append(_build_transport(item, places))
             if item.date is not None:
                 last_date = (item.date, item.dep[0] if item.dep else None)
         elif isinstance(item, _Appointment):
-            built.append(_build_appointment(item, items, index, last_date, today, places, notes))
+            built.append(_build_appointment(item, items, index, last_date, today, places, notes, lang))
         else:
             fields: list[tuple[str, str, Conf]] = [("minutes", str(item.minutes), "high" if item.note else "medium")]
             built.append(_Built(GroundLegInput(id="", minutes=item.minutes, note=item.note), fields, []))
@@ -1297,7 +1400,7 @@ def _build_transport(t: _Transport, places: _Places) -> _Built:
             arr_dt = datetime.combine(t.date, t.arr[0], IST)
             if arr_dt <= dep_dt:
                 arr_dt += timedelta(days=1)
-                t.notes.append("Arrival read as the next day")
+                t.notes.append(_note(t.lang, "arrival_next_day"))
             arr = to_ist_iso(arr_dt)
     fields: list[tuple[str, str, Conf]] = []
     for name, value in (("number", t.number), ("from", t.from_), ("to", t.to)):
@@ -1336,6 +1439,7 @@ def _build_appointment(
     today: date,
     places: _Places,
     notes: list[str],
+    lang: Lang = "en",
 ) -> _Built:
     prev = next((i for i in reversed(items[:index]) if isinstance(i, _Transport)), None)
     nxt = next((i for i in items[index + 1 :] if isinstance(i, _Transport)), None)
@@ -1352,12 +1456,12 @@ def _build_appointment(
         day, date_conf = last_date[0], "medium"
         if last_date[1] is not None and a.at <= last_date[1]:
             day += timedelta(days=1)
-            notes.append("Appointment time is before the departure; read it as the next day")
+            notes.append(_note(lang, "appointment_next_day"))
     elif nxt is not None and nxt.date is not None:
         day, date_conf = nxt.date, "medium"
     else:
         day, date_conf = today, "low"
-        notes.append("No date for the appointment; assumed today")
+        notes.append(_note(lang, "appointment_no_date"))
     mode: Mode = "flight" if (a.what == "check-in" or (prev is not None and prev.mode == "flight")) else "train"
     place, place_conf = _appointment_place(a, places, mode)
     if not place:

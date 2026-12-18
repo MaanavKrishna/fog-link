@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
-from foglink.engine.contract import Airport, AirportFog, FogBand, FogClimatology, SourceRef, Station
+from foglink.engine.contract import Airport, AirportFog, FogBand, FogClimatology, Lang, SourceRef, Station
 from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 from foglink.v2.estimate import USUAL_FOG_PCT
 from foglink.v2.model import AirportRef, ForecastFog, LiveFog, ReasonCode, RouteFogStop, TimeRange
+from foglink.v2.text import t
 
 FAR_KM = 75.0  # beyond this an airport's report says little about the station's fog (same as the data pipeline)
 STALE_REPORT_HOURS = 3.0  # no report this recent: the airport "reports rarely" for our purpose
@@ -142,7 +143,7 @@ def stop_fog(
         code=stop.code,
         legId=stop.leg_id,
         passAt=stop.pass_at,
-        airport=AirportRef(airport.iata, airport.icao, airport.name),
+        airport=AirportRef(airport.iata, airport.icao, airport.name, airport.city),
         distanceKm=round(dist, 1),
         reportsEvery=CADENCE.get(measured.cadence, "unknown")
         if measured is not None
@@ -197,3 +198,28 @@ def _unique(sources: list[SourceRef]) -> list[SourceRef]:
             seen.add(s.id)
             out.append(s)
     return out
+
+
+def describe(stop: RouteFogStop, lang: Lang) -> RouteFogStop:
+    """Sentences the app can show as they are: where the fog figure comes from, and one per caveat."""
+    if stop.airport is not None and stop.distanceKm is not None:
+        city = stop.airport.city or stop.airport.name.removesuffix(" Airport").removesuffix(" International")
+        stop.airportText = t(lang, "rf.airport", city=city, km=round(stop.distanceKm))
+    stop.caveatTexts = [t(lang, f"rf.{c}") for c in stop.caveats]
+    return stop
+
+
+def supersede(stop: RouteFogStop, lang: Lang) -> RouteFogStop:
+    """Plain rule: the official forecast (TAF) for the passing hour, or the airport's own report at that time, wins
+    over odds when it says fog below 550 m. The odds stay in the response for reference, marked `supersededBy`, and
+    their `text` says why; the app shows the forecast or report instead of the number."""
+    fp = stop.fogProbability
+    if fp is None:
+        return stop
+    if stop.method == "live" and stop.live is not None and stop.live.band in FOGGY:
+        vis = t(lang, "rf.vis", m=stop.live.visibilityM) if stop.live.visibilityM is not None else ""
+        stop.fogProbability = replace(fp, supersededBy="live", text=t(lang, "rf.superseded.live", vis=vis))
+    elif stop.method in ("live", "forecast") and stop.forecast is not None and stop.forecast.band in FOGGY:
+        vis = t(lang, "rf.vis", m=stop.forecast.visibilityM) if stop.forecast.visibilityM is not None else ""
+        stop.fogProbability = replace(fp, supersededBy="forecast", text=t(lang, "rf.superseded.forecast", vis=vis))
+    return stop

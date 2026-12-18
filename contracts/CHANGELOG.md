@@ -89,3 +89,16 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   well as raise the model figure. `FogProbability.blend.note` says which weights were used.
 - `stations.json` rows: `fogAirport.morningCoverage?` (share of 00-11 IST hours with a report), `fogAirport.fogMethod?`
   ("model" | "climatology" | "no fog history"), `stateApproximate?`.
+
+## v2.4 (19 Dec 2026): one instruction, forecast over odds, Hindi everywhere
+- Moves: `leave-by` (now inside the leave window: leave by `deadline`) and `leave-now` (latest safe time passed);
+  `wait-at-home` only before the window opens (`until` = window start, `deadline` = window end). Use
+  `recommendedMove.text` as the headline: one assessment gives one instruction.
+- `FogProbability.supersededBy?`: the official forecast for the passing hour (or the airport's report then) has fog
+  below 550 m; show that instead of the number. Rule in `backend/src/foglink/v2/routefog.py` `supersede`.
+- `RouteFogStop.airportText?`, `caveatTexts?` and `airport.city?`: sentences to show as they are, in en or hi.
+- Every sentence the v2 API returns is in the asked language: parser notes, fog reasons, the short selection note
+  (`FogModelCard.selectionNoteShort`), track-record notes, `FogTrackSummary.skillText` and
+  `productMethodReasonText`, `FogTrackMorning.outcomeText`. `?lang=` on `/v2/model`, `/v2/track-record`,
+  `/v2/track-record/fog`.
+- `GET /v2/speak` answers 503 with a plain reason when the AWS SDK is missing (local runs only).

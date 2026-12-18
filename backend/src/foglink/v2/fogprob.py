@@ -10,6 +10,7 @@ airports were chosen after seeing held-out results, so those numbers are optimis
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -28,6 +29,60 @@ ISSUE_HOUR = 18
 MORNING_HOURS = range(12)
 FEATURE_CACHE_SECONDS = 6 * 3600
 MODEL_SOURCE_ID = "foglink-fog-model"
+
+
+FP_TEXT: dict[str, dict[Lang, str]] = {
+    "model-airport": {"en": "model airport", "hi": "मॉडल वाला हवाई अड्डा"},
+    "before-issue": {
+        "en": "the model is issued at 18:00 IST the evening before",
+        "hi": "मॉडल पिछली शाम 18:00 IST पर जारी होता है",
+    },
+    "short_history": {
+        "en": "not enough report history yet (needs 7 days)",
+        "hi": "अभी पर्याप्त रिपोर्ट इतिहास नहीं (7 दिन चाहिए)",
+    },
+    "no_recent_report": {
+        "en": "no airport report in the 2 hours before 18:00",
+        "hi": "18:00 से पहले के 2 घंटों में हवाई अड्डे की कोई रिपोर्ट नहीं",
+    },
+    "outside_season": {
+        "en": "outside the fog season the model covers (Nov to Feb)",
+        "hi": "मॉडल के कोहरे के मौसम (नवंबर से फ़रवरी) से बाहर",
+    },
+    "no-hour": {"en": "no forecast for this hour", "hi": "इस घंटे के लिए पूर्वानुमान नहीं"},
+    "passed": {
+        "en": "passed the per-airport check on the held-out winter 2025-26 "
+        "(chosen after seeing that result: optimistic)",
+        "hi": "2025-26 की अलग रखी सर्दी पर हवाई अड्डे की जाँच में पास (नतीजा देखकर चुना गया: आशावादी)",
+    },
+    "failed": {
+        "en": "did not pass the per-airport check on the held-out winter 2025-26",
+        "hi": "2025-26 की अलग रखी सर्दी पर हवाई अड्डे की जाँच में पास नहीं हुआ",
+    },
+    "no-check": {
+        "en": "no per-airport check for this airport",
+        "hi": "इस हवाई अड्डे के लिए अलग जाँच नहीं हुई",
+    },
+    "selection-short": {
+        "en": "These airports were chosen after seeing the held-out results, so this skill figure is optimistic.",
+        "hi": "ये हवाई अड्डे अलग रखे नतीजे देखकर चुने गए, इसलिए यह कौशल आँकड़ा आशावादी है।",
+    },
+}
+
+
+def fp_text(lang: Lang, key: str) -> str:
+    found = FP_TEXT.get(key)
+    return found[lang] if found else key
+
+
+def reason_key(raw_reason: str) -> str:
+    """The data file's per-airport reason as one of our keys (its wording is English only)."""
+    text = raw_reason.lower()
+    if "did not pass" in text:
+        return "failed"
+    if "passed" in text:
+        return "passed"
+    return "no-check"
 
 
 @dataclass
@@ -129,11 +184,11 @@ def probability(
         datetime(target.year, target.month, target.day, tzinfo=IST) - timedelta(days=1) + timedelta(hours=ISSUE_HOUR)
     )
     hour_start = to_ist_iso(datetime(target.year, target.month, target.day, hour, tzinfo=IST))
-    reason = model.status(icao).get("reason", "no per-airport check for this airport")
+    reason = fp_text(lang, reason_key(str(model.status(icao).get("reason", ""))))
 
     if icao in model.model_airports:
         if now < issue:
-            reason = "the model is issued at 18:00 IST the evening before"
+            reason = fp_text(lang, "before-issue")
         else:
             p, why = _model_value(model, store, icao, target, hour)
             if p is not None:
@@ -145,7 +200,7 @@ def probability(
                         bssVsClimatology=float(held.get("bssVsClimatology", 0.0)),
                         ci95=[float(ci[0]), float(ci[1])] if None not in ci else [],
                         testWinter=str(model.raw.get("testWinter", "")),
-                        note=model.selection_note,
+                        note=fp_text(lang, "selection-short"),
                     )
                 return FogProbability(
                     hour=hour_start,
@@ -154,12 +209,12 @@ def probability(
                     label="forecast",
                     issuedAt=to_ist_iso(issue),
                     modelVersion=model.version,
-                    reason="model airport",
+                    reason=fp_text(lang, "model-airport"),
                     text=_text(p, "model", hour, lang),
                     source=model.source(),
                     skill=skill,
                 )
-            reason = why
+            reason = fp_text(lang, why)
     clim = model.climatology(icao, hour)
     if clim is None:
         return None
@@ -176,43 +231,51 @@ def probability(
     )
 
 
-_REASONS = {
-    "short_history": "not enough report history yet (needs 7 days)",
-    "no_recent_report": "no airport report in the 2 hours before 18:00",
-    "outside_season": "outside the fog season the model covers (Nov to Feb)",
-}
-
-
 def _model_value(model: FogModel, store: Store, icao: str, target: date, hour: int) -> tuple[float | None, str]:
     key = f"{icao}:{target.isoformat()}"
-    cached = store.get("fogprob", key)
+    cached = store.get("fogprob2", key)
     if cached is None:
         history = read_history(store, icao)
         try:
             feats = build_features(Reports.from_raw(history.reports), target, ISSUE_HOUR)
         except NoFeatures as e:
-            cached = {"error": _REASONS.get(e.reason, e.reason)}
+            cached = {"error": e.reason if e.reason in FP_TEXT else "short_history"}
         else:
             probs = {}
             for h, f in feats.items():
                 x = vector(f, model.raw["baseFeatures"], model.raw["airports"], icao)
                 probs[str(h)] = model.scorer.probability(x)
             cached = {"p": probs}
-        store.put("fogprob", key, cached, FEATURE_CACHE_SECONDS)
+        store.put("fogprob2", key, cached, FEATURE_CACHE_SECONDS)
     if "error" in cached:
         return None, str(cached["error"])
     value = cached["p"].get(str(hour))
-    return (float(value), "") if value is not None else (None, "no forecast for this hour")
+    return (float(value), "") if value is not None else (None, "no-hour")
 
 
-HISTORY_NOTE = (
-    "Reports observed up to {until} were backfilled in one fetch from aviationweather.gov when collection started; "
-    "later ones were collected live by the hourly weather job. Same airport reports, same source and storage."
+FP_TEXT.update(
+    {
+        "history-backfilled": {
+            "en": "Reports observed up to {until} were backfilled in one fetch from aviationweather.gov when "
+            "collection started; later ones were collected live by the hourly weather job. "
+            "Same airport reports, same source.",
+            "hi": "{until} तक की रिपोर्टें संग्रह शुरू होने पर aviationweather.gov से एक बार में भरी गईं; बाद की रिपोर्टें "
+            "हर घंटे के मौसम जॉब ने लाइव जुटाईं। वही हवाई अड्डा रिपोर्टें, वही स्रोत।",
+        },
+        "history-live": {
+            "en": "All reports were collected live by the hourly weather job.",
+            "hi": "सभी रिपोर्टें हर घंटे के मौसम जॉब ने लाइव जुटाईं।",
+        },
+        "history-none": {
+            "en": "No reports stored yet: run the backfill job.",
+            "hi": "अभी कोई रिपोर्ट जमा नहीं: बैकफ़िल जॉब चलाएँ।",
+        },
+    }
 )
 NEEDED_HOURS = 160
 
 
-def history_statuses(model: FogModel, store: Store, now: datetime) -> list[FogHistoryStatus]:
+def history_statuses(model: FogModel, store: Store, now: datetime, lang: Lang = "en") -> list[FogHistoryStatus]:
     local = now.astimezone(IST)
     issue = local.replace(hour=ISSUE_HOUR, minute=0, second=0, microsecond=0)
     if local >= issue:
@@ -225,11 +288,11 @@ def history_statuses(model: FogModel, store: Store, now: datetime) -> list[FogHi
         ready = oldest is not None and oldest <= issue - timedelta(hours=NEEDED_HOURS)
         until = st["backfilledUntil"]
         note = (
-            HISTORY_NOTE.format(until=to_ist_iso(datetime.fromtimestamp(until, IST)))
+            fp_text(lang, "history-backfilled").format(until=to_ist_iso(datetime.fromtimestamp(until, IST)))
             if until
-            else "All reports were collected live by the hourly weather job."
+            else fp_text(lang, "history-live")
             if st["reports"]
-            else "No reports stored yet: run the backfill job."
+            else fp_text(lang, "history-none")
         )
         out.append(
             FogHistoryStatus(
@@ -247,7 +310,9 @@ def history_statuses(model: FogModel, store: Store, now: datetime) -> list[FogHi
     return out
 
 
-def card(model: FogModel | None, store: Store | None = None, now: datetime | None = None) -> FogModelCard | None:
+def card(
+    model: FogModel | None, store: Store | None = None, now: datetime | None = None, lang: Lang = "en"
+) -> FogModelCard | None:
     if model is None:
         return None
     raw = model.raw
@@ -259,7 +324,7 @@ def card(model: FogModel | None, store: Store | None = None, now: datetime | Non
             FogModelAirport(
                 icao=icao,
                 method=st.get("method", "climatology"),
-                reason=str(st.get("reason", "")),
+                reason=fp_text(lang, reason_key(str(st.get("reason", "")))),
                 bssVsClimatology=_finite(held.get("bssVsClimatology")),
                 ci95=[x for x in (held.get("bssVsClimatologyCi95") or []) if _finite(x) is not None] or None,
                 testFogRows=held.get("testFogRows"),
@@ -279,7 +344,8 @@ def card(model: FogModel | None, store: Store | None = None, now: datetime | Non
         gatePassed=bool((raw.get("gate") or {}).get("configurationPassed")),
         airports=airports,
         sources=[model.source(), model.climatology_source()],
-        history=history_statuses(model, store, now) if store is not None and now is not None else None,
+        history=history_statuses(model, store, now, lang) if store is not None and now is not None else None,
+        selectionNoteShort=fp_text(lang, "selection-short"),
     )
 
 
@@ -374,7 +440,63 @@ def loader(get_raw: Callable[[], dict[str, Any] | None]) -> Callable[[], FogMode
     return get
 
 
-def fog_track_record(raw: dict[str, Any] | None, airport: str | None) -> dict[str, Any] | None:
+OUTCOMES: dict[str, dict[Lang, str]] = {
+    "fog forecast, fog seen": {"en": "Fog forecast, fog seen", "hi": "कोहरे का पूर्वानुमान, कोहरा दिखा"},
+    "fog not forecast, fog seen (miss)": {
+        "en": "Fog not forecast, fog seen (miss)",
+        "hi": "कोहरे का पूर्वानुमान नहीं, पर कोहरा दिखा (चूक)",
+    },
+    "fog forecast, not seen (false alarm)": {
+        "en": "Fog forecast, not seen (false alarm)",
+        "hi": "कोहरे का पूर्वानुमान, पर नहीं दिखा (ग़लत चेतावनी)",
+    },
+    "clear forecast, clear": {"en": "Clear forecast, clear", "hi": "साफ़ का पूर्वानुमान, साफ़ रहा"},
+    "no forecast": {"en": "No forecast", "hi": "कोई पूर्वानुमान नहीं"},
+    "not scored: no reports that morning": {
+        "en": "Not scored: no reports that morning",
+        "hi": "आँका नहीं गया: उस सुबह कोई रिपोर्ट नहीं",
+    },
+}
+TOO_FEW_RE = re.compile(r"(\d+) fog and (\d+) clear mornings scored \(needs at least (\d+) of each\)")
+FP_TEXT.update(
+    {
+        "too-few": {
+            "en": "Too few fog mornings to say anything: {fog} fog and {clear} clear mornings scored "
+            "(needs at least {need} of each).",
+            "hi": "कुछ कहने के लिए बहुत कम कोहरे वाली सुबहें: {fog} कोहरे वाली और {clear} साफ़ सुबहें आँकी गईं "
+            "(हर तरह की कम से कम {need} चाहिए)।",
+        },
+        "too-few-other": {
+            "en": "Too few fog mornings to say anything.",
+            "hi": "कुछ कहने के लिए बहुत कम कोहरे वाली सुबहें।",
+        },
+        "skill": {
+            "en": "Skill against past-winter odds: {value} (95% range {low} to {high}).",
+            "hi": "पिछली सर्दियों की संभावना की तुलना में कौशल: {value} (95% दायरा {low} से {high})।",
+        },
+        "fog-track-note": {
+            "en": "Forecasts issued at 18:00 IST for each next morning, 1 to 18 Dec 2026, compared with the airport "
+            "reports that followed, on data the model never saw. Fog means a report below 550 m in that hour.",
+            "hi": "1 से 18 दिसंबर 2026 तक हर अगली सुबह के लिए 18:00 IST पर जारी पूर्वानुमान, बाद की हवाई अड्डा "
+            "रिपोर्टों से मिलाए गए, ऐसे डेटा पर जो मॉडल ने कभी नहीं देखा। कोहरा यानी उस घंटे 550 मीटर से कम की रिपोर्ट।",
+        },
+    }
+)
+
+
+def skill_text(skill: Any, lang: Lang) -> str:
+    """The skill line in the asked language: numbers, or the sentence that there were too few fog mornings."""
+    if isinstance(skill, dict) and isinstance(skill.get("vsClimatology"), int | float):
+        ci = skill.get("vsClimatologyCi95") or [None, None]
+        low, high = (f"{ci[0]:.2f}", f"{ci[1]:.2f}") if None not in ci else ("?", "?")
+        return fp_text(lang, "skill").format(value=f"{skill['vsClimatology']:.2f}", low=low, high=high)
+    m = TOO_FEW_RE.search(str(skill))
+    if m:
+        return fp_text(lang, "too-few").format(fog=m.group(1), clear=m.group(2), need=m.group(3))
+    return fp_text(lang, "too-few-other") if lang == "hi" else str(skill)
+
+
+def fog_track_record(raw: dict[str, Any] | None, airport: str | None, lang: Lang = "en") -> dict[str, Any] | None:
     """data/out/track_record_fog.json shaped for the app: every airport's summary and its mornings without the
     hourly detail; with `airport`, that airport's mornings in full. `skill` is passed through as given: an object
     with numbers, or a sentence saying there were too few fog mornings to score (then show the sentence)."""
@@ -390,7 +512,14 @@ def fog_track_record(raw: dict[str, Any] | None, airport: str | None) -> dict[st
         mornings = entry.get("mornings") or []
         if airport is None:
             mornings = [{k: v for k, v in m.items() if k != "hours"} for m in mornings]
-        airports[icao] = {"summary": entry.get("summary") or {}, "mornings": mornings}
+        mornings = [
+            {**m, "outcomeText": OUTCOMES.get(str(m.get("outcome")), {}).get(lang, str(m.get("outcome")))}
+            for m in mornings
+        ]
+        summary = dict(entry.get("summary") or {})
+        summary["skillText"] = skill_text(summary.get("skill"), lang)
+        summary["productMethodReasonText"] = fp_text(lang, reason_key(str(summary.get("productMethodReason", ""))))
+        airports[icao] = {"summary": summary, "mornings": mornings}
     return {
         "version": raw.get("version"),
         "what": raw.get("what"),
@@ -402,4 +531,6 @@ def fog_track_record(raw: dict[str, Any] | None, airport: str | None) -> dict[st
         "modelAirports": raw.get("modelAirports") or [],
         "byAirport": airports,
         "source": raw.get("source"),
+        "note": fp_text(lang, "fog-track-note"),
+        "lang": lang,
     }

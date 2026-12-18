@@ -93,7 +93,15 @@ def _entries(item: dict[str, Any], key: str) -> list[TrackRecordEntry]:
     return out
 
 
-def summary(store: Store, now: datetime) -> TrackRecord:
+NOTE: dict[str, str] = {
+    "en": "Train arrival ranges we gave, compared with the arrival RailRadar later observed. "
+    "An estimate is a miss when the train arrived outside the range.",
+    "hi": "हमारे दिए ट्रेन पहुँचने के दायरे, बाद में RailRadar पर दर्ज असल पहुँच से मिलाए गए। "
+    "अगर ट्रेन दायरे के बाहर पहुँची तो अनुमान चूक माना जाता है।",
+}
+
+
+def summary(store: Store, now: datetime, lang: str = "en") -> TrackRecord:
     today = now.astimezone(IST).date()
     entries: list[TrackRecordEntry] = []
     for back in range(SUMMARY_DAYS):
@@ -117,6 +125,5 @@ def summary(store: Store, now: datetime) -> TrackRecord:
         medianErrorMinutes=statistics.median(errors) if errors else None,
         recent=entries[:20],
         recentMisses=misses[:20],
-        note="Train arrival ranges we gave, compared with the arrival RailRadar later observed. "
-        "An estimate is a miss when the train arrived outside the range.",
+        note=NOTE.get(lang, NOTE["en"]),
     )
