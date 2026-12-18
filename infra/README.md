@@ -35,7 +35,7 @@ runtime provides it.
 | Role | Allowed | Resource |
 |---|---|---|
 | API function | `dynamodb:GetItem`, `PutItem`, `UpdateItem` | the table |
-| | `ssm:GetParameters` | `<ssmPrefix>/railradar-api-key` and `<ssmPrefix>/aerodatabox-rapidapi-key` only |
+| | `ssm:GetParameters` | `<ssmPrefix>/railradar-api-key` and `<ssmPrefix>/aerodatabox-rapidapi-key` only. The names come from `lib/parameters.ts`, which also sets `FOGLINK_SSM_PARAMETERS`, so the backend asks only for names its role may read (tested on both sides) |
 | | `kms:Decrypt`, only via SSM in this region | only if `ssmKmsKeyArn` is set; the default `aws/ssm` key needs no IAM grant |
 | | `bedrock:InvokeModel`, `bedrock:InvokeModelWithResponseStream` | only if `bedrockModelId` is set; see below |
 | | `logs:CreateLogStream`, `logs:PutLogEvents` | its own log group |
@@ -75,7 +75,7 @@ line, not in `cdk.json`.
 | `mailIdentity` | unset | Watch: the verified SES identity, a domain (`example.com`) or the sender address itself. Required with `watchEnabled` |
 | `publicBaseUrl` | unset | Watch: web app origin for the confirm and stop links, `https` (http only for localhost). Required with `watchEnabled`; should also be in `corsOrigins` |
 | `mailSandboxRecipients` | unset | Watch: comma-separated verified recipient addresses, only while SES is in the sandbox (see below) |
-| `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first |
+| `pulseEnabled` | `false` | `true` turns the every-minute pulse schedule on. Off by default: adsb.fi terms are personal, non-commercial use with a citation, and a public demo needs their OK first. `cdk.json` also sets `false`; turn it on with `-c pulseEnabled=true` only once adsb.fi has agreed |
 
 ## Deploy
 

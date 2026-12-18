@@ -8,7 +8,7 @@
     "corsOrigins": "http://localhost:5173",
     "weatherAirports": "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR",
     "pulseAirports": "DEL",
-    "pulseEnabled": true,
+    "pulseEnabled": false,
     "budgetUsd": 20,
     "ssmPrefix": "/foglink",
     "@aws-cdk/aws-lambda:recognizeLayerVersion": true,

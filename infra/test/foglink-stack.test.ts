@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { type FogLinkConfig, FogLinkStack } from "../lib/foglink-stack";
+import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS } from "../lib/parameters";
 
 const BASE: FogLinkConfig = {
   corsOrigins: ["https://web.example.test"],
@@ -325,4 +328,44 @@ test("watch: HTTP API allows DELETE on the watch path only, and the x-watch-toke
   plain.hasResourceProperties("AWS::ApiGatewayV2::Api", {
     CorsConfiguration: Match.objectLike({ AllowHeaders: ["content-type"], AllowMethods: ["GET", "POST"] }),
   });
+});
+
+// ---------- SSM names: the code asks for exactly what the role may read ----------
+
+/** Per function: the names in FOGLINK_SSM_PARAMETERS and the parameter names its role may ssm:GetParameters. */
+function ssmByFunction(t: Template): { requested: string[]; granted: string[] }[] {
+  const policies = Object.values(t.findResources("AWS::IAM::Policy")) as any[];
+  return Object.values(t.findResources("AWS::Lambda::Function")).map((fn: any) => {
+    const vars = fn.Properties.Environment?.Variables ?? {};
+    const requested = vars.FOGLINK_SSM_PREFIX ? String(vars.FOGLINK_SSM_PARAMETERS ?? "").split(",").filter(Boolean) : [];
+    const role = fn.Properties.Role["Fn::GetAtt"][0];
+    const granted = policies
+      .filter((p) => p.Properties.Roles.some((r: any) => r.Ref === role))
+      .flatMap((p) => p.Properties.PolicyDocument.Statement as Statement[])
+      .filter((s) => asList(s.Action).includes("ssm:GetParameters"))
+      .flatMap((s) => [...JSON.stringify(s.Resource).matchAll(/parameter\/foglink\/([a-z0-9-]+)/g)].map((m) => m[1]));
+    return { requested: requested.sort(), granted: [...new Set(granted)].sort() };
+  });
+}
+
+for (const [label, overrides] of [
+  ["default", {}],
+  ["watch", WATCH],
+] as const) {
+  test(`ssm (${label}): each function requests exactly the parameters its role may read`, () => {
+    const all = ssmByFunction(synth(overrides));
+    for (const { requested, granted } of all) assert.deepEqual(requested, granted);
+    assert.ok(all.some((f) => f.requested.length > 0));
+    if (label === "default") for (const f of all) assert.ok(!f.requested.includes("watch-key"), "no watch-key without watch");
+  });
+}
+
+test("ssm: parameter names match the backend's secrets.py", () => {
+  const text = readFileSync(join(__dirname, "../../backend/src/foglink/secrets.py"), "utf8");
+  const block = (name: string) =>
+    [...(text.match(new RegExp(`^${name} = \\{([\\s\\S]*?)^\\}`, "m"))?.[1] ?? "").matchAll(/^\s+"([a-z0-9-]+)":/gm)].map(
+      (m) => m[1],
+    );
+  assert.deepEqual(block("SOURCE_PARAMETERS"), [...SOURCE_KEY_PARAMETERS]);
+  assert.deepEqual(block("WATCH_PARAMETERS"), [...WATCH_KEY_PARAMETERS]);
 });

@@ -45,6 +45,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_DATA_DIR` | `../data/out` | Static data files. |
 | `PORT` | `8787` | Local port. |
 | `FOGLINK_SSM_PREFIX` | empty | On AWS: read the two API keys from SSM Parameter Store under this prefix. |
+| `FOGLINK_SSM_PARAMETERS` | the two source keys | On AWS: comma-separated parameter names to read (set by infra to exactly what the role may read). A missing or unreadable parameter is logged once and left unset; that source then runs without a key. |
 | `FOGLINK_PULSE_AIRPORTS` | `DEL` | Airports whose pulse is polled and served. |
 | `FOGLINK_WEATHER_AIRPORTS` | nine North India airports | Airports the scheduled weather job keeps warm. |
 | `FOGLINK_RATE_LIMITS` | `1` | `0` turns off per-client rate limits (local load tests only). |

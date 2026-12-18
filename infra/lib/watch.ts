@@ -6,6 +6,7 @@ import * as kms from "aws-cdk-lib/aws-kms";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as scheduler from "aws-cdk-lib/aws-scheduler";
 import * as ses from "aws-cdk-lib/aws-ses";
+import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS } from "./parameters";
 
 /** "Watch my trip": settings that only matter when the feature is on. */
 export interface WatchConfig {
@@ -168,6 +169,8 @@ export function addWatch(stack: Stack, deps: WatchDeps): WatchResources {
   // ---------- watcher function ----------
   const ssmPrefix = deps.ssmPrefix.replace(/\/+$/, "");
   const watchEnv: Record<string, string> = {
+    // The API and the watcher may read the source keys and the two watch keys (see ReadWatchKeys below).
+    FOGLINK_SSM_PARAMETERS: [...SOURCE_KEY_PARAMETERS, ...WATCH_KEY_PARAMETERS].join(","),
     FOGLINK_WATCH_TABLE: table.tableName,
     FOGLINK_WATCH_SCHEDULER: "eventbridge",
     FOGLINK_WATCH_SCHEDULE_GROUP: groupName,
@@ -194,7 +197,7 @@ export function addWatch(stack: Stack, deps: WatchDeps): WatchResources {
   for (const [name, value] of Object.entries(watchEnv)) apiFn.addEnvironment(name, value);
 
   // ---------- permissions shared by the API and the watcher ----------
-  const watchKeyArns = ["watch-key", "watch-hmac-key"].map(
+  const watchKeyArns = WATCH_KEY_PARAMETERS.map(
     (name) => `arn:${stack.partition}:ssm:${stack.region}:${stack.account}:parameter${ssmPrefix}/${name}`,
   );
   const identities = [config.mailIdentity, ...config.sandboxRecipients].map((i) => sesArn("identity", i));

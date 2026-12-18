@@ -14,6 +14,7 @@ import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import type { Construct } from "constructs";
 import { textModelStatements } from "./bedrock";
 import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
+import { SOURCE_KEY_PARAMETERS } from "./parameters";
 import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchResources } from "./watch";
 
 export interface FogLinkConfig {
@@ -114,6 +115,8 @@ export class FogLinkStack extends Stack {
 
     const apiEnv: Record<string, string> = {
       FOGLINK_SSM_PREFIX: config.ssmPrefix,
+      // Exactly the parameters the role may read (see grantApiKeys); the backend requests only these.
+      FOGLINK_SSM_PARAMETERS: SOURCE_KEY_PARAMETERS.join(","),
       FOGLINK_CORS_ORIGINS: config.corsOrigins.join(","),
       // The API serves the pulse only for the airports the pulse job polls.
       FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
@@ -158,7 +161,7 @@ export class FogLinkStack extends Stack {
 
     // Only the API reads the two keys (backend/src/foglink/secrets.py). Parameters are created out of band.
     const prefix = config.ssmPrefix.replace(/\/+$/, "");
-    const parameterArns = ["railradar-api-key", "aerodatabox-rapidapi-key"].map(
+    const parameterArns = SOURCE_KEY_PARAMETERS.map(
       (name) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${prefix}/${name}`,
     );
     const grantApiKeys = (fn: lambda.Function): void => {
@@ -203,7 +206,11 @@ export class FogLinkStack extends Stack {
         apiFn,
         makeFunction,
         // No BEDROCK_MODEL_ID: the watcher uses the template text, and has no Bedrock permission.
-        assessEnv: { FOGLINK_SSM_PREFIX: config.ssmPrefix, FOGLINK_PULSE_AIRPORTS: config.pulseAirports },
+        assessEnv: {
+          FOGLINK_SSM_PREFIX: config.ssmPrefix,
+          FOGLINK_SSM_PARAMETERS: SOURCE_KEY_PARAMETERS.join(","),
+          FOGLINK_PULSE_AIRPORTS: config.pulseAirports,
+        },
         grantCache: (fn) => table.grant(fn, "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem"),
         grantApiKeys,
       });
