@@ -565,7 +565,7 @@ def test_missing_transcript_is_a_failed_job_and_still_cleaned_up() -> None:
     def broken(Bucket: str, Key: str) -> Any:
         raise RuntimeError("NoSuchKey")
 
-    m.s3.get_object = broken  # type: ignore[method-assign]
+    m.s3.get_object = broken
     status, text, _ = m.voice_result(job)
     assert status == "failed" and text is None
     assert not any(k.startswith("voice/") for k in m.s3.objects) and m.transcribe.deleted == [job]

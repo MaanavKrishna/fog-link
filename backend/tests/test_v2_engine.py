@@ -419,7 +419,9 @@ def test_refund_move_through_assess(services: Services) -> None:
     live = _load("12230/live.json")
     live = {**live, "delayMinutes": 200, "currentLocation": {**live["currentLocation"], "delayMinutes": 200}}
     services.store.put("rr-live", "12230:2026-12-18", {"value": live, "fetchedAt": "2026-12-19T00:14:00+05:30"}, 3600)
-    j = journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Exam", "2026-12-19T09:00:00+05:30", "exam"))
+    j = journey(
+        MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Exam", "2026-12-19T09:00:00+05:30", what="exam")
+    )
     a = assess(j, deps_for(services, None))
     assert a.handovers[0].verdict == "miss"
     m = a.recommendedMove
