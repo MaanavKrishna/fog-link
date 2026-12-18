@@ -76,6 +76,11 @@ const HI_PLACES: Record<string, string> = {
   Guwahati: "गुवाहाटी",
 };
 
+/** Hindi names learned from the API's station search, so a chosen station shows in Hindi too. */
+export function rememberHi(name: string, nameHi: string) {
+  if (name && nameHi && !Object.hasOwn(HI_PLACES, name)) HI_PLACES[name] = nameHi;
+}
+
 /** Place name in the active language when a Hindi name is known; otherwise as given. */
 export function place(name: string | undefined, lang: Lang): string {
   if (!name) return "";

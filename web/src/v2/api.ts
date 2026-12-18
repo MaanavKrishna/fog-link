@@ -1,6 +1,6 @@
 // The whole-trip endpoints (/api/v2). Reading a ticket, assessing the journey, the spoken answer, sharing.
 import { API_BASE, ApiError, apiHttp } from "../api/client";
-import type { FogModelCard, FogTrackRecord, Journey, JourneyAssessment, Lang, ParseResult, ReceiverView, StationBoard, StationHit, TrackRecord, VoiceJob } from "./types";
+import type { FogModelCard, FogTrackRecord, Journey, JourneyAssessment, Lang, ParseResult, ReceiverView, StationBoard, StationHit, TrackRecord, TrainHit, VoiceJob } from "./types";
 import type { Reader } from "./Start";
 
 async function upload<T>(path: string, body: Blob): Promise<{ status: number; json: T }> {
@@ -48,6 +48,7 @@ export const v2api = {
   receiver: (code: string, travel: number | null, lang: Lang) =>
     apiHttp<ReceiverView>("GET", `/v2/share/${encodeURIComponent(code)}?lang=${lang}${travel ? `&travel=${travel}` : ""}`),
   board: (code: string, hours: 2 | 4 | 6 | 8 = 4) => apiHttp<StationBoard>("GET", `/v2/stations/${encodeURIComponent(code)}/board?hours=${hours}`),
+  trains: (q: string) => apiHttp<TrainHit[]>("GET", `/v2/search/trains?q=${encodeURIComponent(q)}`),
   stations: (q: string, lang: Lang) => apiHttp<StationHit[]>("GET", `/v2/search/stations?q=${encodeURIComponent(q)}&lang=${lang}`),
   record: (lang: Lang) => apiHttp<TrackRecord>("GET", `/v2/track-record?lang=${lang}`),
   model: (lang: Lang) => apiHttp<FogModelCard>("GET", `/v2/model?lang=${lang}`),

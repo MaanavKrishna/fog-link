@@ -1130,3 +1130,11 @@ h2[tabindex="-1"]:focus {
   font-weight: 560;
 }
 .chip-note { font-size: var(--t-15); color: var(--tight-text); font-weight: 560; padding-left: calc(28px + var(--s-3)); }
+.combo { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-3); align-items: center; position: relative; }
+.combo > label { font-size: var(--t-15); color: var(--ink-2); }
+.combo-list { grid-column: 2; list-style: none; border: 1px solid var(--rule-strong); border-radius: var(--r-field); background: var(--bg-raised); overflow: hidden; }
+.combo-list li { display: flex; justify-content: space-between; gap: var(--s-3); min-height: 44px; align-items: center; padding: 0 var(--s-3); cursor: pointer; font-weight: 600; }
+.combo-list li + li { border-top: 1px solid var(--rule); }
+.combo-list li[aria-selected="true"] { background: color-mix(in srgb, var(--board) 22%, transparent); }
+.combo-sub { color: var(--ink-2); font-weight: 500; }
+.combo-note { grid-column: 2; font-size: var(--t-13); color: var(--ink-2); }

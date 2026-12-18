@@ -11,6 +11,7 @@ import { Lamps } from "../components/Lamps";
 import { vis } from "../lib/answer";
 import { TonightStrip, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
+import { StationField, TrainField } from "./Search";
 import { clockText, dayText, placeLabel, placeName } from "./ui";
 
 export interface StartInput {
@@ -460,20 +461,20 @@ function StepEditor({ step, onChange, onRemove }: { step: JourneyLeg; onChange: 
   const named = step.kind === "train";
   return (
     <div className="step-edit">
-      <label htmlFor={`${id}-f`}>{t("fixFrom")}</label>
-      <input
-        id={`${id}-f`}
-        className="field-in"
-        value={(named ? step.fromName : undefined) ?? step.from}
-        onChange={(e) => onChange(named ? { fromName: e.target.value } : { from: e.target.value.toUpperCase() })}
-      />
-      <label htmlFor={`${id}-t`}>{t("fixTo")}</label>
-      <input
-        id={`${id}-t`}
-        className="field-in"
-        value={(named ? step.toName : undefined) ?? step.to}
-        onChange={(e) => onChange(named ? { toName: e.target.value } : { to: e.target.value.toUpperCase() })}
-      />
+      {named ? (
+        <>
+          <TrainField label={t("fixNumber")} number={step.number} onPick={(x) => onChange({ number: x.number })} />
+          <StationField label={t("fixFrom")} name={step.fromName} code={step.from} onPick={(s) => onChange({ from: s.code, fromName: s.name })} />
+          <StationField label={t("fixTo")} name={step.toName} code={step.to} onPick={(s) => onChange({ to: s.code, toName: s.name })} />
+        </>
+      ) : (
+        <>
+          <label htmlFor={`${id}-f`}>{t("fixFrom")}</label>
+          <input id={`${id}-f`} className="field-in" value={step.from} onChange={(e) => onChange({ from: e.target.value.toUpperCase() })} />
+          <label htmlFor={`${id}-t`}>{t("fixTo")}</label>
+          <input id={`${id}-t`} className="field-in" value={step.to} onChange={(e) => onChange({ to: e.target.value.toUpperCase() })} />
+        </>
+      )}
       <label htmlFor={`${id}-day`}>{t("fieldDate")}</label>
       <input id={`${id}-day`} className="field-in" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
       <label htmlFor={`${id}-d`}>{t("fixDep")}</label>

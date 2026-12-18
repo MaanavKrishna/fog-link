@@ -24,7 +24,7 @@ export function StationTonight({ now }: { now: number }) {
     let live = true;
     const id = setTimeout(() => {
       v2api
-        .stations(q.trim(), lang)
+        .stations(q.trim(), "en")
         .then((h) => {
           if (!live) return;
           setHits(h.slice(0, 6));
@@ -40,7 +40,7 @@ export function StationTonight({ now }: { now: number }) {
       live = false;
       clearTimeout(id);
     };
-  }, [q, lang]);
+  }, [q]);
 
   useEffect(() => {
     if (!code) return;
