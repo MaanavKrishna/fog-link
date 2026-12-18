@@ -78,7 +78,7 @@ def _matches(token: str, stored: str) -> bool:
 @dataclass
 class NightWatch:
     store: Store
-    assess: Callable[[Journey], JourneyAssessment]
+    assess: Callable[[Journey, str], JourneyAssessment]  # (journey, watch id)
     clock: Callable[[], datetime]
     starter: Callable[[str], str | None] = lambda watch_id: None  # returns an execution id, if any
     stopper: Callable[[str], None] = lambda execution: None
@@ -120,9 +120,9 @@ class NightWatch:
             if self.store.incr("nightwatch-cap", f"{day}:{client}", 1, 2 * 24 * 3600) > PER_CLIENT_DAILY_WATCHES:
                 raise WatchError("daily watch limit reached")
         now = self.clock()
-        a = self.assess(journey)
-        ends = _ends_at(a, now)
         watch_id = secrets.token_urlsafe(9)
+        a = self.assess(journey, watch_id)
+        ends = _ends_at(a, now)
         token = secrets.token_urlsafe(24)
         record: dict[str, Any] = {
             "id": watch_id,
@@ -253,7 +253,7 @@ class NightWatch:
         record["failures"] = int(record.get("failures") or 0) + 1
         self._save(record, ends)
         try:
-            a = self.assess(journey)
+            a = self.assess(journey, watch_id)
         except Exception as e:
             log.warning("night watch check failed: %s", type(e).__name__)
             if record["failures"] >= MAX_FAILURES:
@@ -417,7 +417,7 @@ def from_env() -> NightWatch:
     mail = cipher = None
     return NightWatch(
         store=services.store,
-        assess=lambda j: assess(j, deps_for(services, "nightwatch")),
+        assess=lambda j, watch_id: assess(j, deps_for(services, f"nightwatch:{watch_id}")),
         clock=services.clock,
         starter=starter,
         stopper=stopper,

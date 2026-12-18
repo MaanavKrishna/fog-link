@@ -14,6 +14,7 @@ import hashlib
 import importlib
 import json
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -21,6 +22,14 @@ from typing import Any, Literal
 from foglink.engine.contract import Lang, SourceRef
 
 MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+MAX_AUDIO_BYTES = 512 * 1024  # a short spoken sentence: about 30 s of compressed speech
+# Paid per use, so capped per day and month (store counters), and per client per day. Our own limits; no free-tier
+# figure is assumed.
+MEDIA_LIMITS = {  # service: (monthly, daily, per client daily)
+    "textract": (1000, 150, 10),
+    "transcribe": (400, 60, 5),
+    "polly": (3000, 300, 30),
+}
 MAX_SPEAK_CHARS = 1500
 VOICE = "Kajal"  # Polly neural voice that speaks hi-IN and en-IN
 LANGUAGES = {"en": "en-IN", "hi": "hi-IN"}
@@ -104,8 +113,8 @@ class Media:
         fmt = AUDIO_TYPES.get(content_type.split(";")[0].strip().lower())
         if fmt is None:
             raise MediaError("send webm, ogg, mp4, wav, mp3 or flac audio")
-        if not body or len(body) > MAX_UPLOAD_BYTES:
-            raise MediaError("audio must be 1 byte to 4 MB")
+        if not body or len(body) > MAX_AUDIO_BYTES:
+            raise MediaError("audio must be a short clip: at most 512 KB (about 30 seconds)")
         s3, transcribe = self._c("s3"), self._c("transcribe")
         job = JOB_PREFIX + secrets.token_hex(12)
         key = f"voice/in/{job}.{fmt}"
@@ -162,7 +171,7 @@ class Media:
 
     # ---------- Polly ----------
 
-    def speak(self, text: str, lang: Lang) -> bytes:
+    def speak(self, text: str, lang: Lang, on_miss: Callable[[], None] | None = None) -> bytes:
         """MP3 of `text` (our generated summary) in Kajal's voice, cached by text hash."""
         text = text[:MAX_SPEAK_CHARS]
         key = f"speak/{hashlib.sha256(f'{lang}:{text}'.encode()).hexdigest()[:32]}.mp3"
@@ -170,6 +179,8 @@ class Media:
         if cached is not None:
             return cached
         polly = self._c("polly")
+        if on_miss is not None:
+            on_miss()  # counted only when Polly is really called (a cached answer is free)
         try:
             response = polly.synthesize_speech(
                 Engine="neural", VoiceId=VOICE, LanguageCode=LANGUAGES[lang], OutputFormat="mp3", Text=text

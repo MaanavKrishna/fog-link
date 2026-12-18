@@ -32,11 +32,14 @@ def make_client(transport: httpx.BaseTransport | None = None, headers: dict[str,
     )
 
 
+ERROR_TTL_SECONDS = 300
+
+
 def cached[T](store: Store, namespace: str, key: str, ttl_seconds: int, fetch: Callable[[], T]) -> tuple[T, str]:
     """Return (value, fetched_at ISO UTC), calling `fetch` only when the cache has no live entry.
 
-    Failures are cached for the same time, so a failing or refusing source is not asked again (and charged again)
-    on every request.
+    Failures are cached too (for at most ERROR_TTL_SECONDS), so a failing or refusing source is not asked again (and
+    charged again) on every request.
     """
     hit = store.get(namespace, key)
     if hit is not None:
@@ -49,7 +52,9 @@ def cached[T](store: Store, namespace: str, key: str, ttl_seconds: int, fetch: C
     except BudgetExhausted:
         raise  # an allowance is not a property of the source: another caller may still have one
     except SourceUnavailable as e:
-        store.put(namespace, key, {"error": str(e), "fetchedAt": fetched_at}, ttl_seconds)
+        # A failure is remembered for at most ERROR_TTL_SECONDS, however long a success would be kept: one timeout
+        # on a 7-day schedule read must not hide the schedule for a week.
+        store.put(namespace, key, {"error": str(e), "fetchedAt": fetched_at}, min(ttl_seconds, ERROR_TTL_SECONDS))
         raise
     store.put(namespace, key, {"value": value, "fetchedAt": fetched_at}, ttl_seconds)
     return value, fetched_at

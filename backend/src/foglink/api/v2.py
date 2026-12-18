@@ -11,7 +11,16 @@ from typing import Annotated, Any
 from fastapi import FastAPI, Query, Request
 from fastapi.responses import JSONResponse, Response
 
-from foglink.adapters.aws_media import MAX_UPLOAD_BYTES, TEXTRACT_SOURCE, TRANSCRIBE_SOURCE, Media, MediaError
+from foglink.adapters.aws_media import (
+    MAX_AUDIO_BYTES,
+    MAX_UPLOAD_BYTES,
+    MEDIA_LIMITS,
+    TEXTRACT_SOURCE,
+    TRANSCRIBE_SOURCE,
+    Media,
+    MediaError,
+)
+from foglink.adapters.http import Budget, BudgetExhausted
 from foglink.adapters.railradar_v2 import RailRadarData
 from foglink.api import requests as req
 from foglink.api.requests import BadRequest
@@ -79,6 +88,10 @@ async def _body(request: Request) -> dict[str, object]:
     return body
 
 
+class MediaLimit(Exception):
+    """A daily or monthly cap on a paid media service is reached."""
+
+
 def media_from_env() -> Media:
     from foglink.data import BACKEND_DIR
 
@@ -113,6 +126,20 @@ def register_v2(
     vapid_key: Callable[[], str | None] = vapid_public_key,
 ) -> None:
     media = lru_cache(maxsize=1)(media_factory)
+
+    def spend(service: str, request: Request) -> None:
+        monthly, daily, per_client = MEDIA_LIMITS[service]
+        try:
+            Budget(services().store, f"media-{service}", monthly, daily, per_client).spend(1, _client(request))
+        except BudgetExhausted as e:
+            raise MediaLimit(str(e)) from e
+
+    @app.exception_handler(MediaLimit)
+    async def media_limit(_: Request, e: MediaLimit) -> JSONResponse:
+        return JSONResponse(
+            {"error": "media-limit", "detail": "daily limit reached; try again tomorrow"}, status_code=429
+        )
+
     nightwatch = lru_cache(maxsize=1)(nightwatch_factory)
 
     @app.exception_handler(WatchError)
@@ -230,6 +257,7 @@ def register_v2(
     @app.post("/api/v2/parse/upload")
     async def parse_upload(request: Request, lang: LangQuery = "en") -> JSONResponse:
         body = await _bytes(request)
+        spend("textract", request)
         text, kind = media().read_document(body, request.headers.get("content-type", ""))
         del body  # the file is not kept
         return JSONResponse(to_json(_parsed(text, lang, kind)))
@@ -237,6 +265,9 @@ def register_v2(
     @app.post("/api/v2/parse/voice", status_code=202)
     async def parse_voice(request: Request) -> JSONResponse:
         body = await _bytes(request)
+        if len(body) > MAX_AUDIO_BYTES:
+            raise MediaError("audio must be a short clip: at most 512 KB (about 30 seconds)")
+        spend("transcribe", request)
         job = media().start_voice(body, request.headers.get("content-type", ""))
         return JSONResponse(to_json(VoiceJob(job, "pending")), status_code=202)
 
@@ -251,13 +282,13 @@ def register_v2(
         return JSONResponse(to_json(VoiceJob(job, "done", result=_parsed(text, lang, "voice"))))
 
     @app.get("/api/v2/speak/{key}")
-    def speak(key: str, lang: LangQuery = "en") -> Response:
+    def speak(key: str, request: Request, lang: LangQuery = "en") -> Response:
         if not key.isalnum() or len(key) > 64:
             raise NotFound("not found")
         texts = services().store.get("speak-text", key)
         if texts is None:
             raise NotFound("summary not found; assess the trip again")
-        audio = media().speak(str(texts[lang]), lang)
+        audio = media().speak(str(texts[lang]), lang, on_miss=lambda: spend("polly", request))
         return Response(audio, media_type="audio/mpeg", headers={"cache-control": "private, max-age=3600"})
 
     @app.post("/api/v2/assess")

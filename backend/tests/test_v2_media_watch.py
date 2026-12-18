@@ -216,7 +216,7 @@ def _watch(services: Services, clock: list[datetime], pushed: list[dict[str, str
 
     return NightWatch(
         store=services.store,
-        assess=lambda j: assess(j, deps_for(services, "nightwatch")),
+        assess=lambda j, wid: assess(j, deps_for(services, f"nightwatch:{wid}")),
         clock=lambda: clock[0],
         starter=lambda wid: started.append(wid) or f"arn:exec:{wid}",  # type: ignore[func-returns-value]
         push=push,
@@ -405,7 +405,7 @@ def _scripted_watch(services: Services, script: list[Any], pushed: list[dict[str
     real = assess(Journey([LEG], 30, "en"), deps_for(services, None))
     steps = iter(script)
 
-    def scripted(_: Journey) -> Any:
+    def scripted(_: Journey, __: str) -> Any:
         step = next(steps)
         if isinstance(step, Exception):
             raise step
@@ -461,3 +461,83 @@ def test_watch_refuses_email_and_far_trips(services: Services) -> None:
     far = TrainLegInput("l1", "12230", "MB", "LKO", "2026-12-28", scheduledDep="2026-12-28T01:15:00+05:30")
     with pytest.raises(WatchError, match="7 days"):
         nw.create(Journey([far], 30, "en"), PUSH, None, 20, "c", None)
+
+
+# ---------- review fixes: cost and budget ----------
+
+
+def test_failures_are_cached_for_five_minutes_at_most(tmp_path: Any) -> None:
+    from foglink.adapters.http import ERROR_TTL_SECONDS, SourceUnavailable, cached
+
+    store = SqliteStore(tmp_path / "s.db")
+    seen: list[int | None] = []
+    real_put = store.put
+
+    def put(namespace: str, key: str, value: Any, ttl_seconds: int | None = None) -> None:
+        seen.append(ttl_seconds)
+        real_put(namespace, key, value, ttl_seconds)
+
+    store.put = put  # type: ignore[method-assign]
+
+    def fail() -> Any:
+        raise SourceUnavailable("timeout")
+
+    with pytest.raises(SourceUnavailable):
+        cached(store, "rr-schedule", "12230", 7 * 24 * 3600, fail)
+    assert seen == [ERROR_TTL_SECONDS] and ERROR_TTL_SECONDS <= 300
+    cached(store, "rr-schedule", "12002", 7 * 24 * 3600, lambda: {"ok": 1})
+    assert seen[-1] == 7 * 24 * 3600  # a success keeps its full time
+
+
+def test_watch_has_its_own_railradar_allowance(tmp_path: Any) -> None:
+    import httpx
+
+    from foglink.adapters.http import BudgetExhausted, make_client
+    from foglink.adapters.railradar_v2 import PER_CLIENT_DAILY_V2, PER_WATCH_DAILY, RailRadarData
+
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, json={"success": True, "data": []}))
+    rail = RailRadarData(make_client(transport), SqliteStore(tmp_path / "s.db"), "key")
+    for i in range(PER_CLIENT_DAILY_V2):
+        rail.search_trains(f"train {i}", "visitor")
+    with pytest.raises(BudgetExhausted):
+        rail.search_trains("one more", "visitor")
+    for i in range(PER_WATCH_DAILY - PER_CLIENT_DAILY_V2 + 5):  # well past a visitor's share, under the daily total
+        rail.search_trains(f"watch {i}", "nightwatch:abc")
+
+
+def _media_client(services: Services, media: Media, monkeypatch: pytest.MonkeyPatch) -> TestClient:
+    monkeypatch.setenv("FOGLINK_RATE_LIMITS", "0")  # isolate the daily caps from the per-minute limit
+    return _client(services, media)
+
+
+def test_media_daily_caps(services: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    from foglink.adapters import aws_media
+
+    monkeypatch.setitem(aws_media.MEDIA_LIMITS, "textract", (1000, 150, 3))  # below the 10-a-minute rate limit
+    media = fake_media()
+    client = _client(services, media)
+    codes = [
+        client.post("/api/v2/parse/upload", content=b"%PDF", headers={"content-type": "application/pdf"})
+        for _ in range(4)
+    ]
+    assert [r.status_code for r in codes] == [200, 200, 200, 429]
+    assert codes[-1].json()["error"] == "media-limit"
+    assert len(media.textract.calls) == 3  # the refused one never reached Textract
+
+
+def test_voice_clip_size_cap(services: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _media_client(services, fake_media(), monkeypatch)
+    big = client.post("/api/v2/parse/voice", content=b"x" * (512 * 1024 + 1), headers={"content-type": "audio/webm"})
+    assert big.status_code == 400 and "30 seconds" in big.json()["detail"]
+
+
+def test_polly_is_charged_only_on_a_cache_miss(services: Services, monkeypatch: pytest.MonkeyPatch) -> None:
+    media = fake_media()
+    client = _media_client(services, media, monkeypatch)
+    a = client.post("/api/v2/assess", json={"journey": to_json(Journey([LEG], 30, "en"))}).json()
+    for _ in range(3):
+        assert client.get(f"/api/v2/speak/{a['spoken']['audioKey']}?lang=hi").status_code == 200
+    assert len(media.polly.calls) == 1
+    from datetime import UTC
+
+    assert services.store.get("budget", f"media-polly:{datetime.now(UTC):%Y-%m}") == 1

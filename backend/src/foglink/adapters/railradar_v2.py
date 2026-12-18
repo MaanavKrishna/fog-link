@@ -30,6 +30,9 @@ STATIC_SECONDS = 7 * 24 * 3600
 BETWEEN_LIVE_SECONDS = 10 * 60
 # v2 reads a few endpoints per trip (schedule, live, delay history); all are cached and shared between visitors.
 PER_CLIENT_DAILY_V2 = 12
+# A night watch is its own client ("nightwatch:<id>"): a recheck every 30 minutes reads at most one live run.
+WATCH_CLIENT_PREFIX = "nightwatch:"
+PER_WATCH_DAILY = 30
 BOARD_HOURS = (2, 4, 6, 8)
 
 __all__ = ["SOURCE", "RailRadarData"]
@@ -39,6 +42,7 @@ class RailRadarData:
     def __init__(self, client: httpx.Client, store: Store, api_key: str | None) -> None:
         self._client, self._store, self._key = client, store, api_key or None
         self.budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT, PER_CLIENT_DAILY_V2)
+        self.watch_budget = Budget(store, "railradar", MONTHLY_LIMIT, DAILY_LIMIT, PER_WATCH_DAILY)
 
     @property
     def configured(self) -> bool:
@@ -47,7 +51,8 @@ class RailRadarData:
     def _get(self, path: str, params: dict[str, str], client: str | None) -> Any:
         if not self.configured:
             raise SourceUnavailable("RailRadar has no key configured")
-        self.budget.spend(1, client)
+        budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
+        budget.spend(1, client)
         try:
             response = self._client.get(f"{BASE_URL}{path}", params=params, headers={"X-Api-Key": self._key or ""})
         except (httpx.HTTPError, httpx.InvalidURL) as e:
