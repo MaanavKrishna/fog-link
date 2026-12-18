@@ -177,3 +177,7 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   still served, with its reports' own observed times; only an airport with nothing stored is fetched on a request,
   with a 3 s limit.
 - `StationHit.note?`: an old code (ALD, MGS) returns only its current station, with "ALD is now PRYJ".
+
+## v2.14 (19 Dec 2026)
+- `StationHit.note?` in the contract (returned since v2.13), now in the asked language.
+- A "cannot-assess" spoken summary no longer ends with "These are estimates, not guarantees."

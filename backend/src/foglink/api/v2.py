@@ -345,7 +345,7 @@ def register_v2(
     def search_stations(
         request: Request, q: Annotated[str, Query(max_length=60)], lang: LangQuery = "en"
     ) -> JSONResponse:
-        return JSONResponse(to_json(search_index().search(q)))
+        return JSONResponse(to_json(search_index().search(q, lang)))
 
     @app.get("/api/v2/search/trains")
     def search_trains(request: Request, q: Annotated[str, Query(max_length=60)]) -> JSONResponse:

@@ -500,6 +500,7 @@ def _cant(a: Any) -> str:
     assert a.legs[0].problem is not None and a.legs[0].depart is None
     assert a.recommendedMove.text in a.spoken.en or a.recommendedMove.text.split(".")[0] in a.spoken.en
     assert "Leave as planned" not in a.spoken.en
+    assert "estimates, not guarantees" not in a.spoken.en and "गारंटी नहीं" not in a.spoken.hi
     return str(a.recommendedMove.reasonCode)
 
 

@@ -1065,7 +1065,8 @@ def _spoken(
         if kinds:
             out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
         out[lang].append(t(lang, "say.move", text=move[lang].text))
-        out[lang].append(t(lang, "say.estimate"))
+        if move[lang].kind != "cannot-assess":  # no "estimates" tail after "we could not read the train"
+            out[lang].append(t(lang, "say.estimate"))
     en, hi = speech_times(" ".join(out["en"]), "en"), speech_times(" ".join(out["hi"]), "hi")
     key = hashlib.sha256(json.dumps([en, hi], ensure_ascii=False).encode()).hexdigest()[:24]
     deps.store.put("speak-text", key, {"en": en, "hi": hi}, SPEAK_TTL_SECONDS)

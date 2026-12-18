@@ -837,6 +837,7 @@ export interface StationHit {
   code: string;
   name: string;
   nameHi?: string;
+  note?: string; // v2.14: for an old code, "ALD is now PRYJ" (in the asked language)
   label: Label;
 }
 

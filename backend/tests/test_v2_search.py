@@ -140,3 +140,8 @@ def test_old_code_returns_only_its_current_station(index: search.StationIndex) -
     hits = index.search("ALD")
     assert [h.code for h in hits] == ["PRYJ"] and hits[0].note == "ALD is now PRYJ"
     assert [h.code for h in index.search("MGS")] == ["DDU"]
+
+
+def test_old_code_note_in_hindi(index: search.StationIndex) -> None:
+    (hit,) = index.search("ALD", "hi")
+    assert hit.note == "ALD अब PRYJ है" and hit.name == "Prayagraj Junction"

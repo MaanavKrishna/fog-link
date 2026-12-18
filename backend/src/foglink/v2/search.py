@@ -69,7 +69,7 @@ class StationIndex:
         self.by_code = {e.code: e for e in self.entries}
         self.aliases = dict(aliases)
 
-    def search(self, query: str) -> list[StationHit]:
+    def search(self, query: str, lang: str = "en") -> list[StationHit]:
         q = _fold(" ".join(query.split()))
         if not q:
             return []
@@ -79,7 +79,8 @@ class StationIndex:
         if target is not None and target in self.by_code:
             # An old code (ALD, MGS) finds only its current station, saying the code changed.
             e = self.by_code[target]
-            return [StationHit(e.code, e.name, "schedule", nameHi=e.name_hi, note=f"{upper} is now {e.code}")]
+            note = f"{upper} अब {e.code} है" if lang == "hi" else f"{upper} is now {e.code}"
+            return [StationHit(e.code, e.name, "schedule", nameHi=e.name_hi, note=note)]
         for e in self.entries:
             if e.code == upper:
                 rank = 0
