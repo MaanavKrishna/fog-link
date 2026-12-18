@@ -47,7 +47,7 @@ PREVIEW_HEADER = b"x-foglink-preview"
 ASSESS_PATHS = {"/api/trip/assess", "/api/v2/assess", "/api/v2/alternatives"}
 # v2 reads that can reach RailRadar (cached and budgeted) count with assessments.
 ASSESS_PREFIXES = ("/api/v2/stations/", "/api/v2/search/", "/api/v2/share")
-MEDIA_PREFIXES = ("/api/v2/parse/upload", "/api/v2/parse/voice", "/api/v2/speak/")
+MEDIA_PREFIXES = ("/api/v2/speak/",)  # GET /api/v2/parse/voice/<job> (polling) is a read
 TEXT_PATHS = {"/api/ticket/parse", "/api/explain"}
 
 
@@ -55,7 +55,7 @@ def route_group(path: str) -> str:
     """The rate-limit group of a request path (previews are decided by header, not path)."""
     if path in ASSESS_PATHS or path.startswith(ASSESS_PREFIXES):
         return "assess"
-    if path.startswith(MEDIA_PREFIXES):
+    if path in MEDIA_UPLOAD_PATHS or path.startswith(MEDIA_PREFIXES):
         return "media"
     if path in TEXT_PATHS:
         return "text"

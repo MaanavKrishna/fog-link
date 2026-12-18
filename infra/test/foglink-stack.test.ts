@@ -542,7 +542,7 @@ test("night watch check: handler, size, env, and no text model, document, speech
   });
 });
 
-test("night watch state machine: Standard, Check -> Done? -> Wait (SecondsPath) or Ended, 3-day timeout, ERROR logs", () => {
+test("night watch state machine: Standard, Check -> Done? -> Wait (SecondsPath) or Ended, errors retry later, 10-day timeout, ERROR logs", () => {
   const t = synth();
   t.resourceCountIs("AWS::StepFunctions::StateMachine", 1);
   t.hasResourceProperties("AWS::StepFunctions::StateMachine", {
@@ -555,8 +555,9 @@ test("night watch state machine: Standard, Check -> Done? -> Wait (SecondsPath) 
   const parts = sm.Properties.DefinitionString["Fn::Join"][1] as unknown[];
   const def = JSON.parse(parts.map((p) => (typeof p === "string" ? p : "X")).join(""));
   assert.equal(def.StartAt, "Check");
-  assert.equal(def.TimeoutSeconds, 3 * 24 * 3600);
-  const { Check, Wait, "Done?": done, Ended, Failed } = def.States;
+  assert.equal(def.TimeoutSeconds, 10 * 24 * 3600);
+  const { Check, Wait, "Done?": done, Ended, RetryLater } = def.States;
+  assert.equal(def.States.Failed, undefined); // no path ends the run silently on an error
   assert.equal(Check.Type, "Task");
   assert.match(Check.Resource, /:states:::lambda:invoke$/);
   assert.deepEqual(Check.Parameters.Payload, { "watchId.$": "$.watchId" });
@@ -566,8 +567,8 @@ test("night watch state machine: Standard, Check -> Done? -> Wait (SecondsPath) 
   assert.equal(Check.Retry[0].MaxAttempts, 2);
   assert.equal(Check.Retry[0].BackoffRate, 2);
   assert.ok(Check.Retry[0].ErrorEquals.every((e: string) => e.startsWith("Lambda.")));
-  assert.deepEqual(Check.Catch, [{ ErrorEquals: ["States.ALL"], Next: "Failed" }]);
-  assert.equal(Failed.Type, "Fail");
+  assert.deepEqual(Check.Catch, [{ ErrorEquals: ["States.ALL"], ResultPath: "$.error", Next: "RetryLater" }]);
+  assert.deepEqual(RetryLater, { Type: "Wait", Seconds: 600, Next: "Check" });
   assert.equal(done.Type, "Choice");
   assert.deepEqual(done.Choices, [{ Variable: "$.done", BooleanEquals: true, Next: "Ended" }]);
   assert.equal(done.Default, "Wait");

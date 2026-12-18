@@ -373,9 +373,12 @@ def test_api_watch_and_track_record(services: Services) -> None:
     assert client.get("/api/v2/track-record").json()["total"] >= 1
 
 
-def test_b64(tmp_path: Any) -> None:
-    assert webpush.b64u_decode(webpush.b64u(b"\x00\xff")) == b"\x00\xff"
-    assert base64.urlsafe_b64encode(b"x")
+def test_b64_round_trip_without_padding() -> None:
+    for raw in (b"", b"\x00", b"\x00\xff", bytes(range(31)), bytes(range(32))):
+        encoded = webpush.b64u(raw)
+        assert "=" not in encoded and "+" not in encoded and "/" not in encoded
+        assert webpush.b64u_decode(encoded) == raw
+    assert webpush.b64u(b"\xfb\xff") == base64.urlsafe_b64encode(b"\xfb\xff").decode().rstrip("=")
 
 
 # ---------- review fixes: night watch ----------
@@ -541,3 +544,80 @@ def test_polly_is_charged_only_on_a_cache_miss(services: Services, monkeypatch: 
     from datetime import UTC
 
     assert services.store.get("budget", f"media-polly:{datetime.now(UTC):%Y-%m}") == 1
+
+
+# ---------- review fixes: reliability ----------
+
+
+def test_voice_polling_is_a_read() -> None:
+    from foglink.api.guard import route_group
+
+    assert route_group("/api/v2/parse/voice") == "media"
+    assert route_group("/api/v2/parse/voice/foglink-voice-abc123") == "read"
+    assert route_group("/api/v2/parse/upload") == "media" and route_group("/api/v2/speak/abc") == "media"
+
+
+def test_missing_transcript_is_a_failed_job_and_still_cleaned_up() -> None:
+    m = fake_media()
+    job = m.start_voice(b"webm", "audio/webm")
+    m.voice_result(job)  # pending
+
+    def broken(Bucket: str, Key: str) -> Any:
+        raise RuntimeError("NoSuchKey")
+
+    m.s3.get_object = broken  # type: ignore[method-assign]
+    status, text, _ = m.voice_result(job)
+    assert status == "failed" and text is None
+    assert not any(k.startswith("voice/") for k in m.s3.objects) and m.transcribe.deleted == [job]
+
+
+def test_push_port_and_refusing_service(services: Services) -> None:
+    assert not webpush.allowed_endpoint("https://fcm.googleapis.com:8443/x")
+    assert webpush.allowed_endpoint("https://fcm.googleapis.com:443/x")
+    statuses = iter([500] * 10)
+    nw = NightWatch(
+        store=services.store,
+        assess=lambda j, wid: assess(j, deps_for(services, None)),
+        clock=lambda: NOW,
+        push=lambda sub, msg: next(statuses),
+    )
+    w = nw.create(Journey([LEG], 30, "en"), PUSH, None, 20, "c", None)
+    record = services.store.get("nightwatch", w.id)
+    assert record is not None
+    from foglink.v2.model import WatchAlert
+    from foglink.v2.nightwatch import MAX_FAILURES
+
+    for _ in range(MAX_FAILURES):
+        nw._notify(record, WatchAlert("t", "running-late", "x"), Journey([LEG], 30, "en"))
+    assert record["push"] is None and record["pushFailures"] == MAX_FAILURES
+
+
+def test_naive_after(services: Services) -> None:
+    """Over HTTP a time without an offset is IST (the contract's default zone); a naive datetime reaching the service
+    directly is refused instead of raising TypeError."""
+    from foglink.api.requests import BadRequest
+    from foglink.api.v2 import rail_for
+    from foglink.v2 import service as v2
+
+    r = _client(services, fake_media()).get(
+        "/api/v2/alternatives?from=NDLS&to=LKO&date=2026-12-19&after=2026-12-19T00:00:00"
+    )
+    assert r.status_code == 200
+    with pytest.raises(BadRequest, match="offset"):
+        v2.alternatives(rail_for(services), "NDLS", "LKO", NOW.date(), datetime(2026, 12, 19), None, None, None)
+
+
+def test_track_record_summary_is_cached(services: Services) -> None:
+    client = _client(services, fake_media())
+    first = client.get("/api/v2/track-record").json()
+    assess(Journey([LEG], 30, "en"), deps_for(services, None))  # logs a new estimate
+    assert client.get("/api/v2/track-record").json() == first  # served from the 5-minute cache
+    assert services.store.get("track-summary", "en") == first
+
+
+def test_out_of_time_uses_the_timetable(services: Services, transport: Any) -> None:
+    deps = deps_for(services, None, seconds=0.0)  # the deadline has already passed
+    a = assess(Journey([LEG], 30, "en"), deps)
+    assert not [r for r in transport.requests if r.url.host == "api.railradar.in"]
+    leg = a.legs[0]
+    assert leg.state == "unknown" or any("timetable" in i.text for i in leg.inputs)

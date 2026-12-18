@@ -10,7 +10,7 @@ from datetime import datetime
 from foglink.engine.contract import Lang
 from foglink.engine.timeutil import ist_hhmm, to_ist_iso
 from foglink.v2.estimate import LATE_OVER_REFUND_MINUTES
-from foglink.v2.model import Handover, Move, MoveKind, ReasonCode, TimeRange, TrainAlternative
+from foglink.v2.model import Handover, Move, MoveKind, ReasonCode, TimeRange
 from foglink.v2.text import t
 
 WAIT_AT_HOME_FROM_MINUTES = 30  # first train likely this late or more at the boarding stop: wait at home
@@ -34,7 +34,6 @@ class Facts:
     cancelled_train: tuple[str, str] | None = None  # (leg id, number)
     flight_trouble: tuple[str, str] | None = None  # (leg id, number): cancelled or likely over 6 h late
     handovers: list[Handover] = field(default_factory=list)
-    alternative: TrainAlternative | None = None
     final_arrival: TimeRange | None = None
     final_arrival_late_minutes: int | None = None
     refund_rule_id: str | None = None
@@ -95,19 +94,6 @@ def r_flight(f: Facts) -> Move | None:
     )
 
 
-def r_alternative(f: Facts) -> Move | None:
-    if f.alternative is None or not any(h.verdict == "miss" for h in f.handovers):
-        return None
-    alt = f.alternative
-    return _move(
-        "take-alternative-train",
-        "better-train-available",
-        t(f.lang, "move.take-alternative-train", number=alt.number, spare=alt.spareMinutes or 0),
-        legId=alt.replacesLegId,
-        alternative=alt,
-    )
-
-
 def r_leave(f: Facts) -> Move | None:
     """One instruction about leaving home, from where `now` falls against the leave window [earliest, latest]:
     before it, stay home (until `earliest`, leaving by `latest`); inside it, leave by `latest`; after it, leave now.
@@ -158,12 +144,12 @@ def r_receiver(f: Facts) -> Move | None:
 
 
 # Order is priority: a cancelled train first, then a refund that is about to close while the trip fails, then a
-# flight in trouble, a better train for a handover that would be missed, when to leave home, and telling the receiver.
+# flight in trouble, when to leave home, and telling the receiver. (Taking another train is offered through
+# GET /api/v2/alternatives; no rule here recommends one until the assessment checks alternatives itself.)
 TABLE: list[tuple[str, Rule]] = [
     ("cancelled", r_cancelled),
     ("refund-open", r_refund_open),
     ("flight", r_flight),
-    ("alternative", r_alternative),
     ("leave", r_leave),
     ("receiver", r_receiver),
 ]

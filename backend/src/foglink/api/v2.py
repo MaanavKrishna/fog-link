@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Callable
 from datetime import date, datetime
 from functools import lru_cache
@@ -56,7 +57,10 @@ def model_for(services: Services) -> fogprob.FogModel | None:
     return found
 
 
-def deps_for(services: Services, client: str | None) -> Deps:
+API_SECONDS = 12.0  # stop starting outside reads after this; with one call up to 11 s the answer stays under 25 s
+
+
+def deps_for(services: Services, client: str | None, seconds: float | None = None) -> Deps:
     def flight_status(leg: Leg, now: datetime, lang: Lang) -> LegStatus:
         return services.status(leg, services.clock(), lang, client)
 
@@ -69,6 +73,7 @@ def deps_for(services: Services, client: str | None) -> Deps:
         clock=services.clock,
         client=client,
         fog_model=lambda: model_for(services),
+        deadline=time.monotonic() + seconds if seconds is not None else None,
     )
 
 
@@ -172,7 +177,12 @@ def register_v2(
     @app.get("/api/v2/track-record")
     def track_record(lang: LangQuery = "en") -> JSONResponse:
         s = services()
-        return JSONResponse(to_json(track.summary(s.store, s.clock(), lang)))
+        # Reading every logged estimate is many store reads: the summary is kept for 5 minutes.
+        cached = s.store.get("track-summary", lang)
+        if cached is None:
+            cached = to_json(track.summary(s.store, s.clock(), lang))
+            s.store.put("track-summary", lang, cached, 300)
+        return JSONResponse(cached)
 
     @app.get("/api/v2/push/key")
     def push_key() -> JSONResponse:
@@ -295,7 +305,7 @@ def register_v2(
     async def assess(request: Request) -> JSONResponse:
         s = services()
         journey = v2.journey_from_body(await _body(request), s.clock().astimezone(IST).date())
-        return JSONResponse(to_json(v2.run_assessment(journey, deps_for(s, _client(request)))))
+        return JSONResponse(to_json(v2.run_assessment(journey, deps_for(s, _client(request), API_SECONDS))))
 
     @app.get("/api/v2/stations/{code}/board")
     def board(code: str, request: Request, hours: int = 4, lang: LangQuery = "en") -> JSONResponse:
@@ -349,5 +359,5 @@ def register_v2(
         s = services()
         journey = v2.load_share(s.store, code)
         journey.lang = lang
-        a = v2.run_assessment(journey, deps_for(s, _client(request)))
+        a = v2.run_assessment(journey, deps_for(s, _client(request), API_SECONDS))
         return JSONResponse(to_json(v2.receiver_view(code, a, travel, lang)))

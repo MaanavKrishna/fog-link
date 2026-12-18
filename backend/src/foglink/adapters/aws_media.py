@@ -147,11 +147,15 @@ class Media:
             return "pending", None, None
         text: str | None = None
         lang = info.get("LanguageCode")
-        if status == "COMPLETED" and self.bucket:
-            obj = self._c("s3").get_object(Bucket=self.bucket, Key=f"voice/out/{job}.json")
-            data = json.loads(obj["Body"].read())
-            text = " ".join(t.get("transcript", "") for t in data.get("results", {}).get("transcripts", []))
-        self._cleanup(job, info)
+        try:
+            if status == "COMPLETED" and self.bucket:
+                obj = self._c("s3").get_object(Bucket=self.bucket, Key=f"voice/out/{job}.json")
+                data = json.loads(obj["Body"].read())
+                text = " ".join(t.get("transcript", "") for t in data.get("results", {}).get("transcripts", []))
+        except Exception:  # a missing or unreadable transcript is a failed job, not a server error
+            text = None
+        finally:
+            self._cleanup(job, info)
         return ("done" if text is not None else "failed"), text, lang
 
     def _cleanup(self, job: str, info: dict[str, Any]) -> None:

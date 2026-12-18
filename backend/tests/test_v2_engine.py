@@ -15,7 +15,7 @@ from foglink.adapters.http import RecordedTransport
 from foglink.api.app import create_app
 from foglink.api.v2 import deps_for
 from foglink.engine.contract import to_json
-from foglink.engine.timeutil import IST, parse_iso
+from foglink.engine.timeutil import IST, parse_iso, to_ist_iso
 from foglink.service import Services
 from foglink.v2 import estimate as est
 from foglink.v2.assess import assess
@@ -26,7 +26,6 @@ from foglink.v2.model import (
     Journey,
     MinutesRange,
     TimeRange,
-    TrainAlternative,
     TrainLegInput,
 )
 from foglink.v2.moves import Facts, choose
@@ -208,10 +207,6 @@ def test_moves_table() -> None:
     f.first_train_departed = True
     m, _ = choose(f)
     assert m.kind != "cancel-and-refund"
-    # Missed handover with a better train: take it.
-    alt = TrainAlternative("12004", "NDLS", "LKO", None, None, 0, 40, "l2", "live", None)
-    m, _ = choose(Facts(**base, handovers=[_h("miss")], alternative=alt))
-    assert m.kind == "take-alternative-train" and m.alternative is alt
     # Flight in trouble.
     m, _ = choose(Facts(**base, flight_trouble=("f1", "6E 2135")))
     assert m.kind == "rebook-or-refund-flight"
@@ -280,6 +275,9 @@ def test_api_alternatives(services: Services) -> None:
     r = client.get("/api/v2/alternatives?from=NDLS&to=LKO&date=2026-12-19&after=2026-12-19T00:00:00%2B05:30")
     assert r.status_code == 200, r.text
     alts = r.json()
+    # The recorded NDLS-LKO answer (19 Dec, 00:14) lists only trains that had not run yet or were not running that
+    # day, so the result may be empty; whatever is listed must be labelled and after the given time.
+    assert isinstance(alts["trains"], list) and alts["sources"][0]["id"] == "railradar"
     for t in alts["trains"]:
         assert t["label"] in ("live", "schedule")
         assert t["depart"]["likely"] >= "2026-12-19T00:00"
@@ -396,3 +394,44 @@ def test_leading_ground_leg_counts_towards_leaving_home(services: Services) -> N
     assert plain.leaveHome is not None and taxi.leaveHome is not None
     assert taxi.leaveHome.homeToFirstMinutes == 90
     assert parse_iso(plain.leaveHome.range.latest) - parse_iso(taxi.leaveHome.range.latest) == timedelta(minutes=60)
+
+
+# ---------- test gaps from the review ----------
+
+
+def test_tight_handover_through_assess(services: Services) -> None:
+    probe = assess(journey(MB_LKO), deps_for(services, None))
+    arrive = probe.legs[0].arrive
+    assert arrive is not None
+    # Appointment 5 min after likely arrival plus 40 min of ground: fine if the train is on its likely time,
+    # missed if it comes at the latest.
+    by = to_ist_iso(parse_iso(arrive.likely) + timedelta(minutes=45))
+    a = assess(
+        journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Office", by)), deps_for(services, None)
+    )
+    (h,) = a.handovers
+    assert h.verdict == "tight" and h.bufferMinutes is not None and h.bufferMinutes.min < 0 <= h.bufferMinutes.likely
+
+
+def test_refund_move_through_assess(services: Services) -> None:
+    """A live delay over 3 hours at the boarding station and a handover that would be missed: refund before the
+    train leaves is the headline, with its deadline."""
+    live = _load("12230/live.json")
+    live = {**live, "delayMinutes": 200, "currentLocation": {**live["currentLocation"], "delayMinutes": 200}}
+    services.store.put("rr-live", "12230:2026-12-18", {"value": live, "fetchedAt": "2026-12-19T00:14:00+05:30"}, 3600)
+    j = journey(MB_LKO, GroundLegInput("g", 40), AppointmentLegInput("a", "Exam", "2026-12-19T09:00:00+05:30", "exam"))
+    a = assess(j, deps_for(services, None))
+    assert a.handovers[0].verdict == "miss"
+    m = a.recommendedMove
+    assert m.kind == "cancel-and-refund" and m.reasonCode == "refund-open-until-departure"
+    assert m.deadline is not None and m.deadline == a.legs[0].depart.earliest  # type: ignore[union-attr]
+    assert m.ruleId == "train-late-3h"
+
+
+def test_budget_exhausted_falls_back_without_calls(services: Services, transport: RecordedTransport) -> None:
+    from datetime import UTC
+
+    services.store.put("budget", f"railradar:{datetime.now(UTC):%Y-%m-%d}", 10_000)  # the day's allowance is gone
+    a = assess(journey(MB_LKO), deps_for(services, None))
+    assert not [r for r in transport.requests if r.url.host == "api.railradar.in"]
+    assert a.legs[0].state == "unknown" and a.recommendedMove.kind  # answers, labelled, without live data

@@ -33,6 +33,10 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "No live position yet: schedule and history only",
         "hi": "अभी लाइव जानकारी नहीं: केवल समय-सारणी और इतिहास",
     },
+    "in.out_of_time": {
+        "en": "Live train data was not read in time: this leg uses the timetable",
+        "hi": "लाइव ट्रेन डेटा समय पर नहीं पढ़ा जा सका: यह हिस्सा समय-सारणी से है",
+    },
     "in.fog": {
         "en": "Fog {kind} on the remaining route: latest time widened by {minutes} min (estimate)",
         "hi": "आगे के रास्ते पर कोहरा {kind}: सबसे देर का समय {minutes} मिनट बढ़ाया (अनुमान)",

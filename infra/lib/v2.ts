@@ -114,7 +114,12 @@ export function addNightWatch(stack: Stack, checkFn: lambda.Function): NightWatc
     maxAttempts: 2,
     backoffRate: 2,
   });
-  check.addCatch(new sfn.Fail(stack, "Failed", { error: "NightWatchCheckFailed" }), { errors: ["States.ALL"] });
+  // Any error (a Lambda timeout, an uncaught exception) waits 10 minutes and checks again instead of failing the run.
+  // The check counts failures in the watch record and ends the watch, with its status set, after six in a row.
+  // ResultPath keeps $.watchId for the retry.
+  const retryLater = new sfn.Wait(stack, "RetryLater", { time: sfn.WaitTime.duration(Duration.minutes(10)) });
+  check.addCatch(retryLater, { errors: ["States.ALL"], resultPath: "$.error" });
+  retryLater.next(check);
 
   const wait = new sfn.Wait(stack, "Wait", { time: sfn.WaitTime.secondsPath("$.waitSeconds") });
   const done = new sfn.Choice(stack, "Done?")
@@ -132,7 +137,9 @@ export function addNightWatch(stack: Stack, checkFn: lambda.Function): NightWatc
     stateMachineName: name,
     stateMachineType: sfn.StateMachineType.STANDARD,
     definitionBody: sfn.DefinitionBody.fromChainable(check.next(done)),
-    timeout: Duration.days(3),
+    // A watch starts at most 7 days before the first departure (backend MAX_DAYS_AHEAD) and the trip itself lasts
+    // under 2 days, so 10 days covers every run with room.
+    timeout: Duration.days(10),
     tracingEnabled: false,
     logs: { destination: logGroup, level: sfn.LogLevel.ERROR, includeExecutionData: false },
   });

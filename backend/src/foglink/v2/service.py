@@ -226,6 +226,8 @@ def alternatives(
     leg_id: str | None,
     client: str | None,
 ) -> Alternatives:
+    if after.tzinfo is None or (need_by is not None and need_by.tzinfo is None):
+        raise BadRequest("after and needBy must carry a UTC offset, e.g. +05:30")
     origin, destination = origin.strip().upper(), destination.strip().upper()
     for code in (origin, destination):
         if not STATION_RE.fullmatch(code):

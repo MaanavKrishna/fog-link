@@ -250,6 +250,12 @@ class NightWatch:
 
         # A failure (a source down, a bug) never ends the watch silently: count it, retry, and end the watch with
         # its status set once it keeps failing.
+        if int(record.get("failures") or 0) >= MAX_FAILURES:  # e.g. checks that keep timing out before they finish
+            record["status"] = "ended"
+            record["email"] = None
+            record["push"] = None
+            self._save(record, ends)
+            return {"watchId": watch_id, "done": True, "waitSeconds": 0}
         record["failures"] = int(record.get("failures") or 0) + 1
         self._save(record, ends)
         try:
@@ -326,6 +332,11 @@ class NightWatch:
                 status = self.push(record["push"], message)
                 if status in (404, 410):
                     record["push"] = None  # the browser dropped the subscription
+                elif not 200 <= status < 300:
+                    record["pushFailures"] = int(record.get("pushFailures") or 0) + 1
+                    log.warning("push answered %s", status)
+                    if record["pushFailures"] >= MAX_FAILURES:
+                        record["push"] = None  # a push service that keeps refusing is given up, not retried forever
             except Exception as e:
                 log.warning("push failed: %s", type(e).__name__)
         if record.get("email") and record.get("emailConfirmed") and self.mail is not None and self.cipher is not None:

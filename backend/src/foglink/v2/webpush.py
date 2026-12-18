@@ -39,7 +39,7 @@ def b64u_decode(text: str) -> bytes:
 
 def allowed_endpoint(endpoint: str) -> bool:
     parts = urlsplit(endpoint)
-    if parts.scheme != "https" or not parts.hostname or len(endpoint) > 1000:
+    if parts.scheme != "https" or not parts.hostname or len(endpoint) > 1000 or parts.port not in (None, 443):
         return False
     host = parts.hostname.lower()
     return any(host == h or (h.startswith(".") and host.endswith(h)) for h in ALLOWED_PUSH_HOSTS)

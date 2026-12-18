@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -67,6 +68,12 @@ class Deps:
     clock: Callable[[], datetime]
     client: str | None = None
     fog_model: Callable[[], fogprob.FogModel | None] | None = None
+    # time.monotonic() after which no more RailRadar reads start (the API Lambda answers within 25 s; one outside
+    # call can take up to 11 s). Legs not read in time use the timetable, labelled.
+    deadline: float | None = None
+
+    def time_left(self) -> bool:
+        return self.deadline is None or time.monotonic() < self.deadline
 
 
 @dataclass
@@ -130,7 +137,9 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
     notes: list[str] = []
     boarding = date.fromisoformat(leg.date)
     schedule: dict[str, Any] | None = None
-    if deps.rail.configured:
+    if deps.rail.configured and not deps.time_left():
+        notes.append("out-of-time")
+    if deps.rail.configured and deps.time_left():
         try:
             schedule, _ = deps.rail.schedule(leg.number, deps.client)
         except (SourceUnavailable, ValueError) as e:
@@ -158,7 +167,7 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
     history: dict[str, tuple[int, int]] = {}
     fetched: str | None = None
     today = now.astimezone(IST).date()
-    if deps.rail.configured and board is not None:
+    if deps.rail.configured and board is not None and deps.time_left():
         if LIVE_WINDOW_DAYS[0] <= (start - today).days <= LIVE_WINDOW_DAYS[1]:
             try:
                 live, fetched = deps.rail.live(leg.number, start.isoformat(), deps.client)
@@ -166,6 +175,8 @@ def _train_work(deps: Deps, leg: TrainLegInput, now: datetime) -> TrainWork:
             except (SourceUnavailable, ValueError) as e:
                 notes.append(str(e)[:160])
         try:
+            if not deps.time_left():
+                raise SourceUnavailable("out of time")
             hist, _ = deps.rail.delay_history(leg.number, deps.client)
             history = est.delay_history(hist)
         except (SourceUnavailable, ValueError) as e:
@@ -508,6 +519,8 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
     if state == "cancelled":
         dep = arr = None
     inputs = _train_inputs(w, w.alight, arr, lang, arr_kind) if arr else []
+    if "out-of-time" in w.notes:
+        inputs.insert(0, EstimateInput("schedule", None, "no-live-data", t(lang, "in.out_of_time"), "schedule", None))
     current = None
     if run is not None and run.current_code:
         current = CurrentStop(run.current_code, run.updated_at, "live" if run.live else "schedule", run.current_name)
