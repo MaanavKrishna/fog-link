@@ -80,6 +80,8 @@ const config: NextConfig = {
       }
     : { output: "export" as const }),
   trailingSlash: true,
+  // In development the /api proxy must receive paths as written (no slash added), so the backend sees /api/health.
+  skipTrailingSlashRedirect: isDev,
   images: { unoptimized: true },
 };
 
