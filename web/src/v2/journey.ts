@@ -66,3 +66,23 @@ export function handoverKind(h: Handover, legs: JourneyLeg[]): { kind: "reach"; 
   const to = legs.find((l) => l.id === h.toLegId);
   return to?.kind === "appointment" ? { kind: "reach", place: to.place, by: to.by } : { kind: "change" };
 }
+
+/** Receiver codes are short and plain; anything else never reaches the API. */
+export const RECEIVER_CODE = /^[A-Za-z0-9_-]{4,32}$/;
+
+/**
+ * The receiver code from the page address: /t/<code> or /t/<code>/ (the form the app creates), or ?c=<code> and
+ * #<code> as fallbacks. Null when there is none or it is not a valid code.
+ */
+export function receiverCodeFrom(loc: { pathname: string; search: string; hash: string }): string | null {
+  const fromPath = /^\/t\/([^/]+)\/?$/.exec(loc.pathname)?.[1];
+  const raw = fromPath ?? new URLSearchParams(loc.search).get("c") ?? (loc.hash.length > 1 ? loc.hash.slice(1) : null);
+  if (!raw) return null;
+  let code: string;
+  try {
+    code = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return RECEIVER_CODE.test(code) ? code : null;
+}

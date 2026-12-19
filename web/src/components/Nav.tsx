@@ -6,11 +6,11 @@ import { Sheet } from "./Sheet";
 
 const LINKS: { view: View; href: string; key: StringKey }[] = [
   { view: "home", href: "/", key: "navTrip" },
-  { view: "station", href: "/station", key: "navStation" },
-  { view: "fog", href: "/fog", key: "navFog" },
-  { view: "record", href: "/record", key: "navRecord" },
-  { view: "rights", href: "/rights", key: "navRights" },
-  { view: "how", href: "/how", key: "navHow" },
+  { view: "station", href: "/station/", key: "navStation" },
+  { view: "fog", href: "/fog/", key: "navFog" },
+  { view: "record", href: "/record/", key: "navRecord" },
+  { view: "rights", href: "/rights/", key: "navRights" },
+  { view: "how", href: "/how/", key: "navHow" },
 ];
 
 /** Wide screens: the pages as quiet links in the top bar. Phones: one Menu button that opens them in a sheet. */

@@ -45,7 +45,7 @@ export function StationTonight({ now }: { now: number }) {
 
   useEffect(() => {
     if (!code) return;
-    if (code !== "recorded") history.replaceState(null, "", `/station?code=${encodeURIComponent(code)}`);
+    if (code !== "recorded") history.replaceState(null, "", `/station/?code=${encodeURIComponent(code)}`);
     if (code === "sample") return setBoard({ s: "ok", b: sampleBoard(now) });
     if (code === "recorded") return setBoard({ s: "ok", b: recordedBoard as StationBoard });
     let live = true;

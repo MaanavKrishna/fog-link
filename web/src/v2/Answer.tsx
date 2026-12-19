@@ -338,7 +338,7 @@ function MoveBlock({ m, t, lang, big, noLive }: { m: Move; t: T; lang: Lang; big
         )}
       </p>
       {m.ruleId && (
-        <a className="mv-rule" href="/rights">
+        <a className="mv-rule" href="/rights/">
           {t("rule")}
         </a>
       )}

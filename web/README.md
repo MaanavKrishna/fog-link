@@ -12,24 +12,41 @@ pnpm install
 pnpm dev          # next dev on http://localhost:5173, rewrites /api to http://localhost:8787
 ```
 
-The backend does not have to be running. Each call tries the API first; if it does not answer (network error,
-404 or 5xx) the client serves a saved response from `public/fixtures/` (copied from `../backend/fixtures` by `scripts/copy-fixtures.mjs` before dev and build) when one matches, otherwise
-contract-shaped sample data from `src/mocks/`. Every fallback is labelled on screen ("Sample", dashed badges and a
-notice naming the parts affected). A 400 from the API is shown as an error, never replaced by sample data.
-When `/api/health` answers again the app drops the sample notice and reloads the trip.
+The whole-trip endpoints (`/api/v2/...`) never fall back: when the API does not answer, the screen says so plainly.
+The shared reads (airport fog, past winters, rules, sources) try the API first and, if it does not answer, use a
+saved response from `public/fixtures/` (copied from `../backend/fixtures` by `scripts/copy-fixtures.mjs` before dev
+and build) or contract-shaped sample data from `src/mocks/`; those are labelled on screen. Fog tonight leaves out
+any city that did not come from the live API.
 
 ## Build, check, test
 
 ```bash
-pnpm build        # next build
 pnpm typecheck
 pnpm test         # vitest: headline rule, dates and times, station swap, reason wording, fog words, pages, lamps, cache, redaction
-pnpm start        # serve the production build on 5173
 node scripts/contrast.mjs   # WCAG contrast table for the tokens (also in DESIGN.md)
 ```
 
-For production set `NEXT_PUBLIC_API_BASE` to the API origin (for example the API Gateway URL) at build time; the app calls
-`${NEXT_PUBLIC_API_BASE}/api/...`. With it unset, it calls `/api` on its own origin.
+## Production build (static files for S3 + CloudFront)
+
+```bash
+NEXT_PUBLIC_API_BASE=https://brv5i4e2ql.execute-api.ap-south-1.amazonaws.com FOGLINK_SITE_URL=https://<site-origin> pnpm build
+```
+
+- Writes `web/out/`: every page as `<path>/index.html` (`/`, `/fog/`, `/station/`, `/record/`, `/rights/`,
+  `/how/`, `/t/`, `/watch/confirm/`, `/watch/stop/`), `404.html`, `manifest.webmanifest`, `sw.js`, icons,
+  `share.png`. No server runs at request time.
+- `NEXT_PUBLIC_API_BASE` (required, https): the API origin, compiled into the bundle; the app calls
+  `${NEXT_PUBLIC_API_BASE}/api/...`. `FOGLINK_SITE_URL`: the public origin, used for absolute URLs in link previews.
+- The hosting must: serve `/<path>/index.html` for `/<path>/` (and `/<path>`), send every `/t/<code>` and
+  `/t/<code>/` to `/t/index.html` (the receiver page reads the code from the address), serve `404.html` for anything
+  else, and add the response headers listed in `securityHeaders` in `next.config.ts` (a static export cannot send
+  headers). The API must allow the site's origin in CORS.
+- Receiver links are `/t/<code>` on the site's own origin. The receiver page also accepts `?c=<code>` and `#<code>`.
+  The link preview (title, description, `share.png`) is the same for every code.
+- Local check of the export: serve `web/out` with any static server on port 5173 that applies the same `/t/*`
+  rule (the live API allows `http://localhost:5173` in CORS).
+- `pnpm dev` (port 5173) keeps the `/api` proxy to the backend on 8787 when `NEXT_PUBLIC_API_BASE` is unset, and
+  serves the security headers.
 
 ## Whole-trip screens (v2, `src/v2/`)
 

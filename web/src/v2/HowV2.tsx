@@ -91,7 +91,7 @@ export function HowV2() {
         ) : (
           <p>{t("hwModelNone")}</p>
         )}
-        <a className="textbtn" href="/record">
+        <a className="textbtn" href="/record/">
           {t("hwRecordLink")}
         </a>
       </section>

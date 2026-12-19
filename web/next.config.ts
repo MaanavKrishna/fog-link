@@ -1,8 +1,9 @@
 import type { NextConfig } from "next";
 import { fileURLToPath } from "node:url";
 
-// In development the browser calls /api on this origin and Next forwards it to the Python backend.
-// In production NEXT_PUBLIC_API_BASE names the API origin and the browser calls it directly.
+// The production build is a static export (web/out) served from S3 behind CloudFront: no server runs at request time.
+// In development the browser calls /api on this origin and Next forwards it to the Python backend (or, with
+// NEXT_PUBLIC_API_BASE set, calls that API directly). In production NEXT_PUBLIC_API_BASE names the API origin.
 // Nothing secret belongs in a NEXT_PUBLIC_ variable: it is compiled into the browser bundle.
 const devApi = process.env.FOGLINK_DEV_API ?? "http://localhost:8787";
 const isDev = process.env.NODE_ENV !== "production";
@@ -38,7 +39,11 @@ const csp = [
   ...(isDev ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
-const securityHeaders = [
+/**
+ * The response headers every page must be served with. A static export cannot send headers, so the CloudFront
+ * response-headers policy carries these values; `next dev` serves them locally. Kept here as the one source.
+ */
+export const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -62,13 +67,20 @@ const config: NextConfig = {
   // The shared contract lives one folder up (../contracts); let the bundler resolve it.
   turbopack: { root: fileURLToPath(new URL("..", import.meta.url)) },
   outputFileTracingRoot: fileURLToPath(new URL("..", import.meta.url)),
-  async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
-  },
-  async rewrites() {
-    if (api) return [];
-    return [{ source: "/api/:path*", destination: `${devApi}/api/:path*` }];
-  },
+  // Static export: every page becomes <path>/index.html, plus 404.html. Nothing assumes a server.
+  ...(isDev
+    ? {
+        async headers() {
+          return [{ source: "/:path*", headers: securityHeaders }];
+        },
+        async rewrites() {
+          if (api) return [];
+          return [{ source: "/api/:path*", destination: `${devApi}/api/:path*` }];
+        },
+      }
+    : { output: "export" as const }),
+  trailingSlash: true,
+  images: { unoptimized: true },
 };
 
 export default config;

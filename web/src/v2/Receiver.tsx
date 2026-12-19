@@ -139,3 +139,19 @@ export function Receiver({ code, now }: { code: string; now: number }) {
     </main>
   );
 }
+
+/** A receiver address without a valid code: say so plainly, echo nothing back. */
+export function BadLink() {
+  const t = usePageT(v2Strings);
+  return (
+    <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
+      <div className="v2-state" role="alert">
+        <h1>{t("rxBadLink")}</h1>
+        <p>{t("rxBadLinkSub")}</p>
+        <a className="textbtn" href="/">
+          {t("rxBadLinkHome")}
+        </a>
+      </div>
+    </main>
+  );
+}

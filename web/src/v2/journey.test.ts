@@ -138,3 +138,22 @@ describe("handover wording", () => {
   it("into a fixed time is reach by", () => expect(handoverKind(h("a"), legs)).toEqual({ kind: "reach", place: "Exam centre, Lucknow", by: "2026-12-20T10:00:00+05:30" }));
   it("between a train and a flight is a change", () => expect(handoverKind(h("f"), legs)).toEqual({ kind: "change" }));
 });
+
+import { receiverCodeFrom } from "./journey";
+describe("receiver code from the address", () => {
+  const loc = (pathname: string, search = "", hash = "") => ({ pathname, search, hash });
+  it("reads /t/<code> with or without the trailing slash", () => {
+    expect(receiverCodeFrom(loc("/t/6w3cuk7f"))).toBe("6w3cuk7f");
+    expect(receiverCodeFrom(loc("/t/6w3cuk7f/"))).toBe("6w3cuk7f");
+  });
+  it("falls back to ?c= and #", () => {
+    expect(receiverCodeFrom(loc("/t/", "?c=abcd1234"))).toBe("abcd1234");
+    expect(receiverCodeFrom(loc("/t/", "", "#abcd1234"))).toBe("abcd1234");
+  });
+  it("rejects anything that is not a plain short code", () => {
+    expect(receiverCodeFrom(loc("/t/"))).toBeNull();
+    expect(receiverCodeFrom(loc("/t/%3Cscript%3E/"))).toBeNull();
+    expect(receiverCodeFrom(loc("/t/" + "a".repeat(40)))).toBeNull();
+    expect(receiverCodeFrom(loc("/t/ab"))).toBeNull();
+  });
+});

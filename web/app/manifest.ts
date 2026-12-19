@@ -1,6 +1,9 @@
 import type { MetadataRoute } from "next";
 import { en } from "../src/i18n/strings";
 
+// Written once at build time into the static export.
+export const dynamic = "force-static";
+
 // Installable on a phone's home screen, which iPhones need before they allow web notifications.
 export default function manifest(): MetadataRoute.Manifest {
   return {

@@ -13,6 +13,8 @@ import { HowV2 } from "./v2/HowV2";
 import { Receiver } from "./v2/Receiver";
 import { StationTonight } from "./v2/Station";
 import { RecordPage } from "./v2/Record";
+import { BadLink } from "./v2/Receiver";
+import { receiverCodeFrom } from "./v2/journey";
 
 function initialLang(): Lang {
   try {
@@ -77,6 +79,8 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
   }, []);
 
   const now = useNow(1000);
+  // The receiver page is one static file for every code: the code comes from the address.
+  const receiverCode = useMemo(() => (view === "receiver" ? (sharedCode ?? receiverCodeFrom(window.location)) : null), [view, sharedCode]);
 
   return (
     <I18nContext.Provider value={i18n}>
@@ -103,8 +107,8 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
           </p>
         )}
 
-        {view === "receiver" && sharedCode ? (
-          <Receiver code={sharedCode} now={now} />
+        {view === "receiver" ? (
+          receiverCode ? <Receiver code={receiverCode} now={now} /> : <BadLink />
         ) : view === "station" ? (
           <StationTonight now={now} />
         ) : view === "record" ? (
