@@ -15,6 +15,7 @@ import type { Construct } from "constructs";
 import { textModelStatements } from "./bedrock";
 import { backendCode, DATA_DIR_IN_BUNDLE } from "./bundle";
 import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS, WEBPUSH_KEY_PARAMETERS } from "./parameters";
+import { addSite } from "./site";
 import { addMediaBucket, addNightWatch, grantMedia, grantNightWatchControl } from "./v2";
 import * as cr from "aws-cdk-lib/custom-resources";
 import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchResources } from "./watch";
@@ -299,6 +300,10 @@ export class FogLinkStack extends Stack {
         maxAge: Duration.hours(1),
       },
     });
+    // The web app (static export) on S3 and CloudFront. Its CSP names this API's URL, so the distribution depends on
+    // the API: the API's CORS list cannot name the distribution in the same deploy (circular). Pass the site origin
+    // in corsOrigins on the next deploy (see README, "Publish the web app").
+    addSite(this, api);
     new apigw.HttpStage(this, "DefaultStage", {
       httpApi: api,
       stageName: "$default",

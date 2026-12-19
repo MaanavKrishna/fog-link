@@ -486,3 +486,50 @@ def test_preview_header_gets_its_own_bucket(
 def test_pulse_baseline_is_null_until_history_exists(client: TestClient) -> None:
     body = client.get("/api/pulse?airport=DEL").json()
     assert body["baseline"] is None and "No usual level yet" in body["baselineNote"]
+
+
+def test_visitor_address_comes_from_api_gateway_source_ip(make_services: Callable[..., Services]) -> None:
+    """Browsers call API Gateway directly (CORS, not through CloudFront): the per-visitor counters key on the address
+    API Gateway saw (requestContext.http.sourceIp), never on a header a caller could set."""
+    from mangum import Mangum
+
+    services = make_services()
+    handler = Mangum(create_app(lambda: services), lifespan="off")
+    seen: list[str] = []
+    real = RateLimiter.client_id
+
+    def spy(self: RateLimiter, address: str) -> str:
+        seen.append(address)
+        return real(self, address)
+
+    def event(ip: str, forwarded: str) -> dict[str, Any]:
+        return {
+            "version": "2.0",
+            "routeKey": "GET /api/{proxy+}",
+            "rawPath": "/api/health",
+            "rawQueryString": "",
+            "headers": {"x-forwarded-for": forwarded, "host": "x.execute-api.ap-south-1.amazonaws.com"},
+            "requestContext": {
+                "http": {
+                    "method": "GET",
+                    "path": "/api/health",
+                    "protocol": "HTTP/1.1",
+                    "sourceIp": ip,
+                    "userAgent": "t",
+                },
+                "requestId": "r",
+                "routeKey": "GET /api/{proxy+}",
+                "stage": "$default",
+                "timeEpoch": 0,
+            },
+            "isBase64Encoded": False,
+        }
+
+    import pytest as _pytest
+
+    with _pytest.MonkeyPatch.context() as mp:
+        mp.setattr(RateLimiter, "client_id", spy)
+        no_context: Any = None
+        assert handler(event("203.0.113.7", "198.51.100.1"), no_context)["statusCode"] == 200
+        handler(event("203.0.113.8", "203.0.113.7"), no_context)
+    assert seen == ["203.0.113.7", "203.0.113.8"]  # the source address, not X-Forwarded-For

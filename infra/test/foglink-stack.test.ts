@@ -451,7 +451,7 @@ test("ssm: parameter names match the backend's secrets.py", () => {
 
 test("media bucket: private, S3-encrypted, SSL only, unversioned, short lifecycles, deleted with the stack", () => {
   const t = synth();
-  t.resourceCountIs("AWS::S3::Bucket", 1);
+  t.resourceCountIs("AWS::S3::Bucket", 2); // media and site
   t.hasResource("AWS::S3::Bucket", {
     DeletionPolicy: "Delete",
     Properties: Match.objectLike({
@@ -473,7 +473,7 @@ test("media bucket: private, S3-encrypted, SSL only, unversioned, short lifecycl
       },
     }),
   });
-  const bucket = Object.values(t.findResources("AWS::S3::Bucket"))[0] as any;
+  const bucket = Object.entries(t.findResources("AWS::S3::Bucket")).find(([id]) => id.startsWith("MediaBucket"))![1] as any;
   assert.equal(bucket.Properties.VersioningConfiguration, undefined);
   t.hasResourceProperties("AWS::S3::BucketPolicy", {
     PolicyDocument: {
@@ -482,7 +482,7 @@ test("media bucket: private, S3-encrypted, SSL only, unversioned, short lifecycl
       ]),
     },
   });
-  t.resourceCountIs("Custom::S3AutoDeleteObjects", 1);
+  t.resourceCountIs("Custom::S3AutoDeleteObjects", 2); // media and site buckets
   // The bucket name reaches the API and the night watch check.
   const withBucket = Object.values(t.findResources("AWS::Lambda::Function")).filter(
     (fn: any) => fn.Properties.Environment?.Variables?.FOGLINK_MEDIA_BUCKET,
@@ -664,4 +664,70 @@ test("warm-up on deploy: invokes only the API function with the warm event, asyn
   const fromCustom = invoke.filter((s) => JSON.stringify(s.Resource).includes("ApiFunction"));
   assert.ok(fromCustom.length >= 1);
   for (const s of fromCustom) assert.doesNotMatch(JSON.stringify(s.Resource), /\*/);
+});
+
+
+// ---------- the web app on S3 and CloudFront ----------
+
+test("site: private bucket, no website hosting, CloudFront with origin access control", () => {
+  const t = synth();
+  const [, site] = Object.entries(t.findResources("AWS::S3::Bucket")).find(([id]) => id.startsWith("SiteBucket")) as [string, any];
+  assert.deepEqual(site.Properties.PublicAccessBlockConfiguration, {
+    BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true,
+  });
+  assert.equal(site.Properties.WebsiteConfiguration, undefined);
+  assert.equal(site.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0].ServerSideEncryptionByDefault.SSEAlgorithm, "AES256");
+  t.resourceCountIs("AWS::CloudFront::OriginAccessControl", 1);
+  const dist = Object.values(t.findResources("AWS::CloudFront::Distribution"))[0] as any;
+  const cfg = dist.Properties.DistributionConfig;
+  assert.equal(cfg.DefaultRootObject, "index.html");
+  assert.equal(cfg.HttpVersion, "http2and3");
+  assert.equal(cfg.PriceClass, "PriceClass_200");
+  assert.equal(cfg.DefaultCacheBehavior.ViewerProtocolPolicy, "redirect-to-https");
+  assert.equal(cfg.DefaultCacheBehavior.Compress, true);
+  assert.deepEqual(cfg.CustomErrorResponses.map((e: any) => [e.ErrorCode, e.ResponseCode, e.ResponsePagePath]), [
+    [403, 404, "/404.html"],
+    [404, 404, "/404.html"],
+  ]);
+  assert.equal(cfg.DefaultCacheBehavior.FunctionAssociations[0].EventType, "viewer-request");
+  // Only CloudFront (this distribution) may read the site bucket, over TLS.
+  const policy = Object.values(t.findResources("AWS::S3::BucketPolicy")).map((p: any) => JSON.stringify(p.Properties)).find((p) => p.includes("cloudfront.amazonaws.com"));
+  assert.ok(policy && policy.includes("AWS:SourceArn") && policy.includes("s3:GetObject"));
+  assert.match(JSON.stringify(Object.values(t.findResources("AWS::S3::BucketPolicy"))), /aws:SecureTransport/);
+});
+
+test("site: security headers as the app sets them, CSP names this stack's API, cache follows the files", () => {
+  const t = synth();
+  const policy = (Object.values(t.findResources("AWS::CloudFront::ResponseHeadersPolicy"))[0] as any).Properties.ResponseHeadersPolicyConfig;
+  const csp = JSON.stringify(policy.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy);
+  assert.match(csp, /connect-src 'self' /);
+  assert.match(csp, /HttpApi/); // the API URL is a reference to the stack's own HttpApi, not a fixed string
+  assert.match(csp, /media-src 'self' blob: /);
+  assert.match(csp, /frame-ancestors 'none'/);
+  assert.equal(policy.SecurityHeadersConfig.FrameOptions.FrameOption, "DENY");
+  assert.equal(policy.SecurityHeadersConfig.ReferrerPolicy.ReferrerPolicy, "strict-origin-when-cross-origin");
+  assert.equal(policy.SecurityHeadersConfig.StrictTransportSecurity.AccessControlMaxAgeSec, 365 * 24 * 3600);
+  assert.ok(policy.SecurityHeadersConfig.ContentTypeOptions.Override);
+  const custom = Object.fromEntries(policy.CustomHeadersConfig.Items.map((h: any) => [h.Header, h.Value]));
+  assert.match(custom["Permissions-Policy"], /microphone=\(self\)/);
+  assert.equal(custom["Cross-Origin-Opener-Policy"], "same-origin");
+  const cache = (Object.values(t.findResources("AWS::CloudFront::CachePolicy"))[0] as any).Properties.CachePolicyConfig;
+  assert.equal(cache.MinTTL, 0);
+  for (const key of ["SiteUrl", "SiteBucketName", "DistributionId"]) t.hasOutput(key, {});
+});
+
+test("site router: receiver page, folders and extensionless paths", () => {
+  const { ROUTER_CODE } = require("../lib/site");
+  // eslint-disable-next-line no-new-func
+  const handler = new Function(`${ROUTER_CODE}; return handler;`)();
+  const route = (uri: string) => handler({ request: { uri } }).uri;
+  assert.equal(route("/t/abc123"), "/t/index.html");
+  assert.equal(route("/t/abc123/"), "/t/index.html");
+  assert.equal(route("/t/"), "/t/index.html");
+  assert.equal(route("/"), "/index.html");
+  assert.equal(route("/how/"), "/how/index.html");
+  assert.equal(route("/how"), "/how/index.html");
+  assert.equal(route("/_next/static/chunks/app.js"), "/_next/static/chunks/app.js");
+  assert.equal(route("/sw.js"), "/sw.js");
+  assert.equal(route("/manifest.webmanifest"), "/manifest.webmanifest");
 });

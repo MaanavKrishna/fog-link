@@ -232,6 +232,39 @@ PREFIX="budget#railradar:$(date -u +%Y-%m-%d):"
 aws dynamodb scan --region ap-south-1 --table-name "$TABLE" --filter-expression "begins_with(pk, :p)" --expression-attribute-values "{\":p\":{\"S\":\"$PREFIX\"}}" --projection-expression pk --query "Items[].pk.S" --output text | tr '\t' '\n' | while read -r pk; do [ -n "$pk" ] && aws dynamodb delete-item --region ap-south-1 --table-name "$TABLE" --key "{\"pk\":{\"S\":\"$pk\"}}"; done
 ```
 
+### 7d. Publish the web app (S3 and CloudFront)
+
+The stack creates a private site bucket and a CloudFront distribution (outputs `SiteUrl`, `SiteBucketName`,
+`DistributionId`). Publishing the files is separate from `cdk deploy`, so synth and tests never need `web/out`.
+
+```bash
+OUT() { aws cloudformation describe-stacks --region ap-south-1 --stack-name FogLink --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+API=$(OUT ApiUrl); BUCKET=$(OUT SiteBucketName); DIST=$(OUT DistributionId); SITE=$(OUT SiteUrl)
+
+# 1. Build the static export against the deployed API.
+(cd ../web && NEXT_PUBLIC_API_BASE="$API" pnpm build)
+
+# 2. Upload: hashed build files a year and immutable; everything else (HTML, sw.js, manifest, icons) no-cache.
+aws s3 sync ../web/out "s3://$BUCKET" --delete --exclude "*" --include "_next/static/*" --cache-control "public, max-age=31536000, immutable"
+aws s3 sync ../web/out "s3://$BUCKET" --delete --exclude "_next/static/*" --cache-control "no-cache"
+
+# 3. Make CloudFront fetch the new files.
+aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*"
+echo "$SITE"
+```
+
+The API's CORS list cannot name the distribution in the same deployment: the site's Content-Security-Policy names
+the API's URL, so the distribution depends on the API (naming the distribution in the API would be circular). After
+the first deploy, deploy once more with the site origin:
+
+```bash
+npx cdk deploy -c corsOrigins="$SITE,http://localhost:5173" -c vapidSubject=mailto:<contact>
+```
+
+Routing (a CloudFront Function): `/t/<code>` serves `/t/index.html`; a path ending in `/` gets `index.html`; a path
+with no file extension gets `/index.html`; a missing file is the export's `404.html` with status 404. The browser
+calls the API directly (not through CloudFront), so the per-visitor allowances still key on the visitor's address.
+
 ### 8. Tear down
 
 ```bash
