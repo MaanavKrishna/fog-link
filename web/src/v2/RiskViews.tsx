@@ -117,8 +117,10 @@ export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate
   if (h?.reliability) rows.push({ key: "rel", node: said(h.reliability.text, "history") });
   (h?.notes ?? []).forEach((n, i) => rows.push({ key: `n${i}`, node: <span lang={apiLang}>{n}</span> }));
   if (fog) rows.push({ key: "fog", node: <>{t("rFog", { place: fog.place, vis: vis(fog.vis, lang), time: clockText(fog.at, lang) })} <Tag label={fog.label} /></> });
-  if (est.platform) rows.push({ key: "pf", node: <>{t("rPlatform", { p: est.platform })} <Tag label="live" /></> });
-  if (est.currentStop)
+  // Platform and position belong to the traveller's own run only while it is under way, not to an earlier run.
+  const running = est.state === "on-time" || est.state === "delayed" || est.state === "departed";
+  if (running && est.platform) rows.push({ key: "pf", node: <>{t("rPlatform", { p: est.platform })} <Tag label="live" /></> });
+  if (running && est.currentStop)
     rows.push({
       key: "now",
       node: (
