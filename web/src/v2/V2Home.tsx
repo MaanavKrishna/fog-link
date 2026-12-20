@@ -88,7 +88,9 @@ export function V2Home({ now }: { now: number }) {
       if (tr.sample) return setAnswer({ s: "ok", a: sampleAnswer(tr.at, tr.homeMinutes) });
       setAnswer((cur) => (cur.s === "ok" ? cur : { s: "loading" }));
       try {
-        setAnswer({ s: "ok", a: await v2api.assess(toJourney(tr, lang)) });
+        const got = await v2api.assess(toJourney(tr, lang));
+        const fixture = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("riskfixture");
+        setAnswer({ s: "ok", a: fixture ? (await import("./riskFixture")).withRiskFixture(got) : got });
       } catch {
         setAnswer({ s: "error" });
       }

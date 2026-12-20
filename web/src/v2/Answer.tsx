@@ -10,6 +10,8 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move, TripSummary } from "./types";
 import { RouteFog } from "./RouteFog";
+import { ChangeAbsorb, LegRecord, LevelWord, RiskBlock, RiskList } from "./RiskViews";
+import { risksOf, topLevel } from "./risk";
 import { answeredLegs, handoverKind, headlineAndMove, isPoint, spareAfterAllowance, timetableCause } from "./journey";
 import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
@@ -186,6 +188,9 @@ export function AnswerScreen({
         )}
       </section>
 
+      {/* What could go wrong on this trip: the API's ranked risks, after the move and before the detail. */}
+      <RiskBlock risks={risksOf(a)} present={Array.isArray((a as unknown as { risks?: unknown }).risks)} apiLang={a.journey.lang} />
+
       {/* The rest of a longer plan comes straight after the move, before the detail of this trip. */}
       {a.trips && a.trips.length > 1 && <LaterTrips a={a} now={now} t={t} lang={lang} onWatchTrip={onWatchTrip} />}
 
@@ -234,7 +239,7 @@ export function AnswerScreen({
                   <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} apiLang={a.journey.lang} />
                 ))}
                 {/* A fixed time reached through a handover is already named by it ("Reach X by T"). */}
-                {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} apiLang={a.journey.lang} />}
+                {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} apiLang={a.journey.lang} a={a} />}
               </Fragment>
             );
           })}
@@ -416,12 +421,13 @@ function HandoverRow({ h, legs, weak, t, lang, sample, apiLang }: { h: Handover;
             {h.text}
           </p>
         )}
+        <ChangeAbsorb h={h} legs={legs} apiLang={apiLang} lang={lang} />
       </div>
     </li>
   );
 }
 
-function StepRow({ l, est, t, lang, legs, apiLang }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang; legs: JourneyLeg[]; apiLang?: Lang }) {
+function StepRow({ l, est, t, lang, legs, apiLang, a }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang; legs: JourneyLeg[]; apiLang?: Lang; a?: JourneyAssessment }) {
   if (l.kind === "ground")
     return (
       <li className="ln ln-ground">
@@ -461,14 +467,17 @@ function StepRow({ l, est, t, lang, legs, apiLang }: { l: JourneyLeg; est?: LegE
         {l.kind === "train" ? <TimetableLine est={est} t={t} /> : <FlightSource est={est} t={t} apiLang={apiLang} />}
         {est?.depart && (
           <p className="ln-time time">
-            {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
+            {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))}
+            {!isPoint(est.depart) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.depart.likely, lang) })}</span>} <Tag label={est.depart.label} />
           </p>
         )}
         {est?.arrive && (
           <p className="ln-time time">
-            {isPoint(est.arrive) ? t("arrAt", { time: clockText(est.arrive.likely, lang) }) : t("arrRange", rangeText(est.arrive, lang))} <Tag label={est.arrive.label} />
+            {isPoint(est.arrive) ? t("arrAt", { time: clockText(est.arrive.likely, lang) }) : t("arrRange", rangeText(est.arrive, lang))}
+            {!isPoint(est.arrive) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.arrive.likely, lang) })}</span>} <Tag label={est.arrive.label} />
           </p>
         )}
+        {a && <LegRecord l={l} est={est} a={a} lang={lang} />}
       </div>
     </li>
   );
@@ -530,6 +539,7 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
               <p className="later-h">
                 {head}
                 {trip.state === "done" && <span className="later-badge">, {t("tripDone")}</span>}
+                {trip.state === "later" && topLevel(risksOf(trip)) && <LevelWord level={topLevel(risksOf(trip))!} t={t} />}
               </p>
               <ul className="later-legs">
                 {legs.map((l) =>
@@ -546,6 +556,7 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
               </ul>
               {trip.state === "later" && (
                 <>
+                  {risksOf(trip).length > 0 && <RiskList risks={risksOf(trip)} apiLang={a.journey.lang} max={2} compact />}
                   <p className="later-sub">{t("tripLater")}</p>
                   {open && onWatchTrip ? (
                     <button type="button" className="textbtn later-watch" onClick={() => onWatchTrip(trip)}>
