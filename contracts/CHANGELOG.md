@@ -378,3 +378,11 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Options: an earlier flight's `why` says the change before and after ("becomes 2 h 55 min, from 1 h 0 min"); another
   airline says "Different airline: separate ticket and baggage." and ranks after the same airline; a one-change route
   waits at most 6 h at the hub.
+
+## v2.37 (20 Dec 2026)
+- `optionsNotes?: {forLegId, text}[]` on `JourneyAssessment` and `TripSummary`: for each risky train leg with no
+  steadier option, the facts ("… after 3:10 pm are 18237 at 4:20 pm, 11077 at 5:25 pm, 11905 at 7:10 pm, 11057 at
+  11:50 pm; none has a steadier record with a change that holds."), shown even when another option exists. Option
+  notes write times in 12-hour form like the rest of the app.
+- `better`/`worse` are set on every option. New `OptionSide` values for flights: "change-time", "leave-earlier",
+  "fog", "airline". The earlier 6E 6081 reads better ["change-time"], worse ["leave-earlier"].

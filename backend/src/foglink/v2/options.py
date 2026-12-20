@@ -36,7 +36,7 @@ from foglink.v2.model import (
     TripOption,
 )
 from foglink.v2.risks import leg_history
-from foglink.v2.text import duration, t
+from foglink.v2.text import clock_12, duration, t
 
 MAX_OPTIONS = 3
 MAX_EXTRA_CALLS = 4  # between-stations and overlay reads per trip (cached, counted against the allowance)
@@ -242,10 +242,11 @@ def train_options(
         listing = ", ".join(f"{n} at {d}" for n, d in seen[:6])
         after = earliest.astimezone(IST).strftime("%H:%M") if earliest else None
         key = "opt.none.facts_after" if after else "opt.none.facts"
-        return [], t(
+        text = t(
             lang, key, a=name(leg.from_, lang, "train"), b=name(leg.to, lang, "train"), after=after or "", list=listing
         )
-    return [], note
+        return [], clock_12(text, lang)  # times as the rest of the app writes them: "3:10 pm"
+    return [], clock_12(note, lang) if note else note
 
 
 def _train_options(
@@ -526,6 +527,8 @@ def flight_change_options(
                 "schedule",
                 t(lang, "opt.note"),
                 forHandover=HandoverRef(h.fromLegId, h.toLegId),
+                better=["change-time"],
+                worse=["leave-earlier", *(["airline"] if f.airline != airline else [])],
             )
         )
     later = [
@@ -549,6 +552,12 @@ def flight_change_options(
                 "schedule",
                 t(lang, "opt.note"),
                 forHandover=HandoverRef(h.fromLegId, h.toLegId),
+                better=["change-time"],
+                worse=[
+                    *(["arrival"] if b.scheduledArr and arr > parse_iso(b.scheduledArr) else []),
+                    *(["airline"] if f.airline != airline else []),
+                ]
+                or None,
             )
         )
     return out
@@ -602,6 +611,8 @@ def fog_flight_option(
         "history",
         t(lang, "opt.note"),
         forLegId=leg.id,
+        better=["fog"],
+        worse=["arrival", *(["airline"] if f.airline != airline else [])],
     )
 
 

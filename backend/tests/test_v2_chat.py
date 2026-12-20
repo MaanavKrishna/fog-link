@@ -67,7 +67,7 @@ def test_1_no_option_reply_is_the_code_note_and_one_question(trip: Any) -> None:
     assert r.readBy == "rules" and r.cards == []
     assert r.reply.startswith(
         "No better option found. The trains from Agra Cantonment toward Chandigarh Railway "
-        "Station after 15:10 are 18237 at 16:20, 11077 at 17:25, 11905 at 19:10, 11057 at 23:50"
+        "Station after 3:10 pm are 18237 at 4:20 pm, 11077 at 5:25 pm, 11905 at 7:10 pm, 11057 at 11:50 pm"
     )
     assert r.reply.endswith("It would open up if you could leave Agra Cantonment earlier or the next morning. Can you?")
     assert r.suggestions == [
@@ -84,9 +84,9 @@ def test_2_next_morning_from_6_am_is_searched_with_those_constraints(trip: Any) 
     records of every candidate in one call."""
     r = ask(trip, "what if i could leave agra from 6 am the next morning instead")
     assert r.reply.startswith(
-        "No better option found. The trains from Agra Cantonment toward Chandigarh Railway Station after 06:00 are "
+        "No better option found. The trains from Agra Cantonment toward Chandigarh Railway Station after 6 am are "
     )
-    assert "16:20" in r.reply  # the trains of the next day, after 06:00
+    assert "4:20 pm" in r.reply  # the trains of the next day, after 6 am
     assert r.reply.endswith("Can you?")
 
 
@@ -150,8 +150,8 @@ def test_rephrase_must_keep_every_number(trip: Any) -> None:
     )
     assert lost.readBy == "rules"
     kept_text = (
-        "No steadier option: after 15:10 the trains are 18237 at 16:20, 11077 at 17:25, 11905 at 19:10 and "
-        "11057 at 23:50. Could you leave Agra Cantonment earlier or the next morning?"
+        "No steadier option: after 3:10 pm the trains are 18237 at 4:20 pm, 11077 at 5:25 pm, 11905 at 7:10 pm and "
+        "11057 at 11:50 pm. Could you leave Agra Cantonment earlier or the next morning?"
     )
     kept = ask(trip, "is there a safer train than 11905?", models=[Rephraser(kept_text)])
     assert kept.readBy == "text-model" and kept.reply == kept_text

@@ -3,6 +3,7 @@ Times stay as HH:MM digits and codes stay in Latin letters in both languages."""
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from foglink.engine.contract import Lang
@@ -776,6 +777,25 @@ def t(lang: Lang, key: str, **values: Any) -> str:
 
 def both(key: str, **values: Any) -> dict[Lang, str]:
     return {"en": t("en", key, **values), "hi": t("hi", key, **values)}
+
+
+_HHMM = re.compile(r"\b([01]\d|2[0-3]):([0-5]\d)\b")
+
+
+def clock_12(text: str, lang: Lang) -> str:
+    """HH:MM in a sentence as a 12-hour time read naturally: "3:10 pm"; in Hindi with the part of the day before it
+    ("दोपहर 3:10")."""
+
+    def say(m: re.Match[str]) -> str:
+        h, minute = int(m.group(1)), m.group(2)
+        twelve = h % 12 or 12
+        clock = f"{twelve}:{minute}" if minute != "00" else f"{twelve}"
+        if lang == "en":
+            return f"{clock} {'am' if h < 12 else 'pm'}"
+        part = "रात" if h < 4 or h >= 20 else "सुबह" if h < 12 else "दोपहर" if h < 16 else "शाम"
+        return f"{part} {clock} बजे" if minute == "00" else f"{part} {clock}"
+
+    return _HHMM.sub(say, text)
 
 
 def duration(lang: Lang, minutes: int) -> str:

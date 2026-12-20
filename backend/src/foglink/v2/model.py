@@ -554,6 +554,14 @@ class OptionEvidence:
 
 
 @dataclass
+class OptionNote:
+    """v2.37: why a risky leg has no steadier option, with the trains seen ("No steadier train after 3:10 pm: ...")."""
+
+    forLegId: str
+    text: str
+
+
+@dataclass
 class TripOption:
     """v2.33: a concrete steadier option chosen by plain code from timetables and recorded runs (not availability)."""
 
@@ -607,6 +615,7 @@ class TripSummary:
     verdict: Verdict | None = opt()  # v2.27
     options: list[TripOption] | None = opt()  # v2.33: up to 3 steadier options, ranked
     optionsNote: str | None = opt()  # v2.33: when nothing better exists
+    optionsNotes: list[OptionNote] | None = opt()  # v2.37: per risky leg, even when other options exist
 
 
 @dataclass
@@ -633,6 +642,7 @@ class JourneyAssessment:
     verdict: Verdict | None = opt()  # v2.27
     options: list[TripOption] | None = opt()  # v2.33: up to 3 steadier options, ranked
     optionsNote: str | None = opt()  # v2.33: when nothing better exists
+    optionsNotes: list[OptionNote] | None = opt()  # v2.37: per risky leg, even when other options exist
     alternatives: Alternatives | None = opt()  # v2.21: later trains when a change is likely missed or a leg high risk
 
 

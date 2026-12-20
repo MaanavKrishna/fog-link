@@ -859,6 +859,8 @@ export interface JourneyAssessment {
   options?: TripOption[];
   /** v2.33: why there is none ("No better option found: ..."). */
   optionsNote?: string;
+  /** v2.37: per risky train leg without a steadier option, even when other options exist (times as "3:10 pm"). */
+  optionsNotes?: { forLegId: string; text: string }[];
   /** v2.21: up to three later trains (each with `history`) when the move is "fix-handover" for a train leg, or a
    *  train leg is high risk for cancellation. */
   alternatives?: Alternatives;
@@ -895,9 +897,14 @@ export interface TripOption {
   forHandover?: { fromLegId: string; toLegId: string };
   evidence?: { onTimeRuns?: number; runs?: number; cancelledRuns?: number; runsChecked?: number; meanLateMinutes?: number };
   /** v2.35: both sides against the planned leg. */
-  better?: ("cancellations" | "punctuality" | "arrival" | "changes")[];
-  worse?: ("cancellations" | "punctuality" | "arrival" | "changes")[];
+  better?: OptionSide[];
+  worse?: OptionSide[];
 }
+
+/** v2.35/v2.37: what an option improves or worsens against the plan. Flights use change-time, leave-earlier, fog,
+ *  airline (a different airline: separate ticket and baggage). */
+export type OptionSide =
+  | "cancellations" | "punctuality" | "arrival" | "changes" | "change-time" | "leave-earlier" | "fog" | "airline";
 
 /** v2.17: one trip of a longer itinerary. */
 export interface TripSummary {
@@ -920,6 +927,8 @@ export interface TripSummary {
   options?: TripOption[];
   /** v2.33: why there is none ("No better option found: ..."). */
   optionsNote?: string;
+  /** v2.37: per risky train leg without a steadier option, even when other options exist (times as "3:10 pm"). */
+  optionsNotes?: { forLegId: string; text: string }[];
 }
 
 // ---------- ways in ----------

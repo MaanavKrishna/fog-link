@@ -52,6 +52,7 @@ from foglink.v2.model import (
     MinutesRange,
     Move,
     MoveCheck,
+    OptionNote,
     ReasonCode,
     ReceiverSummary,
     Risk,
@@ -526,6 +527,7 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         result.trips[current].verdict = result.verdict
         result.trips[current].options = result.options
         result.trips[current].optionsNote = result.optionsNote
+        result.trips[current].optionsNotes = result.optionsNotes
     return result
 
 
@@ -878,11 +880,13 @@ def _trip_options(
     risks: list[Risk],
     names: Namer,
     lang: Lang,
-) -> tuple[list[TripOption], str | None]:
-    """Steadier options for the medium and high risks of the assessed trip (options.py), with a note when none."""
+) -> tuple[list[TripOption], str | None, list[OptionNote]]:
+    """Steadier options for the medium and high risks of the assessed trip (options.py), with a note when none and
+    a note for each risky train leg that has no steadier option of its own."""
     by_id = {leg.id: leg for leg in journey.legs}
     found: list[TripOption] = []
     notes: list[str] = []
+    leg_notes: list[OptionNote] = []
     risky_trains = [
         r.legId for r in risks if r.kind in ("cancellation", "long-delay") and r.level != "low" and r.legId in by_id
     ]
@@ -934,6 +938,7 @@ def _trip_options(
         found += opts
         if note and not opts:
             notes.append(note)
+            leg_notes.append(OptionNote(leg.id, note))
     for h in handovers:
         a, b = by_id.get(h.fromLegId), by_id.get(h.toLegId)
         if h.verdict in ("tight", "miss") and isinstance(a, FlightLegInput) and isinstance(b, FlightLegInput):
@@ -964,10 +969,10 @@ def _trip_options(
                         break
     ranked = options_mod.rank_all(found)
     if ranked:
-        return ranked, None
+        return ranked, None, leg_notes
     if any(r.level != "low" for r in risks):
-        return [], notes[0] if notes else t(lang, "opt.none.generic")
-    return [], None
+        return [], notes[0] if notes else t(lang, "opt.none.generic"), leg_notes
+    return [], None, leg_notes
 
 
 def _later_options(
@@ -1350,7 +1355,9 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
 
     alternatives = _risk_alternatives(journey, deps, estimates, handovers, recommended, ranked_risks, names, lang)
     recommended.check = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, lang)
-    trip_options, options_note = _trip_options(journey, deps, estimates, handovers, ranked_risks, names, lang)
+    trip_options, options_note, leg_notes = _trip_options(
+        journey, deps, estimates, handovers, ranked_risks, names, lang
+    )
     recommended.optionsCount = len(trip_options) or None
 
     receiver = None
@@ -1421,6 +1428,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         verdict=trip_verdict,
         options=trip_options or None,
         optionsNote=options_note,
+        optionsNotes=leg_notes or None,
         alternatives=alternatives,
     )
 

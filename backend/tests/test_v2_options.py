@@ -129,7 +129,7 @@ def test_no_better_option_note(real: DataSet) -> None:
     )
     assert opts == []
     assert note == (
-        "No better option found. The trains from AGC toward CDG that day are 11905 at 19:10; none has a steadier "
+        "No better option found. The trains from AGC toward CDG that day are 11905 at 7:10 pm; none has a steadier "
         "record with a change that holds."
     )
 
@@ -240,8 +240,8 @@ def test_real_answers_for_agra_to_chandigarh_via_ambala(make_services: Callable[
         LEG, current, "2027-01-10T03:13:00+05:30", None, find, overlay, real, NAME, "en", ready
     )
     assert opts == [] and note == (
-        "No better option found. The trains from AGC toward CDG after 15:10 are 18237 at 16:20, 11077 at 17:25, "
-        "11905 at 19:10, 11057 at 23:50; none has a steadier record with a change that holds."
+        "No better option found. The trains from AGC toward CDG after 3:10 pm are 18237 at 4:20 pm, 11077 at "
+        "5:25 pm, 11905 at 7:10 pm, 11057 at 11:50 pm; none has a steadier record with a change that holds."
     )
     # From the morning, the second train must leave within six hours of the traveller being ready at Ambala, and
     # only the first eight Ambala-Chandigarh trains have records in this recording: still no route, said with facts.
@@ -257,7 +257,7 @@ def test_real_answers_for_agra_to_chandigarh_via_ambala(make_services: Callable[
         "en",
         datetime(2027, 1, 9, 6, 0, tzinfo=IST),
     )
-    assert early == [] and early_note is not None and "after 06:00" in early_note
+    assert early == [] and early_note is not None and "after 6 am" in early_note
 
 
 def test_trip_one_options_respect_the_plan_and_are_counted(make_services: Callable[..., Any]) -> None:
@@ -288,5 +288,14 @@ def test_trip_one_options_respect_the_plan_and_are_counted(make_services: Callab
                 assert leg.depart >= "2027-01-09T15:10:00+05:30"  # flight lands 13:45 (latest 13:55) + change
     flight = next(o for o in a.options if o.kind == "earlier-flight")
     assert flight.tradeoff == "Leave home 1 h 45 min earlier."
+    assert flight.better == ["change-time"] and flight.worse == ["leave-earlier"]
+    # The train leg still says why it has no steadier option, beside the flight option.
+    assert a.optionsNotes is not None
+    note = next(n for n in a.optionsNotes if n.forLegId == "l3")
+    assert note.text.startswith(
+        "No better option found. The trains from Agra Cantonment toward Chandigarh Railway "
+        "Station after 3:10 pm are 18237 at 4:20 pm"
+    )
+    assert a.trips is None or a.trips[0].optionsNotes == a.optionsNotes
     j = to_json(a)
     assert j["recommendedMove"]["optionsCount"] == len(a.options)
