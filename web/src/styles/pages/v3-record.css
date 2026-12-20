@@ -60,3 +60,5 @@
   .v3r-band > :not(.v3r-h) { grid-column: 2; }
   .v3r-band > :not(.v3r-h) ~ :not(.v3r-h) { margin-top: var(--s-4); }
 }
+
+.v3r-quiet { color: var(--ink-2); font-weight: 500; }

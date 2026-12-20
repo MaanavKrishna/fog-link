@@ -70,7 +70,7 @@ function Answers({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
         </p>
         <p className="v3r-sent">
           {t("b1Line", { within: r.within, misses: r.misses })}
-          {r.medianErrorMinutes != null && r.misses > 0 && <> {t("b1Typical", { n: r.medianErrorMinutes })}</>} <DataLabel label="history" source={r.note} />
+          {r.medianOutsideMinutes != null && r.misses > 0 && <> {t("b1Typical", { n: r.medianOutsideMinutes })}</>} <DataLabel label="history" source={r.note} />
         </p>
         {r.note && (
           <p className="v3r-note" lang={lang}>
@@ -97,9 +97,29 @@ function Check({ e, lang }: { e: TrackRecordEntry; lang: "en" | "hi" }) {
   const t = usePageT(v3RecordStrings);
   const missed = e.outcome === "late" || e.outcome === "early" || e.outcome === "miss";
   const said = "probability" in e.said ? t("b1SaidFog", { n: Math.round(e.said.probability * 10) }) : t("b1Said", rangeText(e.said as TimeRange, lang));
-  const got = e.actual === null ? t("b1Pending") : e.actual === "fog" ? t("b1Fog") : e.actual === "no-fog" ? t("b1NoFog") : t("b1Came", { time: clockText(e.actual, lang) });
-  const n = Math.abs(e.errorMinutes ?? 0);
-  const word = e.outcome === "late" ? t("oLate", { n }) : e.outcome === "early" ? t("oEarly", { n }) : e.outcome === "miss" ? t("oMiss") : e.outcome === "pending" ? t("oPending") : t("oInside");
+  const out = e.outsideMinutes ?? Math.abs(e.errorMinutes ?? 0);
+  const came =
+    e.actual === null
+      ? e.outcome === "unchecked"
+        ? t("b1NoArrival")
+        : t("b1Pending")
+      : e.actual === "fog"
+        ? t("b1Fog")
+        : e.actual === "no-fog"
+          ? t("b1NoFog")
+          : t("b1Came", { time: clockText(e.actual, lang) });
+  // How far outside the range we gave, not how late the train was against its timetable.
+  const got = e.outcome === "late" && out > 0 ? `${came}, ${t("b1After", { n: out })}` : e.outcome === "early" && out > 0 ? `${came}, ${t("b1Before", { n: out })}` : came;
+  const word =
+    e.outcome === "late" || e.outcome === "early"
+      ? t("oOutside", { n: out })
+      : e.outcome === "miss"
+        ? t("oMiss")
+        : e.outcome === "pending"
+          ? t("oPending")
+          : e.outcome === "unchecked"
+            ? t("oUnchecked")
+            : t("oInside");
   return (
     <li className={`v3r-check${missed ? " v3r-missed" : ""}`}>
       <span className="v3r-what">
@@ -111,8 +131,8 @@ function Check({ e, lang }: { e: TrackRecordEntry; lang: "en" | "hi" }) {
       <span className="v3r-said">
         {said}; {got}
       </span>
-      <span className={`v3r-out ${missed ? "lm lm-high" : "lm lm-low"}`}>
-        <span className="lm-shape" aria-hidden="true" />
+      <span className={`v3r-out ${missed ? "lm lm-high" : e.outcome === "unchecked" ? "lm v3r-quiet" : "lm lm-low"}`}>
+        {e.outcome !== "unchecked" && <span className="lm-shape" aria-hidden="true" />}
         <span className="lm-word">{word}</span>
       </span>
     </li>

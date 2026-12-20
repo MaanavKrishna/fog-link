@@ -78,6 +78,13 @@ function LegBody({ a, legId, t, lang, sub }: { a: JourneyAssessment; legId: stri
           <h3>{t("legTimes")}</h3>
           {est?.depart && <Scale label={t("tLeaves")} r={est.depart} lang={lang} />}
           {est?.arrive && <Scale label={t("tArrives")} r={est.arrive} lang={lang} />}
+          {est?.inputs
+            .filter((i) => i.reasonCode === "history-spread")
+            .map((i, k) => (
+              <p key={k} className="ls-spread">
+                <span lang={apiLang}>{i.text}</span> <DataLabel label="estimate" source={i.source?.label} />
+              </p>
+            ))}
         </section>
       )}
 

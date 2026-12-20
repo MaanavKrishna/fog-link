@@ -301,3 +301,4 @@ button.br { cursor: pointer; }
   .vd-a { padding: 5px 0; line-height: 1.35; }
   .v3-cols { gap: var(--s-4); }
 }
+.ls-spread { font-size: var(--t-15); color: var(--ink-2); }
