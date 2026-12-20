@@ -439,3 +439,8 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   rewritten ("the brief" to "your plan") or replaced by the code reply. The incoming `offer` is carried forward on
   turns that offer nothing new (open, advice, fog, handover, compare, refusals); "check my trip with that" with no
   offer rebuilds it from the latest earlier card. A train list with no ready time names its day ("on 10 Jan").
+
+## v2.45 (20 Dec 2026)
+- Flight options that change a connection say it in the answer page's terms first: "The change at Bengaluru becomes
+  safe: 2 h 10 min to spare (2 h 55 min between flights), from 15 min to spare." (Hindi the same). The verdict word
+  follows the handover rule (safe from 15 min to spare); used by option cards, the page and the conversation.

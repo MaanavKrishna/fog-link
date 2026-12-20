@@ -484,6 +484,26 @@ def _flight_leg(f: ScheduledFlight, day: date, dep: datetime, arr: datetime) -> 
     )
 
 
+def _change_why(place: str, gap: int, h: Handover, b_dep: str | None, a_arr: str | None, lang: Lang) -> str:
+    """The new change in the answer page's terms first (verdict and minutes to spare after the time the change
+    needs), then the time between the flights, then the spare it had."""
+    from foglink.v2.assess import TIGHT_MARGIN_MINUTES
+
+    needed = h.neededMinutes
+    spare = max(0, gap - needed)
+    was = (h.bufferMinutes.likely if h.bufferMinutes else _minutes(b_dep, a_arr) or 0) - needed
+    verdict = t(lang, "opt.change.safe" if spare >= TIGHT_MARGIN_MINUTES else "opt.change.tight")
+    return t(
+        lang,
+        "opt.why.change",
+        place=place,
+        verdict=verdict,
+        spare=duration(lang, spare),
+        gap=duration(lang, gap),
+        old=duration(lang, max(0, was)),
+    )
+
+
 def flight_change_options(
     a: FlightLegInput,
     b: FlightLegInput,
@@ -519,13 +539,7 @@ def flight_change_options(
                 "earlier-flight",
                 t(lang, "opt.title.flight", number=f.flightNo, time=dep.strftime("%H:%M")),
                 [_flight_leg(f, day_a, dep, arr)],
-                t(
-                    lang,
-                    "opt.why.change_from",
-                    place=name(a.to, lang, "flight"),
-                    spare=duration(lang, spare),
-                    old=duration(lang, max(0, _minutes(b_dep, a_arr) or 0)),
-                ),
+                _change_why(name(a.to, lang, "flight"), spare, h, b_dep, a_arr, lang),
                 " ".join(
                     x
                     for x in (
@@ -561,7 +575,7 @@ def flight_change_options(
                 "later-leg",
                 t(lang, "opt.title.flight", number=f.flightNo, time=dep.strftime("%H:%M")),
                 [_flight_leg(f, day_b, dep, arr)],
-                t(lang, "opt.why.change", place=name(b.from_, lang, "flight"), spare=duration(lang, spare)),
+                _change_why(name(b.from_, lang, "flight"), spare, h, b.scheduledDep, a_arr, lang),
                 _arrival_tradeoff(to_ist_iso(arr), b.scheduledArr, lang),
                 "schedule",
                 t(lang, "opt.note"),

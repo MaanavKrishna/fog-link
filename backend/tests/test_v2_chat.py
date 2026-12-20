@@ -109,7 +109,9 @@ def test_3_first_flight_late_then_yes_runs_check_variant(trip: Any) -> None:
     r = ask(trip, "what if my first flight is late?")
     first = r.cards[0]
     assert first.title == "Flight 6E 6081 at 07:10"  # same airline first
-    assert first.why == "The change at Bengaluru becomes 2 h 55 min, from 1 h 0 min."
+    assert first.why == (
+        "The change at Bengaluru becomes safe: 2 h 10 min to spare (2 h 55 min between flights), from 15 min to spare."
+    )
     assert r.offer is not None
     yes = ask(trip, "yes check my trip with that", offer=r.offer)
     assert yes.proposedJourney is not None
@@ -281,7 +283,8 @@ def test_model_reply_must_keep_the_must_say_numbers(trip: Any) -> None:
     assert vague.readBy == "rules"
     good = (
         "The change from 6E 6815 to 6E 941 is tight. "
-        "You could take Flight 6E 6081 at 7:10 am: the change at Bengaluru becomes 2 h 55 min, from 1 h 0 min, "
+        "You could take Flight 6E 6081 at 7:10 am: the change at Bengaluru becomes safe with 2 h 10 min to "
+        "spare (2 h 55 min between flights), from 15 min to spare, "
         "and you leave 1 h 45 min earlier. Seats and fares not checked. Shall I check your whole trip with it?"
     )
     kept = ask(trip, q, models=[Rephraser(good)])

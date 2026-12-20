@@ -305,9 +305,11 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "दोनों में कमज़ोर ट्रेन: {worst} {hub} पर बदलाव: {gap}।",
     },
     "opt.why.change": {
-        "en": "The change at {place} becomes {spare}.",
-        "hi": "{place} पर बदलाव का समय {spare} हो जाता है।",
+        "en": "The change at {place} becomes {verdict}: {spare} to spare ({gap} between flights), from {old} to spare.",
+        "hi": "{place} पर बदलाव {verdict} हो जाता है: {spare} बचते हैं (उड़ानों के बीच {gap}), पहले {old} बचते थे।",
     },
+    "opt.change.safe": {"en": "safe", "hi": "सुरक्षित"},
+    "opt.change.tight": {"en": "tight", "hi": "कम समय वाला"},
     "opt.why.fog": {
         "en": "At {place}, fog below 550 m in about {now} reports in 10 around {hour_now}:00, {then} in 10 around "
         "{hour_then}:00 (past winters).",
@@ -326,10 +328,6 @@ _T: dict[str, dict[Lang, str]] = {
     "opt.trade.punctuality": {
         "en": "Late more often than {number}: on time on {n} of {runs} recorded runs against {cur_n} of {cur_runs}.",
         "hi": "{number} से ज़्यादा बार देर: {runs} दर्ज यात्राओं में से {n} में समय पर, जबकि {number} {cur_runs} में से {cur_n} में।",
-    },
-    "opt.why.change_from": {
-        "en": "The change at {place} becomes {spare}, from {old}.",
-        "hi": "{place} पर बदलाव का समय {old} से बढ़कर {spare} हो जाता है।",
     },
     "opt.trade.other_airline": {
         "en": "Different airline: separate ticket and baggage.",
