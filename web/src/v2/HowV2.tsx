@@ -20,6 +20,7 @@ const AWS = [
   ["sfn", "AWS Step Functions"],
   ["s3", "Amazon S3"],
   ["textract", "Amazon Textract"],
+  ["bedrock", "Amazon Bedrock (Nova Lite)"],
   ["transcribe", "Amazon Transcribe"],
   ["polly", "Amazon Polly"],
   ["ssm", "AWS Systems Manager Parameter Store"],

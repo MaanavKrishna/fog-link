@@ -302,3 +302,4 @@ button.br { cursor: pointer; }
   .v3-cols { gap: var(--s-4); }
 }
 .ls-spread { font-size: var(--t-15); color: var(--ink-2); }
+.read-by { font-size: var(--t-13); color: var(--ink-2); max-width: 36rem; }

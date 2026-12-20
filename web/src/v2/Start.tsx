@@ -353,6 +353,7 @@ export function Start({
           {(r.legs.length === 0 || missing.length > 0 || lowConfidence) && (
             <p className="understood-sub">{r.legs.length === 0 ? t("noneSub") : missing.length > 0 ? t("partialSub") : t("understoodCheck")}</p>
           )}
+          {(r as ParseResult & { readBy?: string }).readBy === "text-model" && <p className="read-by">{t("readByModel")}</p>}
           <button type="button" className="textbtn read-again" onClick={() => setStatus({ s: "idle" })}>
             {t("readAgain")}
           </button>
