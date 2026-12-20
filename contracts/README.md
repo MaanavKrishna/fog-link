@@ -1,5 +1,8 @@
 # Contracts
 
+Current version: **v2.32** (20 Dec 2026). Every change is listed in [CHANGELOG.md](CHANGELOG.md); all changes since v1
+are additive, so older clients keep working.
+
 `types.ts` is the single definition of every shape that crosses a boundary: the static data files in
 `data/out/`, and the JSON the backend returns to the web app.
 

@@ -53,7 +53,6 @@ TEXTRACT_SOURCE = SourceRef(
 TRANSCRIBE_SOURCE = SourceRef(
     "amazon-transcribe", "Speech to text by Amazon Transcribe", "https://aws.amazon.com/transcribe/", "live"
 )
-POLLY_SOURCE = SourceRef("amazon-polly", "Voice by Amazon Polly (Kajal)", "https://aws.amazon.com/polly/", "live")
 
 
 class MediaError(Exception):

@@ -1,1 +1,8 @@
 .local/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.db
+*.sqlite
+*.sqlite3

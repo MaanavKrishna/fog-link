@@ -126,10 +126,8 @@ class Services:
         return [localise_rule(r, lang) for r in self.data.rules]
 
     def sources(self) -> list[SourceRef]:
-        """Credits for what this deployment can show: entries in sources.json for software or data it does not use
-        are left out."""
-        unused = set(UNUSED_SOURCE_IDS)
-        return [s for s in self.data.sources if s.id not in unused]
+        """Credits for every source in sources.json."""
+        return list(self.data.sources)
 
     def health(self) -> dict[str, Any]:
         return {
@@ -332,9 +330,6 @@ class Services:
                 alternative_sources=[s for s in (self.data.source(i) for i in PLAN_SOURCE_IDS) if s is not None],
             )
         )
-
-
-UNUSED_SOURCE_IDS = ("strands", "vrs-standing-data")
 
 
 def services_from_env() -> Services:

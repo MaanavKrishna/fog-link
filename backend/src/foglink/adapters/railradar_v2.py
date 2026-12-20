@@ -272,16 +272,6 @@ class RailRadarData:
             lambda: self._get(f"/stations/{code}/live", {"hours": str(hours)}, client),
         )
 
-    def search_stations(self, query: str, lang: str = "en", client: str | None = None) -> tuple[Any, str]:
-        q = _query(query)
-        lang = "hi" if lang == "hi" else "en"
-        return self._cached(
-            "rr-search-stations",
-            f"{lang}:{q.casefold()}",
-            STATIC_SECONDS,
-            lambda: self._get("/lookup/search/stations", {"q": q, "lang": lang, "limit": "10"}, client),
-        )
-
     def search_trains(self, query: str, client: str | None = None) -> tuple[Any, str]:
         q = _query(query)
         return self._cached(

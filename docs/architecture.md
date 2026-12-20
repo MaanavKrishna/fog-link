@@ -12,7 +12,9 @@ source: airport weather comes from a stored copy, and train data is cached hard 
 
 ```mermaid
 flowchart LR
-  web[Web app] -->|HTTPS /api| apigw[API Gateway HTTP API<br/>25 req/s, burst 50]
+  browser[Browser] -->|HTTPS| cf[CloudFront<br/>security headers, router function]
+  cf -->|origin access control| site[(S3 site bucket<br/>static web export)]
+  browser -->|HTTPS /api, CORS| apigw[API Gateway HTTP API<br/>25 req/s, burst 50]
   apigw --> api[API Lambda<br/>512 MB, 25 s]
   api <--> ddb[(DynamoDB<br/>one table)]
   api -->|cached, capped| rr[RailRadar<br/>train schedule, live run, delay history]
@@ -21,6 +23,7 @@ flowchart LR
   api --> textract[Textract]
   api --> transcribe[Transcribe]
   api --> polly[Polly]
+  api -->|free text only, personal details removed| bedrock[Amazon Bedrock<br/>Nova Lite, APAC profile]
   api --> sfn[Step Functions<br/>night watch]
   api -.->|keys, once per container| ssm[SSM Parameter Store]
 ```
@@ -33,8 +36,14 @@ flowchart LR
 - **Train data** (RailRadar) is read through a cache: live run 10 minutes, delay history 12 hours, station board
   15 minutes, schedule 7 days. A train's schedule and delay history are read side by side. An assessment stops
   starting new reads after 12 seconds and labels any leg it could not read.
-- **Plain code decides everything**: leave-home time, ranges, handover verdicts, the recommended move, fog odds. No
-  text model is used anywhere in this path.
+- **The web app** is a static export on a private S3 bucket behind CloudFront (origin access control, HTTPS only,
+  the app's security headers, a viewer-request function that serves `/t/<code>` and folder paths). The browser calls
+  the API directly with CORS, so per-visitor allowances key on the visitor's own address.
+- **Plain code decides everything**: the trip verdict and its answers (will it run, how late, will the changes hold,
+  arrival, leave time, fog), ranges, handover verdicts, the recommended move, fog odds and the ranked risks. A text
+  model never decides any of them.
+- **Recorded runs** (RailRadar journeys overlay, one call per assessment, cached 12 hours) give each train's on-time
+  runs, mean and worst lateness and cancellations as counts; they widen the latest bounds where the tail is long.
 - **Reading free text** (`POST /api/v2/parse`, uploads, voice): when `BEDROCK_MODEL_ID` is set, a text model (Amazon
   Nova Lite on Amazon Bedrock, through the APAC inference profile) reads the legs first. Personal details are removed
   before the text leaves the function; the model answers JSON only (temperature 0, 800 output tokens, 6-second
@@ -70,10 +79,14 @@ addresses before reading anything, and returns only the fields it read (never th
 
 ```mermaid
 flowchart LR
-  text[Pasted text] --> parser[Plain-code parser<br/>English, Hindi, Hinglish]
-  photo[Ticket photo or PDF<br/>at most 4 MB] --> textract[Textract<br/>bytes, not stored] --> parser
-  voice[Voice clip<br/>at most 512 KB] --> s3a[(S3 voice/<br/>deleted after reading,<br/>1-day lifecycle)] --> transcribe[Transcribe<br/>hi-IN or en-IN] --> parser
-  parser --> fit[Stations fitted to the train's cached stops]
+  text[Pasted text] --> scrub[Personal details removed]
+  scrub --> model[Text model reads legs<br/>Nova Lite, JSON only] --> check[Code validates every field]
+  scrub --> parser[Plain-code parser<br/>English, Hindi, Hinglish]
+  check --> pick[Validated model reading,<br/>else the rule parser's]
+  parser --> pick
+  photo[Ticket photo or PDF<br/>at most 4 MB] --> textract[Textract<br/>bytes, not stored] --> scrub
+  voice[Voice clip<br/>at most 512 KB] --> s3a[(S3 voice/<br/>deleted after reading,<br/>1-day lifecycle)] --> transcribe[Transcribe<br/>hi-IN or en-IN] --> scrub
+  pick --> fit[Stations fitted to the train's cached stops]
   fit --> legs[Trip legs]
 ```
 
