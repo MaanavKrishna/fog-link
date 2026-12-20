@@ -188,7 +188,7 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
 - The reader can misread unusual text, with the model or with rules. The app always shows what it
   understood and asks before checking.
 - The conversation's open answers are worded by a model. The checks catch invented numbers and names, not
-  every poor choice of words, and a reply can take up to about seven seconds. Text models share an
+  every poor choice of words, and a reply can take up to about ten seconds. Text models share an
   allowance of 1,000,000 tokens a day, with a share per visitor; past it, code answers alone and says so.
 - Better options are timetable and recorded-run facts, not availability. For trips more than a few days
   away, train options are looked up nearer the day.
@@ -209,6 +209,11 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
 - Station locations and Hindi names: © OpenStreetMap contributors (ODbL)
 - Station codes, positions and stops (2016): datameet/railways (CC0)
 - Airport locations: OurAirports (public domain)
+- State boundaries: Natural Earth (public domain)
+- Railway and aviation ministry releases: Press Information Bureau, Government of India
+- Aircraft positions, for the optional live pulse (off by default): adsb.fi (https://adsb.fi)
+- Typefaces: Wix Madefor Display and Text, Anek Devanagari and Anek Latin (SIL Open Font License 1.1)
+- Fog background shaders: Paper Shaders, `@paper-design/shaders-react` (Apache License 2.0)
 
 The full list, with links and dates, is in `data/out/sources.json` and is printed in the app beside the
 figures it supports. No website is scraped.
