@@ -948,6 +948,7 @@ def _trip_options(
                 deps.data,
                 names,
                 lang,
+                first_leg=a is next((x for x in journey.legs if not isinstance(x, GroundLegInput)), None),
             )
     for r in risks:
         fleg = by_id.get(r.legId or "")

@@ -320,6 +320,25 @@ _T: dict[str, dict[Lang, str]] = {
     "opt.trade.earlier": {"en": "Arrives {d} earlier.", "hi": "{d} पहले पहुँचती है।"},
     "opt.trade.same": {"en": "Arrives at the same time.", "hi": "उसी समय पहुँचती है।"},
     "opt.trade.unknown": {"en": "Arrival time not known.", "hi": "पहुँचने का समय पता नहीं।"},
+    "opt.trade.later_day": {"en": "Arrives {d} later, on {day}.", "hi": "{d} देर से, {day} को पहुँचती है।"},
+    "opt.trade.earlier_day": {"en": "Arrives {d} earlier, on {day}.", "hi": "{d} पहले, {day} को पहुँचती है।"},
+    "opt.trade.punctuality": {
+        "en": "Late more often than {number}: on time on {n} of {runs} recorded runs against {cur_n} of {cur_runs}.",
+        "hi": "{number} से ज़्यादा बार देर: {runs} दर्ज यात्राओं में से {n} में समय पर, जबकि {number} {cur_runs} में से {cur_n} में।",
+    },
+    "opt.trade.leave_home_earlier": {"en": "Leave home {d} earlier.", "hi": "घर से {d} पहले निकलें।"},
+    "opt.none.facts_after": {
+        "en": "No better option found. The trains from {a} toward {b} after {after} are {list}; none has a steadier "
+        "record with a change that holds.",
+        "hi": "बेहतर विकल्प नहीं मिला। {after} के बाद {a} से {b} की ओर की ट्रेनें: {list}; किसी का रिकॉर्ड ज़्यादा भरोसेमंद "
+        "नहीं, या बदलाव नहीं हो पाता।",
+    },
+    "opt.none.facts": {
+        "en": "No better option found. The trains from {a} toward {b} that day are {list}; none has a steadier record "
+        "with a change that holds.",
+        "hi": "बेहतर विकल्प नहीं मिला। उस दिन {a} से {b} की ओर की ट्रेनें: {list}; किसी का रिकॉर्ड ज़्यादा भरोसेमंद "
+        "नहीं, या बदलाव नहीं हो पाता।",
+    },
     "opt.trade.change": {"en": "One extra change.", "hi": "एक बदलाव ज़्यादा।"},
     "opt.trade.leaves_earlier": {"en": "Leaves {d} earlier.", "hi": "{d} पहले निकलती है।"},
     "opt.none.train": {

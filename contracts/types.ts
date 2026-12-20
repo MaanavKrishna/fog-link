@@ -894,6 +894,9 @@ export interface TripOption {
   forLegId?: string;
   forHandover?: { fromLegId: string; toLegId: string };
   evidence?: { onTimeRuns?: number; runs?: number; cancelledRuns?: number; runsChecked?: number; meanLateMinutes?: number };
+  /** v2.35: both sides against the planned leg. */
+  better?: ("cancellations" | "punctuality" | "arrival" | "changes")[];
+  worse?: ("cancellations" | "punctuality" | "arrival" | "changes")[];
 }
 
 /** v2.17: one trip of a longer itinerary. */

@@ -567,6 +567,8 @@ class TripOption:
     forLegId: str | None = opt()
     forHandover: HandoverRef | None = opt()
     evidence: OptionEvidence | None = opt()
+    better: list[str] | None = opt()  # v2.35: of cancellations, punctuality, arrival, changes
+    worse: list[str] | None = opt()
 
 
 @dataclass

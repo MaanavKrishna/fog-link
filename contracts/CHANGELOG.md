@@ -356,3 +356,12 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   journey, else the reply is built from the tool results ("rules"). Personal details are removed from every user
   message first; message text is never logged. Rate group "text" (20 a minute); tokens share the text-model daily cap
   with their own per-visitor share (40,000).
+
+## v2.35 (20 Dec 2026)
+- `TripOption.better?` / `worse?`: which of cancellations, punctuality, arrival and changes an option improves or
+  worsens against the planned leg. Worse punctuality is said in `tradeoff` with both counts ("Late more often than
+  11905: on time on 30 of 88 recorded runs against 43 of 90."); options better on both rank first. An arrival on
+  another day names the day ("Arrives 8 h later, on Sun 10 Jan."). An earlier first flight says "Leave home N earlier."
+- When nothing qualifies, `optionsNote` lists the trains seen after the time the traveller can be at the station
+  ("The trains from Agra Cantonment toward Chandigarh after 15:10 are 18237 at 16:20, 11077 at 17:25, 11905 at
+  19:10, 11057 at 23:50; none has a steadier record with a change that holds.").

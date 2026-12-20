@@ -140,11 +140,31 @@ def _minutes(a: str | None, b: str | None) -> int | None:
     return round((parse_iso(a) - parse_iso(b)).total_seconds() / 60)
 
 
+_DAYS = {"en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"), "hi": ("सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "रवि")}
+_MONTHS = {
+    "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    "hi": ("जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अग॰", "सित॰", "अक्टू॰", "नव॰", "दिस॰"),
+}
+
+
+def _day_label(iso: str, lang: Lang) -> str:
+    d = parse_iso(iso).astimezone(IST)
+    return f"{_DAYS[lang][d.weekday()]} {d.day} {_MONTHS[lang][d.month - 1]}"
+
+
 def _arrival_tradeoff(new_arr: str | None, old_arr: str | None, lang: Lang, extra_change: bool = False) -> str:
     diff = _minutes(new_arr, old_arr)
     parts: list[str] = []
+    other_day = (
+        new_arr is not None
+        and old_arr is not None
+        and parse_iso(new_arr).astimezone(IST).date() != parse_iso(old_arr).astimezone(IST).date()
+    )
     if diff is not None:
-        if diff > 0:
+        if other_day and new_arr is not None:
+            key = "opt.trade.later_day" if diff > 0 else "opt.trade.earlier_day"
+            parts.append(t(lang, key, d=duration(lang, abs(diff)), day=_day_label(new_arr, lang)))
+        elif diff > 0:
             parts.append(t(lang, "opt.trade.later", d=duration(lang, diff)))
         elif diff < 0:
             parts.append(t(lang, "opt.trade.earlier", d=duration(lang, -diff)))
@@ -153,6 +173,48 @@ def _arrival_tradeoff(new_arr: str | None, old_arr: str | None, lang: Lang, extr
     if extra_change:
         parts.append(t(lang, "opt.trade.change"))
     return " ".join(parts) or t(lang, "opt.trade.unknown")
+
+
+def compare(
+    o: TripOption, current: LegHistory | None, current_number: str, old_arrival: str | None, lang: Lang
+) -> None:
+    """Both sides of an option against the planned leg: `better` and `worse` among cancellations, punctuality,
+    arrival time and changes. Worse punctuality is said in the tradeoff with both counts."""
+    better: list[str] = []
+    worse: list[str] = []
+    ev = o.evidence
+    if ev is not None and current is not None and current.reliability is not None and ev.runsChecked:
+        mine = (ev.cancelledRuns or 0) / ev.runsChecked
+        theirs = current.reliability.cancelledRuns / current.reliability.runsChecked
+        (better if mine < theirs else worse if mine > theirs else []).append("cancellations")
+    if ev is not None and current is not None and current.arrival is not None and ev.runs:
+        mine_on = (ev.onTimeRuns or 0) / ev.runs
+        cur_on = current.arrival.onTimeRuns / current.arrival.runs
+        if mine_on >= cur_on + ON_TIME_MARGIN:
+            better.append("punctuality")
+        elif mine_on < cur_on:
+            worse.append("punctuality")
+            o.tradeoff = " ".join(
+                [
+                    o.tradeoff,
+                    t(
+                        lang,
+                        "opt.trade.punctuality",
+                        number=current_number,
+                        n=ev.onTimeRuns,
+                        runs=ev.runs,
+                        cur_n=current.arrival.onTimeRuns,
+                        cur_runs=current.arrival.runs,
+                    ),
+                ]
+            )
+    new_arr = o.legs[-1].arrive if o.legs else None
+    diff = _minutes(new_arr, old_arrival)
+    if diff is not None and diff:
+        (better if diff < 0 else worse).append("arrival")
+    if o.kind == "via-change":
+        worse.append("changes")
+    o.better, o.worse = better or None, worse or None
 
 
 def train_options(
@@ -168,6 +230,36 @@ def train_options(
     earliest: datetime | None = None,
     allow_change: bool = True,
 ) -> tuple[list[TripOption], str | None]:
+    opts, note, seen = _train_options(
+        leg, current, old_arrival, deadline, find, overlay, data, name, lang, earliest, allow_change
+    )
+    for o in opts:
+        compare(o, current, leg.number, old_arrival, lang)
+    if opts:
+        return _rank(opts), None
+    if seen:
+        listing = ", ".join(f"{n} at {d}" for n, d in seen[:6])
+        after = earliest.astimezone(IST).strftime("%H:%M") if earliest else None
+        key = "opt.none.facts_after" if after else "opt.none.facts"
+        return [], t(
+            lang, key, a=name(leg.from_, lang, "train"), b=name(leg.to, lang, "train"), after=after or "", list=listing
+        )
+    return [], note
+
+
+def _train_options(
+    leg: TrainLegInput,
+    current: LegHistory | None,
+    old_arrival: str | None,
+    deadline: datetime | None,
+    find: Finder,
+    overlay: Overlay,
+    data: DataSet,
+    name: Name,
+    lang: Lang,
+    earliest: datetime | None,
+    allow_change: bool,
+) -> tuple[list[TripOption], str | None, list[tuple[str, str]]]:
     """Steadier direct trains, else (when `allow_change`) one-change routes through the best hub, leaving no
     earlier than `earliest` (when the traveller can be at the station) and arriving by `deadline`."""
     day = date.fromisoformat(leg.date)
@@ -179,11 +271,9 @@ def train_options(
     def fits(arr: str | None) -> bool:
         return deadline is None or (arr is not None and parse_iso(arr) <= deadline)
 
-    direct = [
-        a
-        for a in find(leg.from_, leg.to, day, start)
-        if a.number != leg.number and fits(a.arrive.latest if a.arrive else None)
-    ][:6]
+    every = find(leg.from_, leg.to, day, start)
+    seen: list[tuple[str, str]] = [(a.number, a.depart.likely[11:16]) for a in every if a.depart]
+    direct = [a for a in every if a.number != leg.number and fits(a.arrive.latest if a.arrive else None)][:6]
     out: list[TripOption] = []
     if direct:
         delays, rel = overlay([p for a in direct for p in ((a.number, leg.from_), (a.number, leg.to))], [leg.date])
@@ -223,15 +313,17 @@ def train_options(
                 )
             )
     if out:
-        return _rank(out), None
+        return out, None, seen
 
     hub = best_hub(leg.from_, leg.to, data) if allow_change else None
     if hub is None:
-        return [], note
+        return [], note, seen
     none_hub = t(lang, "opt.none.hub", note=note, hub=name(hub, lang, "train"))
     firsts = [a for a in find(leg.from_, hub, day, start) if a.arrive is not None and a.depart is not None][:6]
+    seen += [(a.number, a.depart.likely[11:16]) for a in firsts if a.depart and a.number not in {n for n, _ in seen}]
+    seen.sort(key=lambda x: x[1])
     if not firsts:
-        return [], none_hub
+        return [], none_hub, seen
     # Second hops on each date a first train reaches the hub (an overnight first hop changes the next morning).
     seconds: list[TrainAlternative] = []
     for on in sorted({parse_iso(a.arrive.latest).astimezone(IST).date() for a in firsts if a.arrive})[:2]:
@@ -247,7 +339,7 @@ def train_options(
         ][:10]
     seconds.sort(key=lambda x: parse_iso(x.depart.likely) if x.depart else datetime.max.replace(tzinfo=IST))
     if not seconds:
-        return [], none_hub
+        return [], none_hub, seen
     # One overlay read for every candidate (it takes many trains at once).
     delays, rel = overlay(
         [
@@ -305,7 +397,7 @@ def train_options(
         late = max((h.arrival.meanLateMinutes for h in (hf, hs) if h and h.arrival), default=0)
         scored.append((worst_cancel, late, second.arrive.likely if second.arrive else "", f, second, hf, hs))
     if not scored:
-        return [], none_hub
+        return [], none_hub, seen
     scored.sort(key=lambda x: (x[0], x[1], x[2]))
     for _cancel, _late, _arr, f, s, hf, hs in scored[:2]:
         assert f.arrive is not None and s.depart is not None
@@ -355,7 +447,7 @@ def train_options(
                 evidence=_evidence(worst),
             )
         )
-    return (_rank(out), None) if out else ([], t(lang, "opt.none.hub", note=note, hub=name(hub, lang, "train")))
+    return (out, None, seen) if out else ([], t(lang, "opt.none.hub", note=note, hub=name(hub, lang, "train")), seen)
 
 
 def _flights_on(
@@ -385,8 +477,10 @@ def flight_change_options(
     data: DataSet,
     name: Name,
     lang: Lang,
+    first_leg: bool = False,
 ) -> list[TripOption]:
-    """An earlier first flight, else a later second flight, same airline first, that makes the change safe."""
+    """An earlier first flight, else a later second flight, same airline first, that makes the change safe. When the
+    earlier flight is the trip's first leg, the tradeoff says how much earlier to leave home."""
     if not b_dep or not a_arr:
         return []
     need = h.neededMinutes + (h.transferMinutes or 0) + FLIGHT_SAFE_EXTRA_MINUTES
@@ -411,7 +505,7 @@ def flight_change_options(
                 t(lang, "opt.why.change", place=name(a.to, lang, "flight"), spare=duration(lang, spare)),
                 t(
                     lang,
-                    "opt.trade.leaves_earlier",
+                    "opt.trade.leave_home_earlier" if first_leg else "opt.trade.leaves_earlier",
                     d=duration(lang, max(0, -(_minutes(to_ist_iso(dep), a.scheduledDep) or 0))),
                 ),
                 "schedule",
@@ -500,11 +594,13 @@ _KIND_ORDER = {"other-train": 0, "via-change": 1, "earlier-flight": 2, "later-le
 
 
 def _rank(options: list[TripOption]) -> list[TripOption]:
-    def key(o: TripOption) -> tuple[float, float, int]:
+    def key(o: TripOption) -> tuple[int, float, float, int]:
+        # Better on both sides first: fewer "worse" points, then fewer cancellations, then more often on time.
         ev = o.evidence
         cancel = _share(ev.cancelledRuns, ev.runsChecked) if ev else None
         on = _share(ev.onTimeRuns, ev.runs) if ev else None
-        return (cancel if cancel is not None else 1.0, -(on or 0.0), _KIND_ORDER[o.kind])
+        worse = len([w for w in (o.worse or []) if w in ("cancellations", "punctuality")])
+        return (worse, cancel if cancel is not None else 1.0, -(on or 0.0), _KIND_ORDER[o.kind])
 
     return sorted(options, key=key)[:MAX_OPTIONS]
 
