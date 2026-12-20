@@ -267,8 +267,8 @@ def test_trip_one_options_respect_the_plan_and_are_counted(make_services: Callab
 
     from foglink.engine.contract import to_json
     from foglink.v2.assess import assess
-    from foglink.v2.parse import parse_text
     from foglink.v2.model import Journey
+    from foglink.v2.parse import parse_text
 
     real_data = DataSet(DATA_OUT, Path(__file__).parent / "data")
     services = make_services(now=datetime(2026, 12, 20, 19, 0, tzinfo=IST), train_key="test-key")
