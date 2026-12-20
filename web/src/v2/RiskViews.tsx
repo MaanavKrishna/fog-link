@@ -7,7 +7,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { place } from "../i18n/i18n";
 import { vis } from "../lib/fogwords";
 import type { Handover, JourneyAssessment, JourneyLeg, Label, Lang, LegEstimate } from "./types";
-import { countUnit, dotsFor, laterTrains, legHistory, splitRisks, type Risk, type RiskLevel } from "./risk";
+import { countUnit, dotsFor, laterTrainsFor, legHistory, splitRisks, type Risk, type RiskLevel } from "./risk";
 import { Tag, clockText } from "./ui";
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
@@ -116,6 +116,8 @@ export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate
   if (h?.arrival) rows.push({ key: "arr", node: said(h.arrival.text, "history") });
   if (h?.reliability) rows.push({ key: "rel", node: said(h.reliability.text, "history") });
   (h?.notes ?? []).forEach((n, i) => rows.push({ key: `n${i}`, node: <span lang={apiLang}>{n}</span> }));
+  const facts = est.facts ?? [];
+  facts.filter((f) => f.kind !== "if-it-happens").forEach((f, i) => rows.push({ key: `f${i}`, node: said(f.text, f.label) }));
   if (fog) rows.push({ key: "fog", node: <>{t("rFog", { place: fog.place, vis: vis(fog.vis, lang), time: clockText(fog.at, lang) })} <Tag label={fog.label} /></> });
   // Platform and position belong to the traveller's own run only while it is under way, not to an earlier run.
   const running = est.state === "on-time" || est.state === "delayed" || est.state === "departed";
@@ -130,16 +132,32 @@ export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate
         </>
       ),
     });
-  if (rows.length === 0) return null;
-  const src = h?.source?.label;
+  const ifs = facts.filter((f) => f.kind === "if-it-happens");
+  if (rows.length === 0 && ifs.length === 0) return null;
+  const src = h?.source?.label ?? facts.find((f) => f.source)?.source?.label;
   return (
     <details className="rec" open={special}>
-      <summary>{t("legRecord")}</summary>
+      <summary>{l.kind === "flight" ? t("legFacts") : t("legRecord")}</summary>
       <ul className="rec-list">
         {rows.map((r) => (
           <li key={r.key}>{r.node}</li>
         ))}
       </ul>
+      {ifs.length > 0 && (
+        <div className="rec-if">
+          <p className="rec-if-h">{t("rIfDelayed")}</p>
+          <ul className="rec-list">
+            {ifs.map((f, i) => (
+              <li key={i}>
+                <span lang={apiLang}>{f.text.replace(/^(If it happens|अगर ऐसा हो):\s*/, "")}</span>
+              </li>
+            ))}
+          </ul>
+          <a className="mv-rule" href="/rights/">
+            {t("rule")}
+          </a>
+        </div>
+      )}
       {src && (
         <p className="rec-src" lang="en">
           {src}
@@ -162,17 +180,22 @@ function thickestFog(a: JourneyAssessment, legId: string): { place: string; vis:
 }
 
 /** What a change can absorb (the API's sentence), and the later trains that still make it when it breaks. */
-export function ChangeAbsorb({ h, apiLang, lang }: { h: Handover; apiLang: Lang; lang: Lang }) {
+export function ChangeAbsorb({ h, apiLang }: { h: Handover; apiLang: Lang }) {
+  if (!h.absorbText) return null;
+  return (
+    <p className="ln-absorb" lang={apiLang}>
+      {h.absorbText}
+    </p>
+  );
+}
+
+/** Later trains the API offers for a leg likely to fail, each with its recorded runs at your station. */
+export function LaterTrains({ a, legId, lang }: { a: JourneyAssessment; legId: string; lang: Lang }) {
   const t = usePageT(v2Strings);
-  const later = laterTrains(h);
+  const later = laterTrainsFor(a, legId);
   return (
     <>
-      {h.absorbText && (
-        <p className="ln-absorb" lang={apiLang}>
-          {h.absorbText}
-        </p>
-      )}
-      {later.length > 0 && (h.verdict === "tight" || h.verdict === "miss") && (
+      {later.length > 0 && (
         <div className="later-trains">
           <p className="later-trains-h">{t("rLater")}</p>
           <ul>
@@ -180,6 +203,11 @@ export function ChangeAbsorb({ h, apiLang, lang }: { h: Handover; apiLang: Lang;
               <li key={x.number}>
                 <span className="time">{t("rLaterRow", { number: x.name ? `${x.number} ${x.name}` : x.number, time: x.depart ? clockText(x.depart.likely, lang) : "?" })}</span>
                 {x.spareMinutes != null && <>, {t("rLaterSpare", { min: x.spareMinutes })}</>} <Tag label={x.label} />
+                {x.history?.arrival && (
+                  <span className="later-hist" lang={a.journey.lang}>
+                    {x.history.arrival.text} <Tag label="history" />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

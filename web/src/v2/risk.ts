@@ -1,7 +1,7 @@
 // What could go wrong: the risks the API ranks for a trip, the recorded runs of each train, and how late a change can
 // let the arriving leg be. The API decides every level and count (plain code over recorded runs and fog records, with
 // named thresholds); this file only reads them and chooses how a count is drawn.
-import type { Handover, JourneyAssessment, LegEstimate, LegHistory, Risk, TrainAlternative, TripSummary } from "./types";
+import type { JourneyAssessment, LegEstimate, LegHistory, Risk, TrainAlternative, TripSummary } from "./types";
 
 export type { Risk, LegHistory };
 export type RiskLevel = Risk["level"];
@@ -20,7 +20,9 @@ export function risksOf(holder: JourneyAssessment | TripSummary | null | undefin
 
 /** The ones shown at once (anything not low, at most `max`), and the rest, folded. */
 export function splitRisks(risks: Risk[], max = 3): { shown: Risk[]; folded: Risk[] } {
-  const serious = risks.filter((r) => r.level !== "low");
+  // The API marks the items a page may collapse (`fold`); before it did, low ones were folded.
+  const marked = risks.some((r) => typeof (r as Risk & { fold?: boolean }).fold === "boolean");
+  const serious = risks.filter((r) => (marked ? !(r as Risk & { fold?: boolean }).fold : r.level !== "low"));
   const shown = (serious.length > 0 ? serious : risks).slice(0, max);
   return { shown, folded: risks.filter((r) => !shown.includes(r)) };
 }
@@ -43,8 +45,14 @@ export function dotsFor(r: Risk): number | null {
   return Math.round(c.n);
 }
 
-/** Later trains that would make a broken change work, when the API sends them (from its second risk release). */
-export function laterTrains(h: Handover): TrainAlternative[] {
-  const l = (h as Handover & { laterTrains?: unknown }).laterTrains;
-  return Array.isArray(l) ? (l as TrainAlternative[]) : [];
+/** Later trains for a leg likely to fail (a missed change or a high cancellation risk), up to three. */
+export function laterTrainsFor(a: JourneyAssessment, legId: string): TrainAlternative[] {
+  const alt = a.alternatives;
+  return alt && alt.forLegId === legId ? alt.trains.slice(0, 3) : [];
+}
+
+/** One line for a later trip whose items are all low, when the API sends it. */
+export function riskSummaryOf(trip: TripSummary): string | null {
+  const s = (trip as TripSummary & { riskSummary?: unknown }).riskSummary;
+  return typeof s === "string" && s ? s : null;
 }

@@ -10,8 +10,8 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move, TripSummary } from "./types";
 import { RouteFog } from "./RouteFog";
-import { ChangeAbsorb, LegRecord, LevelWord, RiskBlock, RiskList } from "./RiskViews";
-import { risksOf, topLevel } from "./risk";
+import { ChangeAbsorb, LaterTrains, LegRecord, LevelWord, RiskBlock, RiskList } from "./RiskViews";
+import { riskSummaryOf, risksOf, topLevel } from "./risk";
 import { answeredLegs, handoverKind, headlineAndMove, isPoint, spareAfterAllowance, timetableCause } from "./journey";
 import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
@@ -421,7 +421,7 @@ function HandoverRow({ h, legs, weak, t, lang, sample, apiLang }: { h: Handover;
             {h.text}
           </p>
         )}
-        <ChangeAbsorb h={h} apiLang={apiLang} lang={lang} />
+        <ChangeAbsorb h={h} apiLang={apiLang} />
       </div>
     </li>
   );
@@ -478,6 +478,7 @@ function StepRow({ l, est, t, lang, legs, apiLang, a }: { l: JourneyLeg; est?: L
           </p>
         )}
         {a && <LegRecord l={l} est={est} a={a} lang={lang} />}
+        {a && <LaterTrains a={a} legId={l.id} lang={lang} />}
       </div>
     </li>
   );
@@ -556,7 +557,13 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
               </ul>
               {trip.state === "later" && (
                 <>
-                  {risksOf(trip).length > 0 && <RiskList risks={risksOf(trip)} apiLang={a.journey.lang} max={topLevel(risksOf(trip)) === "low" ? 1 : 2} compact />}
+                  {riskSummaryOf(trip) ? (
+                    <p className="later-sub" lang={a.journey.lang}>
+                      {riskSummaryOf(trip)}
+                    </p>
+                  ) : (
+                    risksOf(trip).length > 0 && <RiskList risks={risksOf(trip)} apiLang={a.journey.lang} max={topLevel(risksOf(trip)) === "low" ? 1 : 2} compact />
+                  )}
                   <p className="later-sub">{t("tripLater")}</p>
                   {open && onWatchTrip ? (
                     <button type="button" className="textbtn later-watch" onClick={() => onWatchTrip(trip)}>
