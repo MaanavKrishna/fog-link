@@ -616,7 +616,11 @@ def _cancel_check(
     if high is None or not isinstance(leg, TrainLegInput):
         return None
     first = alternatives.trains[0] if alternatives and alternatives.trains else None
-    if first is not None and first.depart is not None:
+    only = alternatives.note if alternatives is not None and not alternatives.trains else None
+    plan = ""
+    if only:
+        pass
+    elif first is not None and first.depart is not None:
         title = f"{first.number} {first.name}" if first.name else first.number
         plan = t(lang, "check.plan.alt", train=title, time=first.depart.likely[11:16])
     else:
@@ -626,7 +630,11 @@ def _cancel_check(
     if rule is not None:
         entitlement = rule.hi.entitlement if lang == "hi" and rule.hi is not None else rule.entitlement
         rule_text = t(lang, "check.rule", entitlement=entitlement)
-    text = t(lang, "check.cancel", leg=_label(leg, lang, names, trains), plan=plan, rule=rule_text).strip()
+    label = _label(leg, lang, names, trains)
+    if only:
+        text = t(lang, "check.cancel.only", leg=label, note=only, rule=rule_text).strip()
+    else:
+        text = t(lang, "check.cancel", leg=label, plan=plan, rule=rule_text).strip()
     return MoveCheck(text, leg.id, rule.id if rule else None)
 
 
@@ -709,6 +717,7 @@ def _risk_alternatives(
     notes: list[str] = []
     trains: list[TrainAlternative] = []
     found: Alternatives | None = None
+    only_same = False
     for offset in (0, 1):  # the same day after the leg, then the next day when that gives fewer than three
         when = day + timedelta(days=offset)
         start = after if offset == 0 else datetime.combine(when, datetime.min.time(), IST)
@@ -720,6 +729,9 @@ def _risk_alternatives(
             reasons[f"error:{type(e).__name__}"] = reasons.get(f"error:{type(e).__name__}", 0) + 1
             continue
         found = found or got
+        if any(a.number == target.number for a in got.trains):
+            reasons["same-train"] = reasons.get("same-train", 0) + 1
+            only_same = only_same or len(got.trains) == 1
         new = [a for a in got.trains if a.number != target.number and a.number not in {x.number for x in trains}]
         if offset == 1 and new:
             notes.append(t(lang, "alt.next_day", day=f"{when.day} {_MONTHS[lang][when.month - 1]}"))
@@ -727,6 +739,17 @@ def _risk_alternatives(
         if len(trains) >= MAX_RISK_ALTERNATIVES or not deps.time_left():
             break
     trains = trains[:MAX_RISK_ALTERNATIVES]
+    if not trains and only_same and found is not None:
+        # A fact, not silence: no other direct train exists between these two stations.
+        _LOG.warning("risk-alternatives same-train-only %s", json.dumps({"train": target.number, "reasons": reasons}))
+        note = t(
+            lang,
+            "alt.only_direct",
+            leg=_label(target, lang, names, {}).split(" (")[0],
+            a=names(target.from_, lang, "train"),
+            b=names(target.to, lang, "train"),
+        )
+        return replace(found, trains=[], note=note)
     if not trains or found is None:
         _LOG.warning(
             "risk-alternatives empty %s",

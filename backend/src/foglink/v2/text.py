@@ -178,6 +178,15 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "निकलने से पहले देख लें कि {leg} चल रही है; अगर रद्द हो, तो {plan}। {rule}",
     },
     "check.plan.alt": {"en": "take {train} at {time}", "hi": "{time} पर {train} लें"},
+    "check.cancel.only": {
+        "en": "Before you set out, check that {leg} is running. {note}. {rule}",
+        "hi": "निकलने से पहले देख लें कि {leg} चल रही है। {note}। {rule}",
+    },
+    "alt.only_direct": {
+        "en": "{leg} is the only direct train from {a} to {b}. If it is cancelled you will need to change trains on "
+        "the way; ask at the station",
+        "hi": "{a} से {b} की सीधी ट्रेन केवल {leg} है। अगर यह रद्द हो तो रास्ते में ट्रेन बदलनी होगी; स्टेशन पर पूछें",
+    },
     "check.plan.ask": {"en": "ask for the next train to {place}", "hi": "{place} की अगली ट्रेन के बारे में पूछें"},
     "check.rule": {"en": "If it is cancelled: {entitlement}", "hi": "रद्द होने पर: {entitlement}"},
     "fact.fog_rare": {

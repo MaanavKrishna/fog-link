@@ -273,3 +273,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - A flight's low fog band says "no fog reported or forecast …" only when a report or forecast covers the scheduled
   time; otherwise "fog is unusual at both ends at these hours at this time of year (past winters); no forecast exists
   this far ahead."
+
+## v2.25 (20 Dec 2026)
+- Running days for timetable trains accept any spelling of `runDays` ("mon", "Mon", "MONDAY") and fall back to
+  `runningDaysBitmap`; this wrongly dropped 11905 on 9 Jan.
+- When the only train between the two stations is the risky train itself, `alternatives` comes back with no trains and
+  a `note` ("11905 is the only direct train from Agra Cantonment to Chandigarh ... If it is cancelled you will need to
+  change trains on the way; ask at the station"), and `Move.check` says the same. Logged as "same-train-only".

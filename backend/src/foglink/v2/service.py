@@ -262,7 +262,6 @@ def alternatives(
         if not STATION_RE.fullmatch(code):
             raise BadRequest("station codes are 1-6 capital letters")
     data, _ = rail.between(origin, destination, day.isoformat(), client, live=use_live)
-    weekday = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[day.weekday()]
     out: list[TrainAlternative] = []
     for item in (data or {}).get("trains") or []:
         tr, frm, to, live = (
@@ -277,8 +276,7 @@ def alternatives(
         if use_live and live.get("type") in ("not-running", "cancelled"):
             skipped[str(live.get("type"))] = skipped.get(str(live.get("type")), 0) + 1
             continue
-        run_days = tr.get("runDays")
-        if not use_live and isinstance(run_days, list) and run_days and weekday not in run_days:
+        if not use_live and not _runs_on(tr, day.weekday()):
             skipped["not-that-weekday"] = skipped.get("not-that-weekday", 0) + 1
             continue
         dep = _clock(day, frm["departure"], 1)
@@ -310,6 +308,19 @@ def alternatives(
         )
     out.sort(key=lambda a: a.arrive.likely if a.arrive else "")
     return Alternatives(leg_id, out[:6], [], [RR_SOURCE])
+
+
+def _runs_on(train: dict[str, Any], weekday: int) -> bool:
+    """Whether the timetable runs the train on that weekday (0 = Monday): `runDays` ("mon", "Mon", "monday") or the
+    `runningDaysBitmap` (bit 0 = Monday). Unknown running days count as running."""
+    days = train.get("runDays")
+    if isinstance(days, list) and days:
+        names = {str(d).strip().lower()[:3] for d in days}
+        return ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[weekday] in names
+    bitmap = train.get("runningDaysBitmap")
+    if isinstance(bitmap, int) and bitmap > 0:
+        return bool(bitmap & (1 << weekday))
+    return True
 
 
 def _clock(day: date, hhmm: str, day_no: int) -> datetime:

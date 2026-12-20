@@ -278,3 +278,60 @@ def test_far_ahead_flight_says_no_forecast_exists() -> None:
     )
     near = flight_band("f", "x", [("Delhi", True, None, None)], "en", covered=True)
     assert "no fog reported or forecast" in near.text
+
+
+def test_only_direct_train_is_said_as_a_fact(
+    make_services: Callable[..., Services], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import foglink.v2.service as service
+
+    def only_itself(
+        rail: Any,
+        origin: str,
+        dest: str,
+        day: Any,
+        after: datetime,
+        need: Any,
+        leg_id: Any,
+        client: Any,
+        use_live: bool = True,
+        reasons: Any = None,
+    ) -> Alternatives:
+        at = "2027-01-09T19:10:00+05:30"
+        tr = TimeRange(at, at, at, "schedule")
+        same = TrainAlternative("11905", origin, dest, tr, tr, None, None, "l3", "schedule", None)
+        return Alternatives(leg_id, [same], [], [])
+
+    monkeypatch.setattr(service, "alternatives", only_itself)
+    services = make_services(now=datetime(2026, 12, 20, 13, 0, tzinfo=IST), train_key="test-key")
+    legs = [leg for leg in itin.parse(itin.ITINERARY).legs if isinstance(leg, TrainLegInput) and leg.number == "11905"]
+    with caplog.at_level("WARNING", logger="foglink.v2.assess"):
+        a = assess(Journey(list(legs), 30, "en"), deps_for(services, None))
+    assert a.alternatives is not None and a.alternatives.trains == []
+    assert a.alternatives.note == (
+        "11905 is the only direct train from AGC to CDG. If it is cancelled you will need to change trains on the "
+        "way; ask at the station"
+    )
+    check = a.recommendedMove.check
+    assert check is not None and check.text.startswith("Before you set out, check that 11905")
+    assert "is the only direct train" in check.text and "Full refund" in check.text
+    assert any("same-train-only" in r.message for r in caplog.records)
+
+
+@pytest.mark.parametrize(
+    ("train", "runs_saturday"),
+    [
+        ({"runDays": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]}, True),
+        ({"runDays": ["Mon", "Sat"]}, True),
+        ({"runDays": ["MONDAY", "SATURDAY"]}, True),
+        ({"runDays": ["mon", "tue"]}, False),
+        ({"runningDaysBitmap": 127}, True),
+        ({"runningDaysBitmap": 55}, True),  # mon, tue, wed, fri, sat
+        ({"runningDaysBitmap": 23}, False),  # mon, tue, wed, fri
+        ({}, True),
+    ],
+)
+def test_running_days_any_spelling(train: dict[str, Any], runs_saturday: bool) -> None:
+    from foglink.v2.service import _runs_on
+
+    assert _runs_on(train, 5) is runs_saturday  # 9 Jan 2027 is a Saturday
