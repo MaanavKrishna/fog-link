@@ -262,6 +262,7 @@ def flight_band(
     label: str,
     ends: list[tuple[str, bool, str | None, FogProbability | None]],
     lang: Lang,
+    covered: bool = True,
 ) -> Risk:
     """One fog band per flight, plain code, label estimate. `ends`: (city, on the CAT III list, "observed" or
     "forecast" when fog below 550 m is reported or forecast there at the scheduled hour, fog odds there).
@@ -283,7 +284,8 @@ def flight_band(
             odds_text, n = _fog_text(fp, city, lang)
             text = t(lang, "flight.fog.odds", leg=label, odds=odds_text)
             return Risk("flight-fog", "medium", f"{text} {caveat}", "estimate", legId=leg_id, count=RiskCount(n, 10))
-    text = t(lang, "flight.fog.low", leg=label)
+    # "No fog reported or forecast" only when a report or forecast covers the time; weeks ahead none exists yet.
+    text = t(lang, "flight.fog.low" if covered else "flight.fog.unusual", leg=label)
     return Risk("flight-fog", "low", f"{text} {caveat}", "estimate", legId=leg_id)
 
 

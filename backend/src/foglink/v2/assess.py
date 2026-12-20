@@ -585,7 +585,7 @@ def _later_risks(
             if fp is not None and (worst is None or fp.probability > worst[0].probability):
                 worst = (fp, names(iata, lang, "flight"))
         if isinstance(leg, FlightLegInput):
-            out.append(risks_mod.flight_band(leg.id, label, ends, lang))  # climatology only: days away
+            out.append(risks_mod.flight_band(leg.id, label, ends, lang, False))  # days away: no forecast yet
         elif worst is not None:
             r = risks_mod.fog_risk(leg.id, False, worst[0], worst[1], lang)
             if r is not None:
@@ -1002,13 +1002,15 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             e_r.facts = flight_facts(leg, deps.data, route_fog, lang) or None
         if isinstance(leg, FlightLegInput):
             ends: list[tuple[str, bool, str | None, FogProbability | None]] = []
+            covered = False
             for end_code, end_at in ((leg.from_, e_r.scheduledDep), (leg.to, e_r.scheduledArr)):
+                covered = covered or (bool(end_at) and _airport_covers(fog.get(end_code), parse_iso(end_at or "")))
                 end_ap = deps.data.airports.get(end_code)
                 end_stop = next((st for st in route_fog if st.legId == leg.id and st.code == end_code), None)
                 end_kind = _airport_fog_kind(fog.get(end_code), parse_iso(end_at)) if end_at else None
                 end_fp = end_stop.fogProbability if end_stop else None
                 ends.append((names(end_code, lang, "flight"), bool(end_ap and end_ap.cat3), end_kind, end_fp))
-            risk_list.append(risks_mod.flight_band(leg.id, label, ends, lang))
+            risk_list.append(risks_mod.flight_band(leg.id, label, ends, lang, covered))
             continue
         fogged = [
             s
@@ -1129,6 +1131,12 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             for lg in ("en", "hi")
         }
     risk_say = _top_risk_said(ranked_risks, by_leg, estimates, route_fog, names, trains)
+    if recommended.check is not None:
+        # The check line says the cancellation risk and what to do: it replaces the bare risk sentence.
+        check_en = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, "en")
+        check_hi = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, "hi")
+        if check_en is not None and check_hi is not None:
+            risk_say = {"en": check_en.text, "hi": check_hi.text}
     spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, weak_say, risk_say)
 
     sources = _sources(estimates, route_fog, temperature, deps)
@@ -1374,6 +1382,13 @@ def _airport_fog_kind(af: AirportFog | None, at: datetime) -> str | None:
             bad = p.band in ("fog", "dense") or (p.variation is not None and p.variation.band in ("fog", "dense"))
             return ("observed" if p.freshness == "live" else "forecast") if bad else None
     return None
+
+
+def _airport_covers(af: AirportFog | None, at: datetime) -> bool:
+    """Whether the airport's latest report or forecast has an hour containing `at`."""
+    if af is None:
+        return False
+    return any(parse_iso(p.time) <= at < parse_iso(p.time) + timedelta(hours=1) for p in af.timeline)
 
 
 def _needed(a: JourneyLeg, b: JourneyLeg) -> int:

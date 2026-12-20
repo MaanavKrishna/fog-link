@@ -135,6 +135,11 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "{leg}: no fog reported or forecast at either end around the scheduled times.",
         "hi": "{leg}: तय समय के आसपास किसी भी छोर पर कोहरे की रिपोर्ट या पूर्वानुमान नहीं।",
     },
+    "flight.fog.unusual": {
+        "en": "{leg}: fog is unusual at both ends at these hours at this time of year (past winters); no forecast "
+        "exists this far ahead.",
+        "hi": "{leg}: साल के इस समय इन घंटों में दोनों छोर पर कोहरा असामान्य है (पिछली सर्दियाँ); इतने आगे का पूर्वानुमान नहीं होता।",
+    },
     "absorb.flight_tail": {
         "en": "We have no run history for flights.",
         "hi": "उड़ानों के लिए हमारे पास पिछली यात्राओं का रिकॉर्ड नहीं है।",

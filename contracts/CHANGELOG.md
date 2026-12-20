@@ -266,3 +266,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   runs before setting out, take the first later train (or ask for the next train), and the train-cancelled rule.
 - A flight fog fact of 0 in 10 is never printed: past winters say "Fog is rare at <City> at this hour"; a model 0 is
   left out.
+
+## v2.24 (20 Dec 2026)
+- Spoken summary: when the move has a `check` line (a train leg high risk for cancellation), that line is spoken in
+  place of the bare risk sentence.
+- A flight's low fog band says "no fog reported or forecast …" only when a report or forecast covers the scheduled
+  time; otherwise "fog is unusual at both ends at these hours at this time of year (past winters); no forecast exists
+  this far ahead."

@@ -63,9 +63,10 @@ def test_flight_facts_agra_has_no_cat3_claim_beyond_the_source(real: DataSet) ->
 
 def test_spoken_summary_says_the_top_risk_as_a_count(make_services: Callable[..., Services]) -> None:
     a = itin._risk_run(make_services)
-    assert "cancelled on 3 of its last 14 recorded runs" in a.spoken.en
-    assert "पिछली 14 दर्ज यात्राओं में से 3 में रद्द हुई" in a.spoken.hi
-    assert a.spoken.en.count("recorded runs") == 1  # at most one risk sentence
+    # The move's check line replaces the bare risk sentence: what to do about the 11905 cancellation risk.
+    assert "Before you set out, check that 11905" in a.spoken.en
+    assert "निकलने से पहले देख लें कि 11905" in a.spoken.hi
+    assert a.spoken.en.count("Before you set out") == 1
 
 
 def test_high_cancellation_offers_three_later_trains(
@@ -264,3 +265,16 @@ def test_zero_fog_fact_never_says_zero(real: DataSet) -> None:
     texts = [f.text for f in flight_facts(leg, real, [stop], "en")]
     assert "Fog is rare at Chennai at this hour in past winters." in texts
     assert not any("0 mornings" in t for t in texts)
+
+
+def test_far_ahead_flight_says_no_forecast_exists() -> None:
+    from foglink.v2.risks import flight_band
+
+    far = flight_band("f", "6E 584 (Amritsar to Delhi)", [("Amritsar", True, None, None)], "en", covered=False)
+    assert far.level == "low"
+    assert far.text.startswith(
+        "6E 584 (Amritsar to Delhi): fog is unusual at both ends at these hours at this time of year (past winters); "
+        "no forecast exists this far ahead."
+    )
+    near = flight_band("f", "x", [("Delhi", True, None, None)], "en", covered=True)
+    assert "no fog reported or forecast" in near.text
