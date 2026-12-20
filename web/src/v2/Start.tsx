@@ -65,6 +65,7 @@ export function Start({
   const [text, setText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [looksItin, setLooksItin] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
   const t4 = usePageT(v4Strings);
   const [status, setStatus] = useState<Status>(initial ? { s: "done", r: initial.r, sample: initial.sample } : { s: "idle" });
   const [steps, setSteps] = useState<JourneyLeg[]>(initial?.r.legs ?? []);
@@ -226,6 +227,7 @@ export function Start({
           setDragging(false);
           if (f) {
             e.preventDefault();
+            setFileName(f.name);
             run("file", reader.file(f));
           }
         }}
@@ -252,6 +254,12 @@ export function Start({
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit();
           }}
         />
+        {fileName && status.s === "reading" && (
+          <p className="mt-2 inline-flex max-w-full items-center gap-2 rounded-control border border-rule bg-paper-2 px-3 py-1.5 text-sm font-semibold text-ink" aria-live="polite">
+            <span className="size-2 shrink-0 animate-pulse rounded-full bg-calm motion-reduce:animate-none" aria-hidden="true" />
+            <span className="truncate">{fileName}</span>
+          </p>
+        )}
         {dragging && (
           <p className="composer-drop" aria-live="polite">
             {t4("dropHere")}
@@ -277,7 +285,10 @@ export function Start({
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
-              if (f) run("file", reader.file(f));
+              if (f) {
+                setFileName(f.name);
+                run("file", reader.file(f));
+              }
               e.target.value = "";
             }}
           />

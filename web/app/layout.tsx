@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { en } from "../src/i18n/strings";
-import "@fontsource-variable/anek-latin/wdth.css";
+import "@fontsource-variable/wix-madefor-display";
+import "@fontsource-variable/wix-madefor-text";
 import "@fontsource-variable/anek-devanagari/wdth.css";
 import "../src/styles/tw.css";
 import "../src/styles/app.css";

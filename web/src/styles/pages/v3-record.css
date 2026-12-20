@@ -59,7 +59,7 @@ html[lang="hi"] .v3-record .page-title { letter-spacing: 0; }
 .v3r-misses { display: grid; gap: 0; }
 .v3r-misses ul { list-style: none; display: grid; margin-bottom: var(--s-4); font-size: var(--t-15); border-top: 1px solid var(--rail-c); }
 .v3r-misses li { padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--rail-c); transition: background-color var(--m-slow) var(--m-ease); }
-@media (hover: hover) { .v3r-misses li:hover { background-color: rgba(246, 248, 249, 0.72); transition-duration: var(--m-quick); } }
+@media (hover: hover) { .v3r-misses li:hover { background-color: rgba(247, 248, 252, 0.72); transition-duration: var(--m-quick); } }
 .v3r-mcity { font-weight: 650; color: var(--ink-c); }
 .v3r-mcount { color: var(--ink-c); font-weight: 650; }
 .v3r-mcount::before { content: ""; display: inline-block; width: 0; height: 0; margin: 0 6px 0 2px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--red); vertical-align: 0; }

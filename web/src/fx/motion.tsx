@@ -66,7 +66,7 @@ export function useSlider(box: RefObject<HTMLElement | null>, selector: string, 
       if (!b || !el) return setS({ opacity: 0 });
       const r = el.getBoundingClientRect();
       const o = b.getBoundingClientRect();
-      setS({ opacity: 1, width: r.width, transform: `translateX(${r.left - o.left + b.scrollLeft}px)` });
+      setS({ opacity: 1, width: 100, transformOrigin: "left center", transform: `translateX(${r.left - o.left + b.scrollLeft}px) scaleX(${r.width / 100})` });
     };
     measure();
     window.addEventListener("resize", measure);

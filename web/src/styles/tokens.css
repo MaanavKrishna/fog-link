@@ -2,22 +2,43 @@
    dark, what is uncertain is seen through haze, a risk is a signal lamp glowing through fog. See web/DESIGN.md. */
 
 :root {
-  /* Named colours */
-  --fog: #e8ecef; /* the page */
-  --mist: #f6f8f9; /* raised, frosted planes */
-  --ink-c: #12171c; /* text and sharp things */
-  --slate: #46525c; /* secondary text (6.6:1 on Fog) */
-  --steel: #8894a0; /* lines and far things */
-  --rail-c: #c9d1d8; /* hairlines */
-  --red: #d4382a;
-  --sodium: #f0a21a; /* the sodium lamp: a filled shape, never text on a light ground */
-  --green: #1e9a55;
-  --board: #12171c; /* the primary action: solid Ink */
+  /* Theme: dusk, in a day-fog colourway. Cool blue-slate fog, slate ink, periwinkle for calm, apricot as warmth
+     (fill or glow only, never text on paper), and one stated exception: coral red for High alone. */
+  --color-paper: oklch(95.5% 0.008 262); /* fog: the page */
+  --color-paper-2: oklch(98% 0.005 262); /* mist: raised planes */
+  --color-paper-3: oklch(91% 0.012 264);
+  --color-ink: oklch(17.5% 0.02 268); /* 16.6:1 on paper */
+  --color-muted: oklch(42% 0.02 266); /* secondary text, 7.4:1 on paper */
+  --color-rule: oklch(84% 0.015 264); /* hairlines */
+  --color-far: oklch(64% 0.02 264); /* decorative lines only */
+  --signal-calm: oklch(62% 0.13 274); /* periwinkle: low, safe, done (shapes, 3.3:1) */
+  --signal-calm-glow: oklch(77% 0.09 274); /* periwinkle as fill or glow */
+  --signal-wait: oklch(83% 0.095 62); /* apricot: medium, warmth; fill or glow only */
+  --signal-stop: oklch(58% 0.21 28); /* coral red: High only */
+  /* The same as RGB triplets for layered light (lamp halos), from the oklch values above. */
+  --lc-calm: 110, 126, 212;
+  --lc-wait: 244, 186, 135;
+  --lc-stop: 219, 45, 39;
 
-  /* Type: one family across both scripts. Width carries the role: wide and heavy for the answer,
-     condensed for times and boards, regular for reading. */
-  --font-latin: "Anek Latin Variable", "Anek Devanagari Variable", system-ui, sans-serif;
-  --font-deva: "Anek Devanagari Variable", "Anek Latin Variable", system-ui, sans-serif;
+  /* Older names, kept as aliases so every rule reads from the theme. */
+  --fog: var(--color-paper);
+  --mist: var(--color-paper-2);
+  --ink-c: var(--color-ink);
+  --slate: var(--color-muted);
+  --steel: var(--color-far);
+  --rail-c: var(--color-rule);
+  --red: var(--signal-stop);
+  --sodium: var(--signal-wait);
+  --green: var(--signal-calm);
+  --board: var(--color-ink);
+
+  /* Type: Wix Madefor Display for Latin headlines, Wix Madefor Text for reading; Hindi in Anek Devanagari at the
+     same weight range, so the two languages read as one voice. */
+  --font-display: "Wix Madefor Display Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+  --font-body: "Wix Madefor Text Variable", "Anek Devanagari Variable", system-ui, sans-serif;
+  --font-hindi: "Anek Devanagari Variable", "Wix Madefor Text Variable", system-ui, sans-serif;
+  --font-latin: var(--font-body);
+  --font-deva: var(--font-hindi);
   --w-condensed: 76%;
   --w-semi: 88%;
   --w-normal: 100%;

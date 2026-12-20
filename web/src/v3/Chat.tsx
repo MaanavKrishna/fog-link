@@ -98,6 +98,13 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
   const started = useRef(0);
   const [secs, setSecs] = useState(0);
   const [speaking, setSpeaking] = useState(false);
+  // Stateful send: label, then a spinner while thinking, then a tick for a moment when the reply lands.
+  const [sentOk, setSentOk] = useState(false);
+  useEffect(() => {
+    if (!sentOk) return;
+    const id = setTimeout(() => setSentOk(false), 900);
+    return () => clearTimeout(id);
+  }, [sentOk]);
   useEffect(() => {
     if (state !== "thinking") return;
     setSecs(0);
@@ -113,7 +120,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
     const el = input.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    if (el.value) el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
   };
   useEffect(grow, [text]);
 
@@ -131,6 +138,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
       const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body);
       setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey), capped: !!res.capReached, took: Math.max(1, Math.round((Date.now() - started.current) / 1000)), at: Date.now() }]);
       setSpeaking(true);
+      setSentOk(true);
       setOffer(res.offer === undefined || res.offer === null || (Array.isArray(res.offer) && res.offer.length === 0) ? null : res.offer);
       setSuggest(Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : []);
       setState("idle");
@@ -276,7 +284,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
               {t("askLeft", { n: text.length })}
             </span>
           )}
-          <button type="submit" className={`board chat-send${state === "thinking" ? " is-loading" : ""}`} disabled={!text.trim() && state !== "thinking"}>
+          <button type="submit" className={`board chat-send${state === "thinking" ? " is-loading" : sentOk ? " is-done" : ""}`} disabled={!text.trim() && state !== "thinking"}>
             <span className="label">{t("askSend")}</span>
           </button>
         </form>

@@ -421,7 +421,7 @@ html[lang="hi"] .leave-word {
   padding: 7px;
   border-radius: 50%;
   background: var(--sodium);
-  color: #17203b;
+  color: var(--color-ink);
 }
 .speak-off {
   border-style: dashed;

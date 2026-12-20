@@ -14,7 +14,7 @@
 }
 
 /* ---------- selection, scroll bars ---------- */
-::selection { background: rgba(240, 162, 26, 0.32); color: var(--ink-c); }
+::selection { background: rgba(var(--lc-wait), 0.32); color: var(--ink-c); }
 html { scrollbar-color: var(--steel) transparent; scrollbar-width: thin; }
 
 /* ---------- the shader ground lets the CSS horizon show through; one grain only ---------- */
@@ -141,7 +141,7 @@ button:active:not(:disabled), .board:active:not(:disabled) { transform: translat
 
 /* ---------- sliding indicator (trip rail, header nav) ---------- */
 .slider-box { position: relative; }
-.slider { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring), width var(--m-slow) var(--m-spring), opacity var(--m-base); pointer-events: none; }
+.slider { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring), opacity var(--m-base); pointer-events: none; }
 .slider-box .chip-trip.on { text-decoration: none !important; box-shadow: none !important; border-bottom-color: transparent !important; }
 .rail .chip-trip.on::after { display: none !important; }
 
@@ -181,7 +181,7 @@ button:active:not(:disabled), .board:active:not(:disabled) { transform: translat
 
 /* Sheets: open from below with a spring; the page behind blurs a little. */
 dialog.sheet[open] { animation: sheet-in 420ms var(--m-spring) both; }
-dialog.sheet::backdrop { background: rgba(18, 23, 28, 0.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in var(--m-slow) var(--m-ease) both; }
+dialog.sheet::backdrop { background: rgba(13, 16, 25, 0.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in var(--m-slow) var(--m-ease) both; }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
 @media (min-width: 1024px) { @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } } }
 
@@ -214,9 +214,9 @@ details[open] > :not(summary) { animation: acc-in var(--m-slow) var(--m-ease) bo
    ====================================================================================================== */
 .chat-h { display: flex; align-items: center; gap: var(--s-3); }
 .orb { position: relative; width: 22px; height: 22px; flex: none; border-radius: 50%; }
-.orb::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: radial-gradient(circle, rgba(240, 162, 26, 0.45), rgba(240, 162, 26, 0) 68%); animation: orb-breathe 3.6s ease-in-out infinite; }
+.orb::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--lc-wait), 0.45), rgba(var(--lc-wait), 0) 68%); animation: orb-breathe 3.6s ease-in-out infinite; }
 .orb > span { position: absolute; inset: 5px; border-radius: 50%; background: var(--sodium); box-shadow: 0 0 0 1px var(--ink-c); }
-.orb-think::before { background: conic-gradient(from 0deg, rgba(70, 82, 92, 0.05), rgba(70, 82, 92, 0.45), rgba(70, 82, 92, 0.05)); -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 42%, #000 62%, transparent 66%); mask-image: radial-gradient(circle, transparent 38%, #000 42%, #000 62%, transparent 66%); animation: orb-swirl 900ms linear infinite; inset: -6px; }
+.orb-think::before { background: conic-gradient(from 0deg, rgba(72, 77, 88, 0.05), rgba(72, 77, 88, 0.45), rgba(72, 77, 88, 0.05)); -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 42%, #000 62%, transparent 66%); mask-image: radial-gradient(circle, transparent 38%, #000 42%, #000 62%, transparent 66%); animation: orb-swirl 900ms linear infinite; inset: -6px; }
 .orb-think > span { background: var(--mist); }
 .orb-speak::before { animation: orb-pulse 520ms var(--m-ease) infinite alternate; }
 @keyframes orb-breathe { 0%, 100% { transform: scale(0.9); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } }
@@ -243,9 +243,8 @@ textarea.chat-in { resize: none; line-height: 1.4; min-height: 44px; max-height:
 .composer-drop, .composer-itin { margin: var(--s-2) 0 0; font-size: var(--t-15); color: var(--ink-c); font-weight: 600; animation: card-in var(--m-slow) var(--m-ease) both; }
 .composer-itin::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--green); vertical-align: 1px; }
 .try-row { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-.try-peek { grid-column: 1 / -1; display: block; max-height: 0; overflow: hidden; opacity: 0; color: var(--slate); font-size: 13px; line-height: 1.4; transition: max-height var(--m-slow) var(--m-ease), opacity var(--m-base) var(--m-ease), margin var(--m-slow) var(--m-ease); }
+.try-peek { grid-column: 1 / -1; display: block; opacity: 0; color: var(--slate); font-size: 13px; line-height: 1.4; }
 @media (hover: hover) {
-  .try-row:hover .try-peek, .try-row:focus-visible .try-peek { max-height: 4.2em; opacity: 1; margin-top: 4px; transition-delay: 120ms; }
 }
 .flamp-lamp { transition: transform var(--m-slow) var(--m-ease); }
 @media (hover: hover) { .flamp:hover .flamp-lamp { transform: scale(1.25); } }
@@ -253,7 +252,7 @@ textarea.chat-in { resize: none; line-height: 1.4; min-height: 44px; max-height:
 .try-peek {
   position: absolute; left: 0; right: 0; top: calc(100% - 2px); z-index: 6; max-height: none; margin: 0;
   padding: 8px 12px; border-radius: 8px; border: 1px solid var(--rail-c);
-  background: rgba(246, 248, 249, 0.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  background: rgba(247, 248, 252, 0.92); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   opacity: 0; transform: translateY(-4px); pointer-events: none; text-align: left;
   transition: opacity 0ms, transform 0ms;
 }
@@ -262,7 +261,7 @@ textarea.chat-in { resize: none; line-height: 1.4; min-height: 44px; max-height:
 }
 /* Plan switch: the legs that came in slide in and settle with a brief light behind them. */
 .br-new { animation: leg-in 700ms var(--m-spring) 300ms both; }
-.br-new > .br { background: linear-gradient(90deg, rgba(30, 154, 85, 0.12), rgba(30, 154, 85, 0) 70%); border-radius: 8px; }
+.br-new > .br { background: linear-gradient(90deg, rgba(var(--lc-calm), 0.12), rgba(var(--lc-calm), 0) 70%); border-radius: 8px; }
 @keyframes leg-in { from { opacity: 0; transform: translateX(28px); filter: blur(var(--m-b1)); } }
 .composer:focus-within { box-shadow: 0 0 0 2px var(--ink-c), 0 0 0 5px var(--mist); }
 .composer .composer-text:focus-visible { outline: none !important; box-shadow: none !important; }
@@ -275,7 +274,7 @@ textarea.chat-in { width: 100%; min-width: 0; }
 .chat:not(:has(.is-fresh)) .chat-starters li { animation-delay: 0ms !important; }
 
 /* The language switch: a small toggle whose pill slides to the language shown. */
-.lang-toggle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 3px; min-height: 36px; border: 1px solid var(--rail-c) !important; border-radius: 999px; background: rgba(246, 248, 249, 0.7) !important; text-decoration: none !important; }
+.lang-toggle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 3px; min-height: 36px; border: 1px solid var(--rail-c) !important; border-radius: 999px; background: rgba(247, 248, 252, 0.7) !important; text-decoration: none !important; }
 .lt-opt { position: relative; z-index: 1; min-width: 34px; padding: 0 8px; text-align: center; font-size: 14px; font-weight: 640; color: var(--slate); transition: color var(--m-slow) var(--m-ease); }
 .lang-en .lt-opt[lang="en"], .lang-hi .lt-opt[lang="hi"] { color: var(--mist); }
 .lt-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring); }
@@ -354,9 +353,9 @@ textarea.chat-in { width: 100%; min-width: 0; }
     animation: lamp-warm 900ms var(--m-ease) both;
     animation-delay: calc(300ms + var(--k) * 160ms);
   }
-  .hl-post { position: absolute; left: 50%; top: calc(22px * var(--s)); bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, var(--ink-c), rgba(18, 23, 28, 0.15)); }
-  .hl-disc { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #ffe2a6 46%, var(--sodium) 72%); box-shadow: 0 0 0 1px rgba(18, 23, 28, 0.7); }
-  .hl-glow { position: absolute; left: 50%; top: calc(11px * var(--s)); width: calc(240px * var(--s)); height: calc(240px * var(--s)); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 225, 0.95) 0, rgba(240, 162, 26, 0.28) 18%, rgba(240, 162, 26, 0.08) 42%, rgba(240, 162, 26, 0) 68%); animation: glow-breathe 5s ease-in-out infinite; animation-delay: calc(var(--k) * -1.2s); }
+  .hl-post { position: absolute; left: 50%; top: calc(22px * var(--s)); bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, var(--ink-c), rgba(13, 16, 25, 0.15)); }
+  .hl-disc { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #fbe0c6 46%, var(--sodium) 72%); box-shadow: 0 0 0 1px rgba(13, 16, 25, 0.7); }
+  .hl-glow { position: absolute; left: 50%; top: calc(11px * var(--s)); width: calc(240px * var(--s)); height: calc(240px * var(--s)); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 225, 0.95) 0, rgba(var(--lc-wait), 0.28) 18%, rgba(var(--lc-wait), 0.08) 42%, rgba(var(--lc-wait), 0) 68%); animation: glow-breathe 5s ease-in-out infinite; animation-delay: calc(var(--k) * -1.2s); }
   .hl-fog { position: absolute; inset: -30px -60px -10px 30%; background: linear-gradient(to right, rgba(240, 243, 245, 0), rgba(240, 243, 245, 0.55) 55%, rgba(244, 246, 248, 0.85)); }
 }
 @keyframes lamp-warm { 0% { opacity: 0; } 30% { opacity: calc(0.8 - var(--k) * 0.2); } 45% { opacity: calc(0.3 - var(--k) * 0.05); } 100% { opacity: calc(1 - var(--k) * 0.2); } }
@@ -369,3 +368,58 @@ textarea.chat-in { width: 100%; min-width: 0; }
 @media (min-width: 1100px) {
   .hl-fog { inset: -60px -80px -50px 25%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 65%, transparent); }
 }
+
+/* Dusk: the sky faintly periwinkle at the top, the horizon faintly apricot low on the first screen. Slow, ~48 s. */
+.fx-ground::after {
+  background:
+    radial-gradient(70vw 34vh at 40% -6vh, rgba(255, 255, 255, 0.7), transparent 70%),
+    radial-gradient(90vw 40vh at 60% -10vh, rgba(var(--lc-calm), 0.12), transparent 72%),
+    radial-gradient(110vw 26vh at 50% 92vh, rgba(var(--lc-wait), 0.16), transparent 70%);
+  animation-duration: 48s;
+}
+
+/* ======================================================================================================
+   Type voice (dusk): Wix Madefor Display for Latin headlines at 560 to 600 with tight tracking; Wix Madefor
+   Text for reading; Hindi in Anek Devanagari at 600 with room for the matras. Numbers tabular everywhere.
+   ====================================================================================================== */
+body { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+h1, h2, h3, .vd-h, .start-title, .understood-title, .v3-h { font-family: var(--font-display); font-stretch: 100%; }
+h1, .vd-h, .start-title, .understood-title { font-weight: 600; letter-spacing: -0.025em; }
+.v3-h, h2, h3 { font-weight: 600; letter-spacing: -0.01em; }
+.time, .br-time, .rb-end, .rb-likely, .flamp-vis, .v3f-vis { font-family: var(--font-display); font-stretch: 100%; letter-spacing: -0.01em; }
+:lang(hi) body, :lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) .vd-h, :lang(hi) .start-title, :lang(hi) .understood-title, :lang(hi) .v3-h { font-family: var(--font-hindi); }
+:lang(hi) h1, :lang(hi) .vd-h, :lang(hi) .start-title, :lang(hi) .understood-title { font-weight: 600; letter-spacing: 0; line-height: 1.2; }
+.start-title { line-height: 1.04; margin-bottom: var(--s-4); max-width: 16ch; font-size: clamp(2.6rem, 1.4rem + 3vw, 4.4rem); }
+.vd-h { line-height: 1.06; }
+
+/* ======================================================================================================
+   Surfaces (dusk): smoked glass for raised planes only, never glass on glass. 22 px blur, a lit top edge,
+   radius 18 for panels and sheets, 10 for controls and cards; one soft shadow under sheets only.
+   ====================================================================================================== */
+.fz-chat, .composer, .sheet, .actionbar, .v3-bar, .start-bar, .v2-start:has(.understood) > .start-extra, .fz-start-right .try-peek {
+  background: color-mix(in oklch, var(--color-paper-2) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.15);
+  border: 1px solid var(--color-rule) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.fz-chat, .composer, .v2-start:has(.understood) > .start-extra { border-radius: 18px !important; }
+.sheet { border-radius: 18px 18px 0 0 !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 -12px 40px rgba(13, 16, 25, 0.12) !important; }
+@media (min-width: 1024px) { .sheet { border-radius: 18px 0 0 18px !important; } }
+.actionbar, .v3-bar, .start-bar { border-radius: 0 !important; border-width: 1px 0 0 !important; }
+.composer:focus-within { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 2px var(--color-ink), 0 0 0 5px var(--color-paper-2), inset 0 0 40px rgba(255, 255, 255, 0.9); }
+.board, .tool-pill, .chat-in, .field-in, input, textarea, .opt, .try-peek { border-radius: 10px; }
+.composer textarea, .composer .composer-text { background: transparent !important; }
+/* Glass never sits on glass: inner frosted rules inside a frosted plane go flat. */
+.fz-chat .opt, .sheet .opt, .composer .composer-tools { background: transparent !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* Done: the label steps aside and a tick draws itself, then the label returns. */
+.is-done > .label { opacity: 0; }
+.is-done::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 7px; margin: -6px 0 0 -6px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transform-origin: center; animation: tick-draw 320ms var(--m-ease) both; }
+@keyframes tick-draw { from { transform: rotate(-45deg) scale(0.3); opacity: 0; } }
+textarea.chat-in { height: 44px; white-space: pre-wrap; }
+textarea.chat-in:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-top .vd-h { font-size: clamp(2.8rem, 1.2rem + 2.2vw, 3.8rem); }
+/* Later trips recede: the date stays readable in muted ink (7:1), only the level mark fades into the fog. */
+.rail li .chip-trip:not(.on) { opacity: 1 !important; color: var(--color-muted) !important; }
+.rail li:nth-child(2) .chip-trip:not(.on) .ct-mark { opacity: 0.7; }
+.rail li:nth-child(n + 3) .chip-trip:not(.on) .ct-mark { opacity: 0.45; }

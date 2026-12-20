@@ -79,9 +79,9 @@ html[lang="hi"] .r3 .page-title, html[lang="hi"] .h3 .page-title { letter-spacin
   .r3-row > summary { grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "icon title tag chev"; }
 }
 .r3-row > summary { border-radius: 6px; transition: background-color var(--m-slow) var(--m-ease); }
-@media (hover: hover) { .r3-row > summary:hover { background: rgba(246, 248, 249, 0.6); transition-duration: var(--m-quick); } }
+@media (hover: hover) { .r3-row > summary:hover { background: rgba(247, 248, 252, 0.6); transition-duration: var(--m-quick); } }
 /* Keyboard focus: the same soft plane as hover, inside a sharp Ink ring drawn within the row so it never clips. */
-.r3-row > summary:focus-visible { outline-offset: -2px; box-shadow: none !important; background: rgba(246, 248, 249, 0.85); }
+.r3-row > summary:focus-visible { outline-offset: -2px; box-shadow: none !important; background: rgba(247, 248, 252, 0.85); }
 .r3-row > summary:focus-visible .r3-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .r3-title { font-size: var(--t-17); font-weight: 620; line-height: 1.35; text-wrap: pretty; }
 /* "not settled": a sodium diamond and an Ink word, no box. */
@@ -110,8 +110,8 @@ html[lang="hi"] .r3 .page-title, html[lang="hi"] .h3 .page-title { letter-spacin
 .r3-skel { display: grid; gap: var(--s-4); }
 .r3-skel-text { font-size: var(--t-15); color: var(--slate); }
 .r3-skel-group { display: grid; gap: var(--s-2); margin-bottom: var(--s-5); }
-.r3-skel-h { width: 11rem; height: 14px; border-radius: 3px; background: rgba(18, 23, 28, 0.08); }
-.r3-skel-row { height: 56px; border-bottom: 1px solid var(--rail-c); background: linear-gradient(90deg, rgba(18, 23, 28, 0.06) 0 70%, transparent 70%) no-repeat 0 50% / 100% 14px; }
+.r3-skel-h { width: 11rem; height: 14px; border-radius: 3px; background: rgba(13, 16, 25, 0.08); }
+.r3-skel-row { height: 56px; border-bottom: 1px solid var(--rail-c); background: linear-gradient(90deg, rgba(13, 16, 25, 0.06) 0 70%, transparent 70%) no-repeat 0 50% / 100% 14px; }
 
 /* ---------- how: the four steps as a journey line (vertical on phones) ---------- */
 .h3-line { list-style: none; display: grid; gap: 0; margin-top: var(--s-4); }
@@ -168,7 +168,7 @@ html[lang="hi"] .r3 .page-title, html[lang="hi"] .h3 .page-title { letter-spacin
   .r3-side, .h3-side {
     align-self: start;
     padding: var(--s-5);
-    background: rgba(246, 248, 249, 0.78);
+    background: rgba(247, 248, 252, 0.78);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border: 1px solid var(--rail-c);

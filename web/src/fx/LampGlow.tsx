@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { SmokeRing } from "@paper-design/shaders-react";
 import { hasWebGL, useMedia, useReducedMotion, useTabVisible } from "./env";
 
+// The dusk signals: periwinkle when steady, apricot when there is something to watch, coral red when serious.
 const LEVEL: Record<string, string[]> = {
-  low: ["#7FCFA0", "#1E9A55", "#FFFFFF"],
-  medium: ["#F7CC7A", "#F0A21A", "#FFFFFF"],
-  high: ["#EE8B7E", "#D4382A", "#FFFFFF"],
-  far: ["#FFFFFF", "#E6F2EA", "#FFFFFF"],
+  low: ["#A2B0EE", "#6E7ED4", "#FFFFFF"],
+  medium: ["#F8D3B0", "#F4BA87", "#FFFFFF"],
+  high: ["#EE8B7E", "#DB2D27", "#FFFFFF"],
+  far: ["#FFFFFF", "#E3E8F8", "#FFFFFF"],
 };
 
 export function LampGlow({ level, size = 420, className }: { level: string; size?: number; className?: string }) {

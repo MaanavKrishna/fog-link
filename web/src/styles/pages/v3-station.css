@@ -22,7 +22,7 @@ html[lang="hi"] .v3st-title { line-height: 1.2; letter-spacing: 0; }
 .v3-station .sample-banner {
   border: 1px solid var(--rail-c);
   border-radius: var(--r-sheet);
-  background: rgba(246, 248, 249, 0.78);
+  background: rgba(247, 248, 252, 0.78);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: var(--ink-c);
@@ -114,7 +114,7 @@ html[lang="hi"] .v3st-title { line-height: 1.2; letter-spacing: 0; }
   .v3st-board { grid-template-columns: minmax(0, 1fr) 320px; grid-auto-flow: row dense; gap: var(--s-5) var(--s-8); align-items: start; }
   .v3st-board > .sample-banner { grid-column: 1 / -1; justify-self: start; }
   .v3st-main { grid-column: 1; max-width: 1100px; }
-  .v3st-top { grid-column: 2; position: sticky; top: var(--s-5); padding: var(--s-5); background: rgba(246, 248, 249, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--rail-c); border-radius: var(--r-sheet); }
+  .v3st-top { grid-column: 2; position: sticky; top: var(--s-5); padding: var(--s-5); background: rgba(247, 248, 252, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--rail-c); border-radius: var(--r-sheet); }
   .v3st-worst { font-size: clamp(2.2rem, 1.2rem + 1.4vw, 2.8rem); }
   .v3st-heads, .v3st-row, .v3st-skrow { grid-template-columns: 7rem minmax(0, 1fr) 12rem 7.5rem; }
 }
@@ -127,7 +127,7 @@ html[lang="hi"] .v3st-title { line-height: 1.2; letter-spacing: 0; }
   padding: 0 var(--s-4);
   border: 1px solid var(--slate);
   border-radius: var(--r-sign);
-  background: rgba(246, 248, 249, 0.78);
+  background: rgba(247, 248, 252, 0.78);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: var(--ink-c);

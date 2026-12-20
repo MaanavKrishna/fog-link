@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { MeshGradient } from "@paper-design/shaders-react";
 import { hasWebGL, usePhone, useReducedMotion, useTabVisible } from "./env";
 
-const MIST = ["#FFFFFF", "#E4E9ED", "#CFD7DE", "#F3F6F8", "#D8DFE5", "#FAFBFC"];
+// Cool blue-slate fog (oklch hue 262 to 268), from near white to the darker band.
+const MIST = ["#FFFFFF", "#E5E9F2", "#CDD3E0", "#F2F4FA", "#D8DDE8", "#F9FAFD"];
 
 export function Ground() {
   const [ok, setOk] = useState(false);
