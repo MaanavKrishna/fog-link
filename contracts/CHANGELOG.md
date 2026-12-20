@@ -429,3 +429,7 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   the model answers open and "why / should I / what would you" questions. No opening line any more. Ergo gets 7 s;
   a timeout sends the code reply at once, Nova Pro only when Ergo errors. `ChatResponse.capReached`: "visitor" or
   "daily" when the model's allowance is used. Per-visitor chat allowance 80,000 tokens a day (daily cap unchanged).
+
+## v2.43 (20 Dec 2026)
+- Text-model token allowance: 1,000,000 a day and 12,000,000 a month shared (was 200,000 and 3,000,000);
+  conversation 80,000 per visitor a day; the reader stays at 20,000 per visitor.

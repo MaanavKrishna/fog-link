@@ -247,7 +247,7 @@ Plan, fog and lookup are reads: static data plus airport weather cached 5 minute
 
 **Text model, v2 reader.** With `BEDROCK_MODEL_ID` set, `v2/textread.py` sends the text (personal details already
 removed, at most 4,000 characters) to the model and validates every field of its JSON; any doubt, timeout or a used-up
-token allowance (200,000 a day, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
+token allowance (1,000,000 a day and 12,000,000 a month shared, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
 reading. `readBy` says which reader answered. Input text is never logged.
 
 **Trip conversation.** `POST /api/v2/chat` (`v2/chat.py`) with `BEDROCK_CHAT_MODEL_ID` (Amazon Ergo through the global
@@ -260,7 +260,7 @@ phone numbers and emails are removed before any text leaves the function. Code a
 and "why / should I / what would you" questions. A reply whose numbers, times, train or flight numbers or station codes
 are not in the brief or this turn's facts is replaced by the code-built one (`readBy: "rules"`). Ergo gets 7 s; on a
 timeout the code reply is sent at once, and Nova Pro is tried only when Ergo errors. Constants: 12 turns of 600
-characters; 80,000 tokens per visitor per day (an Ergo turn uses about 2,000) inside the shared 200,000 daily cap
+characters; 80,000 tokens per visitor per day (an Ergo turn uses about 2,000) inside the shared 1,000,000 daily cap (12,000,000 a month)
 (UTC day). When a cap is reached the reply says `capReached: "visitor"` or `"daily"`.
 
 **Text model (v1).** Off unless both `FOGLINK_V1_TEXT_MODEL=1` and `BEDROCK_MODEL_ID` are set; the deployed stack does

@@ -48,9 +48,9 @@ from foglink.v2.stations import OUR_ALIASES, current_code
 MODEL_INPUT_MAX_CHARS = 4000
 MODEL_MAX_TOKENS = 800
 MODEL_TIMEOUT_SECONDS = 6
-DAILY_TOKENS = 200_000  # across all visitors; over it, rules only
+DAILY_TOKENS = 1_000_000  # across all visitors; over it, rules only
 PER_CLIENT_DAILY_TOKENS = 20_000
-MONTHLY_TOKENS = 3_000_000
+MONTHLY_TOKENS = 12_000_000
 TOKENS_RESERVED_PER_CALL = 2_000  # checked before a call: input (capped) plus the output limit
 DATE_WINDOW = (-2, 30)  # the same window the assess endpoint accepts
 DEFAULT_REGION = "ap-south-1"

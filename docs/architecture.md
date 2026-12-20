@@ -49,7 +49,7 @@ flowchart LR
   before the text leaves the function; the model answers JSON only (temperature 0, 800 output tokens, 6-second
   timeout); plain code validates every field (number shapes, dates in the -2 to +30 day window, valid times, codes
   or names resolved by the station and airport lookup). Any invalid field, timeout, error, throttle, empty answer or a
-  used-up token allowance (200,000 a day, 20,000 per visitor) gives the rule parser's reading instead. The rule parser
+  used-up token allowance (1,000,000 a day shared, 20,000 per visitor) gives the rule parser's reading instead. The rule parser
   also runs; when both readings disagree, the one whose numbers check against the schedule data wins, with a note.
   The answer says which reader was used (`readBy`). Input text is never logged.
 - **Talking about the trip** (`POST /api/v2/chat`): code reads the question and runs every check that needs fresh

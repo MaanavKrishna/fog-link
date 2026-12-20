@@ -386,3 +386,15 @@ def test_cap_reached_is_said(trip: Any) -> None:
     r = ask(trip, "what should I watch out for at Bengaluru?", models=[model], budget=Spent(100_000))
     assert r.readBy == "rules" and r.capReached == "visitor" and not model.seen
     assert ask(trip, "what should I watch out for at Bengaluru?", models=[model], budget=Spent(0)).capReached == "daily"
+
+
+def test_text_model_allowances() -> None:
+    from foglink.v2 import textread
+
+    assert (textread.DAILY_TOKENS, textread.MONTHLY_TOKENS, textread.PER_CLIENT_DAILY_TOKENS) == (
+        1_000_000,
+        12_000_000,
+        20_000,
+    )
+    assert C.CHAT_PER_CLIENT_DAILY_TOKENS == 80_000
+    assert textread.MONTHLY_TOKENS >= 12 * textread.DAILY_TOKENS  # the month never bites before the day
