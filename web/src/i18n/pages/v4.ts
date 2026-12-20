@@ -1,7 +1,9 @@
 // Strings for the conversation panel and better options.
 const en = {
   askTitle: "Ask about this trip",
-  askIntro: "Ask about this trip. A text model talks; every fact comes from the checker.",
+  askIntro: "A text model talks. Every fact comes from the checker.",
+  askStill: "Still checking",
+  askCapReached: "The text model's share is used for now, so this answer comes from the checker alone.",
   askOpen: "Ask about this trip",
   askShort: "Ask",
   askSafer: "Is there a safer option for {number}?",
@@ -43,7 +45,9 @@ const en = {
 
 const hi: { [K in keyof typeof en]: string } = {
   askTitle: "इस यात्रा के बारे में पूछिए",
-  askIntro: "इस यात्रा के बारे में पूछिए। बात एक टेक्स्ट मॉडल करता है; हर तथ्य जाँच करने वाले कोड से आता है।",
+  askIntro: "बात एक टेक्स्ट मॉडल करता है। हर तथ्य जाँच करने वाले कोड से आता है।",
+  askStill: "अभी जाँच रहे हैं",
+  askCapReached: "टेक्स्ट मॉडल का हिस्सा अभी पूरा हो गया, इसलिए यह जवाब सिर्फ़ जाँच करने वाले कोड से है।",
   askOpen: "इस यात्रा के बारे में पूछिए",
   askShort: "पूछिए",
   askSafer: "{number} की जगह कोई सुरक्षित विकल्प है?",

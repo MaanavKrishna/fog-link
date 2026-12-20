@@ -93,7 +93,7 @@ no arrows on links. Hindi gets more line height for the matras.
 | Answers | a ruled list: question in Slate, answer in Ink; the leave time in Ink 640 |
 | What to do | the move as a heading with a sharp Ink rule, the check's first line in view |
 | Option block | a ruled block: title, its legs on a short journey line, why with its recorded runs drawn, the trade-off in Slate, "Seats and fares not checked"; one action, "Check this instead" |
-| Conversation | "Ask about this trip": an intro that says a text model talks and the checker supplies every fact, starter questions, the person's lines on Mist, replies as plain text on fog, option blocks under a reply |
+| Conversation | "Ask about this trip": "A text model talks. Every fact comes from the checker." Starter questions, then the checker's suggestions under the latest reply; the person's lines on Mist, replies as plain text on fog, option blocks with what is better and worse; a yes to an offer re-checks the trip and offers "Switch my plan to this" or "Keep my plan". Thinking shows drifting dots and "Looking at your trip", then "Still checking" after 5 s. One thread shared by the wide panel and the phone sheet, in memory only |
 | Sheet | frosted Mist, hairline edge, from the bottom on a phone, a 480 px panel from the right wide |
 | Action bar | phone only, frosted; the page pads for it; on wide screens the actions sit in the verdict zone |
 | Trip rail | plain dated words with the level shape; the current one Ink and underlined |
@@ -109,9 +109,15 @@ no arrows on links. Hindi gets more line height for the matras.
 - **Start, wide:** the question very large over the fog on the left with a far calm lamp beside it, the composer, and
   how a trip is checked drawn as a route running into the fog; on the right the sample plans and tonight's thickest
   cities as lamps coloured by what the fog means.
+- **Confirm:** "Is this right?" as a big sharp title, what was read as the journey line per trip (later trips' headings
+  in Slate), the read-by line with a ring; wide, a side column with the questions in a frosted plane, then the Ink
+  "Check my trip" button and the privacy line. Phone: one column, the action in the bar.
 - **Other pages:** a big sharp title on fog, one wide column with a frosted side column for notes. Fog tonight shows
   each city as a lamp sized by its visibility; Station tonight is an Ink board on fog with late minutes as the heavy
   column.
+
+Decorative layers (banks, halos, the lamp) may reach past the edges; the root clips them horizontally so no page
+scrolls sideways at 360 px and up.
 
 ## Voice
 

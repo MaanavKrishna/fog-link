@@ -16,7 +16,7 @@ import { anythingSerious, caveatOf, changeFigures, changeLevel, legFact, legLeve
 import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, RiskNote, RiskRow, useT } from "./parts";
 import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
-import { ChatPanel } from "./Chat";
+import { ChatPanel, useChatThread } from "./Chat";
 import { OptionBlock, optionsOf, swapJourney } from "./Options";
 import { pageT, usePageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
@@ -57,6 +57,7 @@ export function AnswerV3({
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [allRisks, setAllRisks] = useState(false);
   const t4 = usePageT(v4Strings);
+  const chat = useChatThread();
   const [askOpen, setAskOpen] = useState(false);
   // On a wide screen the conversation is always open beside the answer; on a phone it opens as a sheet.
   const openAsk = () => {
@@ -205,7 +206,7 @@ export function AnswerV3({
           </div>
           {!later && (
             <div className="fz-chat">
-              <ChatPanel a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={onUseJourney} />
+              <ChatPanel thread={chat} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={onUseJourney} />
             </div>
           )}
         </aside>
@@ -231,7 +232,7 @@ export function AnswerV3({
       <LegSheet a={a} legId={sheet?.k === "leg" ? sheet.id : null} onClose={() => setSheet(null)} />
       <Sheet open={askOpen} title={t4("askTitle")} onClose={() => setAskOpen(false)}>
         <div className="chat-sheet">
-          <ChatPanel a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={(j) => {
+          <ChatPanel thread={chat} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={(j) => {
             setAskOpen(false);
             onUseJourney?.(j);
           }} autoFocus />

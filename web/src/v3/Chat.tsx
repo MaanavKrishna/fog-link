@@ -8,9 +8,9 @@ import type { Journey, JourneyAssessment, Lang } from "../v2/types";
 import { risksOf } from "../v2/risk";
 import { OptionBlock, journeyOf, type OptionCard } from "./Options";
 
-type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean };
-type Offer = unknown[];
-type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown; offer?: Offer };
+type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean };
+type Offer = unknown;
+type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown; offer?: Offer; capReached?: string | null };
 
 /** The plan the checker proposes: a whole journey, or its legs list on the trip on screen. */
 function proposedOf(x: unknown, base: Journey): Journey | null {
@@ -47,14 +47,30 @@ async function fixture(q: string, a: JourneyAssessment): Promise<ChatResponse> {
   };
 }
 
-export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: JourneyAssessment; lang: Lang; tripIndex: number | null; onUseJourney?: (j: Journey) => void; autoFocus?: boolean }) {
-  const t = usePageT(v4Strings);
+/** One conversation per answer, shared by the wide panel and the phone sheet. In memory only. */
+export function useChatThread() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "thinking" | "error" | "cap">("idle");
   const [suggest, setSuggest] = useState<string[]>([]);
   // The last reply's offer goes back with the next message, so a yes re-checks the trip with it.
   const [offer, setOffer] = useState<Offer | null>(null);
+  const [capText, setCapText] = useState<string | null>(null);
+  return { msgs, setMsgs, state, setState, suggest, setSuggest, offer, setOffer, capText, setCapText };
+}
+export type ChatThread = ReturnType<typeof useChatThread>;
+
+export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread }: { a: JourneyAssessment; lang: Lang; tripIndex: number | null; onUseJourney?: (j: Journey) => void; autoFocus?: boolean; thread?: ChatThread }) {
+  const t = usePageT(v4Strings);
+  const own = useChatThread();
+  const { msgs, setMsgs, state, setState, suggest, setSuggest, offer, setOffer, capText, setCapText } = thread ?? own;
+  const [text, setText] = useState("");
+  // Replies can take several seconds: after five, the thinking line says it is still checking.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (state !== "thinking") return setSlow(false);
+    const id = setTimeout(() => setSlow(true), 5000);
+    return () => clearTimeout(id);
+  }, [state]);
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const apiLang = a.journey.lang;
@@ -76,12 +92,14 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
       const useFixture = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("chatfixture");
       const body = { journey: a.journey, tripIndex, lang, messages: next.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 600) })), ...(offer ? { offer } : {}) };
       const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body);
-      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey) }]);
-      setOffer(Array.isArray(res.offer) && res.offer.length > 0 ? res.offer : null);
+      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey), capped: !!res.capReached }]);
+      setOffer(res.offer === undefined || res.offer === null || (Array.isArray(res.offer) && res.offer.length === 0) ? null : res.offer);
       setSuggest(Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : []);
       setState("idle");
     } catch (e) {
-      setState(e instanceof ApiError && e.status === 429 ? "cap" : "error");
+      const capped = e instanceof ApiError && e.status === 429;
+      setCapText(capped && e.detail && /\s/.test(e.detail) ? e.detail : null);
+      setState(capped ? "cap" : "error");
     }
   };
 
@@ -102,7 +120,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
           ) : (
             <div key={i} className="chat-reply">
               <p lang={apiLang}>{m.text}</p>
-              {m.readBy === "rules" && <p className="chat-rules">{t("askRules")}</p>}
+              {m.capped ? <p className="chat-rules">{t("askCapReached")}</p> : m.readBy === "rules" && <p className="chat-rules">{t("askRules")}</p>}
               {(m.cards ?? []).map((c, k) => {
                 const j = journeyOf(c.variant);
                 return <OptionBlock key={k} o={c} apiLang={apiLang} lang={lang} onCheck={j && onUseJourney && !m.proposed ? () => onUseJourney(j) : undefined} />;
@@ -128,6 +146,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
               <span />
             </span>
             {t("askThinking")}
+            {slow && <span className="chat-still">{t("askStill")}</span>}
           </p>
         )}
         {state === "error" && (
@@ -137,7 +156,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
         )}
         {state === "cap" && (
           <p className="chat-error" role="alert">
-            {t("askCap")}
+            {capText ?? t("askCap")}
           </p>
         )}
         <div ref={end} />

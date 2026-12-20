@@ -575,3 +575,85 @@ body::after { left: -8vw; right: -8vw; }
 .opt-leg-note summary { cursor: pointer; font-size: var(--t-15); color: var(--ink-c); list-style: none; }
 .opt-leg-note summary::-webkit-details-marker { display: none; }
 .opt-leg-note .rk-line { margin-top: var(--s-2); color: var(--slate); }
+
+/* Decorative layers (banks, halos, the lamp) may extend past the edges, but never make the page scroll sideways. */
+html, body { overflow-x: clip; }
+/* Start: the far lamp sits at the upper right, above "Try one", well clear of the question. */
+@media (min-width: 1100px) {
+  .fz-start-left::before { content: none; }
+  .fz-start-right { position: relative; isolation: isolate; }
+  .fz-start-right::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    right: -100px;
+    top: -130px;
+    width: 280px;
+    height: 300px;
+    pointer-events: none;
+    background:
+      radial-gradient(9px circle at 50% 110px, var(--mist) 0 7px, var(--ink-c) 7.5px 8.5px, transparent 9px),
+      radial-gradient(150px circle at 50% 110px, rgba(255, 255, 255, 0.95) 0, rgba(255, 255, 255, 0.5) 32%, rgba(30, 154, 85, 0.07) 62%, rgba(30, 154, 85, 0) 100%),
+      linear-gradient(to bottom, transparent 120px, rgba(18, 23, 28, 0.45) 121px, rgba(18, 23, 28, 0) 175px) 50% 0 / 2px 100% no-repeat;
+  }
+}
+.chat-still { margin-left: var(--s-2); color: var(--slate); }
+
+/* ======================================================================================================
+   Confirm: what was read, as a journey line, with a big sharp question; the action as the Ink button.
+   ====================================================================================================== */
+.fz-start-one { display: none; }
+.understood-title { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.4rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.06; color: var(--ink-c); max-width: 20ch; }
+.understood-sub { color: var(--slate); font-size: var(--t-17); max-width: 40rem; }
+.read-by { display: flex; align-items: center; gap: var(--s-2); color: var(--slate); font-size: var(--t-15); }
+.read-by::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--slate); flex: none; }
+.plan-trip-h { color: var(--ink-c); font-weight: 680; font-size: var(--t-17); margin-top: var(--s-5); }
+.plan-trip:nth-of-type(n + 3) .plan-trip-h { color: var(--slate); }
+.discarded { color: var(--slate); font-size: var(--t-15); }
+@media (min-width: 1100px) {
+  main.v2-start:has(.understood) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    column-gap: 72px;
+    align-items: start;
+    padding: var(--s-6) 56px var(--s-8);
+    max-width: 1440px;
+  }
+  .v2-start:has(.understood) > .understood { grid-column: 1; grid-row: 1 / span 4; }
+  .v2-start:has(.understood) > .start-extra,
+  .v2-start:has(.understood) > .discarded,
+  .v2-start:has(.understood) > .start-bar { grid-column: 2; }
+  .v2-start:has(.understood) > .start-extra {
+    grid-row: 1;
+    margin-top: var(--s-6);
+    padding: var(--s-5);
+    background: rgba(246, 248, 249, 0.78);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--rail-c);
+    border-radius: var(--r-sheet);
+  }
+  .v2-start:has(.understood) > .start-bar {
+    grid-row: 2;
+    position: static;
+    inset: auto;
+    margin-top: var(--s-4);
+    padding: 0;
+    background: none;
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    width: auto;
+    transform: none;
+  }
+  .v2-start:has(.understood) > .start-bar .board { flex: 1; }
+  .v2-start:has(.understood) > .discarded { grid-row: 3; margin-top: var(--s-3); }
+}
+.v3-understood .understood-title { font-size: clamp(1.9rem, 1.2rem + 2.4vw, 3.4rem); font-weight: 700; font-stretch: 100%; letter-spacing: -0.02em; line-height: 1.06; }
+@media (min-width: 1100px) {
+  main.v2-start:has(.understood) { grid-template-rows: auto auto auto 1fr; }
+  .v2-start:has(.understood) > .start-bar .tool { background: none !important; }
+}
