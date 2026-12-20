@@ -23,7 +23,6 @@ import { addWatch, sesMetric, validateWatchConfig, type WatchConfig, type WatchR
 export interface FogLinkConfig {
   /** Browser origins allowed to call the API, no wildcard. */
   readonly corsOrigins: string[];
-  readonly weatherAirports: string;
   readonly pulseAirports: string;
   /** adsb.fi snapshot schedule on or off (their terms: personal, non-commercial; a public demo needs their OK). */
   readonly pulseEnabled: boolean;
@@ -166,11 +165,11 @@ export class FogLinkStack extends Stack {
       env: apiEnv,
       description: "Fog Link API (FastAPI via Mangum)",
     });
-    // Refreshes reports and forecasts for the airport set: two outside calls at most, 12 s each.
+    // Refreshes reports and forecasts for every airport in the data, in a few batched calls.
     const weatherFn = makeFunction("WeatherJob", "foglink.jobs.weather_handler", {
       memoryMB: 256,
       timeout: Duration.seconds(60),
-      env: { FOGLINK_WEATHER_AIRPORTS: config.weatherAirports },
+      env: {},
       description: "Fog Link job: refresh airport weather every 5 minutes",
     });
     // One adsb.fi call per airport, at most one a second.

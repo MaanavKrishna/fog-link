@@ -54,7 +54,6 @@ field is reported by its path, for example `$.legs[0].mode`.
 | `FOGLINK_SSM_PREFIX` | empty | On AWS: read the two API keys from SSM Parameter Store under this prefix. |
 | `FOGLINK_SSM_PARAMETERS` | the two source keys | On AWS: comma-separated parameter names to read (set by infra to exactly what the role may read). A missing or unreadable parameter is logged once and left unset; that source then runs without a key. |
 | `FOGLINK_PULSE_AIRPORTS` | `DEL` | Airports whose pulse is polled and served. |
-| `FOGLINK_WEATHER_AIRPORTS` | nine North India airports | Airports the scheduled weather job keeps warm. |
 | `FOGLINK_RATE_LIMITS` | `1` | `0` turns off per-client rate limits (local load tests only). |
 | `FOGLINK_DOCS` | `1` | `0` hides `/api/docs` and the OpenAPI file. |
 | `FOGLINK_PREVIEW_SECRET` | empty | Server-side secret the web server sends as `x-foglink-preview` for link previews (own rate bucket). |
@@ -306,7 +305,8 @@ on 17 Dec 2026 it reported "No known vulnerabilities found" for the 57 locked ru
   is labelled so.
 - If aviationweather.gov is down, `/api/fog` answers 502, while `/api/trip/assess` still scores from history and
   returns an empty `fog` list.
-- adsb.fi terms are personal, non-commercial use with a citation; a public demo needs their one-line OK.
+- adsb.fi terms are personal, non-commercial use with a citation. The live airport pulse is off by default
+  (`pulseEnabled`) and should stay off in a public deployment until adsb.fi has agreed to that use.
 - Failed outside calls are cached like successes (same time), so a refusing source is not asked, or charged, again
   on every request.
 - Budgets and the once-a-minute pulse poll are enforced per store key but not atomically: several Lambda instances

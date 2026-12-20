@@ -6,7 +6,6 @@
   "context": {
     "region": "ap-south-1",
     "corsOrigins": "http://localhost:5173",
-    "weatherAirports": "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR",
     "pulseAirports": "DEL",
     "pulseEnabled": false,
     "budgetUsd": 20,

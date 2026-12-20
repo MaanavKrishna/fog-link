@@ -2,6 +2,10 @@
 
 Served by `RecordedTransport` at `<host><path>.json`, so adapters run in tests with no network.
 
+`api.railradar.in/` holds short recorded RailRadar responses kept only so the tests run offline. Data: RailRadar
+(railradar.in), not affiliated with Indian Railways. A few rows in `v1/journeys/overlay.json` are made up for tests
+and say so in its `_note`.
+
 | File | Origin |
 |---|---|
 | `aviationweather.gov/api/data/metar.json`, `taf.json` | Real responses fetched 17 Dec 2026 about 12:45 UTC for VIDP, VILK, VIAR, VEBN, VEPT, VICG, VIJP. Public domain (NOAA/NWS). |

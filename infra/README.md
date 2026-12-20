@@ -84,7 +84,6 @@ line, not in `cdk.json`.
 | `bedrockModelId` | unset | Text model or inference profile id. Unset: no text model and no Bedrock permission |
 | `bedrockChatModelId` | unset | Text model for the trip conversation, e.g. `global.amazon.ergo-1.0` (a global profile: it can route outside Asia-Pacific; the foundation model is allowed only through that profile) |
 | `bedrockChatFallbackModelId` | unset | Second conversation model when the first fails, e.g. `apac.amazon.nova-pro-v1:0` |
-| `weatherAirports` | `DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR` | Airports the weather job refreshes |
 | `pulseAirports` | `DEL` | Airports the pulse job polls |
 | `watchEnabled` | `false` | `true` adds "Watch my trip" (see below). Unset: the stack has no watch resources |
 | `mailSender` | unset | Watch: From address, on the verified SES identity. Required with `watchEnabled` |

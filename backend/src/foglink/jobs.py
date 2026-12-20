@@ -1,8 +1,8 @@
 """Scheduled jobs. On AWS each runs as its own Lambda on an EventBridge Scheduler rate; locally run
 `uv run python -m foglink.jobs weather` or `... pulse`.
 
-- weather: refresh the airport reports and forecasts for FOGLINK_WEATHER_AIRPORTS (one call per endpoint for the set,
-  at most every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also keeps an
+- weather: refresh the airport reports and forecasts for every airport in the data (about 91, in batches, at most
+  every 5 minutes because of the cache), so API requests read a warm cache. Once an hour it also keeps an
   11-day report history for the fog model's airports (data/out/fog_model.json `modelAirports`).
 - backfill: by hand after a deploy (also automatic inside `weather` when history is missing): the last 168 hours of
   reports for the fog model's airports, so the model can issue at the next 18:00 without waiting a week.
@@ -14,15 +14,12 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sys
 from typing import Any
 
 from foglink.adapters.aviationweather import history_status, record_history
 from foglink.adapters.http import SourceUnavailable
 from foglink.service import Services, pulse_airports, services_from_env
-
-DEFAULT_WEATHER_AIRPORTS = "DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR"
 
 log = logging.getLogger("foglink.jobs")
 _services: Services | None = None
@@ -33,10 +30,6 @@ def _get_services() -> Services:
     if _services is None:
         _services = services_from_env()
     return _services
-
-
-def _airports(variable: str, default: str) -> list[str]:
-    return [c.strip().upper() for c in os.environ.get(variable, default).split(",") if c.strip()]
 
 
 def refresh_weather(services: Services) -> dict[str, Any]:

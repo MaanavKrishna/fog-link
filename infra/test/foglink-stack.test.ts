@@ -9,7 +9,6 @@ import { SOURCE_KEY_PARAMETERS, WATCH_KEY_PARAMETERS, WEBPUSH_KEY_PARAMETERS } f
 
 const BASE: FogLinkConfig = {
   corsOrigins: ["https://web.example.test"],
-  weatherAirports: "DEL",
   pulseAirports: "DEL",
   pulseEnabled: true,
   ssmPrefix: "/foglink",
