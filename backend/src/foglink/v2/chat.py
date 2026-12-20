@@ -7,11 +7,14 @@ from code alone. Message text is never logged."""
 
 from __future__ import annotations
 
+import concurrent.futures
 import contextlib
 import importlib
 import json
 import os
 import re
+import time
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -40,6 +43,8 @@ CHAT_MAX_CHARS = 600
 CHAT_MAX_TOKENS = 500
 CHAT_TIMEOUT_SECONDS = 5
 ERGO_TIMEOUT_SECONDS = 7
+CHAT_MODEL_SECONDS = 8.0  # wall-clock bound on all model calls of one turn; then the code reply
+_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="chat-model")
 ERGO_MAX_TOKENS = 3000  # reasoning counts as output: too low a limit leaves no text (treated as a failure)
 CHAT_PER_CLIENT_DAILY_TOKENS = 80_000  # its own per-visitor share of the text-model daily cap
 CHAT_RESERVE_TOKENS = 4_000  # checked before a conversation turn starts
@@ -57,7 +62,7 @@ REFUSAL = "I can only help with this trip."
 ON_TOPIC_RE = re.compile(
     r"\d{3,5}|trip|check|plan|train|flight|leg|change|cancel|late|delay|fog|safe|option|earlier|later|arrive|leave"
     r"|station|airport|यात्रा|risk|watch out|careful|worr|weak|day|journey|connection|layover"
-    r"|ट्रेन|उड़ान|फ़्लाइट|रद्द|देर|कोहरा|विकल्प|पहुँच|निकल|gaadi|der|kohra",
+    r"|ट्रेन|उड़ान|फ़्लाइट|फ्लाइट|रद्द|देर|लेट|कोहरा|धुंध|विकल्प|पहुँच|निकल|गाड़ी|रिफ़ंड|gaadi|der|kohra|udaan",
     re.I,
 )
 NUMBER_RE = re.compile(r"(?<![\d:])(\d{1,2}:\d{2}|\d+)(?![\d:])")
@@ -572,6 +577,7 @@ def chat(
     tools = Tools(journey, a, deps, lang)
     convo = _messages(messages)
     last_user = next((m["content"][0]["text"] for m in reversed(convo) if m["role"] == "user"), "")
+    last_user = unicodedata.normalize("NFC", last_user)
     tools.last_user = last_user
     tools.trips = trips if trips is not None else a.trips
     trip_brief = brief(journey, a, tools.trips, tools.names, lang, deps.data.rules)
@@ -612,11 +618,19 @@ def chat(
     )
     if last_user and ask_model and models and can_spend:
         corpus = json.dumps(to_json(journey), ensure_ascii=False) + "\n" + trip_brief + "\n" + code_reply
+        started = time.monotonic()
         for model in models:
+            left = CHAT_MODEL_SECONDS - (time.monotonic() - started)
+            if left < 1.0:
+                break  # no time for another model: the code reply
+            call = _POOL.submit(write_reply, model, trip_brief, new_facts, question, convo)
             try:
-                text, used = write_reply(model, trip_brief, new_facts, question, convo)
+                text, used = call.result(timeout=left)
             except Exception as error:
-                if "timeout" in type(error).__name__.lower():
+                if (
+                    isinstance(error, TimeoutError | concurrent.futures.TimeoutError)
+                    or "timeout" in type(error).__name__.lower()
+                ):
                     break  # slow: the code reply now, not a second wait on the fallback model
                 continue  # unavailable: the fallback model, then the code reply
             if budget is not None and used:
@@ -727,8 +741,8 @@ YES_RE = re.compile(
     r"|check (?:my )?(?:whole )?trip with|do that|go ahead",
     re.I,
 )
-NEXT_DAY_RE = re.compile(r"next (?:morning|day)|tomorrow|agle din|kal subah|अगले दिन|अगली सुबह|कल सुबह", re.I)
-DAY_BEFORE_RE = re.compile(r"day (?:earlier|before)|ek din pehle|एक दिन पहले", re.I)
+NEXT_DAY_RE = re.compile(r"next (?:morning|day)|tomorrow|agle din|agli subah|kal subah|अगले दिन|अगली सुबह|कल सुबह", re.I)
+DAY_BEFORE_RE = re.compile(r"day (?:earlier|before)|ek din pehle|ek din pahle|एक दिन पहले|एक दिन पूर्व", re.I)
 FROM_RE = re.compile(r"(?:from|after|se|से)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे)?", re.I)
 BY_RE = re.compile(r"(?:before|by|tak|तक)\s*(noon|\d{1,2})(?::(\d{2}))?\s*(am|pm)?", re.I)
 NO_CHANGE_RE = re.compile(
@@ -736,18 +750,20 @@ NO_CHANGE_RE = re.compile(
     r"|बिना बदले",
     re.I,
 )
-FOG_RE = re.compile(r"fog|foggy|kohra|कोहरा|visibility|mist", re.I)
+FOG_RE = re.compile(r"fog|foggy|kohra|kohre|dhund|कोहरा|कोहरे|धुंध|visibility|mist", re.I)
 GENERIC_CHECK_RE = re.compile(
     r"how (?:is|does|'s)|is my (?:trip|plan)|check my (?:trip|plan)|look(?:s|ing)? ok|worr", re.I
 )
 ONE_CHANGE_RE = re.compile(r"one change|a change is (?:fine|ok)|change is (?:fine|ok)", re.I)
-CANCEL_RE = re.compile(r"cancel|रद्द|radd", re.I)
+CANCEL_RE = re.compile(r"cancel|refund|owed|रद्द|radd|रिफ़ंड|रिफंड|पैसा वापस|पैसे वापस|paisa wapas|paise wapas", re.I)
 OPTION_RE = re.compile(
-    r"safe|better|option|steadier|alternative|other train|another|बेहतर|सुरक्षित|विकल्प|vikalp|behtar", re.I
+    r"safe|better|option|steadier|alternative|other train|another|बेहतर|सुरक्षित|विकल्प|vikalp|behtar"
+    r"|surakshit|dusri train|दूसरी ट्रेन|और कोई",
+    re.I,
 )
 RUN_RE = re.compile(r"\brun\b|running|chalegi|चलेगी|on time|how late|samay par|समय पर", re.I)
-MISSED_RE = re.compile(r"\bmiss(?:ed|es)?\b|chhoot|chhut|छूट", re.I)
-LATE_RE = re.compile(r"\blate\b|delay|der\b|देर", re.I)
+MISSED_RE = re.compile(r"\bmiss(?:ed|es)?\b|miss ho|chhoot|chhut|chut gayi|छूट", re.I)
+LATE_RE = re.compile(r"\blate\b|delay|\bder\b|deri|\blet\b|देर|लेट", re.I)
 FLIGHT_NUM_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z0-9]{2})\s?-?(\d{1,4})(?!\d)", re.I)
 
 
@@ -760,6 +776,7 @@ class Turn:
 
 def find_leg(text: str, legs: list[JourneyLeg]) -> JourneyLeg | None:
     """A leg the text names: a train or flight number of the journey, or "first/second flight", "the train"."""
+    text = unicodedata.normalize("NFC", text)
     norm = text.upper().replace("-", " ")
     for leg in legs:
         number = getattr(leg, "number", "")
@@ -767,16 +784,22 @@ def find_leg(text: str, legs: list[JourneyLeg]) -> JourneyLeg | None:
             return leg
     flights = [x for x in legs if isinstance(x, FlightLegInput)]
     low = text.lower()
-    if flights and re.search(r"first flight|pehli flight|पहली उड़ान", low):
+    flight_word = r"(?:flight|udaan|udan|उड़ान|उड़ान|फ़्लाइट|फ्लाइट)"
+    if flights and re.search(rf"first {flight_word}|pehli {flight_word}|पहली {flight_word}", low):
         return flights[0]
-    if len(flights) > 1 and re.search(r"second flight|next flight|dusri flight|दूसरी उड़ान", low):
+    if len(flights) > 1 and re.search(
+        rf"second {flight_word}|next {flight_word}|dusri {flight_word}|doosri {flight_word}|दूसरी {flight_word}", low
+    ):
         return flights[1]
-    if re.search(r"\btrain\b|ट्रेन|gaadi", low):
+    if len(flights) == 1 and re.search(flight_word, low):
+        return flights[0]
+    if re.search(r"\btrain\b|ट्रेन|gaadi|गाड़ी|गाड़ी", low):
         return next((x for x in legs if isinstance(x, TrainLegInput)), None)
     return None
 
 
 def read_turn(text: str, legs: list[JourneyLeg], offer: Any) -> Turn:
+    text = unicodedata.normalize("NFC", text)  # "ड़" typed precomposed or with a nukta reads the same
     leg = find_leg(text, legs)
     args: dict[str, Any] = {}
     if NEXT_DAY_RE.search(text):
@@ -968,11 +991,14 @@ def keeps_facts(reply: str, facts: str) -> bool:
 # ---------------------------------------------------------------- v2.39: trip brief, handover, compare, fog by place
 
 HANDOVER_RE = re.compile(
-    r"how much time|time (?:do i have|in|at|between)|layover|wait(?:ing)? (?:in|at)|kitna (?:time|samay)|कितना समय",
+    r"how much time|how long (?:in|at|between)|time (?:do i have|in|at|between)|layover|wait(?:ing)? (?:in|at)"
+    r"|kitna (?:time|samay)|kitni der|कितना समय|कितनी देर|कितने घंटे",
     re.I,
 )
 COMPARE_RE = re.compile(
-    r"riskier|riskiest|safer day|which (?:day|trip|part)|first day|last day|compare|worst day", re.I
+    r"riskier|riskiest|safer day|which (?:day|trip|part)|first day|last day|compare|worst day"
+    r"|kaunsa din|kaun sa din|pehla din|aakhri din|कौन सा दिन|पहला दिन|आख़िरी दिन|आखिरी दिन|ज़्यादा जोखिम|ज्यादा जोखिम",
+    re.I,
 )
 DAY_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*(?:of\s+)?(jan|feb|dec|nov|mar))?", re.I)
 

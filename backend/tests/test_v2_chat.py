@@ -465,3 +465,67 @@ def test_clock_12_never_reads_a_time_twice() -> None:
     assert once == "11057 (रात 11:50), 18237 (शाम 4:20), 6E 6081 (सुबह 7:10)"
     assert clock_12(once, "hi") == once
     assert clock_12(clock_12("at 23:50", "en"), "en") == "at 11:50 pm"
+
+
+TWINS = [
+    ("What if my first flight is late?", "अगर मेरी पहली उड़ान लेट हो तो?"),
+    ("What if my first flight is late?", "अगर मेरी पहली फ़्लाइट देर से हो तो?"),
+    ("What if my first flight is late?", "agar meri pehli flight late ho to?"),
+    ("What if my first flight is late?", "pehli udaan mein deri ho gayi to?"),
+    ("What if I miss the Bengaluru flight?", "agar bengaluru wali flight chhoot gayi to kya hoga"),
+    ("What if I miss the Bengaluru flight?", "अगर बेंगलुरु वाली फ़्लाइट छूट गई तो?"),
+    ("What if 11905 is cancelled?", "अगर 11905 रद्द हो तो?"),
+    ("What if 11905 is cancelled?", "11905 cancel ho gayi to kya karu?"),
+    ("What if 11905 is cancelled?", "11905 radd ho jaye to?"),
+    ("What am I owed if it is cancelled?", "रद्द होने पर मुझे क्या मिलेगा?"),
+    ("What am I owed if it is cancelled?", "क्या मुझे रिफ़ंड मिलेगा?"),
+    ("What am I owed if it is cancelled?", "paisa wapas milega kya?"),
+    ("Is there a safer option than 11905?", "क्या 11905 से सुरक्षित विकल्प है?"),
+    ("Is there a safer option than 11905?", "11905 se behtar vikalp hai kya?"),
+    ("Is there a safer option than 11905?", "कोई बेहतर ट्रेन है?"),
+    ("What if I leave the next morning?", "अगर मैं अगली सुबह निकलूँ तो?"),
+    ("What if I leave the next morning?", "agli subah nikloon to?"),
+    ("What if I leave a day earlier?", "अगर मैं एक दिन पहले निकलूँ तो?"),
+    ("What if I leave a day earlier?", "ek din pehle nikle to?"),
+    ("How foggy is Agra?", "आगरा में कोहरा कितना होता है?"),
+    ("How foggy is Agra?", "agra mein dhund kitni hoti hai?"),
+    ("How much time do I have in Agra?", "आगरा में मेरे पास कितना समय है?"),
+    ("How much time do I have in Agra?", "agra mein kitna time milega?"),
+    ("How much time do I have in Agra?", "आगरा में कितनी देर रुकना है?"),
+    ("Which is riskier, my first day or my last day?", "पहला दिन या आखिरी दिन, किसमें ज़्यादा जोखिम है?"),
+    ("Which is riskier, my first day or my last day?", "kaunsa din zyada risky hai?"),
+]
+
+
+@pytest.mark.parametrize(("english", "other"), TWINS)
+def test_hindi_and_hinglish_read_like_their_english_twin(trip: Any, english: str, other: str) -> None:
+    if "miss" in english:  # a missed connection is read with the trip's places, in chat()
+        en, hi = ask(trip, english), ask(trip, other)
+        assert hi.cards and en.cards and hi.cards[0].title == en.cards[0].title, other
+        return
+    journey, _, _ = trip("2027-01-09", "en")
+    a, b = C.read_turn(english, journey.legs, None), C.read_turn(other, journey.legs, None)
+    assert b.intent == a.intent and b.intent not in ("open", "off-topic"), (other, a, b)
+    assert (b.leg.id if b.leg else None) == (a.leg.id if a.leg else None) or a.intent in ("handover", "compare")
+    assert b.args.get("dayShift") == a.args.get("dayShift")
+
+
+def test_devanagari_late_flight_gets_the_card_in_hindi(trip: Any) -> None:
+    r = ask(trip, "अगर मेरी पहली उड़ान लेट हो तो?", lang="hi")
+    assert r.readBy == "rules" and r.cards and r.cards[0].title.endswith("6E 6081") and isinstance(r.offer, list)
+
+
+def test_model_time_per_turn_is_bounded(trip: Any, monkeypatch: Any) -> None:
+    import time as _time
+
+    monkeypatch.setattr(C, "CHAT_MODEL_SECONDS", 0.5)
+
+    class Hang:
+        def converse(self, *a: Any) -> dict[str, Any]:
+            _time.sleep(2)
+            return {"output": {"message": {"content": [{"text": "late answer"}]}}}
+
+    after = Rephraser("Your tightest point is the change at Bengaluru: 6E 6815 to 6E 941.")
+    started = _time.monotonic()
+    r = ask(trip, "what should I watch out for at Bengaluru?", models=[Hang(), after])
+    assert r.readBy == "rules" and _time.monotonic() - started < 1.8 and not after.seen

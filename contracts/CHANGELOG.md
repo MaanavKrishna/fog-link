@@ -449,3 +449,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Conversation text: the refund sentence reads "If it is cancelled: full refund, … (IRCTC, Refund Rules and TDR
   Filing, file dated 19 Jan 2026)." (no nested brackets; Hindi the same); every code sentence in a reply ends with a
   full stop before the next; a Hindi time already read out ("रात 11:50") is never read again ("रात सुबह 11:50").
+
+## v2.47 (20 Dec 2026)
+- Conversation: Hindi (Devanagari) and Hinglish phrasings of late, missed, cancelled, refund, safer option, next
+  morning, a day earlier, fog, time at a change and which day is riskier read as the same intents as English (input
+  normalised to NFC; 26 tested pairs, including the Hindi suggestion chips). All model calls of a turn share a
+  wall-clock bound of 8 s, after which the code reply is sent; the fallback model is tried only when the first one
+  errors with time left. A chat request returns within about 9 s (assessment plus at most 8 s of model time).
