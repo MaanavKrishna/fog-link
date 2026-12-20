@@ -135,18 +135,22 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
   };
   useEffect(grow, [text]);
 
-  const ask = async (q: string) => {
+  // A turn can take up to about 10 s on a warm server and a few more on a cold start; past 15 s the line below
+  // offers to send the same question again.
+  const CHAT_TIMEOUT_MS = 15_000;
+  const ask = async (q: string, retry = false) => {
     const question = q.trim().slice(0, 600);
     if (!question || state === "thinking") return;
     started.current = Date.now();
-    const next: Msg[] = [...msgs, { role: "user", text: question }];
+    const base = retry && msgs[msgs.length - 1]?.role === "user" ? msgs.slice(0, -1) : msgs;
+    const next: Msg[] = [...base, { role: "user", text: question }];
     setMsgs(next);
     setText("");
     setState("thinking");
     try {
       const useFixture = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("chatfixture");
       const body = { journey: a.journey, tripIndex, lang, messages: next.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 600) })), ...(offer ? { offer } : {}) };
-      const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body);
+      const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body, undefined, CHAT_TIMEOUT_MS);
       setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey), capped: !!res.capReached, took: Math.max(1, Math.round((Date.now() - started.current) / 1000)), at: Date.now() }]);
       setSpeaking(true);
       setSentOk(true);
@@ -277,9 +281,14 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, auto
             </p>
           )}
           {state === "error" && (
-            <p className="rounded-control border border-rule bg-paper-2 px-3 py-2 text-[14px] text-ink" role="alert">
-              {t("askError")}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-rule bg-paper-2 px-3 py-2 text-[14px] text-ink" role="alert">
+              <span>{t("askError")}</span>
+              {msgs[msgs.length - 1]?.role === "user" && (
+                <button type="button" onClick={() => ask(msgs[msgs.length - 1].text, true)} className="cx-retry font-semibold underline decoration-rule underline-offset-4 hover:decoration-ink">
+                  {t("askRetry")}
+                </button>
+              )}
+            </div>
           )}
           {state === "cap" && (
             <p className="rounded-control border border-rule bg-paper-2 px-3 py-2 text-[14px] text-ink" role="alert">

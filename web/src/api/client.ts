@@ -142,9 +142,9 @@ function cachePut(key: string, v: unknown) {
 }
 
 /** Ask the API, reusing a recent answer to the identical question when it is safe to. */
-function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>, timeoutMs?: number): Promise<T> {
   const ttl = method === "DELETE" || headers ? 0 : ttlFor(path);
-  if (!ttl || (method === "POST" && !CACHEABLE_POST.test(path))) return send<T>(method, path, body, headers);
+  if (!ttl || (method === "POST" && !CACHEABLE_POST.test(path))) return send<T>(method, path, body, headers, timeoutMs);
   const key = `foglink.api:${method} ${path} ${body ? JSON.stringify(body) : ""}`;
   const hit = cacheGet(key, ttl);
   if (hit !== undefined) return Promise.resolve(hit as T);
@@ -165,9 +165,9 @@ function http<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown
   return p;
 }
 
-async function send<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
+async function send<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, headers?: Record<string, string>, timeoutMs = TIMEOUT_MS): Promise<T> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(`${BASE}${path}`, {
       method,
