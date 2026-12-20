@@ -423,3 +423,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   late flight into that change. The opening line on re-check results comes only from Ergo and only within 3 s.
   The model never says "brief" to the traveller. A rate-limited chat returns 429
   `{"error":"rate-limited","detail":"Too many questions at once; try again in a minute."}` with CORS headers.
+
+## v2.42 (20 Dec 2026)
+- Conversation: code answers the common taps at once (options, re-checks, rules, fog, handover, compare, refusals);
+  the model answers open and "why / should I / what would you" questions. No opening line any more. Ergo gets 7 s;
+  a timeout sends the code reply at once, Nova Pro only when Ergo errors. `ChatResponse.capReached`: "visitor" or
+  "daily" when the model's allowance is used. Per-visitor chat allowance 80,000 tokens a day (daily cap unchanged).

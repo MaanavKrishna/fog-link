@@ -12,7 +12,6 @@ import importlib
 import json
 import os
 import re
-import time
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -40,10 +39,9 @@ CHAT_MAX_TURNS = 12
 CHAT_MAX_CHARS = 600
 CHAT_MAX_TOKENS = 500
 CHAT_TIMEOUT_SECONDS = 5
-ERGO_TIMEOUT_SECONDS = 9
-OPENER_MAX_SECONDS = 3.0
+ERGO_TIMEOUT_SECONDS = 7
 ERGO_MAX_TOKENS = 3000  # reasoning counts as output: too low a limit leaves no text (treated as a failure)
-CHAT_PER_CLIENT_DAILY_TOKENS = 40_000  # its own per-visitor share of the text-model daily cap
+CHAT_PER_CLIENT_DAILY_TOKENS = 80_000  # its own per-visitor share of the text-model daily cap
 CHAT_RESERVE_TOKENS = 4_000  # checked before a conversation turn starts
 TRAIN_RE = re.compile(r"^\d{5}$")
 FLIGHT_RE = re.compile(r"^([A-Z0-9]{2}) ?(\d{1,4})$")
@@ -132,6 +130,7 @@ class ChatReply:
     readBy: str
     proposedJourney: Journey | None = None
     offer: Any = None  # the option (a replace list) or question ({kind: "question", action, ...}) offered this turn
+    capReached: str | None = None  # "visitor" or "daily": the model's allowance is used, the reply is code alone
 
 
 def _strip(text: str) -> str:
@@ -591,23 +590,33 @@ def chat(
             turn = Turn("open", None, {})  # names a place of this trip: about the trip after all
     budget_client = f"chat:{client}" if client else "chat"
     can_spend = budget is None or budget.remaining(budget_client) >= CHAT_RESERVE_TOKENS
+    cap: str | None = None
+    if models and not can_spend and budget is not None:
+        cap = "daily" if budget.remaining(None) < CHAT_RESERVE_TOKENS else "visitor"
     codes = set(deps.data.stations) | set(deps.data.airports)
     code_turn = Turn("check", turn.leg, turn.args) if turn.intent == "open" else turn
     facts, question, state = skeleton(tools, code_turn, offer, lang)
     code_reply = clock_12(" ".join(x for x in [*facts, question] if x).strip(), lang)  # "3:10 pm", "दोपहर 3:10"
     reply, read_by = code_reply, "rules"
-    new_facts = [] if turn.intent == "open" else facts
+    new_facts = [] if turn.intent in ("open", "check") else facts  # a trip check is already in the brief
     must = new_facts[:-1] if state == "none" else new_facts  # a long train list may be summarised
     english = lang == "en" and not re.search(
         r"[\u0900-\u097F]|\b(?:kya|hai|ho|karu|kaise|kab|gayi|nahi|agar|mein|kitna|wali)\b", last_user, re.I
     )
-    if last_user and turn.intent not in ("off-topic", "variant", "switch") and models and can_spend:
+    # Code settles the common taps (options, re-checks, rules, fog, handover, compare, refusals) at once; the model
+    # answers open questions and "why / should I / what would you" questions, from the brief plus this turn's facts.
+    ask_model = turn.intent == "open" or (
+        bool(ADVICE_RE.search(last_user)) and turn.intent not in ("off-topic", "variant", "switch")
+    )
+    if last_user and ask_model and models and can_spend:
         corpus = json.dumps(to_json(journey), ensure_ascii=False) + "\n" + trip_brief + "\n" + code_reply
         for model in models:
             try:
                 text, used = write_reply(model, trip_brief, new_facts, question, convo)
-            except Exception:
-                continue  # next model, then the code reply
+            except Exception as error:
+                if "timeout" in type(error).__name__.lower():
+                    break  # slow: the code reply now, not a second wait on the fallback model
+                continue  # unavailable: the fallback model, then the code reply
             if budget is not None and used:
                 with contextlib.suppress(BudgetExhausted):
                     budget.spend(used, budget_client)
@@ -620,19 +629,20 @@ def chat(
                 and not (english and state == "cards" and "Seats and fares not checked" not in text)
             ):
                 reply, read_by = text, "text-model"
-                break
-    elif turn.intent in ("variant", "switch") and models and can_spend and "ergo" in getattr(models[0], "model_id", ""):
-        # A re-check result stays verbatim (a rewrite once turned "no longer a risk" into a risk); one opening line.
-        # Only when it is quick: a code reply alone beats a filler line that cost seconds.
-        started = time.monotonic()
-        with contextlib.suppress(Exception):
-            first = opener(models[0], last_user, code_reply)
-            if first and safe_opener(first) and time.monotonic() - started <= OPENER_MAX_SECONDS:
-                reply, read_by = f"{first} {code_reply}", "text-model"
+            break
     new_offer: Any = tools.cards[0].variant if state == "cards" and tools.cards else tools.next_offer
-    return ChatReply(reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer)
+    if read_by == "text-model" and turn.intent in ("open", "check") and isinstance(offer, list):
+        new_offer = offer  # "why is that better?" keeps the option on the table for a yes
+    return ChatReply(
+        reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer, cap
+    )
 
 
+ADVICE_RE = re.compile(
+    r"\bwhy\b|explain|should i|what would you|worr|worth|recommend|advice|advise|honestly|better to|kyun|kyon"
+    r"|chahiye|क्यों|चाहिए|सलाह",
+    re.I,
+)
 BRIEF_RE = re.compile(r"\b(?:the|this) (?:trip )?brief\b", re.I)
 MARKDOWN_RE = re.compile(r"\*\*|__|^#+\s*|^\s*[-*]\s+", re.M)
 
@@ -804,6 +814,11 @@ def skeleton(tools: Tools, turn: Turn, offer: Any, lang: Lang) -> tuple[list[str
     if turn.intent in ("cancel", "options", "flight-late"):
         args = dict(turn.args)
         if turn.intent == "flight-late" and leg is not None:
+            for r in tools.a.risks or []:  # the page's own words for the change this flight feeds
+                ref = r.handover
+                if r.kind == "tight-change" and ref is not None and getattr(ref, "fromLegId", None) == leg.id:
+                    facts.append(r.text)
+                    break
             nxt = next((h.toLegId for h in tools.a.handovers if h.fromLegId == leg.id), None)
             args["handoverTo" if nxt else "legId"] = nxt or leg.id
         else:
@@ -898,36 +913,6 @@ def state_suggestions(state: str, tools: Tools, lang: Lang) -> list[str]:
     leg = tools._top_leg()
     number = getattr(leg, "number", "")
     return [t(lang, "chat.s.safer", number=number), t(lang, "chat.s.cancel", number=number), t(lang, "chat.s.earlier")]
-
-
-OPENER_BANNED = re.compile(
-    r"\d|booked|confirm|guarantee|sure to|definitely|good news|great news|bad news|don't worry", re.I
-)
-
-
-def opener(model: ChatModel, user: str, code_reply: str) -> str | None:
-    system = (
-        'Write ONE short, neutral opening sentence (at most 15 words), spoken to the traveller as "you", that leads '
-        "into the REPLY below for their question. No numbers, times, trains, flights or places; no judgement words; "
-        "do not repeat the reply. Output only that sentence."
-    )
-    response = model.converse(
-        system, [{"role": "user", "content": [{"text": f"Traveller: {user}\nREPLY: {code_reply}"}]}], []
-    )
-    content = ((response.get("output") or {}).get("message") or {}).get("content") or []
-    text = _strip("".join(str(c.get("text", "")) for c in content if isinstance(c, dict)))
-    return text.splitlines()[0].strip() if text else None
-
-
-def safe_opener(text: str) -> bool:
-    """One short sentence with no numbers, no codes and no judgement or promise words."""
-    words = text.split()
-    return (
-        0 < len(words) <= 18
-        and not OPENER_BANNED.search(text)
-        and not re.search(r"(?<![A-Za-z])[A-Z]{2,5}(?![A-Za-z])", text)
-        and text.count(".") + text.count("?") + text.count("!") <= 1
-    )
 
 
 def keeps_facts(reply: str, facts: str) -> bool:

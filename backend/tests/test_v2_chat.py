@@ -56,10 +56,17 @@ def trip(make_services: Callable[..., Any]) -> Any:
 
 
 def ask(
-    trip: Any, text: str, lang: str = "en", models: list[Any] | None = None, offer: Any = None, day: str = "2027-01-09"
+    trip: Any,
+    text: str,
+    lang: str = "en",
+    models: list[Any] | None = None,
+    offer: Any = None,
+    day: str = "2027-01-09",
+    budget: Any = None,
 ) -> Any:
     journey, a, deps = trip(day, lang)
-    return C.chat(journey, a, deps, lang, [{"role": "user", "text": text}], models or [], None, "c1", offer)  # type: ignore[arg-type]
+    messages = [{"role": "user", "text": text}]
+    return C.chat(journey, a, deps, lang, messages, models or [], budget, "c1", offer)  # type: ignore[arg-type]
 
 
 def test_1_no_option_reply_is_the_code_note_and_one_question(trip: Any) -> None:
@@ -268,10 +275,11 @@ def test_hindi_times_read_naturally(trip: Any) -> None:
 
 
 def test_model_reply_must_keep_the_must_say_numbers(trip: Any) -> None:
-    q = "what if my first flight is late?"
+    q = "if my first flight is late, what would you do?"
     vague = ask(trip, q, models=[Rephraser("Take an earlier flight. Seats and fares not checked.")])
     assert vague.readBy == "rules"
     good = (
+        "The change from 6E 6815 to 6E 941 is tight. "
         "You could take Flight 6E 6081 at 7:10 am: the change at Bengaluru becomes 2 h 55 min, from 1 h 0 min, "
         "and you leave 1 h 45 min earlier. Seats and fares not checked. Shall I check your whole trip with it?"
     )
@@ -335,15 +343,46 @@ def test_missed_flight_is_answered_like_a_late_one(trip: Any) -> None:
     late = ask(trip, "what if my first flight is late?")
     for q in ("agar bengaluru wali flight chhoot gayi to kya hoga", "what if I miss the Bengaluru flight?"):
         r = ask(trip, q)
-        assert r.cards and r.cards[0].title == late.cards[0].title, q
+        assert r.cards and r.cards[0].title == late.cards[0].title and "tight" in r.reply, q
 
 
-def test_opener_only_from_a_quick_ergo(trip: Any) -> None:
-    first = ask(trip, "what if my first flight is late?")
-    code = ask(trip, "yes check my trip with that", offer=first.offer)
-    nova = Rephraser("Here is your trip with that flight.")
-    assert ask(trip, "yes check my trip with that", models=[nova], offer=first.offer).reply == code.reply
-    ergo = Rephraser("Here is your trip with that flight.")
-    ergo.model_id = "global.amazon.ergo-1.0"  # type: ignore[attr-defined]
-    r = ask(trip, "yes check my trip with that", models=[ergo], offer=first.offer)
-    assert r.reply == "Here is your trip with that flight. " + code.reply
+def test_code_settles_the_common_taps_and_the_model_answers_advice(trip: Any) -> None:
+    model = Rephraser("Your tightest point is the change at Bengaluru: 6E 6815 to 6E 941.")
+    for q in ("is there a safer train than 11905?", "what if my first flight is late?", "what if 11905 is cancelled?"):
+        r = ask(trip, q, models=[model])
+        assert r.readBy == "rules", q
+    assert not model.seen  # no model call for a tap code settles
+    r = ask(trip, "honestly should i be worried about this trip?", models=[model])
+    assert r.readBy == "text-model" and model.seen
+
+
+def test_a_slow_model_goes_straight_to_the_code_reply(trip: Any) -> None:
+    class ReadTimeoutError(Exception):
+        pass
+
+    class Slow:
+        def converse(self, *a: Any) -> dict[str, Any]:
+            raise ReadTimeoutError("slow")
+
+    class Broken:
+        def converse(self, *a: Any) -> dict[str, Any]:
+            raise RuntimeError("unavailable")
+
+    after = Rephraser("Your tightest point is the change at Bengaluru: 6E 6815 to 6E 941.")
+    q = "what should I watch out for at Bengaluru?"
+    assert ask(trip, q, models=[Slow(), after]).readBy == "rules" and not after.seen
+    assert ask(trip, q, models=[Broken(), after]).readBy == "text-model"
+
+
+def test_cap_reached_is_said(trip: Any) -> None:
+    class Spent:
+        def __init__(self, day_left: int) -> None:
+            self.day_left = day_left
+
+        def remaining(self, client: str | None = None) -> int:
+            return self.day_left if client is None else 0
+
+    model = Rephraser("x")
+    r = ask(trip, "what should I watch out for at Bengaluru?", models=[model], budget=Spent(100_000))
+    assert r.readBy == "rules" and r.capReached == "visitor" and not model.seen
+    assert ask(trip, "what should I watch out for at Bengaluru?", models=[model], budget=Spent(0)).capReached == "daily"

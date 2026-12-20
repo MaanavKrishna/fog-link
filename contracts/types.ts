@@ -1140,6 +1140,9 @@ export interface ChatResponse {
   proposedJourney?: Journey; // after check_variant: the plan with the option swapped in
   /** v2.36/v2.39: what a yes means next turn: a card to check (replace list) or the closing question's action. */
   offer?: ChatOffer;
+  /** v2.42: the model's allowance is used ("visitor": this visitor's daily share; "daily": everyone's); the reply
+   * comes from the checker alone. */
+  capReached?: "visitor" | "daily" | null;
 }
 
 /** v2.39: a card to check, or a closing question a yes answers. */

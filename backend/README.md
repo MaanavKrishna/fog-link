@@ -255,10 +255,13 @@ inference profile), falling back to `BEDROCK_CHAT_FALLBACK_MODEL_ID` (Nova Pro),
 reads the question and runs every check; the model writes the reply from a code-written brief of all trips plus this
 turn's new facts, and its reply is kept only when grounded in them and keeping every number of the must-say sentences.
 Privacy: the global profile can route a request to a region outside Asia-Pacific; names, PNRs, booking references,
-phone numbers and emails are removed before any text leaves the function. The model talks and chooses tools; code produces every
-fact and card, and a reply whose numbers, times, train or flight numbers or station codes are not in the tool results
-is replaced by a code-built one (`readBy: "rules"`). Constants: 12 turns of 600 characters, 4 tool rounds, 8 s a turn,
-40,000 tokens per visitor per day inside the shared 200,000 daily cap.
+phone numbers and emails are removed before any text leaves the function. Code answers the common taps at once
+(options, re-checks, rules, fog, time at a change, which trip is riskier, refusals); the model answers open questions
+and "why / should I / what would you" questions. A reply whose numbers, times, train or flight numbers or station codes
+are not in the brief or this turn's facts is replaced by the code-built one (`readBy: "rules"`). Ergo gets 7 s; on a
+timeout the code reply is sent at once, and Nova Pro is tried only when Ergo errors. Constants: 12 turns of 600
+characters; 80,000 tokens per visitor per day (an Ergo turn uses about 2,000) inside the shared 200,000 daily cap
+(UTC day). When a cap is reached the reply says `capReached: "visitor"` or `"daily"`.
 
 **Text model (v1).** Off unless both `FOGLINK_V1_TEXT_MODEL=1` and `BEDROCK_MODEL_ID` are set; the deployed stack does
 not set the switch, so `/api/ticket/parse` and `/api/explain` answer from rules only. Pasted text is data. Only lines with journey facts (times,
