@@ -1,0 +1,209 @@
+/* The motion and touch system. One token scale; only transform, opacity and filter move; every motion has a
+   reduced-motion version (at the end: nothing moves, everything is in its final state). Loaded last. */
+:root {
+  --m-quick: 120ms;
+  --m-base: 200ms;
+  --m-slow: 360ms;
+  --m-clear: 700ms;
+  --m-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --m-spring: cubic-bezier(0.32, 1.32, 0.42, 1);
+  --m-d1: 6px;
+  --m-d2: 12px;
+  --m-b1: 4px;
+  --m-b2: 8px;
+}
+
+/* ---------- selection, scroll bars ---------- */
+::selection { background: rgba(240, 162, 26, 0.32); color: var(--ink-c); }
+html { scrollbar-color: var(--steel) transparent; scrollbar-width: thin; }
+
+/* ---------- the shader ground lets the CSS horizon show through; one grain only ---------- */
+.fx-ground { --to: 0.72; }
+@keyframes fx-in { to { opacity: var(--to, 1); } }
+html:has(.fx-ground)::after { display: none; }
+
+/* ---------- focus: never fades, designed like hover ---------- */
+:focus-visible { outline: 2px solid var(--ink-c) !important; outline-offset: 2px; box-shadow: 0 0 0 4px var(--mist) !important; transition: none !important; }
+
+/* ---------- buttons: press dips, hover fades in fast and out slow ---------- */
+.board, .tool, .textbtn, .chip-trip, .try-row, .speak, .quiet, .nav-chip, button {
+  transition: transform var(--m-slow) var(--m-ease), opacity var(--m-slow) var(--m-ease), background-color var(--m-slow) var(--m-ease), color var(--m-slow) var(--m-ease), text-decoration-color var(--m-slow) var(--m-ease);
+}
+@media (hover: hover) {
+  .board:hover, .tool:hover, .textbtn:hover, .chip-trip:hover, .try-row:hover, .speak:hover { transition-duration: var(--m-quick); }
+}
+button:active:not(:disabled), .board:active:not(:disabled) { transform: translate(var(--tx, 0), var(--ty, 0)) scale(0.97); transition-duration: 60ms; }
+
+/* The primary button: Ink, slightly magnetic on desktop, a sheen that sweeps once on hover. */
+.board { position: relative; overflow: hidden; isolation: isolate; transform: translate(var(--tx, 0), var(--ty, 0)); }
+.board::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.22) 48%, transparent 66%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .board:hover:not(:disabled)::before { transform: translateX(120%); transition: transform 700ms var(--m-ease); }
+}
+.board:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Loading: the label fades, a spinner turns in its place, the width stays put; done draws a tick. */
+.is-loading { pointer-events: none; }
+.is-loading > .label, .is-loading > svg { opacity: 0; }
+.is-loading::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 700ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Links and quiet buttons: the underline darkens and thickens on hover (fast in, slow out). */
+.textbtn, .tool { text-decoration-line: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--steel); }
+@media (hover: hover) {
+  .textbtn:hover, .tool:hover { text-decoration-thickness: 2px; text-decoration-color: var(--ink-c); }
+}
+
+/* Cards and sample rows lift 1 px with a sharpened edge. */
+@media (hover: hover) {
+  .try-row:hover, .opt:hover { transform: translateY(-1px); }
+  .opt:hover { border-color: var(--ink-c); }
+}
+.opt { transition: transform var(--m-slow) var(--m-ease), border-color var(--m-slow) var(--m-ease); }
+
+/* A soft spotlight follows the pointer over rows. */
+.br, .cr, .rk-note, .try-row, .vd-a, .v3st-row, .v3f-row, .flamp { position: relative; }
+@media (hover: hover) and (pointer: fine) {
+  .br::before, .try-row::before, .vd-a::before, .v3st-row::before, .v3f-row::before {
+    content: "";
+    position: absolute;
+    inset: -2px -8px;
+    border-radius: 8px;
+    pointer-events: none;
+    background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 70%);
+    opacity: 0;
+    transition: opacity var(--m-slow) var(--m-ease);
+    z-index: -1;
+  }
+  .br:hover::before, .try-row:hover::before, .vd-a:hover::before, .v3st-row:hover::before, .v3f-row:hover::before { opacity: 1; transition-duration: var(--m-quick); }
+}
+
+/* ---------- data labels: a tooltip with the meaning, delayed in, instant out ---------- */
+.tag[data-tip] { position: relative; cursor: help; }
+.tag[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink-c);
+  color: var(--mist);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-transform: none;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity 0ms, transform 0ms;
+  z-index: 40;
+}
+@media (hover: hover) {
+  .tag[data-tip]:hover::after { opacity: 1; transform: translate(-50%, 0); transition: opacity var(--m-base) var(--m-ease) 350ms, transform var(--m-base) var(--m-ease) 350ms; }
+}
+
+/* ---------- streaming text: each word clears from a soft blur ---------- */
+.st-w { display: inline-block; animation: word-clear 520ms var(--m-ease) both; }
+@keyframes word-clear { from { opacity: 0; filter: blur(var(--m-b2)); transform: translateY(4px); } to { opacity: 1; filter: blur(0); transform: none; } }
+.vd-h, .vd-answers { animation: none !important; }
+
+/* ---------- rolling values ---------- */
+.roll { display: inline-grid; overflow: hidden; vertical-align: bottom; }
+.roll > * { grid-area: 1 / 1; }
+.roll-out { animation: roll-out var(--m-slow) var(--m-ease) both; }
+.roll-in { animation: roll-in var(--m-slow) var(--m-ease) both; }
+@keyframes roll-out { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes roll-in { from { transform: translateY(100%); opacity: 0; } }
+
+/* ---------- sliding indicator (trip rail, header nav) ---------- */
+.slider-box { position: relative; }
+.slider { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring), width var(--m-slow) var(--m-spring), opacity var(--m-base); pointer-events: none; }
+.slider-box .chip-trip.on { text-decoration: none !important; box-shadow: none !important; border-bottom-color: transparent !important; }
+.rail .chip-trip.on::after { display: none !important; }
+
+/* ---------- the journey draws itself: the line top to bottom, stops pop in order ---------- */
+.board-list > li::before { transform-origin: top; animation: line-draw 520ms var(--m-ease) both; animation-delay: calc(200ms + var(--i, 0) * 90ms); }
+.board-list > li.br-li::after { animation: stop-pop 420ms var(--m-spring) both; animation-delay: calc(260ms + var(--i, 0) * 90ms); }
+.board-list::after { animation: fade-in 900ms var(--m-ease) 900ms both; }
+@keyframes line-draw { from { transform: scaleY(0); } }
+@keyframes stop-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Range bands grow out from the likely time; tallies fill one square at a time; split bars grow. */
+.rb-band { animation: band-grow 800ms var(--m-ease) 300ms both; transform-origin: calc(var(--p) * 1%) 50%; }
+@keyframes band-grow { from { transform: scaleX(0.04); opacity: 0; } }
+.tm { animation: tm-in 260ms var(--m-ease) both; animation-delay: calc(400ms + var(--i, 0) * 30ms); }
+@keyframes tm-in { from { transform: scale(0.4); opacity: 0; } }
+.tb-on { transform-origin: left; animation: bar-grow 700ms var(--m-ease) 400ms both; }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+
+/* Waiting: shimmer text; skeletons as drifting fog. */
+.shimmer, .chat-thinking, .skel-line {
+  background: linear-gradient(90deg, var(--slate) 0%, var(--slate) 40%, var(--steel) 50%, var(--slate) 60%, var(--slate) 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: shimmer 1.6s linear infinite;
+}
+.chat-thinking { color: transparent !important; }
+.chat-thinking .chat-dots span { background: var(--slate); }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.skel, .skeleton, [class*="skel-"] { background: linear-gradient(100deg, rgba(255, 255, 255, 0.1) 20%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0.1) 80%) var(--rail-c); background-size: 250% 100%; animation: fog-drift-sk 2.2s ease-in-out infinite; border: 0 !important; }
+@keyframes fog-drift-sk { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* Error shake on invalid input. */
+.shake { animation: shake 360ms var(--m-ease); }
+@keyframes shake { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* Sheets: open from below with a spring; the page behind blurs a little. */
+dialog.sheet[open] { animation: sheet-in 420ms var(--m-spring) both; }
+dialog.sheet::backdrop { background: rgba(18, 23, 28, 0.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in var(--m-slow) var(--m-ease) both; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@media (min-width: 1024px) { @keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } } }
+
+/* The lamp shifts slightly with the pointer. */
+.fz-lamp { transform: translate(var(--px, 0), var(--py, 0)); transition: transform 600ms var(--m-ease); }
+
+/* Accordions by grid rows, with the chevron turning. */
+details > summary { transition: color var(--m-base) var(--m-ease); }
+details[open] > :not(summary) { animation: acc-in var(--m-slow) var(--m-ease) both; }
+@keyframes acc-in { from { opacity: 0; transform: translateY(-4px); } }
+
+/* ---------- reduced motion: everything in its final state, nothing moves ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  .shimmer, .chat-thinking, .skel-line { animation: none !important; color: var(--slate) !important; background: none !important; }
+  .board { transform: none !important; }
+  .fz-lamp { transform: none !important; }
+}
+.nav-links a[aria-current="page"] { text-decoration: none !important; }
+.nav-links.slider-box .slider { bottom: -6px; }
+/* The lamp's light is a glow in the fog, not a solid shape. */
+.fx-lamp { mix-blend-mode: normal; --to: 0.5; }
+@keyframes fx-in { to { opacity: var(--to, 1); } }
+@media (prefers-reduced-motion: reduce) { .fx-lamp { opacity: 0.5; } .fx-ground { opacity: 0.72; } }
+.fx-lamp { -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 68%); mask-image: radial-gradient(circle, #000 30%, transparent 68%); }

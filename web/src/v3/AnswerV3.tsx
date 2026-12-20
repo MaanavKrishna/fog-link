@@ -2,7 +2,7 @@
 // the journey line with risks attached to their stops, the rest, and the fixed action bar (Ask opens the
 // conversation in a sheet). Wide: three zones; the verdict column left, the journey in the middle, and the
 // conversation in a frosted panel on the right.
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { ShareIcon, WatchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
@@ -17,6 +17,8 @@ import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, Risk
 import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
 import { ChatPanel, useChatThread } from "./Chat";
+import { LampGlow } from "../fx/LampGlow";
+import { useSlider } from "../fx/motion";
 import { OptionBlock, optionsOf, swapJourney } from "./Options";
 import { pageT, usePageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
@@ -198,6 +200,7 @@ export function AnswerV3({
         <aside className="fz-right">
           {/* The trip's level as a signal lamp far off in the fog; the verdict reads beside it. Wide screens only. */}
           <div className={`fz-lamp fz-lamp-${vLevel}`} aria-hidden="true">
+            <LampGlow level={vLevel} />
             <span className="fl-bloom" />
             <span className="fl-glow" />
             <span className="fl-core" />
@@ -257,8 +260,11 @@ export function AnswerV3({
 }
 
 function PlanRail({ trips, risksNow, shown, onPick, t, lang }: { trips: TripSummary[]; risksNow: ReturnType<typeof risksOf>; shown: number | null; onPick: (t: TripSummary) => void; t: T; lang: Lang }) {
+  const box = useRef<HTMLElement>(null);
+  const bar = useSlider(box, ".chip-trip.on", [shown, lang]);
   return (
-    <nav className="rail" aria-label={t("railLabel")}>
+    <nav className="rail slider-box" aria-label={t("railLabel")} ref={box}>
+      <span aria-hidden="true" className="slider" style={bar} />
       <ol>
         {trips.map((tr) => {
           const lvl = (tr.state === "now" ? splitLevel(risksNow) : splitLevel(risksOf(tr))) ?? null;

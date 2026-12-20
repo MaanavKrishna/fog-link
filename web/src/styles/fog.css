@@ -657,3 +657,13 @@ html, body { overflow-x: clip; }
   main.v2-start:has(.understood) { grid-template-rows: auto auto auto 1fr; }
   .v2-start:has(.understood) > .start-bar .tool { background: none !important; }
 }
+
+/* ======================================================================================================
+   Shader layers. The ground canvas sits fixed behind everything; the CSS ground under it is the fallback.
+   ====================================================================================================== */
+.fx-ground { position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; animation: fx-in 1200ms var(--ease-out, ease-out) 100ms forwards; }
+.fx-ground > div, .fx-lamp > div { width: 100%; height: 100%; }
+@keyframes fx-in { to { opacity: 1; } }
+.fx-lamp { position: absolute; left: var(--cx); top: var(--cy); transform: translate(-50%, -50%); pointer-events: none; opacity: 0; animation: fx-in 1100ms var(--ease-out, ease-out) 400ms forwards; mix-blend-mode: multiply; }
+.fz-lamp:has(.fx-lamp) .fl-bloom, .fz-lamp:has(.fx-lamp) .fl-glow { display: none; }
+@media (prefers-reduced-motion: reduce) { .fx-ground, .fx-lamp { animation: none; opacity: 1; } }

@@ -6,6 +6,7 @@ import { v4Strings } from "../i18n/pages/v4";
 import { ApiError, apiHttp } from "../api/client";
 import type { Journey, JourneyAssessment, Lang } from "../v2/types";
 import { risksOf } from "../v2/risk";
+import { StreamText } from "../fx/motion";
 import { OptionBlock, journeyOf, type OptionCard } from "./Options";
 
 type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean };
@@ -119,7 +120,9 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
             </p>
           ) : (
             <div key={i} className="chat-reply">
-              <p lang={apiLang}>{m.text}</p>
+              <p lang={apiLang}>
+                <StreamText text={m.text} cap={1400} step={28} />
+              </p>
               {m.capped ? <p className="chat-rules">{t("askCapReached")}</p> : m.readBy === "rules" && <p className="chat-rules">{t("askRules")}</p>}
               {(m.cards ?? []).map((c, k) => {
                 const j = journeyOf(c.variant);
@@ -184,7 +187,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
             {t("askPlaceholder")}
           </label>
           <input id="chat-in" ref={input} className="chat-in" value={text} placeholder={t("askPlaceholder")} onChange={(e) => setText(e.target.value)} autoComplete="off" />
-          <button type="submit" className="board chat-send" disabled={!text.trim() || state === "thinking"}>
+          <button type="submit" className={`board chat-send${state === "thinking" ? " is-loading" : ""}`} disabled={!text.trim() && state !== "thinking"}>
             <span className="label">{t("askSend")}</span>
           </button>
         </form>

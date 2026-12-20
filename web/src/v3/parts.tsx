@@ -48,7 +48,7 @@ export function RunTally({ n, of, level, words, ends }: { n: number; of: number;
       <span className={`tally tally-${level}`} role="img" aria-label={words}>
         <span className="tally-marks" aria-hidden="true">
           {Array.from({ length: of }, (_, i) => (
-            <span key={i} className={i < n ? "tm on" : "tm"} />
+            <span key={i} className={i < n ? "tm on" : "tm"} style={{ ["--i" as string]: i } as React.CSSProperties} />
           ))}
         </span>
         <span className="tally-words" aria-hidden="true">

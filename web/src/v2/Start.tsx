@@ -271,7 +271,7 @@ export function Start({
             <SearchIcon />
             <span>{t("findTrain")}</span>
           </button>
-          <button type="submit" className="read-btn board" disabled={!text.trim() || status.s === "reading"}>
+          <button type="submit" className={`read-btn board${status.s === "reading" ? " is-loading" : ""}`} disabled={!text.trim() && status.s !== "reading"}>
             {status.s === "reading" && status.via === "text" ? t("reading") : t("read")}
           </button>
         </div>

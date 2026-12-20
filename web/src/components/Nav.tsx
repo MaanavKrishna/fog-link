@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSlider } from "../fx/motion";
 import type { View } from "../ClientApp";
 import { useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
@@ -46,10 +47,13 @@ export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
         <span className="sr-only">{lang === "hi" ? { low: "कम", medium: "मध्यम", high: "ज़्यादा" }[leave.level] : { low: "Low", medium: "Medium", high: "High" }[leave.level]}</span>
       </span>
     ) : null;
+  const box = useRef<HTMLElement>(null);
+  const bar = useSlider(box, 'a[aria-current="page"]', [view, lang]);
   const label = (k: StringKey) => (k === "navTrip" && !hasTrip ? t("navCheck") : t(k));
   return (
     <>
-      <nav className="nav-links" aria-label={t("navLabel")}>
+      <nav className="nav-links slider-box" aria-label={t("navLabel")} ref={box}>
+        <span aria-hidden="true" className="slider" style={bar} />
         {LINKS.filter((l) => l.view !== "home" || view !== "home").map((l) => (
           <a key={l.view} href={l.href} className="quiet" aria-current={l.view === view ? "page" : undefined}>
             {label(l.key)}

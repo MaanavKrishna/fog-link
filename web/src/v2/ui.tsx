@@ -10,7 +10,7 @@ const LABEL_KEY = { live: "lLive", forecast: "lForecast", history: "lHistory", e
 export function Tag({ label, className }: { label: Label; className?: string }) {
   const t = usePageT(v2Strings);
   return (
-    <span className={`tag tag-${label}${className ? ` ${className}` : ""}`}>
+    <span className={`tag tag-${label}${className ? ` ${className}` : ""}`} data-tip={t(`lab_${label}` as Parameters<typeof t>[0])}>
       <span className="tag-mark" aria-hidden="true" />
       {t(LABEL_KEY[label])}
     </span>

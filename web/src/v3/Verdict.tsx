@@ -11,6 +11,7 @@ import { handoverTitle } from "../v2/Answer";
 import { changeFigures, type Level } from "./model";
 import { DataLabel, LevelMark, RiskCount, useT } from "./parts";
 import { RangeBand } from "./RangeBand";
+import { StreamText } from "../fx/motion";
 import { spareAfterAllowance } from "../v2/journey";
 import { pageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
@@ -172,7 +173,7 @@ export function VerdictBlock({ v, kicker, hear, apiLang, part = "all" }: { v: Ve
         <h1 id="answer-title" className="vd-h v3-in" tabIndex={-1}>
           <LevelMark level={v.level} big />
           <span className="vd-text" lang={v.fromApi || v.top ? apiLang : undefined}>
-            {v.headline}
+            <StreamText text={v.headline} />
           </span>
         </h1>
         {hear && <div className="v3-hear">{hear}</div>}

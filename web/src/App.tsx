@@ -1,3 +1,5 @@
+import { Ground } from "./fx/Ground";
+import { usePointerFx } from "./fx/motion";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Health, Lang } from "./api/types";
 import { api } from "./api/client";
@@ -34,6 +36,7 @@ function hasSavedTrip(): boolean {
 
 /** The shell: language, theme, the top bar, a notice when the service does not answer, and the page for the route. */
 export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?: View }) {
+  usePointerFx();
   const [lang, setLangState] = useState<Lang>(initialLang);
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
@@ -73,6 +76,7 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
         {t("skip")}
       </a>
       <div className="app">
+        <Ground />
         <header className="topbar">
           <a className="wordmark" href="/">
             <LampMark />
