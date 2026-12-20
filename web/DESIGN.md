@@ -28,7 +28,7 @@ One light theme.
 
 | Name | Hex | Role |
 |---|---|---|
-| Fog | `#E8ECEF` | the page, with two or three very soft layers drifting slowly, lighter toward the top |
+| Fog | `#E8ECEF` | the page: sky glow near white at the top, a darker band of mist low on the first screen, wide translucent banks drifting behind the content, and fine grain (about 3.5%) so the light has texture |
 | Mist | `#F6F8F9` | raised, frosted planes (at about 78% with backdrop blur) |
 | Ink | `#12171C` | text and sharp things; the primary button |
 | Slate | `#46525C` | secondary text; meaningful outlines (tally squares, uncertain lines) |
@@ -82,13 +82,14 @@ no arrows on links. Hindi gets more line height for the matras.
 
 | Part | What it is |
 |---|---|
-| Lamp | the trip's level as a signal seen through fog: a soft halo of the level colour beside the verdict, a sharp lamp at its centre, and the level mark (● Low, ◆ Medium, ▲ High) with its word |
+| Lamp | the hero image: the trip's level as a signal seen through fog. Layers of light (a 500 px faint bloom, a mid glow, a bright core), a 20 px disc with an Ink edge and a short post fading down into the fog. Wide: above the conversation, the verdict beside it. Phone: 280 px, at the verdict's top right, bleeding off the edge. Start has a calm near-white lamp far off. Fog tonight lamps: clear a small crisp near-white dot with no halo, mist a pale halo, fog and worse a heavy sodium halo |
 | Level mark | shape plus word, never colour alone; the word in Ink; the sodium diamond carries a thin Ink edge |
 | Run tally | a count as marks: up to 20 runs one square each, counted ones filled Red or Sodium, the rest outlined in Slate; more than 20, a split bar with both numbers at its ends; never a percent |
 | Ten dots | "N mornings in 10"; zero is said ("fog is rare here at this hour"), never drawn |
 | Data label | a tiny mark and a lowercase word, no box: live a solid dot, forecast a ring, history three bars, estimate a feathered dot, timetable a square, sample a hatched square |
 | Journey line | a vertical line of stops; sharp Ink with a filled stop where a leg is low risk; dashed with a hollow stop where it is medium; a dotted trace with a glowing red lamp where it is high; serious risks hang off their stop |
-| Range band | a time range as a band solid around the likely time and feathered at its ends, earliest and latest printed sharp |
+| Range band | a range as a band solid around the likely value and feathered at its ends, the ends printed sharp: arrival times and a change's spare minutes under their answers (wide screens), every time in the leg sheet and on the receiver |
+| Into the fog | far things fade: later trips in the rail paler, the journey line running on past its last stop and fading out, the far steps of the route on Start |
 | Answers | a ruled list: question in Slate, answer in Ink; the leave time in Ink 640 |
 | What to do | the move as a heading with a sharp Ink rule, the check's first line in view |
 | Option block | a ruled block: title, its legs on a short journey line, why with its recorded runs drawn, the trade-off in Slate, "Seats and fares not checked"; one action, "Check this instead" |
@@ -99,13 +100,15 @@ no arrows on links. Hindi gets more line height for the matras.
 
 ## Layout
 
-- **Answer, wide (1100 px and up):** three zones. Left (about 38%): the trip rail, the verdict with its lamp, Hear it,
-  the answers, what to do and the better option, the two actions. Middle (about 34%): the journey line with risks
-  attached, what could not be attached, the links and sources. Right (about 28%, frosted, sticky): ask about this trip.
+- **Answer, wide (1100 px and up):** columns 46/30/24. The trip rail and the verdict span the first two, two or three
+  lines at about 60 px. Under it, left: the answers with their bands, what to do and the better option ("Check this
+  instead" swaps the option's legs into the plan and checks again), the two actions; middle: the journey line with
+  risks attached, the rest, links and sources. Right: the lamp, then "Ask about this trip" in a frosted sticky panel.
 - **Answer, phone:** rail, verdict, answers ("When do I leave?" above the action bar in both languages), what to do,
   the journey, the rest; the conversation opens as a sheet from the action bar.
-- **Start, wide:** the question very large over the fog on the left with the composer under it; on the right the
-  sample plans and tonight's thickest cities as lamps whose halo grows and softens with the fog.
+- **Start, wide:** the question very large over the fog on the left with a far calm lamp beside it, the composer, and
+  how a trip is checked drawn as a route running into the fog; on the right the sample plans and tonight's thickest
+  cities as lamps coloured by what the fog means.
 - **Other pages:** a big sharp title on fog, one wide column with a frosted side column for notes. Fog tonight shows
   each city as a lamp sized by its visibility; Station tonight is an Ink board on fog with late minutes as the heavy
   column.

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
+import { v3RightsStrings } from "../i18n/pages/v3-rights";
 import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
 import { FogLamps } from "./Tonight";
@@ -288,6 +289,7 @@ export function Start({
           <p>{t("failedSub")}</p>
         </section>
       )}
+      {!r && status.s !== "reading" && <RouteIntoFog />}
       </div>
       {!r && (
       <div className="fz-start-right">
@@ -583,3 +585,19 @@ const PencilIcon = () => (
     <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z" />
   </svg>
 );
+
+/** How a trip is checked, drawn as a route running away into the fog: the near step sharp, the far one faint. */
+function RouteIntoFog() {
+  const tr = usePageT(v3RightsStrings);
+  const steps = [tr("s1H"), tr("s2H"), tr("s3H"), tr("s4H")];
+  return (
+    <ol className="fz-route" aria-label={tr("hStepsH")}>
+      {steps.map((s, i) => (
+        <li key={i} style={{ ["--i" as string]: i }}>
+          <span className="fz-route-stop" aria-hidden="true" />
+          <span className="fz-route-word">{s}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}

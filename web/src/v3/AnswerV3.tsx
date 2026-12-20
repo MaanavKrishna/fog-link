@@ -17,7 +17,7 @@ import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, Risk
 import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
 import { ChatPanel } from "./Chat";
-import { OptionBlock, journeyOf, optionsOf } from "./Options";
+import { OptionBlock, optionsOf, swapJourney } from "./Options";
 import { usePageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
 import type { Journey } from "../v2/types";
@@ -111,7 +111,7 @@ export function AnswerV3({
               <h2 id="opt-h" className="v3-h">
                 {t4("optTitle")}
               </h2>
-              <OptionBlock o={opts.list[0]} apiLang={apiLang} lang={lang} onCheck={journeyOf(opts.list[0].variant) && onUseJourney ? () => onUseJourney(journeyOf(opts.list![0].variant)!) : undefined} />
+              <OptionBlock o={opts.list[0]} apiLang={apiLang} lang={lang} onCheck={onUseJourney && swapJourney(a.journey, opts.list[0]) ? () => onUseJourney(swapJourney(a.journey, opts.list![0])!) : undefined} />
               <button type="button" className="textbtn" onClick={openAsk}>
                 {t4("optMore")}
               </button>

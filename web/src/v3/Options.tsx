@@ -18,7 +18,42 @@ export type OptionCard = {
   tradeoff?: string;
   label?: Label;
   variant?: Journey | unknown;
+  forLegId?: string;
+  forHandover?: { fromLegId: string; toLegId: string };
 };
+
+/** The plan with the option swapped in: the leg it is for replaced by the option's own legs. Code only; the
+ *  server fills the timetable times when the plan is checked again. Null when the option is not a swap. */
+export function swapJourney(j: Journey, o: OptionCard): Journey | null {
+  const v = journeyOf(o.variant);
+  if (v) return v;
+  const ok = (o.legs ?? []).filter((l) => (l.mode === "train" || l.mode === "flight") && l.number && l.from && l.to && l.date);
+  if (ok.length === 0 || ok.length !== (o.legs ?? []).length) return null;
+  // The leg it replaces: the one it is for, or at a change the side whose route the option runs.
+  const first = ok[0];
+  const last = ok[ok.length - 1];
+  const sides = o.forHandover ? [o.forHandover.fromLegId, o.forHandover.toLegId] : [];
+  const target =
+    o.forLegId ??
+    sides.find((id) => {
+      const l = j.legs.find((x) => x.id === id) as { from?: string; to?: string } | undefined;
+      return l?.from === first.from && l?.to === last.to;
+    });
+  const i = target ? j.legs.findIndex((l) => l.id === target) : -1;
+  if (i < 0) return null;
+  const iso = (x?: string) => (x && /T\d\d:\d\d/.test(x) ? x : undefined);
+  const legs = ok.map((l, k) => ({
+    kind: l.mode as "train" | "flight",
+    id: `${target}-opt${k + 1}`,
+    number: l.number!,
+    from: l.from!,
+    to: l.to!,
+    date: l.date!,
+    ...(iso(l.depart) ? { scheduledDep: iso(l.depart) } : {}),
+    ...(iso(l.arrive) ? { scheduledArr: iso(l.arrive) } : {}),
+  }));
+  return { ...j, legs: [...j.legs.slice(0, i), ...legs, ...j.legs.slice(i + 1)] };
+}
 
 /** The options the assessment carries, read loosely (the field arrives in a later API release). */
 export function optionsOf(holder: unknown): { list: OptionCard[] | null; note: string | null } {

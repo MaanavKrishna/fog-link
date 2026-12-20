@@ -88,7 +88,7 @@ export function FogLamps({ list, max = 3 }: { list: AirportFog[]; max?: number }
         {rows.map((f) => {
           const look = lampLook(f.visibilityM!);
           return (
-            <li key={f.airport.iata} className="flamp">
+            <li key={f.airport.iata} className={`flamp flamp-${f.band}`}>
               <span className="flamp-lamp" aria-hidden="true" style={{ ["--halo" as string]: `${look.halo}px`, ["--blur" as string]: `${look.blur}px`, ["--core" as string]: `${look.core}px` }} />
               <span className="flamp-city">{place(f.airport.city, lang)}</span>
               <span className="flamp-vis time">{vis(f.visibilityM!, lang)}</span>
