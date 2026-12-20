@@ -32,7 +32,17 @@ from foglink.v2.model import (
     ParseResult,
     TrainLegInput,
 )
-from foglink.v2.parse import AirportLike, StationLike, _Places, scrub
+from foglink.v2.parse import (
+    _TIME_RE,
+    _WHAT_MAP,
+    AirportLike,
+    StationLike,
+    _find_times,
+    _only_purpose,
+    _Places,
+    _time_value,
+    scrub,
+)
 from foglink.v2.stations import OUR_ALIASES, current_code
 
 MODEL_INPUT_MAX_CHARS = 4000
@@ -50,12 +60,16 @@ FLIGHT_RE = re.compile(r"^([A-Z0-9]{2}) ?(\d{1,4})$")
 HHMM_RE = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 SYSTEM = (
-    "You read Indian travel text and return ONLY a JSON object, no prose. Shape: "
+    "You read Indian travel text and return ONLY a JSON object: no prose, no code fence. Shape: "
     '{"legs":[{"mode":"train"|"flight","number":"12230" or "6E 941","fromCode":"","fromName":"","toCode":"",'
     '"toName":"","date":"YYYY-MM-DD","depart":"HH:MM","arrive":"HH:MM","arriveDayOffset":0}],'
     '"mustBeAt":{"place":"","time":"HH:MM","date":"YYYY-MM-DD"}|null,"homeMinutes":null}. '
-    "One entry per numbered train or flight, in travel order. Never invent a number, code, date or time: leave a "
-    "field empty when the text does not give it. A section header or summary line without a number is not a leg. "
+    "One entry per numbered train or flight, in travel order. Never invent a number, code, date or time: use null "
+    "when the text does not give it. Dates are ISO YYYY-MM-DD; a date written without a year is the next one on or "
+    "after today. Times are 24-hour HH:MM or null; depart and arrive only when the text writes that time for that "
+    "train or flight. A time someone must BE somewhere (an exam, interview, meeting, check-in) is never depart or "
+    "arrive: put it in mustBeAt with the place or purpose as written. arriveDayOffset is 0, 1 or 2. "
+    "A section header or summary line without a number is not a leg. "
     "A time range before a number is depart-arrive; a date in brackets beside a time dates that time. Use the "
     "year implied by today's date when none is written. Text may mix Hindi and English (kal = tomorrow, "
     "subah = morning, baje = o'clock, se = from)."
@@ -117,16 +131,31 @@ def _json_object(raw: str) -> dict[str, Any] | None:
 
 
 def _hhmm(value: Any) -> time | None:
-    m = HHMM_RE.fullmatch(str(value or "").strip())
-    return time(int(m.group(1)), int(m.group(2))) if m else None
+    """HH:MM, or a common written form ("1pm", "8:50 am", "10 baje") read with the rule parser's time reader."""
+    raw = str(value or "").strip()
+    m = HHMM_RE.fullmatch(raw)
+    if m:
+        return time(int(m.group(1)), int(m.group(2)))
+    tm = _TIME_RE.fullmatch(raw)
+    got = _time_value(tm) if tm else None
+    return got[0] if got else None
 
 
 def _day(value: Any, today: date) -> date | None:
+    """A real date in the window. A model that put a year-less date in the past ("17 Jan" read as last January) gets
+    the next year when that lands in the window."""
     try:
         d = date.fromisoformat(str(value or "").strip())
     except ValueError:
         return None
-    return d if today + timedelta(days=DATE_WINDOW[0]) <= d <= today + timedelta(days=DATE_WINDOW[1]) else None
+    low, high = today + timedelta(days=DATE_WINDOW[0]), today + timedelta(days=DATE_WINDOW[1])
+    if d < low:
+        try:
+            bumped = d.replace(year=d.year + 1)
+        except ValueError:
+            return None
+        d = bumped
+    return d if low <= d <= high else None
 
 
 def _code(
@@ -137,9 +166,15 @@ def _code(
     stations: Mapping[str, StationLike],
     airports: Mapping[str, AirportLike],
     aliases: Mapping[str, str],
+    text: str | None = None,
 ) -> str | None:
-    """A station or airport code the model gave, or the one its place name resolves to; None when neither checks."""
+    """The place name resolved by the lookup, unless the text itself writes the code. A model's code is trusted only
+    when it appears in the text: it gave "MOR" (Mor) for "Moradabad", which the lookup reads as MB."""
     c = str(code or "").strip().upper()
+    if c and text is not None and not re.search(rf"(?<![A-Za-z]){re.escape(c)}(?![A-Za-z])", text, re.IGNORECASE):
+        by_name = _code("", name, mode, places, stations, airports, aliases) if name else None
+        if by_name is not None:
+            return by_name
     if mode == "train":
         c = current_code(c, aliases) if c else c
         if c in stations:
@@ -163,12 +198,25 @@ def _validate(
     stations: Mapping[str, StationLike],
     airports: Mapping[str, AirportLike],
     aliases: Mapping[str, str],
+    text: str | None = None,
 ) -> list[JourneyLeg] | None:
     """Every leg checked by code; one bad leg rejects the whole reading (the rule parser then answers)."""
     raw_legs = data.get("legs")
     if not isinstance(raw_legs, list) or not raw_legs or len(raw_legs) > 12:
         return None
     legs: list[JourneyLeg] = []
+    # Times must be written in the text: a model time that is not there (an invented 00:00) is dropped, and a
+    # must-be-there time (the exam at 10) never becomes a train's departure or arrival.
+    written = {h.value for h in _find_times(text)} if text is not None else None
+    must_raw = data.get("mustBeAt")
+    must_at = _hhmm(must_raw.get("time")) if isinstance(must_raw, dict) else None
+
+    def grounded(value: Any) -> time | None:
+        tv = _hhmm(value)
+        if tv is None or (written is not None and tv not in written) or (must_at is not None and tv == must_at):
+            return None
+        return tv
+
     for i, item in enumerate(raw_legs, start=1):
         if not isinstance(item, dict):
             return None
@@ -184,36 +232,45 @@ def _validate(
         if mode not in ("train", "flight"):
             return None
         day = _day(item.get("date"), today)
-        frm = _code(item.get("fromCode"), item.get("fromName"), mode, places, stations, airports, aliases)
-        to = _code(item.get("toCode"), item.get("toName"), mode, places, stations, airports, aliases)
+        frm = _code(item.get("fromCode"), item.get("fromName"), mode, places, stations, airports, aliases, text)
+        to = _code(item.get("toCode"), item.get("toName"), mode, places, stations, airports, aliases, text)
         if day is None or frm is None or to is None or frm == to:
             return None
-        dep_t, arr_t = _hhmm(item.get("depart")), _hhmm(item.get("arrive"))
-        if (item.get("depart") and dep_t is None) or (item.get("arrive") and arr_t is None):
-            return None
+        dep_t, arr_t = grounded(item.get("depart")), grounded(item.get("arrive"))
         offset = item.get("arriveDayOffset") or 0
-        if not isinstance(offset, int) or not 0 <= offset <= 3:
-            return None
+        if not isinstance(offset, int) or not 0 <= offset <= 2:
+            arr_t = None  # an impossible day offset: the arrival is left to the timetable
         dep = to_ist_iso(datetime.combine(day, dep_t, IST)) if dep_t else None
         arr = None
         if dep_t and arr_t:
             arr_dt = datetime.combine(day + timedelta(days=offset), arr_t, IST)
-            if arr_dt <= datetime.combine(day, dep_t, IST):
-                return None
-            arr = to_ist_iso(arr_dt)
+            if arr_dt <= datetime.combine(day, dep_t, IST) and offset == 0:
+                arr_dt += timedelta(days=1)  # overnight, as the rule parser reads it
+            arr = to_ist_iso(arr_dt) if arr_dt > datetime.combine(day, dep_t, IST) else None
         leg_id = f"l{i}"
         if mode == "train":
             legs.append(TrainLegInput(leg_id, number, frm, to, day.isoformat(), scheduledDep=dep, scheduledArr=arr))
         else:
             legs.append(FlightLegInput(leg_id, number, frm, to, day.isoformat(), scheduledDep=dep, scheduledArr=arr))
-    must = data.get("mustBeAt")
-    if isinstance(must, dict) and must.get("place") and must.get("time"):
-        at = _hhmm(must.get("time"))
-        on = _day(must.get("date"), today) or (date.fromisoformat(getattr(legs[-1], "date", today.isoformat())))
-        place = str(must["place"]).strip()[:80]
-        if at is not None and place:
-            legs.append(AppointmentLegInput(f"l{len(legs) + 1}", place, to_ist_iso(datetime.combine(on, at, IST))))
+    if isinstance(must_raw, dict) and must_at is not None and (written is None or must_at in written):
+        on = _day(must_raw.get("date"), today) or date.fromisoformat(getattr(legs[-1], "date", today.isoformat()))
+        place = str(must_raw.get("place") or "").strip()[:80]
+        if not place or _only_purpose(place):  # "exam" is what it is, not where: the last leg's destination
+            place = str(getattr(legs[-1], "to", "")) or place or "?"
+        what = next((w for rx, w in _WHAT_MAP if rx.search(text or "")), None)
+        appt = AppointmentLegInput(f"l{len(legs) + 1}", place, to_ist_iso(datetime.combine(on, must_at, IST)))
+        appt.what = what
+        legs.append(appt)
     return legs
+
+
+def build_prompt(cleaned: str, today: date) -> str:
+    """Today's date and weekday in India, so "kal" (tomorrow), "17th of jan" and weekdays resolve."""
+    tomorrow = today + timedelta(days=1)
+    return (
+        f"Today is {today.strftime('%A')} {today.isoformat()} in India (IST). Tomorrow (kal) is "
+        f"{tomorrow.strftime('%A')} {tomorrow.isoformat()}.\n\nText:\n{cleaned}"
+    )
 
 
 def read_with_model(
@@ -233,7 +290,7 @@ def read_with_model(
     cleaned, discarded = scrub(text[:MODEL_INPUT_MAX_CHARS])  # personal details out BEFORE the model sees anything
     if budget is not None and budget.remaining(client) < TOKENS_RESERVED_PER_CALL:
         return None
-    prompt = f"Today is {today.isoformat()} (India).\n\nText:\n{cleaned}"
+    prompt = build_prompt(cleaned, today)
     try:
         raw, tokens = reader.read(SYSTEM, prompt)
     except Exception:  # timeout, throttle, access, anything: rules answer
@@ -245,7 +302,7 @@ def read_with_model(
     if data is None:
         return None
     places = _Places(stations, airports)
-    legs = _validate(data, today, places, stations, airports, OUR_ALIASES if aliases is None else aliases)
+    legs = _validate(data, today, places, stations, airports, OUR_ALIASES if aliases is None else aliases, cleaned)
     if not legs:
         return None
     fields: list[ParseField] = []

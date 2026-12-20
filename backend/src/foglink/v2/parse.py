@@ -379,7 +379,7 @@ _NOT_CLOCK = r"(?!\s*(?:[AaPp]\.?\s?[Mm]\b|(?i:hrs?|hours|h)\b|baje|bje|बज�
 _ISO_DATE_RE = re.compile(r"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)")
 _NUM_DATE_RE = re.compile(r"(?<!\d)(?<!\d:)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)")
 _DAY_MON_RE = re.compile(
-    rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s\-/.]*({_MON})(?:[\s\-/,.']+(\d{{4}}|\d{{2}})(?![\d:.]){_NOT_CLOCK})?"
+    rf"(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?[\s\-/.]*(?:of\s+)?({_MON})(?:[\s\-/,.']+(\d{{4}}|\d{{2}})(?![\d:.]){_NOT_CLOCK})?"
 )
 _MON_DAY_RE = re.compile(rf"({_MON})[\s\-]+(\d{{1,2}})(?:st|nd|rd|th)?(?![\d:.])(?:,?\s+(\d{{4}})(?!\d){_NOT_CLOCK})?")
 _RELATIVE: dict[str, int] = {
@@ -491,6 +491,12 @@ _APPT_RES = (
         r"(?:\s+(?:kal|aaj|कल|आज|tomorrow|today))?"
         r"\s*(?:is\s+)?(?:at|by|on|from|starts(?:\s+at)?|closes(?:\s+at)?|:|-)?\s*"
         rf"(?P<time>{_TIME_NC})",
+        re.IGNORECASE,
+    ),
+    # "10 baje exam hai", "10 बजे परीक्षा है": the time first, then what it is for.
+    re.compile(
+        rf"(?P<time>{_TIME_NC})\s*(?:(?:ka|ki|ko|par|pe|का|की|को|पर)\s+)?(?P<what>{_WHAT_WORDS})"
+        r"(?:\s+(?:centre|center|hall|venue))?(?=\s|,|\.|।|$)",
         re.IGNORECASE,
     ),
     re.compile(

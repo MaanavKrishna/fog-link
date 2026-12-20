@@ -318,3 +318,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   (Amazon Nova Lite on Amazon Bedrock), free text is read by the model after personal details are removed, every field
   is validated by code, and the rule parser answers on any doubt. When both readings disagree, the one whose numbers
   check against the schedule wins and a note "Two readings differed for <number>; check this." is added.
+
+## v2.31 (20 Dec 2026)
+- Text-model reader: the prompt carries today's and tomorrow's date and weekday (IST); times the text does not write
+  (an invented 00:00) and a must-be-there time (an exam at 10) never become a leg's departure or arrival; a code the
+  model gives is trusted only when the text writes it (else the place name is resolved); a year-less date read as last
+  year moves to next year; a bad day offset drops only the arrival. Rule parser: "10 baje exam hai" is an appointment,
+  and "17th of jan" is a date.

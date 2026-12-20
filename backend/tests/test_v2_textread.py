@@ -184,3 +184,94 @@ def test_flight_number_shapes() -> None:
     ans = {"legs": [{"mode": "flight", "number": "6e-584", "fromCode": "ATQ", "toCode": "DEL", "date": "2027-01-17"}]}
     r = read(Fake(ans))
     assert r is not None and isinstance(r.legs[0], FlightLegInput) and r.legs[0].number == "6E 584"
+
+
+# ---------------------------------------------------------------- real model outputs (Nova Lite, 20 Dec 2026)
+
+A_TEXT = "kal subah 12230 se Moradabad se Lucknow jaana hai, 10 baje exam hai"
+B_TEXT = (
+    "hey so im flying indigo 6E 584 from amritsar to delhi on the 17th of jan morning 8:50, lands 10:05, then same "
+    "day 6E 6115 delhi to chennai at 1pm reaching 3:50pm"
+)
+# Raw answers seen from apac.amazon.nova-lite-v1:0 with the first prompt and the current one (code fences included).
+A_OLD = """```json
+{"legs": [{"mode": "train", "number": "12230", "fromCode": "MB", "fromName": "Moradabad", "toCode": "LKO",
+"toName": "Lucknow", "date": "2026-12-21", "depart": "12:00", "arrive": "10:00", "arriveDayOffset": -1}],
+"mustBeAt": {"place": "", "time": "10:00", "date": "2026-12-21"}, "homeMinutes": null}
+```"""
+A_NEW = """{"legs": [{"mode": "train", "number": "12230", "fromCode": "MOR", "fromName": "Moradabad", "toCode": "LKO",
+"toName": "Lucknow", "date": "2026-12-21", "depart": "10:00", "arrive": "null", "arriveDayOffset": 0}],
+"mustBeAt": {"place": "exam", "time": "10:00", "date": "2026-12-21"}, "homeMinutes": null}"""
+B_OLD = """```json
+{"legs": [{"mode": "flight", "number": "6E 584", "fromCode": "Amritsar", "fromName": "Amritsar", "toCode": "Delhi",
+"toName": "Delhi", "date": "2026-01-17", "depart": "08:50", "arrive": "10:05", "arriveDayOffset": 0},
+{"mode": "flight", "number": "6E 6115", "fromCode": "Delhi", "fromName": "Delhi", "toCode": "Chennai",
+"toName": "Chennai", "date": "2026-01-17", "depart": "13:00", "arrive": "15:50", "arriveDayOffset": 0}],
+"mustBeAt": null, "homeMinutes": null}
+```"""
+
+
+def _a(answer: str) -> Any:
+    return read_with_model(A_TEXT, TODAY, tp.STATIONS, tp.AIRPORTS, Fake(answer), None, None)
+
+
+def test_real_a_answers_give_the_train_and_the_exam_never_the_exam_as_departure() -> None:
+    for answer in (A_OLD, A_NEW):
+        r = _a(answer)
+        assert r is not None and r.readBy == "text-model"
+        train, exam = r.legs
+        assert isinstance(train, TrainLegInput)
+        assert (train.number, train.from_, train.to, train.date) == ("12230", "MB", "LKO", "2026-12-21")
+        assert train.scheduledDep is None and train.scheduledArr is None  # the timetable fills the times
+        assert isinstance(exam, AppointmentLegInput) and exam.what == "exam"
+        assert exam.by == "2026-12-21T10:00:00+05:30" and exam.place == "LKO"
+
+
+def test_real_b_answer_with_last_years_date_and_city_names() -> None:
+    r = read_with_model(B_TEXT, TODAY, itin.STATIONS, itin.AIRPORTS, Fake(B_OLD), None, None)
+    assert r is not None
+    got = [(leg.number, leg.from_, leg.to, leg.date, leg.scheduledDep, leg.scheduledArr) for leg in r.legs]  # type: ignore[union-attr]
+    assert got == [
+        ("6E 584", "ATQ", "DEL", "2027-01-17", "2027-01-17T08:50:00+05:30", "2027-01-17T10:05:00+05:30"),
+        ("6E 6115", "DEL", "MAA", "2027-01-17", "2027-01-17T13:00:00+05:30", "2027-01-17T15:50:00+05:30"),
+    ]
+
+
+def test_invented_times_are_dropped() -> None:
+    ans = {
+        "legs": [
+            {
+                "mode": "train",
+                "number": "12230",
+                "fromName": "Moradabad",
+                "toName": "Lucknow",
+                "date": "2026-12-21",
+                "depart": "00:00",
+                "arrive": "06:40",
+            }
+        ]
+    }
+    r = read_with_model("12230 Moradabad to Lucknow tomorrow", TODAY, tp.STATIONS, tp.AIRPORTS, Fake(ans), None, None)
+    assert r is not None and isinstance(r.legs[0], TrainLegInput)
+    assert r.legs[0].scheduledDep is None and r.legs[0].scheduledArr is None
+
+
+def test_prompt_carries_today_and_tomorrow_in_ist() -> None:
+    from foglink.v2.textread import build_prompt
+
+    p = build_prompt("kal subah 12230", TODAY)
+    assert "Today is Sunday 2026-12-20 in India (IST). Tomorrow (kal) is Monday 2026-12-21." in p
+
+
+def test_rules_read_a_and_b_correctly_without_the_model() -> None:
+    from foglink.v2.parse import parse_text
+
+    a = parse_text(A_TEXT, TODAY, tp.STATIONS, tp.AIRPORTS)
+    train, exam = a.legs
+    assert isinstance(train, TrainLegInput) and train.scheduledDep is None  # 10 baje is the exam, not the train
+    assert isinstance(exam, AppointmentLegInput) and exam.what == "exam" and exam.by.endswith("T10:00:00+05:30")
+    b = parse_text(B_TEXT, TODAY, itin.STATIONS, itin.AIRPORTS)
+    assert [(leg.date, leg.scheduledDep) for leg in b.legs] == [  # type: ignore[union-attr]
+        ("2027-01-17", "2027-01-17T08:50:00+05:30"),
+        ("2027-01-17", "2027-01-17T13:00:00+05:30"),
+    ]
