@@ -7,11 +7,20 @@ const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strok
 export function LampMark() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className="lampmark">
-      <circle cx="10" cy="21" r="8.5" fill="var(--sodium)" opacity="0.2" />
-      <circle cx="19.5" cy="13.5" r="5" fill="var(--sodium)" opacity="0.14" />
-      <circle cx="10" cy="21" r="3.2" fill="var(--sodium)" />
-      <circle cx="19.5" cy="13.5" r="2" fill="var(--sodium)" opacity="0.7" />
-      <circle cx="25" cy="9" r="1.2" fill="var(--sodium)" opacity="0.45" />
+      <defs>
+        <radialGradient id="lm-halo">
+          <stop offset="0" stopColor="#F0A21A" stopOpacity="0.75" />
+          <stop offset="0.45" stopColor="#F0A21A" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#F0A21A" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="lm-post" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#12171C" />
+          <stop offset="1" stopColor="#12171C" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <circle cx="16" cy="12" r="12" fill="url(#lm-halo)" />
+      <rect x="15.25" y="15" width="1.5" height="15" fill="url(#lm-post)" />
+      <circle cx="16" cy="12" r="3.6" fill="#F0A21A" stroke="#12171C" strokeWidth="1" />
     </svg>
   );
 }

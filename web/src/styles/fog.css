@@ -329,3 +329,164 @@ main { overflow-x: clip; }
 /* The sodium diamond carries a thin Ink edge, so the shape reads even where sodium is faint on fog. */
 .lm-medium .lm-shape, .ct-mark.lm-medium .lm-shape { outline: 1px solid var(--ink-c); outline-offset: -1px; }
 .fz-start, .fz-start-one { padding-top: var(--s-6); }
+
+/* ======================================================================================================
+   Depth: the fog as a place. Sky glow at the top, a darker band of mist low on the first screen, large
+   translucent banks drifting behind the content, fine grain so the gradients read as air, not CSS.
+   ====================================================================================================== */
+html { background: var(--fog); }
+body { background: transparent; position: relative; }
+body::before {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: max(140vh, 1100px);
+  background:
+    radial-gradient(70vw 34vh at 50% -6vh, rgba(255, 255, 255, 0.95), transparent 72%),
+    linear-gradient(to bottom, #f8fafb 0, #eff2f4 26vh, #e8ecef 52vh, #dde3e8 78vh, #d8dee3 90vh, #e2e7eb 112vh, #e8ecef 140vh);
+}
+body::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: max(160vh, 1300px);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(46vw 22vh at 18% 58vh, rgba(255, 255, 255, 0.55), transparent 70%),
+    radial-gradient(40vw 18vh at 78% 86vh, rgba(255, 255, 255, 0.5), transparent 70%),
+    radial-gradient(54vw 20vh at 46% 122vh, rgba(255, 255, 255, 0.45), transparent 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::after { animation: bank-drift 70s ease-in-out infinite alternate; }
+}
+@keyframes bank-drift { from { transform: translate3d(-4vw, 0, 0); } to { transform: translate3d(4vw, -1.5vh, 0); } }
+/* Grain: a fine noise over everything, under 4%, so the light has texture. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Things far off disappear into the fog: later trips are paler, the journey line runs on past its last stop and
+   fades out, a range's far ends dissolve. */
+.rail li:nth-child(2) .chip-trip:not(.on) { opacity: 0.72; }
+.rail li:nth-child(3) .chip-trip:not(.on) { opacity: 0.52; }
+.rail li:nth-child(n + 4) .chip-trip:not(.on) { opacity: 0.38; }
+.board-list { position: relative; padding-bottom: 72px; }
+.board-list > li:last-child::before { bottom: 0; }
+.board-list::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  width: 2px;
+  height: 72px;
+  background: linear-gradient(to bottom, var(--slate), rgba(70, 82, 92, 0));
+}
+
+/* Leftovers of the old look. */
+.cr-weak .cr-title { text-decoration: none; }
+.v3-hear .speak { background: var(--ink-c); border: 0; color: var(--mist); }
+.v3-hear .speak svg { background: none; color: var(--mist); padding: 0; width: 22px; height: 22px; }
+
+/* ======================================================================================================
+   The lamp: the hero image. Layers of light (a wide faint bloom, a mid glow, a tight bright core), a sharp
+   disc with an Ink edge, and a short signal post that fades down into the fog.
+   ====================================================================================================== */
+.fz-lamp-low, .vd-low { --lc: 30, 154, 85; }
+.fz-lamp-medium, .vd-medium { --lc: 240, 162, 26; }
+.fz-lamp-high, .vd-high { --lc: 212, 56, 42; }
+.fz-lamp { display: none; }
+.fl-bloom, .fl-glow, .fl-core, .fl-disc, .fl-post { position: absolute; pointer-events: none; }
+.fl-bloom, .fl-glow, .fl-core, .fl-disc { left: var(--cx); top: var(--cy); border-radius: 50%; transform: translate(-50%, -50%); }
+.fl-bloom { width: 500px; height: 500px; background: radial-gradient(circle, rgba(var(--lc), 0.22) 0, rgba(var(--lc), 0.1) 38%, rgba(var(--lc), 0) 70%); }
+.fl-glow { width: 260px; height: 260px; background: radial-gradient(circle, rgba(var(--lc), 0.5) 0, rgba(var(--lc), 0.18) 45%, rgba(var(--lc), 0) 72%); }
+.fl-core { width: 70px; height: 70px; background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0, rgba(var(--lc), 0.7) 40%, rgba(var(--lc), 0) 75%); }
+.fl-disc { width: 20px; height: 20px; background: rgb(var(--lc)); box-shadow: 0 0 0 1px var(--ink-c), 0 0 18px 6px rgba(var(--lc), 0.5); }
+.fl-post { left: calc(var(--cx) - 1.5px); top: calc(var(--cy) + 14px); width: 3px; height: 170px; background: linear-gradient(to bottom, var(--ink-c), rgba(18, 23, 28, 0)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fl-bloom, .fl-glow { animation: lamp-bloom 1100ms var(--ease-out) 450ms both; }
+}
+@keyframes lamp-bloom { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } to { opacity: 1; transform: translate(-50%, -50%); } }
+
+@media (min-width: 1100px) {
+  .fz-grid {
+    grid-template-columns: minmax(0, 46fr) minmax(0, 30fr) minmax(300px, 24fr);
+    grid-template-areas: "top top right" "left mid right";
+    row-gap: var(--s-6);
+    position: relative;
+    isolation: isolate;
+  }
+  .fz-top { grid-area: top; display: grid; gap: var(--s-4); }
+  .fz-left { grid-area: left; }
+  .fz-mid { grid-area: mid; }
+  .fz-right {
+    grid-area: right;
+    position: relative;
+    align-self: stretch;
+    padding: 0;
+    background: none;
+    border: 0;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    display: block;
+  }
+  .fz-lamp { display: block; position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1; --cx: 42%; --cy: 120px; }
+  .fz-chat {
+    position: sticky;
+    top: var(--s-5);
+    margin-top: 330px;
+    padding: var(--s-5);
+    background: rgba(246, 248, 249, 0.78);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--rail-c);
+    border-radius: var(--r-sheet);
+  }
+  /* The verdict reads across the left and middle, two or three lines, beside the lamp. */
+  .fz-top .vd .halo, .fz-top .vd::after, .fz-top .vd::before { display: none; }
+  .fz-top .vd-h { font-size: clamp(3rem, 1.4rem + 2.2vw, 4rem); line-height: 1.04; letter-spacing: -0.02em; }
+  .fz-top .vd-text { max-width: 30ch; }
+  .fz-top .vd .v3-kicker, .fz-top .vd-h { padding-right: 0; }
+  .fz-top .vd-row { gap: var(--s-5); }
+  .fz-answer .fz-top .rail { margin-bottom: var(--s-2); }
+}
+
+/* Phone and narrow: the lamp sits at the top right of the verdict, its halo bleeding off the edge. */
+@media (max-width: 1099px) {
+  .vd { --hs: 280px; }
+  .halo {
+    width: var(--hs);
+    right: calc(var(--hs) / -2 + 22px);
+    top: calc(var(--hs) / -2 + 30px);
+    opacity: 1;
+    filter: none;
+    background:
+      radial-gradient(circle, rgba(255, 255, 255, 0.9) 0, rgba(var(--lc), 0.6) 8%, rgba(var(--lc), 0.24) 24%, rgba(var(--lc), 0.1) 44%, rgba(var(--lc), 0) 70%) !important;
+  }
+  .vd::after { right: 13px; top: 21px; width: 18px; height: 18px; background: rgb(var(--lc)); box-shadow: 0 0 0 1px var(--ink-c); }
+  .vd::before { content: ""; position: absolute; z-index: -1; right: 20.5px; top: 42px; width: 3px; height: 110px; background: linear-gradient(to bottom, var(--ink-c), rgba(18, 23, 28, 0)); }
+  .vd .v3-kicker { padding-right: 56px; }
+  /* Bands live in the leg sheet on phones, so "When do I leave?" stays on the first screen. */
+  .vd-band { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .halo { animation-name: halo-bloom-full; }
+}
+@keyframes halo-bloom-full { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+
+/* Bands under their answers. */
+.vd-band { display: block; flex-basis: 100%; margin-top: var(--s-2); max-width: 30rem; }
+.vd-a dd { flex-wrap: wrap; }
+/* The ground stays put; only the banks drift, and they are wider than the screen so no edge shows. */
+body::before { animation: none !important; transform: none; }
+body::after { left: -8vw; right: -8vw; }
+@media (min-width: 1100px) { .fz-lamp { --cx: 34%; } }
+@media (max-width: 1099px) {
+  .vd-band { display: none; }
+  .vd::before { height: 44px; }
+}

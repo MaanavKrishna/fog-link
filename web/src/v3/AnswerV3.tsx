@@ -76,16 +76,24 @@ export function AnswerV3({
   // Hung off the journey line: risks that matter (not low, not marked foldable) and that the row itself does not say.
   const attached = risks.filter((r) => r.level !== "low" && !(r as typeof r & { fold?: boolean }).fold && r.kind !== "tight-change");
   const summary = later ? (later as TripSummary & { riskSummary?: string }).riskSummary : a.riskSummary;
+  const vLevel = tripVerdict(a, t, lang, later ? a.journey.legs.filter((l) => later.legIds.includes(l.id)) : legs, later).level;
 
   return (
     <main id="main" className="v3-answer fz-answer" tabIndex={-1}>
       <div className="fz-grid">
-        <div className="fz-left">
+        <div className="fz-top">
           {a.trips && a.trips.length > 1 && <PlanRail trips={a.trips} risksNow={risksOf(a)} shown={later ? later.index : nowTrip?.index ?? null} onPick={(tr) => setShown(tr.state === "now" ? null : tr.index)} t={t} lang={lang} />}
           {later ? (
-            <LaterVerdict a={a} trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
+            <LaterVerdict part="head" a={a} trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
           ) : (
-            <Verdict a={a} t={t} lang={lang} now={now} audioUrl={audioUrl} recorded={recorded} sample={sample} onEdit={onEdit} nowTrip={nowTrip} legs={legs} />
+            <Verdict part="head" a={a} t={t} lang={lang} now={now} audioUrl={audioUrl} recorded={recorded} sample={sample} onEdit={onEdit} nowTrip={nowTrip} legs={legs} />
+          )}
+        </div>
+        <div className="fz-left">
+          {later ? (
+            <LaterVerdict part="answers" a={a} trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
+          ) : (
+            <Verdict part="answers" a={a} t={t} lang={lang} now={now} audioUrl={audioUrl} recorded={recorded} sample={sample} onEdit={onEdit} nowTrip={nowTrip} legs={legs} />
           )}
           {onBackToPlan && (
             <button type="button" className="textbtn fz-back" onClick={onBackToPlan}>
@@ -187,7 +195,19 @@ export function AnswerV3({
         </div>
 
         <aside className="fz-right">
-          {!later && <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={onUseJourney} />}
+          {/* The trip's level as a signal lamp far off in the fog; the verdict reads beside it. Wide screens only. */}
+          <div className={`fz-lamp fz-lamp-${vLevel}`} aria-hidden="true">
+            <span className="fl-bloom" />
+            <span className="fl-glow" />
+            <span className="fl-core" />
+            <span className="fl-post" />
+            <span className="fl-disc" />
+          </div>
+          {!later && (
+            <div className="fz-chat">
+              <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={onUseJourney} />
+            </div>
+          )}
         </aside>
       </div>
 
@@ -271,7 +291,9 @@ function Verdict({
   onEdit,
   nowTrip,
   legs,
+  part = "all",
 }: {
+  part?: "all" | "head" | "answers";
   a: JourneyAssessment;
   t: T;
   lang: Lang;
@@ -284,6 +306,19 @@ function Verdict({
   legs: JourneyLeg[];
 }) {
   const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
+  if (part === "answers")
+    return (
+      <div className="v3-verdict-answers">
+        <VerdictBlock v={tripVerdict(a, t, lang, legs)} apiLang={a.journey.lang} kicker={null} part="answers" />
+        <p className="v3-range">
+          {a.temperature && Math.abs(now - Date.parse(a.temperature.observedAt)) <= TEMP_MAX_AGE && (
+            <span className="v3-temp">
+              {t("outside", { c: Math.round(a.temperature.celsius) })} {t("outsideAt", { place: place(AIRPORT_CITY[a.temperature.airportIata] ?? a.temperature.airportIata, lang) })} <DataLabel label={a.temperature.label} />
+            </span>
+          )}
+        </p>
+      </div>
+    );
   return (
     <div className="v3-verdict">
       {(recorded || sample) && (
@@ -297,6 +332,7 @@ function Verdict({
       <VerdictBlock
         v={tripVerdict(a, t, lang, legs)}
         apiLang={a.journey.lang}
+        part={part === "head" ? "head" : "all"}
         hear={<Speak url={audioUrl} lang={lang} />}
         kicker={
           nowTrip && a.trips
@@ -308,6 +344,7 @@ function Verdict({
               : ""
         }
       />
+      {part === "all" && (
       <p className="v3-range">
         {a.temperature && Math.abs(now - Date.parse(a.temperature.observedAt)) <= TEMP_MAX_AGE && (
           <span className="v3-temp">
@@ -315,6 +352,7 @@ function Verdict({
           </span>
         )}
       </p>
+      )}
     </div>
   );
 }
@@ -507,14 +545,16 @@ function LaterBoard({ a, trip, t, lang }: { a: JourneyAssessment; trip: TripSumm
   );
 }
 
-function LaterVerdict({ a, trip, total, t, lang, now, onWatchTrip, onBack }: { a: JourneyAssessment; trip: TripSummary; total: number; t: T; lang: Lang; now: number; onWatchTrip?: (t: TripSummary) => void; onBack: () => void }) {
+function LaterVerdict({ a, trip, total, t, lang, now, onWatchTrip, onBack, part = "all" }: { a: JourneyAssessment; trip: TripSummary; total: number; t: T; lang: Lang; now: number; onWatchTrip?: (t: TripSummary) => void; onBack: () => void; part?: "all" | "head" | "answers" }) {
   const open = !!trip.watchFrom && Date.parse(trip.watchFrom) <= now;
   const legs = a.journey.legs.filter((l) => trip.legIds.includes(l.id));
+  if (part === "answers") return <VerdictBlock v={tripVerdict(a, t, lang, legs, trip)} apiLang={a.journey.lang} kicker={null} part="answers" />;
   return (
     <>
       <VerdictBlock
         v={tripVerdict(a, t, lang, legs, trip)}
         apiLang={a.journey.lang}
+        part={part === "head" ? "head" : "all"}
         kicker={trip.start ? t("tripOf", { n: trip.index, total, day: dayText(trip.start, lang) }) : t("tripOf", { n: trip.index, total, day: "" })}
       />
       {trip.state === "later" && open && onWatchTrip && (

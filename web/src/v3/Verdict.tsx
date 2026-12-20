@@ -10,9 +10,13 @@ import { clockText, dayText, placeName } from "../v2/ui";
 import { handoverTitle } from "../v2/Answer";
 import { changeFigures, type Level } from "./model";
 import { DataLabel, LevelMark, RiskCount, useT } from "./parts";
+import { RangeBand } from "./RangeBand";
+import { spareAfterAllowance } from "../v2/journey";
+import { pageT } from "../i18n/page";
+import { v4Strings } from "../i18n/pages/v4";
 
 type T = ReturnType<typeof useT>;
-export type Answer = { key: string; q: string; a: ReactNode; lead?: boolean; level?: Level; label?: Label; seeAbove?: boolean };
+export type Answer = { key: string; q: string; a: ReactNode; lead?: boolean; level?: Level; label?: Label; seeAbove?: boolean; band?: ReactNode };
 export type Verdict = { level: Level; headline: string; headlineLang?: Lang; top: Risk | null; answers: Answer[]; fromApi: boolean };
 
 type ApiVerdict = { level?: string; headline?: string; answers?: { key?: string; kind?: string; question?: string; q?: string; answer?: string; a?: string; level?: Level; label?: Label }[] };
@@ -44,7 +48,7 @@ export function tripVerdict(a: JourneyAssessment, t: T, lang: Lang, legs: Journe
         return { key: x.key ?? x.kind ?? String(i), q: x.question ?? x.q ?? "", a: text, lead: (x.key ?? x.kind) === "leave", level: x.level, label: x.label, seeAbove };
       })
       .filter((x) => x.q && x.a);
-    return { level: api.level as Level, headline: api.headline!, headlineLang: a.journey.lang, top, answers, fromApi: true };
+    return { level: api.level as Level, headline: api.headline!, headlineLang: a.journey.lang, top, answers: later ? answers : withBands(answers, a, legs, lang), fromApi: true };
   }
   const serious = risks.filter((r) => r.level !== "low");
   const level = (topLevel(risks) ?? "low") as Level;
@@ -53,7 +57,7 @@ export function tripVerdict(a: JourneyAssessment, t: T, lang: Lang, legs: Journe
     : serious.length === 1
       ? t(top.level === "high" ? "vd_oneHigh" : "vd_oneMedium", { text: splitCaveat(top).main })
       : t("vd_many", { n: serious.length, text: splitCaveat(top).main });
-  return { level, headline, top, answers: later ? laterAnswers(a, later, t, lang) : answersFor(a, legs, t, lang), fromApi: false };
+  return { level, headline, top, answers: later ? laterAnswers(a, later, t, lang) : withBands(answersFor(a, legs, t, lang), a, legs, lang), fromApi: false };
 }
 
 const travel = (legs: JourneyLeg[]) => legs.filter((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
@@ -155,8 +159,8 @@ function laterAnswers(a: JourneyAssessment, trip: TripSummary, t: T, lang: Lang)
 }
 
 /** The hero: level mark and the sentence as the largest text, Hear it beside it, the count under it, then the answers. */
-export function VerdictBlock({ v, kicker, hear, apiLang }: { v: Verdict; kicker: ReactNode; hear?: ReactNode; apiLang: Lang }) {
-  const t = useT();
+export function VerdictBlock({ v, kicker, hear, apiLang, part = "all" }: { v: Verdict; kicker: ReactNode; hear?: ReactNode; apiLang: Lang; part?: "all" | "head" | "answers" }) {
+  if (part === "answers") return v.answers.length > 0 ? <VerdictAnswers v={v} apiLang={apiLang} /> : null;
   return (
     <section className={`vd vd-${v.level}`} aria-labelledby="answer-title">
       {/* The trip's level as a signal lamp seen through fog: a soft halo with a sharp lamp at its centre. */}
@@ -178,20 +182,64 @@ export function VerdictBlock({ v, kicker, hear, apiLang }: { v: Verdict; kicker:
           <RiskCount r={v.top} />
         </div>
       )}
-      {v.answers.length > 0 && (
-        <dl className="vd-answers" aria-label={t("vd_answers")}>
-          {v.answers.map((x) => (
-            <div key={x.key} className={`vd-a${x.lead ? " vd-lead" : ""}`}>
-              <dt>{x.q}</dt>
-              <dd>
-                {x.level && <LevelMark level={x.level} />}
-                {x.seeAbove ? <span>{t("vd_seeAbove")}</span> : <span lang={v.fromApi ? apiLang : undefined}>{x.a}</span>}
-                {x.label && !x.seeAbove && <DataLabel label={x.label} />}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {part === "all" && v.answers.length > 0 && <VerdictAnswers v={v} apiLang={apiLang} />}
     </section>
+  );
+}
+
+/** The ruled answers: question in Slate, answer in Ink, with a range drawn where the answer is a range. */
+function VerdictAnswers({ v, apiLang }: { v: Verdict; apiLang: Lang }) {
+  const t = useT();
+  return (
+    <dl className="vd-answers" aria-label={t("vd_answers")}>
+      {v.answers.map((x) => (
+        <div key={x.key} className={`vd-a${x.lead ? " vd-lead" : ""}`}>
+          <dt>{x.q}</dt>
+          <dd>
+            {x.level && <LevelMark level={x.level} />}
+            {x.seeAbove ? <span>{t("vd_seeAbove")}</span> : <span lang={v.fromApi ? apiLang : undefined}>{x.a}</span>}
+            {x.label && !x.seeAbove && <DataLabel label={x.label} />}
+            {x.band && <span className="vd-band">{x.band}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The arrival range and the tightest change's spare time drawn as feathered bands under their answers. */
+function withBands(answers: Answer[], a: JourneyAssessment, legs: JourneyLeg[], lang: Lang): Answer[] {
+  const tl = travel(legs);
+  const last = tl[tl.length - 1];
+  const arr = last && a.legs.find((e) => e.legId === last.id)?.arrive;
+  const hs = a.handovers.filter((h) => legs.find((l) => l.id === h.toLegId)?.kind !== "appointment");
+  const bad = hs.find((h) => h.verdict === "miss") ?? hs.find((h) => h.verdict === "tight") ?? hs[0];
+  const spare = bad ? spareAfterAllowance(bad) : null;
+  return answers.map((x) => {
+    if (/arriv/.test(x.key) && arr) return { ...x, band: <RangeBand r={arr} lang={lang} /> };
+    if (/chang/.test(x.key) && spare) return { ...x, band: <SpareBand s={spare} lang={lang} /> };
+    return x;
+  });
+}
+
+/** Spare minutes at a change as a band: solid at the likely spare time, feathering to the least and most. */
+function SpareBand({ s, lang }: { s: { min: number; likely: number; max: number }; lang: Lang }) {
+  const t4 = pageT(v4Strings, lang);
+  const word = (n: number) => (n < 0 ? t4("bandShort", { n: -n }) : t4("bandMin", { n }));
+  if (!(s.max > s.min)) return <span className="rb rb-point"><span className="rb-one time">{word(s.likely)}</span></span>;
+  const pos = Math.max(0, Math.min(100, ((s.likely - s.min) / (s.max - s.min)) * 100));
+  const inside = s.likely > s.min && s.likely < s.max;
+  return (
+    <span className="rb" role="img" aria-label={t4("bandSpare", { a: s.min, b: s.max, k: s.likely })}>
+      <span className={`rb-row${inside ? "" : " rb-row-edge"}`} aria-hidden="true">
+        <span className="rb-end time">{word(s.min)}</span>
+        <span className="rb-track" style={{ "--p": pos } as React.CSSProperties}>
+          <span className="rb-band" />
+          <span className="rb-mark" />
+          {inside && <span className="rb-likely time">{word(s.likely)}</span>}
+        </span>
+        <span className="rb-end time">{word(s.max)}</span>
+      </span>
+    </span>
   );
 }

@@ -23,6 +23,9 @@ const en = {
   optBelowOne: "1 better option below",
   optRuns: "{n} of its last {of} recorded runs",
   optLate: "about {min} min late on average",
+  bandMin: "{n} min",
+  bandSpare: "Spare time: between {a} and {b} minutes, most likely {k}",
+  bandShort: "short by {n} min",
 };
 
 const hi: { [K in keyof typeof en]: string } = {
@@ -49,6 +52,9 @@ const hi: { [K in keyof typeof en]: string } = {
   optBelowOne: "नीचे 1 बेहतर विकल्प",
   optRuns: "पिछली {of} दर्ज यात्राओं में से {n}",
   optLate: "औसतन लगभग {min} मिनट लेट",
+  bandMin: "{n} मिनट",
+  bandSpare: "बचा समय: {a} से {b} मिनट के बीच, सबसे संभावित {k}",
+  bandShort: "{n} मिनट कम",
 };
 
 export const v4Strings = { en, hi };
