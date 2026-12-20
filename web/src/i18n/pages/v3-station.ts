@@ -21,8 +21,6 @@ const en = {
   moreOnTime: "{n} more trains on time or with no report",
   oneMoreOnTime: "1 more train on time or with no report",
   boardName: "Late trains at {station}",
-  late15: "15 min or more late",
-  late60: "an hour or more late",
 };
 
 const hi: { [K in keyof typeof en]: string } = {
@@ -47,8 +45,6 @@ const hi: { [K in keyof typeof en]: string } = {
   moreOnTime: "{n} और ट्रेनें समय पर या जिनकी खबर नहीं",
   oneMoreOnTime: "1 और ट्रेन समय पर या जिसकी खबर नहीं",
   boardName: "{station} पर लेट ट्रेनें",
-  late15: "15 मिनट या ज़्यादा लेट",
-  late60: "एक घंटा या ज़्यादा लेट",
 };
 
 export const v3StationStrings = { en, hi };

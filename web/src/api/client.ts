@@ -98,15 +98,6 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 /** Per-endpoint origin of the latest response, for the "what is not known" line. */
 export const endpointOrigins: Record<string, Origin> = {};
-export function onOriginsChange(l: Listener) {
-  listeners.add(l);
-  return () => listeners.delete(l);
-}
-/** Forget earlier fallbacks, e.g. once the live service answers again. */
-export function resetOrigins() {
-  for (const k of Object.keys(endpointOrigins)) delete endpointOrigins[k];
-  listeners.forEach((l) => l());
-}
 function note(endpoint: string, origin: Origin) {
   if (endpointOrigins[endpoint] === origin) return;
   endpointOrigins[endpoint] = origin;

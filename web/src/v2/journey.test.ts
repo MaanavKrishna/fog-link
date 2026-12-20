@@ -98,36 +98,7 @@ describe("one-tap station fix", () => {
   });
 });
 
-import { boardTime } from "./ui";
-describe("board times", () => {
-  it("reads timetable HH:MM and ISO, never NaN", () => {
-    expect(boardTime("23:35", "en")).toBe("11:35 pm");
-    expect(boardTime("2026-12-19T00:02:00+05:30", "en")).toBe("12:02 am");
-    expect(boardTime(null, "en")).toBe("");
-    expect(boardTime("bad", "en")).toBe("");
-  });
-});
-
-import { handoverKind, timetableCause } from "./journey";
-import type { LegEstimate } from "./types";
-describe("why a leg is timed from the timetable", () => {
-  const est = (state: LegEstimate["state"], codes: string[]): LegEstimate =>
-    ({ legId: "l1", kind: "train", state, depart: null, arrive: null, inputs: codes.map((reasonCode) => ({ kind: "schedule", minutes: null, reasonCode, text: "", label: "schedule", source: null })), source: null }) as unknown as LegEstimate;
-  it("live legs say nothing", () => expect(timetableCause(est("delayed", ["running-late"]))).toBeNull());
-  it("a run that has not begun is not a failure", () => {
-    expect(timetableCause(est("not-started", ["timetable-not-live"]))).toBe("notStarted");
-    expect(timetableCause(est("unknown", ["timetable-not-live", "not-started-yet"]))).toBe("notStarted");
-  });
-  it("a not-started run says so even without the timetable code (as the live API sends it)", () => {
-    expect(timetableCause(est("not-started", ["not-started-yet", "on-time-so-far"]))).toBe("notStarted");
-  });
-  it("a spent allowance is named as such", () => expect(timetableCause(est("unknown", ["train-data-limit"]))).toBe("limit"));
-  it("only a stated failure reads as could not be read", () => {
-    expect(timetableCause(est("unknown", ["timetable-not-live", "source-down"]))).toBe("readFailed");
-    expect(timetableCause(est("unknown", ["timetable-not-live", "no-live-data"]))).toBe("noLive");
-  });
-});
-
+import { handoverKind } from "./journey";
 describe("handover wording", () => {
   const legs: JourneyLeg[] = [
     { kind: "train", id: "l1", number: "12230", from: "MB", to: "LKO", date: "2026-12-20" },

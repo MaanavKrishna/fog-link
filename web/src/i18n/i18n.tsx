@@ -21,16 +21,6 @@ export function useI18n() {
   return useContext(I18nContext);
 }
 
-/** Day label for a timeline day change, in the active language, IST. */
-export function dayLabel(t: number, lang: Lang): string {
-  return new Intl.DateTimeFormat(lang === "hi" ? "hi-IN" : "en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(t));
-}
-
 export function dateLabel(iso: string, lang: Lang): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00+05:30`) : new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;

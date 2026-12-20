@@ -9,8 +9,9 @@ Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app
 
 ## Principles
 
-1. **One answer, one action, one picture per screen.** The answer is a sentence a parent could read over your
-   shoulder. Detail (arithmetic, fog history, rules, sources) is one tap away in a sheet.
+1. **One verdict, one action, one picture per screen.** The answer leads with the trip verdict, a sentence a parent
+   could read over your shoulder, with its count drawn under it. Detail (each leg's record, fog along the route,
+   rules, sources) is one tap away in a sheet.
 2. **Organised by the journey, not by features.** The journey line runs top to bottom in the order you travel.
 3. **Thumb first.** On phones the primary action is fixed at the bottom; nothing important sits in the top corners.
 4. **Trust shown quietly.** "Forecast, checked 00:30" next to the answer, tap for the source. Sample or saved data is
@@ -133,22 +134,29 @@ step is used for source labels, credits and tool labels.
 
 ## Layout
 
-- **Wide screens:** the scene fills the window (fixed), shifted right; a gradient scrim makes the left 40 % the page
-  colour, where the words sit, in one column. The caption sits bottom right on the scene. Start: the question, the
-  composer, tonight's fog. Answer: the leave time, the best move, the door-to-door line, fog along the route.
-- **Phones:** the scene is the top half of the screen and fades into the page; the caption sits top right on it.
-  Content follows in one column. The action bar is fixed at the bottom.
+- **Phones:** one column. The scene sits at the top and fades into the page (shorter on the answer when the plan rail
+  is shown). On the answer and the confirm screen the action bar is fixed at the bottom and the page pads for it.
+- **Wide screens (1100 px and up):** the answer has the plan rail on top, a 420 px verdict column on the left with
+  the scene in the flow at its foot (never behind words), and a panel on the right for what could go wrong and the
+  board; sheets open as a 480 px panel from the right. Other pages keep one reading column with the scene beside or
+  above it.
 
 ## Pages
 
-Every page uses the same shell (`.page`, `.page-title`, `.page-lead`) and the same states (`src/components/State.tsx`:
-a line of words and a thin sodium sweep for loading, plain words and a way on for empty, the problem and a retry for
-errors). Fog tonight lists every city in the fog belt, thickest first, each with its latest report and worst
-forecast hour. What you can do puts waiting and another train before refunds, with each rule's source. When the live
-service does not answer, one Board-yellow notice says so on every screen, and every saved or sample figure carries
-its own label.
+| Address | Page | Built from |
+|---|---|---|
+| `/` | Start ("Will your trip go to plan?"), confirm ("3 trips, 6 legs. Is this right?"), the answer, cannot say | composer, board rows, verdict, announcement, risk rows, leg sheet |
+| `/t/<code>` | Receiver: when the person meeting you should leave | verdict (leave time as hero), stepper, level mark for the trip's top risk |
+| `/station/` | Station tonight: late trains at one station as a departure board | board columns: due, train, late by, platform |
+| `/fog/` | Fog tonight: every city thickest first | large visibility figure, five-step fog scale, data labels |
+| `/record/` | Track record: what we said against what happened | three bands each led by one number; misses listed |
+| `/rights/` | If it goes wrong: rules by situation, the saved trip's first | folded rows with the rule quote and its source |
+| `/how/` | How it works: reads, looks up, decides, tells; the AWS services; what it cannot do | a four-step line, a two-column list |
 
-## Version 3: the plan as a departure board
+Every page has its own loading outline with a line of words, one sentence and one action when empty or failed, and
+a data label on every figure. When the live service does not answer, one Board-yellow notice says so.
+
+## The answer: the plan as a departure board
 
 The product is a check of the whole trip, not one leave time: will each leg run, how late, will each change hold,
 when you arrive, when to leave, and what to do if it goes wrong. The hero of the answer is the trip verdict (its level
@@ -183,25 +191,20 @@ Shared components (`src/v3/parts.tsx`, levels and facts worked out in `src/v3/mo
 | Action bar | phone only, fixed; the page pads for it so it never covers content; on wide screens the actions sit in the verdict column |
 | Plan rail | one chip per trip with its level; the chosen trip is filled; a later trip shows its board and recorded risks, and when checking opens |
 
-Motion: one moment. The time settles in (opacity and 8 px rise, 240 ms), then the board rows follow 40 ms apart, once.
+Motion: one moment. The verdict settles in (opacity and 8 px rise, 240 ms), then the board rows follow 40 ms apart,
+once.
 Sheets slide. Reduced motion: none of it.
 
-## The whole-trip screens
+## Data labels
 
-The first moment is 10 pm at home on a fog night with a journey tomorrow. Start asks one question ("When should you
-leave home?") over tonight's scene, with one composer that takes a paste, a ticket photo or PDF, or a held voice
-note, and tonight's fog across the cities below it, thickest first. The answer screen puts the leave-home time in
-very large condensed numerals in a pale sodium (`--leave-ink`, night) over the station scene, then the range, the
-temperature and the spoken answer; then the one best move; then the door-to-door line, weakest link first, and fog
-along the route stop by stop. On wide screens the scene fills the window and all of this sits in the left column.
-
-Every number carries a small source label (`.tag`): live is a filled dot, forecast a ring, history three bars,
+Every number carries a small source label (`.tag`, one outline style, lower case, never filled): live is a filled dot, forecast a ring, history three bars,
 estimate a diamond, timetable a square, and sample a hatched mark inside a dashed outline, so sample data never
 looks like the rest. The sample trip also carries a dashed banner.
 
 ## Voice
 
-A calm person who knows the railways. "Not yet. Leave at 3:40." "Leave now, by 12:25 at the latest." "We cannot give
+A calm person who knows the railways. "One serious risk on this trip: 11905 was cancelled on 3 of its last 14
+recorded runs." "Not yet. Leave at 3:40." "Leave now, by 12:25 at the latest." "We cannot give
 a leave time for this trip." No jargon on first view (no METAR, RVR, exposure score). Every on-screen sentence is
 worded in the app from the API's codes (move kinds, reason codes, labels), or is the API's own sentence in the asked
 language; neither decides anything. Hindi is written as people speak it ("अभी नहीं। रात 3:40 पर निकलिए।").
@@ -210,4 +213,5 @@ language; neither decides anything. Hindi is written as people speak it ("अभ
 
 The rejected look in any form: navy panels, cards in cards, pills, a traffic light, chart dashboards, small grey
 text. Also: cream with serif and terracotta, near-black with one acid accent, identical rounded cards with soft
-shadows, gradient washes as decoration, all-caps labels, monospace labels, arrows on buttons, emoji as icons.
+shadows, gradient washes as decoration, all-caps labels, monospace labels, arrows on buttons, emoji as icons. The one
+exception to all-caps is the station board's column heads, as on a real departure board.

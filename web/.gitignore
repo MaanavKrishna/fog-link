@@ -5,3 +5,4 @@ next-env.d.ts
 AGENTS.md
 dist/
 out/
+.shots/

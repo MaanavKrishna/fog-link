@@ -24,8 +24,6 @@ const en = {
   b1After: "{n} min after our latest time",
   b1Before: "{n} min before our earliest time",
   b1NoArrival: "no arrival was recorded",
-  oLate: "{n} min late",
-  oEarly: "{n} min early",
   oMiss: "missed",
   oPending: "waiting",
 
@@ -85,8 +83,6 @@ const hi: { [K in keyof typeof en]: string } = {
   b1After: "हमारे सबसे देर वाले समय से {n} मिनट बाद",
   b1Before: "हमारे सबसे पहले वाले समय से {n} मिनट पहले",
   b1NoArrival: "पहुँचने का समय दर्ज नहीं हुआ",
-  oLate: "{n} मिनट देर",
-  oEarly: "{n} मिनट पहले",
   oMiss: "चूका",
   oPending: "इंतज़ार",
 

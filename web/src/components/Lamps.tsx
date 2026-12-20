@@ -354,4 +354,3 @@ function skyline(): string {
   return `${d} L${W} ${HORIZON + 1} Z`;
 }
 
-export const LAMP_COUNT = LAMP_DISTANCES_M.length;

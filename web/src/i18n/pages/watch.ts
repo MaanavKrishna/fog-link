@@ -74,4 +74,3 @@ const hi: { [K in keyof typeof en]: string } = {
 export { en, hi };
 export const watchStrings = { en, hi };
 export default watchStrings;
-export type WatchKey = keyof typeof en;

@@ -78,7 +78,6 @@
   --focus: #17203b;
   --backdrop: rgba(23, 32, 59, 0.32);
   --shadow-sheet: 0 -10px 50px rgba(23, 32, 59, 0.2);
-  --bar-bg: rgba(232, 236, 239, 0.86);
   --field: rgba(255, 255, 255, 0.72);
   --scrim-shadow: rgba(232, 236, 239, 0.9);
 
@@ -95,7 +94,6 @@
   --sc-pillar: #4f5873;
   --sc-platform: #aeb6c1;
   --sc-stripe: #e2bb16;
-  --sc-face: #7a8396;
   --sc-roof: #59627c;
   --sc-fascia: #6c7590;
   --sc-bed: #7f8899;
@@ -132,7 +130,6 @@
   --focus: #ffd21f;
   --backdrop: rgba(4, 7, 20, 0.6);
   --shadow-sheet: 0 -10px 60px rgba(0, 0, 0, 0.55);
-  --bar-bg: rgba(10, 14, 34, 0.82);
   --field: rgba(255, 255, 255, 0.06);
   --scrim-shadow: rgba(4, 6, 20, 0.85);
 
@@ -148,7 +145,6 @@
   --sc-pillar: #0c112e;
   --sc-platform: #141936;
   --sc-stripe: #b8941a;
-  --sc-face: #080b20;
   --sc-roof: #05081a;
   --sc-fascia: #0f1435;
   --sc-bed: #090c20;

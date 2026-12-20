@@ -58,17 +58,14 @@
 /* ---------- verdict ---------- */
 .v3-verdict { display: grid; gap: var(--s-2); }
 .v3-kicker { font-size: var(--t-15); font-weight: 650; font-variant-numeric: tabular-nums; }
-.v3-time-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--s-3); }
 .v3-time { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.2em; color: var(--leave-ink); line-height: 0.9; }
 .v3-day { flex-basis: 100%; font-size: var(--t-17); font-weight: 650; color: var(--leave-ink); margin-bottom: var(--s-1); }
 .v3-word { font-size: var(--t-24); font-weight: 650; font-stretch: var(--w-semi); }
 html[lang="en"] .v3-word { flex-basis: 100%; }
 .v3-big { font-size: clamp(4.4rem, 2.6rem + 9vw, 7.2rem); font-weight: 720; letter-spacing: -0.035em; text-shadow: 0 0 40px color-mix(in srgb, var(--sodium) 30%, transparent); }
 [data-theme="light"] .v3-big { text-shadow: none; }
-.v3-big-text { font-size: var(--t-answer); letter-spacing: -0.01em; }
 .v3-part { font-size: var(--t-24); font-weight: 640; letter-spacing: 0; margin-left: 0.15em; }
 .v3-part-pre { margin: 0 0.2em 0 0; }
-.v3-later-h { font-size: var(--t-24); font-weight: 650; line-height: 1.25; }
 .v3-back { justify-self: start; }
 .v3-range { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); font-size: var(--t-15); font-weight: 560; }
 .v3-temp { display: inline-flex; align-items: center; gap: var(--s-1); color: var(--ink-2); }

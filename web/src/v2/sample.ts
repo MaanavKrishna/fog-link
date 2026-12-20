@@ -9,7 +9,6 @@ import type {
   SourceRef,
   StationBoard,
   TimeRange,
-  TrackRecord,
 } from "./types";
 
 const DAY = 24 * 3600_000;
@@ -217,6 +216,3 @@ export function sampleBoard(now: number): StationBoard {
   };
 }
 
-export function sampleRecord(now: number): TrackRecord {
-  return { since: new Date(now).toISOString(), total: 0, settled: 0, within: 0, misses: 0, medianErrorMinutes: null, recent: [], recentMisses: [], note: "" };
-}

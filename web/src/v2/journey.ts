@@ -1,4 +1,4 @@
-import type { Handover, JourneyAssessment, JourneyLeg, LegEstimate, Move } from "./types";
+import type { Handover, JourneyAssessment, JourneyLeg, Move } from "./types";
 
 /**
  * The "be there by" time is on the day the travelling ends: the first such time after the last train or flight
@@ -16,7 +16,6 @@ export function appointmentTime(legs: JourneyLeg[], hhmm: string): string {
   }
   return at;
 }
-
 
 export type Headline =
   | { state: "unknown" }
@@ -45,20 +44,6 @@ export function headlineAndMove(a: JourneyAssessment): { headline: Headline; mov
 /** A range whose ends are the same time is one time, never "from 12:25 to 12:25". */
 export function isPoint(r: { earliest: string; latest: string }): boolean {
   return Date.parse(r.earliest) === Date.parse(r.latest);
-}
-
-
-/**
- * Why a leg is timed from the timetable, from the API's own codes only: a run that has not begun, a real failure to
- * read live data, or (when the API does not say which) simply no live position yet. Null when the leg is live.
- */
-export function timetableCause(est: LegEstimate | undefined): "notStarted" | "limit" | "readFailed" | "noLive" | null {
-  if (!est) return null;
-  const has = (c: string) => est.inputs.some((i) => i.reasonCode === c);
-  if (est.state === "not-started" || has("not-started-yet")) return "notStarted";
-  if (has("train-data-limit")) return "limit";
-  if (has("source-down")) return "readFailed";
-  return has("timetable-not-live") ? "noLive" : null;
 }
 
 /** A handover into a fixed time is "reach X by T"; between trains and flights it is a change. */

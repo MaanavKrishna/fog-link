@@ -44,6 +44,3 @@ export type {
   FogTrackSummary,
 } from "@contracts/types";
 
-import type { AirportFog } from "@contracts/types";
-/** Tonight's fog across the cities: the v1 fog answer, one row per airport. */
-export type CityTonight = AirportFog;

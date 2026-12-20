@@ -7,11 +7,6 @@ export type { Risk, LegHistory };
 export type RiskLevel = Risk["level"];
 const LEVELS: RiskLevel[] = ["high", "medium", "low"];
 
-/** What a count counts: fog odds are mornings in 10, everything else is recorded runs. */
-export function countUnit(r: Risk): "mornings" | "runs" {
-  return r.kind === "fog" || r.kind === "flight-fog" ? "mornings" : "runs";
-}
-
 /** Ranked as the API sent them (most serious first); a risk with an unknown level is dropped. */
 export function risksOf(holder: JourneyAssessment | TripSummary | null | undefined): Risk[] {
   const list = holder?.risks;
@@ -38,23 +33,10 @@ export function legHistory(est: LegEstimate | undefined): LegHistory | null {
   return h && (h.departure || h.arrival || h.reliability || h.notes?.length) ? h : null;
 }
 
-/** Ten dots for "N in 10"; other counts are already said in the API's sentence. Never a percent. */
-export function dotsFor(r: Risk): number | null {
-  const c = r.count;
-  if (!c || c.of !== 10 || c.n < 0 || c.n > 10) return null;
-  return Math.round(c.n);
-}
-
 /** Later trains for a leg likely to fail (a missed change or a high cancellation risk), up to three. */
 export function laterTrainsFor(a: JourneyAssessment, legId: string): TrainAlternative[] {
   const alt = a.alternatives;
   return alt && alt.forLegId === legId ? alt.trains.slice(0, 3) : [];
-}
-
-/** One line for a later trip whose items are all low, when the API sends it. */
-export function riskSummaryOf(trip: TripSummary): string | null {
-  const s = (trip as TripSummary & { riskSummary?: unknown }).riskSummary;
-  return typeof s === "string" && s ? s : null;
 }
 
 /** Where the API's flight caveat starts inside a flight-fog sentence, in either language. */

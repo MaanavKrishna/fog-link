@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countUnit, dotsFor, risksOf, splitRisks, topLevel } from "./risk";
+import { risksOf, splitRisks, topLevel } from "./risk";
 import type { JourneyAssessment, Risk } from "./types";
 
 // The live API's ranked risks for trip 1 of the pasted nine-day itinerary (contract v2.20).
@@ -22,13 +22,6 @@ describe("risks", () => {
   it("an all-low trip still shows its risks", () => {
     const low = LIVE.slice(3);
     expect(splitRisks(low).shown).toHaveLength(2);
-  });
-  it("draws dots only for N in 10, and says mornings for fog and runs otherwise", () => {
-    expect(dotsFor(LIVE[3])).toBe(1);
-    expect(dotsFor(LIVE[4])).toBe(0);
-    expect(dotsFor(LIVE[0])).toBeNull();
-    expect(countUnit(LIVE[3])).toBe("mornings");
-    expect(countUnit(LIVE[0])).toBe("runs");
   });
   it("no risk list from an older API means nothing to show", () => {
     expect(risksOf({} as JourneyAssessment)).toEqual([]);

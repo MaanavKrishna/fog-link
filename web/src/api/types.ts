@@ -1,6 +1,6 @@
 // Re-export the shared contract so the app has one import point. Never redefine these shapes here.
 export type * from "@contracts/types";
-import type { Leg, Lang, TripAssessment } from "@contracts/types";
+import type { Leg } from "@contracts/types";
 
 export interface Health {
   ok: true;
@@ -26,11 +26,6 @@ export interface AssessRequest {
   transferMinutes?: number;
   /** v1.3 what-if: that leg arrives this many minutes after its schedule. */
   assumeDelayMinutes?: Record<string, number>;
-}
-
-export interface ExplainRequest {
-  assessment: TripAssessment;
-  lang: Lang;
 }
 
 /** Where a response came from. Only "api" can carry live data; the others are labelled in the interface. */

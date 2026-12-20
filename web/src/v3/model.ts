@@ -1,8 +1,8 @@
 // What the board shows, worked out from the API's answer: each leg's level and the one fact that matters most, each
 // change's level and spare-time line, and the announcement broken into short lines. Every level and count is the
 // API's; this file only picks and arranges them.
-import type { Handover, JourneyAssessment, JourneyLeg, LegEstimate, Risk } from "../v2/types";
-import { risksOf, splitCaveat, topLevel, type RiskLevel } from "../v2/risk";
+import type { Handover, JourneyLeg, LegEstimate, Risk } from "../v2/types";
+import { splitCaveat, topLevel, type RiskLevel } from "../v2/risk";
 import { spareAfterAllowance } from "../v2/journey";
 
 export type Level = RiskLevel;
@@ -66,13 +66,6 @@ export function announceLines(text: string, max = 3): string[] {
   if (parts.length <= max) return parts;
   const head = parts.slice(0, max - 1);
   return [...head, parts.slice(max - 1).join(" ")];
-}
-
-/** Risks for the trip on show: the answered trip's own list, or a later trip's from history. */
-export function tripRisks(a: JourneyAssessment, tripIndex: number | null): Risk[] {
-  if (tripIndex === null) return risksOf(a);
-  const t = a.trips?.find((x) => x.index === tripIndex);
-  return t && t.state !== "now" ? risksOf(t) : risksOf(a);
 }
 
 /** The one caveat line, shown once at the foot of a risk list. */
