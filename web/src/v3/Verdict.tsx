@@ -3,7 +3,7 @@
 // when do I arrive, when do I leave), one line each. The API's `verdict` is used when it sends one; until then the
 // same sentence and answers are put together here from its risks, changes, leave time and arrival times.
 import type { ReactNode } from "react";
-import type { JourneyAssessment, JourneyLeg, Lang, Risk, TripSummary } from "../v2/types";
+import type { JourneyAssessment, JourneyLeg, Label, Lang, Risk, TripSummary } from "../v2/types";
 import { headlineAndMove } from "../v2/journey";
 import { risksOf, splitCaveat, topLevel } from "../v2/risk";
 import { clockText, dayText, placeName } from "../v2/ui";
@@ -12,10 +12,10 @@ import { changeFigures, type Level } from "./model";
 import { DataLabel, LevelMark, RiskCount, useT } from "./parts";
 
 type T = ReturnType<typeof useT>;
-export type Answer = { key: string; q: string; a: ReactNode; lead?: boolean };
+export type Answer = { key: string; q: string; a: ReactNode; lead?: boolean; level?: Level; label?: Label; seeAbove?: boolean };
 export type Verdict = { level: Level; headline: string; headlineLang?: Lang; top: Risk | null; answers: Answer[]; fromApi: boolean };
 
-type ApiVerdict = { level?: string; headline?: string; answers?: { key?: string; kind?: string; question?: string; q?: string; answer?: string; a?: string }[] };
+type ApiVerdict = { level?: string; headline?: string; answers?: { key?: string; kind?: string; question?: string; q?: string; answer?: string; a?: string; level?: Level; label?: Label }[] };
 const LEVELS = ["low", "medium", "high"];
 
 /** The API's verdict when it is sent and well formed. */
@@ -36,7 +36,13 @@ export function tripVerdict(a: JourneyAssessment, t: T, lang: Lang, legs: Journe
   const api = apiVerdict(holder);
   if (api) {
     const answers = (api.answers ?? [])
-      .map((x, i) => ({ key: x.key ?? x.kind ?? String(i), q: x.question ?? x.q ?? "", a: x.answer ?? x.a ?? "", lead: (x.key ?? x.kind) === "leave" }))
+      .map((x, i) => {
+        const text = x.answer ?? x.a ?? "";
+        const strip = (z: string) => z.replace(/[.।]\s*$/, "").trim();
+        // An answer the headline already says word for word is not said twice.
+        const seeAbove = !!text && strip(api.headline!).includes(strip(text));
+        return { key: x.key ?? x.kind ?? String(i), q: x.question ?? x.q ?? "", a: text, lead: (x.key ?? x.kind) === "leave", level: x.level, label: x.label, seeAbove };
+      })
       .filter((x) => x.q && x.a);
     return { level: api.level as Level, headline: api.headline!, headlineLang: a.journey.lang, top, answers, fromApi: true };
   }
@@ -173,7 +179,11 @@ export function VerdictBlock({ v, kicker, hear, apiLang }: { v: Verdict; kicker:
           {v.answers.map((x) => (
             <div key={x.key} className={`vd-a${x.lead ? " vd-lead" : ""}`}>
               <dt>{x.q}</dt>
-              <dd lang={v.fromApi ? apiLang : undefined}>{x.a}</dd>
+              <dd>
+                {x.level && <LevelMark level={x.level} />}
+                {x.seeAbove ? <span>{t("vd_seeAbove")}</span> : <span lang={v.fromApi ? apiLang : undefined}>{x.a}</span>}
+                {x.label && !x.seeAbove && <DataLabel label={x.label} />}
+              </dd>
             </div>
           ))}
         </dl>
