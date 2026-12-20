@@ -208,3 +208,48 @@ def test_itinerary_trip_one_gets_a_note_when_nothing_is_found(make_services: Cal
     later = a.trips[1]
     assert later.optionsNote is None  # 12013 is low risk: nothing to improve
     assert isinstance(datetime.now(IST), datetime)
+
+
+def test_real_answers_for_agra_to_chandigarh_via_ambala(make_services: Callable[..., Any], real: DataSet) -> None:
+    """Real between answers (AGC-UMB, UMB-CDG on 9 Jan 2027) and recorded runs: after the flight lands at Agra, no
+    route via Ambala is steadier with a change that holds (11077 has only 9 recorded runs of cancellations; 11057
+    is usually 118 min late at Ambala, past every later train with a record), so the honest answer is the note."""
+    from foglink.api.v2 import rail_for
+    from foglink.v2.risks import leg_history
+    from foglink.v2.service import alternatives
+
+    services = make_services(now=datetime(2026, 12, 20, 19, 0, tzinfo=IST), train_key="test-key")
+    rail = rail_for(services)
+
+    def find(o: str, d: str, on: date, after: datetime) -> list[TrainAlternative]:
+        try:
+            return alternatives(rail, o, d, on, after, None, "l3", None, False, None).trains
+        except Exception:
+            return []
+
+    def overlay(pairs: list[tuple[str, str]], dates: list[str]) -> Any:
+        got = rail.overlay(pairs, dates, None)
+        return got[0], got[1]
+
+    delays, rel, _ = rail.overlay([("11905", "AGC"), ("11905", "CDG")], ["2027-01-09"], None)
+    current = leg_history(LEG, delays, rel, O._SRC, lambda c, lg: c, "en")
+    ready = datetime(2027, 1, 9, 15, 10, tzinfo=IST)  # the flight's latest landing at Agra plus the change
+    opts, note = O.train_options(
+        LEG, current, "2027-01-10T03:13:00+05:30", None, find, overlay, real, NAME, "en", ready
+    )
+    assert opts == [] and note is not None and "one change at UMB" in note
+    # Leaving from the morning instead, the record does show a steadier route (no cancellations on either train).
+    early, _ = O.train_options(
+        LEG,
+        current,
+        "2027-01-10T03:13:00+05:30",
+        None,
+        find,
+        overlay,
+        real,
+        NAME,
+        "en",
+        datetime(2027, 1, 9, 6, 0, tzinfo=IST),
+    )
+    assert early and early[0].kind == "via-change" and early[0].legs[0].from_ == "AGC" and early[0].legs[1].to == "CDG"
+    assert early[0].evidence is not None and early[0].evidence.cancelledRuns == 0

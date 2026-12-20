@@ -342,3 +342,8 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   11:00 when that airport's hourly record shows fog rarer. At most 4 extra RailRadar reads per trip; later trips get
   flight options only, train options nearer the day. Every option says "Seats and fares not checked."
 - Spoken summary adds "A steadier option exists: <title>." when there is one.
+- (v2.33, later the same day) One-change routes start no earlier than the traveller can be at the station (the leg
+  before arriving at its latest, plus the change and any transfer), look for the second train on the date the first
+  reaches the hub, need the change to hold when the first train is as late as it usually is, and are kept only with
+  a record on both trains and no much worse punctuality than the planned train. The v1 ticket reader and explanation
+  wording use a text model only with `FOGLINK_V1_TEXT_MODEL=1` (off by default and in the deployed stack).

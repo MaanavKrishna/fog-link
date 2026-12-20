@@ -1,5 +1,5 @@
 {
- "_note": "Test fixture for POST /v1/journeys/overlay. The 12230 LKO, 11905 CDG and 12013 ASR delay rows, the three reliability rows and the layout are the raw body of one real call on 20 Dec 2026 (HTTP 200, source database). The MB, AGC and UMB delay rows are made up for tests (AGC has 6 samples on purpose).",
+ "_note": "Test fixture for POST /v1/journeys/overlay. The 12230 LKO, 11905 CDG and 12013 ASR delay rows, the three reliability rows and the layout are the raw body of one real call on 20 Dec 2026 (HTTP 200, source database). The MB, AGC and UMB delay rows are made up for tests (AGC has 6 samples on purpose). Rows for the trains between AGC, UMB and CDG on 9 Jan 2027 are the raw body of a second real call (20 Dec 2026, 34 pairs, 17 trains in one call).",
  "success": true,
  "data": {
   "delays": [
@@ -56,6 +56,285 @@
     "samples": 80,
     "maxDelayMinutes": 40,
     "ontimeCount": 74
+   },
+   {
+    "train": "12919",
+    "station": "AGC",
+    "arrivalDelayMinutes": 53,
+    "departureDelayMinutes": 61,
+    "samples": 98,
+    "maxDelayMinutes": 223,
+    "ontimeCount": 5
+   },
+   {
+    "train": "12919",
+    "station": "UMB",
+    "arrivalDelayMinutes": 172,
+    "departureDelayMinutes": 161,
+    "samples": 98,
+    "maxDelayMinutes": 326,
+    "ontimeCount": 9
+   },
+   {
+    "train": "12751",
+    "station": "AGC",
+    "arrivalDelayMinutes": 29,
+    "departureDelayMinutes": 35,
+    "samples": 17,
+    "maxDelayMinutes": 82,
+    "ontimeCount": 2
+   },
+   {
+    "train": "12751",
+    "station": "UMB",
+    "arrivalDelayMinutes": 23,
+    "departureDelayMinutes": 28,
+    "samples": 17,
+    "maxDelayMinutes": 131,
+    "ontimeCount": 10
+   },
+   {
+    "train": "19325",
+    "station": "AGC",
+    "arrivalDelayMinutes": 14,
+    "departureDelayMinutes": 23,
+    "samples": 35,
+    "maxDelayMinutes": 185,
+    "ontimeCount": 21
+   },
+   {
+    "train": "19325",
+    "station": "UMB",
+    "arrivalDelayMinutes": 51,
+    "departureDelayMinutes": 47,
+    "samples": 35,
+    "maxDelayMinutes": 324,
+    "ontimeCount": 9
+   },
+   {
+    "train": "12715",
+    "station": "AGC",
+    "arrivalDelayMinutes": 53,
+    "departureDelayMinutes": 61,
+    "samples": 86,
+    "maxDelayMinutes": 678,
+    "ontimeCount": 34
+   },
+   {
+    "train": "12715",
+    "station": "UMB",
+    "arrivalDelayMinutes": 79,
+    "departureDelayMinutes": 73,
+    "samples": 85,
+    "maxDelayMinutes": 783,
+    "ontimeCount": 34
+   },
+   {
+    "train": "20807",
+    "station": "AGC",
+    "arrivalDelayMinutes": 217,
+    "departureDelayMinutes": 224,
+    "samples": 29,
+    "maxDelayMinutes": 425,
+    "ontimeCount": 0
+   },
+   {
+    "train": "20807",
+    "station": "UMB",
+    "arrivalDelayMinutes": 203,
+    "departureDelayMinutes": 154,
+    "samples": 29,
+    "maxDelayMinutes": 507,
+    "ontimeCount": 1
+   },
+   {
+    "train": "18237",
+    "station": "AGC",
+    "arrivalDelayMinutes": 30,
+    "departureDelayMinutes": 39,
+    "samples": 51,
+    "maxDelayMinutes": 138,
+    "ontimeCount": 16
+   },
+   {
+    "train": "18237",
+    "station": "UMB",
+    "arrivalDelayMinutes": 109,
+    "departureDelayMinutes": 105,
+    "samples": 51,
+    "maxDelayMinutes": 282,
+    "ontimeCount": 2
+   },
+   {
+    "train": "11077",
+    "station": "AGC",
+    "arrivalDelayMinutes": 31,
+    "departureDelayMinutes": 40,
+    "samples": 55,
+    "maxDelayMinutes": 150,
+    "ontimeCount": 3
+   },
+   {
+    "train": "11077",
+    "station": "UMB",
+    "arrivalDelayMinutes": 32,
+    "departureDelayMinutes": 40,
+    "samples": 55,
+    "maxDelayMinutes": 210,
+    "ontimeCount": 28
+   },
+   {
+    "train": "11905",
+    "station": "UMB",
+    "arrivalDelayMinutes": 1,
+    "departureDelayMinutes": 15,
+    "samples": 90,
+    "maxDelayMinutes": 231,
+    "ontimeCount": 79
+   },
+   {
+    "train": "11057",
+    "station": "AGC",
+    "arrivalDelayMinutes": 80,
+    "departureDelayMinutes": 60,
+    "samples": 52,
+    "maxDelayMinutes": 1158,
+    "ontimeCount": 20
+   },
+   {
+    "train": "11057",
+    "station": "UMB",
+    "arrivalDelayMinutes": 118,
+    "departureDelayMinutes": 80,
+    "samples": 49,
+    "maxDelayMinutes": 1270,
+    "ontimeCount": 24
+   },
+   {
+    "train": "13051",
+    "station": "UMB",
+    "arrivalDelayMinutes": 79,
+    "departureDelayMinutes": 76,
+    "samples": 52,
+    "maxDelayMinutes": 309,
+    "ontimeCount": 16
+   },
+   {
+    "train": "13051",
+    "station": "CDG",
+    "arrivalDelayMinutes": 120,
+    "departureDelayMinutes": 94,
+    "samples": 52,
+    "maxDelayMinutes": 321,
+    "ontimeCount": 1
+   },
+   {
+    "train": "14631",
+    "station": "UMB",
+    "arrivalDelayMinutes": 30,
+    "departureDelayMinutes": 31,
+    "samples": 95,
+    "maxDelayMinutes": 282,
+    "ontimeCount": 33
+   },
+   {
+    "train": "14631",
+    "station": "CDG",
+    "arrivalDelayMinutes": 48,
+    "departureDelayMinutes": 52,
+    "samples": 93,
+    "maxDelayMinutes": 287,
+    "ontimeCount": 4
+   },
+   {
+    "train": "18309",
+    "station": "UMB",
+    "arrivalDelayMinutes": 32,
+    "departureDelayMinutes": 38,
+    "samples": 26,
+    "maxDelayMinutes": 340,
+    "ontimeCount": 16
+   },
+   {
+    "train": "18309",
+    "station": "CDG",
+    "arrivalDelayMinutes": 38,
+    "departureDelayMinutes": 31,
+    "samples": 26,
+    "maxDelayMinutes": 368,
+    "ontimeCount": 11
+   },
+   {
+    "train": "20493",
+    "station": "UMB",
+    "arrivalDelayMinutes": 84,
+    "departureDelayMinutes": 79,
+    "samples": 17,
+    "maxDelayMinutes": 153,
+    "ontimeCount": 1
+   },
+   {
+    "train": "20493",
+    "station": "CDG",
+    "arrivalDelayMinutes": 85,
+    "departureDelayMinutes": 0,
+    "samples": 15,
+    "maxDelayMinutes": 168,
+    "ontimeCount": 1
+   },
+   {
+    "train": "19307",
+    "station": "UMB",
+    "arrivalDelayMinutes": 40,
+    "departureDelayMinutes": 37,
+    "samples": 31,
+    "maxDelayMinutes": 318,
+    "ontimeCount": 12
+   },
+   {
+    "train": "19307",
+    "station": "CDG",
+    "arrivalDelayMinutes": 53,
+    "departureDelayMinutes": 56,
+    "samples": 31,
+    "maxDelayMinutes": 328,
+    "ontimeCount": 7
+   },
+   {
+    "train": "12983",
+    "station": "UMB",
+    "arrivalDelayMinutes": 0,
+    "departureDelayMinutes": 6,
+    "samples": 45,
+    "maxDelayMinutes": 110,
+    "ontimeCount": 39
+   },
+   {
+    "train": "12983",
+    "station": "CDG",
+    "arrivalDelayMinutes": 10,
+    "departureDelayMinutes": 0,
+    "samples": 26,
+    "maxDelayMinutes": 95,
+    "ontimeCount": 22
+   },
+   {
+    "train": "19411",
+    "station": "UMB",
+    "arrivalDelayMinutes": -6,
+    "departureDelayMinutes": 11,
+    "samples": 97,
+    "maxDelayMinutes": 272,
+    "ontimeCount": 86
+   },
+   {
+    "train": "19411",
+    "station": "CDG",
+    "arrivalDelayMinutes": 20,
+    "departureDelayMinutes": 16,
+    "samples": 97,
+    "maxDelayMinutes": 318,
+    "ontimeCount": 47
    }
   ],
   "reliability": [
@@ -75,6 +354,96 @@
     "train": "12013",
     "cancelRate": 0.06666666666666667,
     "divertRate": 0,
+    "samples": 15
+   },
+   {
+    "train": "12919",
+    "cancelRate": 0,
+    "divertRate": 0.06666666666666667,
+    "samples": 15
+   },
+   {
+    "train": "12751",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 13
+   },
+   {
+    "train": "19325",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 15
+   },
+   {
+    "train": "12715",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 13
+   },
+   {
+    "train": "20807",
+    "cancelRate": 0,
+    "divertRate": 0.1,
+    "samples": 10
+   },
+   {
+    "train": "18237",
+    "cancelRate": 0,
+    "divertRate": 0.1111111111111111,
+    "samples": 9
+   },
+   {
+    "train": "11077",
+    "cancelRate": 0,
+    "divertRate": 0.1111111111111111,
+    "samples": 9
+   },
+   {
+    "train": "11057",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 11
+   },
+   {
+    "train": "13051",
+    "cancelRate": 0,
+    "divertRate": 0.1111111111111111,
+    "samples": 9
+   },
+   {
+    "train": "14631",
+    "cancelRate": 0,
+    "divertRate": 0.06666666666666667,
+    "samples": 15
+   },
+   {
+    "train": "18309",
+    "cancelRate": 0.4444444444444444,
+    "divertRate": 0.1111111111111111,
+    "samples": 9
+   },
+   {
+    "train": "20493",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 8
+   },
+   {
+    "train": "19307",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 15
+   },
+   {
+    "train": "12983",
+    "cancelRate": 0,
+    "divertRate": 0,
+    "samples": 14
+   },
+   {
+    "train": "19411",
+    "cancelRate": 0,
+    "divertRate": 0.06666666666666667,
     "samples": 15
    }
   ],

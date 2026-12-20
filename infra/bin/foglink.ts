@@ -28,6 +28,7 @@ const config: FogLinkConfig = {
   ssmPrefix: ctx("ssmPrefix") ?? "/foglink",
   ssmKmsKeyArn: ctx("ssmKmsKeyArn"),
   bedrockModelId: ctx("bedrockModelId"),
+  bedrockChatModelId: ctx("bedrockChatModelId"),
   budgetUsd: Number(ctx("budgetUsd") ?? 20),
   alertEmail: ctx("alertEmail"),
   watchEnabled: flag("watchEnabled", false),

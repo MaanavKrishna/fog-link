@@ -19,6 +19,9 @@ export const PROFILE_REGIONS: Record<string, readonly string[]> = {
   "apac.amazon.nova-lite-v1:0": [
     "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
   ],
+  "apac.amazon.nova-pro-v1:0": [
+    "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
+  ],
 };
 
 /**
@@ -29,7 +32,7 @@ export const PROFILE_REGIONS: Record<string, readonly string[]> = {
  *   model in any region (the profile routes each request to one of several regions, so the region is `*`), and
  *   only when the call comes through that profile (condition `bedrock:InferenceProfileArn`).
  */
-export function textModelStatements(stack: Stack, modelId: string): iam.PolicyStatement[] {
+export function textModelStatements(stack: Stack, modelId: string, sidSuffix = ""): iam.PolicyStatement[] {
   if (!/^[a-z0-9.:-]+$/i.test(modelId)) {
     throw new Error(`bedrockModelId must be a model or inference profile id, not an ARN: ${modelId}`);
   }
@@ -38,7 +41,7 @@ export function textModelStatements(stack: Stack, modelId: string): iam.PolicySt
   if (!match) {
     return [
       new iam.PolicyStatement({
-        sid: "TextModel",
+        sid: "TextModel" + sidSuffix,
         actions: INVOKE_ACTIONS,
         resources: [`arn:${partition}:bedrock:${region}::foundation-model/${modelId}`],
       }),
@@ -48,12 +51,12 @@ export function textModelStatements(stack: Stack, modelId: string): iam.PolicySt
   const baseModelId = modelId.slice(match[0].length);
   return [
     new iam.PolicyStatement({
-      sid: "TextModelProfile",
+      sid: "TextModelProfile" + sidSuffix,
       actions: INVOKE_ACTIONS,
       resources: [profileArn],
     }),
     new iam.PolicyStatement({
-      sid: "TextModelThroughProfile",
+      sid: "TextModelThroughProfile" + sidSuffix,
       actions: INVOKE_ACTIONS,
       resources: (PROFILE_REGIONS[modelId] ?? ["*"]).map(
         (r) => `arn:${partition}:bedrock:${r}::foundation-model/${baseModelId}`,

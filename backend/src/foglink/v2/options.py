@@ -165,10 +165,15 @@ def train_options(
     data: DataSet,
     name: Name,
     lang: Lang,
+    earliest: datetime | None = None,
+    allow_change: bool = True,
 ) -> tuple[list[TripOption], str | None]:
-    """Steadier direct trains, else one-change routes through the best hub. Returns (options, why-none note)."""
+    """Steadier direct trains, else (when `allow_change`) one-change routes through the best hub, leaving no
+    earlier than `earliest` (when the traveller can be at the station) and arriving by `deadline`."""
     day = date.fromisoformat(leg.date)
-    start = datetime.combine(day, time(0, 0), IST)
+    start = (
+        max(datetime.combine(day, time(0, 0), IST), earliest) if earliest else datetime.combine(day, time(0, 0), IST)
+    )
     note = t(lang, "opt.none.train", leg=leg.number, a=name(leg.from_, lang, "train"), b=name(leg.to, lang, "train"))
 
     def fits(arr: str | None) -> bool:
@@ -220,61 +225,87 @@ def train_options(
     if out:
         return _rank(out), None
 
-    hub = best_hub(leg.from_, leg.to, data)
+    hub = best_hub(leg.from_, leg.to, data) if allow_change else None
     if hub is None:
         return [], note
-    first = [a for a in find(leg.from_, hub, day, start) if a.arrive is not None][:4]
-    pairs: list[tuple[TrainAlternative, TrainAlternative]] = []
-    for f in first:
-        assert f.arrive is not None
-        change_by = parse_iso(f.arrive.latest) + timedelta(minutes=CHANGE_MIN_MINUTES)
-        second = [s for s in find(hub, leg.to, day, change_by) if s.arrive is not None and fits(s.arrive.latest)]
-        if second:
-            pairs.append((f, second[0]))
-        if len(pairs) >= 3:
-            break
-    if not pairs:
-        return [], t(lang, "opt.none.hub", note=note, hub=name(hub, lang, "train"))
+    none_hub = t(lang, "opt.none.hub", note=note, hub=name(hub, lang, "train"))
+    firsts = [a for a in find(leg.from_, hub, day, start) if a.arrive is not None and a.depart is not None][:6]
+    if not firsts:
+        return [], none_hub
+    # Second hops on each date a first train reaches the hub (an overnight first hop changes the next morning).
+    seconds: list[TrainAlternative] = []
+    for on in sorted({parse_iso(a.arrive.latest).astimezone(IST).date() for a in firsts if a.arrive})[:2]:
+        after = min(
+            parse_iso(a.arrive.latest)
+            for a in firsts
+            if a.arrive and parse_iso(a.arrive.latest).astimezone(IST).date() == on
+        )
+        seconds += [
+            x
+            for x in find(hub, leg.to, on, after + timedelta(minutes=CHANGE_MIN_MINUTES))
+            if x.arrive is not None and x.depart is not None and fits(x.arrive.latest)
+        ][:10]
+    seconds.sort(key=lambda x: parse_iso(x.depart.likely) if x.depart else datetime.max.replace(tzinfo=IST))
+    if not seconds:
+        return [], none_hub
+    # One overlay read for every candidate (it takes many trains at once).
     delays, rel = overlay(
-        [p for f, s in pairs for p in ((f.number, leg.from_), (f.number, hub), (s.number, hub), (s.number, leg.to))],
+        [
+            *((f.number, hub) for f in firsts),
+            *((f.number, leg.from_) for f in firsts),
+            *((x.number, hub) for x in seconds),
+            *((x.number, leg.to) for x in seconds),
+        ],
         [leg.date],
     )
+
+    def record(number: str, a: str, b: str) -> LegHistory | None:
+        return leg_history(
+            TrainLegInput("x", number, a, b, leg.date), delays, rel, _SRC, lambda c, lg: name(c, lg, "train"), lang
+        )
+
+    cur_cancel = (
+        _share(current.reliability.cancelledRuns, current.reliability.runsChecked)
+        if current and current.reliability
+        else None
+    )
+    cur_on = current.arrival.onTimeRuns / current.arrival.runs if current and current.arrival else None
     scored = []
-    for f, s in pairs:
-        hf = leg_history(
-            TrainLegInput("a", f.number, leg.from_, hub, leg.date),
-            delays,
-            rel,
-            _SRC,
-            lambda c, lg: name(c, lg, "train"),
-            lang,
+    for f in firsts:
+        assert f.arrive is not None
+        hf = record(f.number, leg.from_, hub)
+        usual_late = max(0, hf.arrival.meanLateMinutes) if hf and hf.arrival else 0
+        # The change must hold even when the first train is as late as it usually is.
+        ready = parse_iso(f.arrive.latest) + timedelta(minutes=CHANGE_MIN_MINUTES + usual_late)
+        # The first later train at the hub that has a recorded-run history to judge it by.
+        pick = next(
+            (
+                (x, h)
+                for x in seconds
+                if x.depart and parse_iso(x.depart.likely) >= ready
+                for h in [record(x.number, hub, leg.to)]
+                if h is not None and h.reliability is not None and h.arrival is not None
+            ),
+            None,
         )
-        hs = leg_history(
-            TrainLegInput("b", s.number, hub, leg.to, leg.date),
-            delays,
-            rel,
-            _SRC,
-            lambda c, lg: name(c, lg, "train"),
-            lang,
-        )
-        worst_cancel = (
-            max(
-                _share(h.reliability.cancelledRuns, h.reliability.runsChecked) or 0.0
-                for h in (hf, hs)
-                if h and h.reliability
-            )
-            if any(h and h.reliability for h in (hf, hs))
-            else 1.0
-        )
-        cur_cancel = (
-            _share(current.reliability.cancelledRuns, current.reliability.runsChecked)
-            if current and current.reliability
-            else None
-        )
+        if pick is None:
+            continue
+        second, hs = pick
+        shares = [
+            _share(h.reliability.cancelledRuns, h.reliability.runsChecked) for h in (hf, hs) if h and h.reliability
+        ]
+        if len(shares) < 2 or any(x is None for x in shares):
+            continue
+        worst_cancel = max(x for x in shares if x is not None)
         if cur_cancel is not None and worst_cancel >= cur_cancel:
-            continue  # not steadier than the train already planned
+            continue  # not steadier on cancellations than the train already planned
+        ons = [h.arrival.onTimeRuns / h.arrival.runs for h in (hf, hs) if h and h.arrival]
+        if cur_on is not None and ons and min(ons) < cur_on - ON_TIME_MARGIN:
+            continue  # trades cancellations for much worse punctuality
         late = max((h.arrival.meanLateMinutes for h in (hf, hs) if h and h.arrival), default=0)
-        scored.append((worst_cancel, late, s.arrive.likely if s.arrive else "", f, s, hf, hs))
+        scored.append((worst_cancel, late, second.arrive.likely if second.arrive else "", f, second, hf, hs))
+    if not scored:
+        return [], none_hub
     scored.sort(key=lambda x: (x[0], x[1], x[2]))
     for _cancel, _late, _arr, f, s, hf, hs in scored[:2]:
         assert f.arrive is not None and s.depart is not None

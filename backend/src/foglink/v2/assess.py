@@ -855,6 +855,21 @@ def _next_fixed_point(legs: list[JourneyLeg], leg: JourneyLeg, estimates: dict[s
     return None
 
 
+def _ready_at(
+    legs: list[JourneyLeg], leg: JourneyLeg, estimates: dict[str, LegEstimate], handovers: list[Handover]
+) -> datetime | None:
+    """When the traveller can be at `leg`'s origin: the leg before it arriving at its latest, plus the minutes the
+    change needs (and any transfer across the city). None for the first leg (they come from home)."""
+    h = next((x for x in handovers if x.toLegId == leg.id), None)
+    if h is None:
+        return None
+    e = estimates.get(h.fromLegId)
+    arr = e.arrive.latest if e and e.arrive else None
+    if arr is None:
+        return None
+    return parse_iso(arr) + timedelta(minutes=h.neededMinutes + (h.transferMinutes or 0))
+
+
 def _trip_options(
     journey: Journey,
     deps: Deps,
@@ -914,6 +929,7 @@ def _trip_options(
             deps.data,
             names,
             lang,
+            earliest=_ready_at(journey.legs, leg, estimates, handovers),
         )
         found += opts
         if note and not opts:

@@ -43,7 +43,9 @@ field is reported by its path, for example `$.legs[0].mode`.
 |---|---|---|
 | `RAILRADAR_API_KEY` | empty | Live train status. Empty: timetable only, `freshness: "schedule"` with a note. |
 | `AERODATABOX_RAPIDAPI_KEY` | empty | Delhi departures board. Empty: schedule only, with a note. |
-| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | Text model for reading free text (v2 `textread.py`), e.g. `apac.amazon.nova-lite-v1:0` (Amazon Nova Lite on Amazon Bedrock). Empty: rules only. Also enables the v1 ticket reader's gap filling. |
+| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | Text model for reading free text (v2 `textread.py`), e.g. `apac.amazon.nova-lite-v1:0` (Amazon Nova Lite on Amazon Bedrock). Empty: rules only. |
+| `BEDROCK_CHAT_MODEL_ID` | empty | Text model for the trip conversation (`POST /api/v2/chat`), e.g. `apac.amazon.nova-pro-v1:0`; falls back to `BEDROCK_MODEL_ID`, then to answers built by code. |
+| `FOGLINK_V1_TEXT_MODEL` | empty | `1` lets the v1 ticket reader and explanation wording use `BEDROCK_MODEL_ID`. Off by default and in the deployed stack. |
 | `FOGLINK_STORE` | `local` | `local` (SQLite) or `dynamodb`. |
 | `FOGLINK_TABLE` | `foglink` | DynamoDB table: partition key `pk` (string), TTL attribute `expires_at`. |
 | `FOGLINK_LOCAL_DB` | `backend/.local/foglink.db` | SQLite path. |
@@ -248,7 +250,8 @@ removed, at most 4,000 characters) to the model and validates every field of its
 token allowance (200,000 a day, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
 reading. `readBy` says which reader answered. Input text is never logged.
 
-**Text model (v1).** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data. Only lines with journey facts (times,
+**Text model (v1).** Off unless both `FOGLINK_V1_TEXT_MODEL=1` and `BEDROCK_MODEL_ID` are set; the deployed stack does
+not set the switch, so `/api/ticket/parse` and `/api/explain` answer from rules only. Pasted text is data. Only lines with journey facts (times,
 dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced
 by placeholders. The model's answer is cut to 4,000 characters and parsed as JSON; it may only fill fields the parser
 left empty, only with values written in the message, and the result is always marked for the traveller to check.

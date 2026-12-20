@@ -344,7 +344,9 @@ def services_from_env() -> Services:
         trains=RailRadar(client, store, keys["RAILRADAR_API_KEY"]),
         flights=AeroDataBox(client, store, keys["AERODATABOX_RAPIDAPI_KEY"]),
         aircraft=AdsbFi(client, store),
-        text_model=_budgeted(text_model_from_env(), store),
+        # The v1 ticket reader and explanation wording use a text model only with their own switch, off by default:
+        # BEDROCK_MODEL_ID alone turns on the v2 reader, not these older routes.
+        text_model=_budgeted(text_model_from_env(), store) if os.environ.get("FOGLINK_V1_TEXT_MODEL") == "1" else None,
     )
 
 

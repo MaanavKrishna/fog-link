@@ -746,3 +746,16 @@ test("text model: Nova Lite through its APAC profile, foundation model only in t
   assert.ok(!text.includes("bedrock:*::foundation-model"), "no wildcard region for a known profile");
   assert.match(text, /bedrock:InferenceProfileArn/);
 });
+
+test("conversation model: Nova Pro env and its own profile statements next to the reader's", () => {
+  const t = synth({ bedrockModelId: "apac.amazon.nova-lite-v1:0", bedrockChatModelId: "apac.amazon.nova-pro-v1:0" });
+  const fn = Object.values(t.findResources("AWS::Lambda::Function")).find(
+    (f: any) => f.Properties.Environment?.Variables?.BEDROCK_CHAT_MODEL_ID,
+  ) as any;
+  assert.equal(fn.Properties.Environment.Variables.BEDROCK_CHAT_MODEL_ID, "apac.amazon.nova-pro-v1:0");
+  const text = JSON.stringify(statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("bedrock:"))));
+  assert.match(text, /inference-profile\/apac\.amazon\.nova-pro-v1:0/);
+  assert.match(text, /bedrock:ap-northeast-3::foundation-model\/amazon\.nova-pro-v1:0/);
+  assert.match(text, /inference-profile\/apac\.amazon\.nova-lite-v1:0/);
+  assert.ok(!text.includes("bedrock:*::foundation-model"));
+});
