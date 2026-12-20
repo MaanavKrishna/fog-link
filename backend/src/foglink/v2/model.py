@@ -244,6 +244,7 @@ class Risk:
     legId: str | None = opt()
     handover: HandoverRef | None = opt()
     count: RiskCount | None = opt()
+    fold: bool | None = opt()  # v2.22: a low item the page can fold ("nothing unusual")
 
 
 @dataclass
@@ -529,6 +530,7 @@ class TripSummary:
     text: str
     watchFrom: str | None = opt()  # for a later trip: the earliest a night watch can be started for it
     risks: list[Risk] | None = opt()  # ranked; for later trips from recorded runs and fog climatology
+    riskSummary: str | None = opt()  # v2.22: one line when every item is low
 
 
 @dataclass
@@ -551,6 +553,7 @@ class JourneyAssessment:
     temperatureNote: TemperatureNote | None = opt()
     trips: list[TripSummary] | None = opt()  # set when the journey holds more than one trip
     risks: list[Risk] | None = opt()  # ranked, for the assessed trip
+    riskSummary: str | None = opt()  # v2.22: one line when every item is low
     alternatives: Alternatives | None = opt()  # v2.21: later trains when a change is likely missed or a leg high risk
 
 

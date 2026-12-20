@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from foglink.engine.contract import Lang, SourceRef
 from foglink.engine.timeutil import IST
+from foglink.v2.estimate import USUAL_FOG_PCT
 from foglink.v2.model import (
     Constant,
     FogProbability,
@@ -43,6 +44,7 @@ CONSTANTS = [
     Constant("risk-late-medium", LATE_MEDIUM_MEAN_MINUTES, "minutes", "Mean lateness at your station: medium"),
     Constant("risk-fog-high", FOG_HIGH, "factor", "Fog odds at the worst stop of a leg: high"),
     Constant("risk-fog-medium", FOG_MEDIUM, "factor", "Fog odds at the worst stop of a leg: medium"),
+    Constant("risk-flight-fog-usual", USUAL_FOG_PCT / 100, "factor", "Fog odds at a flight's end counted as usual fog"),
 ]
 
 _LEVEL = {"high": 0, "medium": 1, "low": 2}
@@ -114,7 +116,12 @@ def leg_history(
 
 
 def absorb(
-    h: Handover, arriving_label: str, arriving: LegHistory | None, scheduled_slack: int | None, lang: Lang
+    h: Handover,
+    arriving_label: str,
+    arriving: LegHistory | None,
+    scheduled_slack: int | None,
+    lang: Lang,
+    flight: bool = False,
 ) -> None:
     """How late the arriving leg can be against its timetable before the change is missed, and that set against
     its recorded runs. `scheduled_slack`: next departure (earliest) minus scheduled arrival, minus ground minutes."""
@@ -127,6 +134,8 @@ def absorb(
     stop = arriving.arrival if arriving is not None else None
     if stop is None:
         h.absorbText = t(lang, "absorb.plain", leg=arriving_label, minutes=minutes)
+        if flight:
+            h.absorbText += " " + t(lang, "absorb.flight_tail")
     elif minutes >= stop.worstLateMinutes:
         h.absorbText = t(
             lang, "absorb.never", leg=arriving_label, minutes=minutes, runs=stop.runs, worst=stop.worstLateMinutes
@@ -147,6 +156,8 @@ def _fog_text(fp: FogProbability, place: str, lang: Lang) -> tuple[str, int]:
     n = max(0, min(10, round(fp.probability * 10)))
     hour = datetime.fromisoformat(fp.hour).astimezone(IST).hour if fp.hour else 0
     key = "risk.fog.climatology" if fp.method == "climatology" else "risk.fog"
+    if n == 1:
+        key += ".one"  # "1 morning in 10"
     return t(lang, key, n=n, place=place, hour=_hour_text(hour, lang)), n
 
 
@@ -165,7 +176,22 @@ def _level(value: float, high: float, medium: float) -> Level:
 
 
 def rank(risks: Iterable[Risk]) -> list[Risk]:
-    return sorted(risks, key=lambda r: (_LEVEL[r.level], _KIND[r.kind]))[:MAX_RISKS]
+    out = sorted(risks, key=lambda r: (_LEVEL[r.level], _KIND[r.kind]))[:MAX_RISKS]
+    for r in out:
+        r.fold = True if r.level == "low" else None
+    return out
+
+
+def summary(ranked: list[Risk], histories: list[tuple[str, LegHistory | None]], lang: Lang) -> str | None:
+    """One line when every item is low: "12013: on time on 80 of 82 recorded runs; nothing unusual." per train."""
+    if not ranked or any(r.level != "low" for r in ranked):
+        return None
+    lines = [
+        t(lang, "risk.summary.train", number=number, n=h.arrival.onTimeRuns, runs=h.arrival.runs)
+        for number, h in histories
+        if h is not None and h.arrival is not None
+    ]
+    return " ".join(lines) if lines else t(lang, "risk.summary.none")
 
 
 def history_risks(leg_id: str, label: str, hist: LegHistory | None, lang: Lang) -> list[Risk]:
@@ -221,9 +247,44 @@ def handover_risk(h: Handover, a_label: str, b_label: str, worst: int | None, la
 def fog_risk(leg_id: str, flight: bool, fp: FogProbability | None, place: str, lang: Lang) -> Risk | None:
     if fp is None:
         return None
-    text, n = _fog_text(fp, place, lang)
     level = _level(fp.probability, FOG_HIGH, FOG_MEDIUM)
+    if level == "low":
+        return None  # "about 0 mornings in 10" is no risk worth listing
+    text, n = _fog_text(fp, place, lang)
     return Risk("flight-fog" if flight else "fog", level, text, fp.label, legId=leg_id, count=RiskCount(n, 10))
+
+
+FLIGHT_FOG_USUAL_SHARE = USUAL_FOG_PCT / 100  # fog odds at an end at or above "usual fog": medium for a flight
+
+
+def flight_band(
+    leg_id: str,
+    label: str,
+    ends: list[tuple[str, bool, str | None, FogProbability | None]],
+    lang: Lang,
+) -> Risk:
+    """One fog band per flight, plain code, label estimate. `ends`: (city, on the CAT III list, "observed" or
+    "forecast" when fog below 550 m is reported or forecast there at the scheduled hour, fog odds there).
+    High: fog reported or forecast at an end that is not on the CAT III list. Medium: fog reported or forecast at a
+    CAT III end, or the fog odds at either end at or above usual fog. Otherwise low. Odds are never multiplied."""
+    caveat = t(lang, "flight.caveat")
+    for city, cat3, kind, _ in ends:
+        if kind is not None and not cat3:
+            text = t(lang, "flight.fog.high", leg=label, kind=t(lang, f"fogkind.{kind}"), city=city)
+            return Risk("flight-fog", "high", f"{text} {caveat}", "estimate", legId=leg_id)
+    for city, cat3, kind, _ in ends:
+        if kind is not None and cat3:
+            text = t(lang, "flight.fog.cat3", leg=label, kind=t(lang, f"fogkind.{kind}"), city=city)
+            return Risk("flight-fog", "medium", f"{text} {caveat}", "estimate", legId=leg_id)
+    odds = [(fp, city) for city, _, _, fp in ends if fp is not None and fp.supersededBy is None]
+    if odds:
+        fp, city = max(odds, key=lambda x: x[0].probability)
+        if fp.probability >= FLIGHT_FOG_USUAL_SHARE:
+            odds_text, n = _fog_text(fp, city, lang)
+            text = t(lang, "flight.fog.odds", leg=label, odds=odds_text)
+            return Risk("flight-fog", "medium", f"{text} {caveat}", "estimate", legId=leg_id, count=RiskCount(n, 10))
+    text = t(lang, "flight.fog.low", leg=label)
+    return Risk("flight-fog", "low", f"{text} {caveat}", "estimate", legId=leg_id)
 
 
 def diverted_risk(leg_id: str, label: str, lang: Lang) -> Risk:

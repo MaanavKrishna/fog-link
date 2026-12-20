@@ -240,3 +240,19 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - `JourneyAssessment.alternatives?`: up to three later trains with their own `history` when a change is likely
   missed before a train leg, or a train leg is high risk for cancellation. `TrainAlternative.history?`.
 - Spoken summary: at most one risk sentence, the top medium or high risk that is a count.
+
+## v2.22 (20 Dec 2026)
+- Flight rules shown "if it happens" are only those that stand in fog: alternate flight or refund on a delay over
+  6 hours (flight-delay-6h) and on cancellation (flight-cancel-refund). Meals, hotel and compensation are not owed for
+  weather, so they are no longer offered.
+- Landing capability wording: "<City> has a runway certified for low-visibility (CAT III) landings; whether your
+  flight can use it depends on the aircraft and crew, which we cannot see." / "No runway at <City> is on the official
+  low-visibility (CAT III) list; in thick fog arrivals wait or divert."
+- One "flight-fog" risk per flight, label estimate: high when fog is reported or forecast at a non-CAT III end at the
+  scheduled hour; medium when at a CAT III end, or fog odds at either end are at or above usual fog (constant
+  "risk-flight-fog-usual"); else low. Every flight risk ends with the caveat that this is not flight status.
+- Train fog items are listed only at medium or high; "1 morning in 10" in the singular.
+- `Risk.fold` on low items; `TripSummary.riskSummary` and `JourneyAssessment.riskSummary` when all items are low.
+- Train labels read "<number> <name>" ("11905 Hoshiarpur Express (Agra Cantonment to Chandigarh ...)"); station
+  names come from the station list first, so one list names a place the same way.
+- A flight's absorbText adds "We have no run history for flights."

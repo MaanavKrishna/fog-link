@@ -104,14 +104,54 @@ _T: dict[str, dict[Lang, str]] = {
     },
     # flight facts (statements, not probabilities)
     "fact.cat3": {
-        "en": "{city} is on the official CAT III list: its runway is certified for landing in low visibility.",
-        "hi": "{city} आधिकारिक CAT III सूची में है: इसका रनवे कम दृश्यता में उतरने के लिए प्रमाणित है।",
+        "en": "{city} has a runway certified for low-visibility (CAT III) landings; whether your flight can use it "
+        "depends on the aircraft and crew, which we cannot see.",
+        "hi": "{city} में कम दृश्यता (CAT III) में उतरने के लिए प्रमाणित रनवे है; आपकी उड़ान इसका उपयोग कर सकती है या "
+        "नहीं, यह विमान और चालक दल पर निर्भर है, जो हमें नहीं दिखते।",
     },
     "fact.not_cat3": {
-        "en": "{city} is not on the official CAT III (low-visibility landing) list; its exact landing category is not "
-        "confirmed.",
-        "hi": "{city} आधिकारिक CAT III (कम दृश्यता में उतरने की) सूची में नहीं है; इसकी सही श्रेणी की पुष्टि नहीं है।",
+        "en": "No runway at {city} is on the official low-visibility (CAT III) list; in thick fog arrivals wait or "
+        "divert.",
+        "hi": "{city} का कोई रनवे कम दृश्यता (CAT III) की आधिकारिक सूची में नहीं है; घने कोहरे में उड़ानें इंतज़ार करती "
+        "हैं या कहीं और उतरती हैं।",
     },
+    "flight.caveat": {
+        "en": "This is not flight status. We do not know whether your aircraft and crew are approved for "
+        "low-visibility landings, or how late the incoming aircraft is. Check with your airline before leaving.",
+        "hi": "यह उड़ान की स्थिति नहीं है। हमें नहीं पता कि आपका विमान और चालक दल कम दृश्यता में उतरने के लिए स्वीकृत "
+        "हैं या नहीं, या आने वाला विमान कितनी देर से है। निकलने से पहले अपनी एयरलाइन से पूछें।",
+    },
+    "flight.fog.high": {
+        "en": "{leg}: fog is {kind} at {city} around the scheduled time, and no runway there is on the official "
+        "low-visibility (CAT III) list.",
+        "hi": "{leg}: तय समय के आसपास {city} पर कोहरा {kind} है, और वहाँ का कोई रनवे कम दृश्यता (CAT III) सूची में नहीं है।",
+    },
+    "flight.fog.cat3": {
+        "en": "{leg}: fog is {kind} at {city} around the scheduled time; {city} has a CAT III runway.",
+        "hi": "{leg}: तय समय के आसपास {city} पर कोहरा {kind} है; {city} में CAT III रनवे है।",
+    },
+    "flight.fog.odds": {"en": "{leg}: {odds}", "hi": "{leg}: कोहरा: {odds}"},
+    "flight.fog.low": {
+        "en": "{leg}: no fog reported or forecast at either end around the scheduled times.",
+        "hi": "{leg}: तय समय के आसपास किसी भी छोर पर कोहरे की रिपोर्ट या पूर्वानुमान नहीं।",
+    },
+    "absorb.flight_tail": {
+        "en": "We have no run history for flights.",
+        "hi": "उड़ानों के लिए हमारे पास पिछली यात्राओं का रिकॉर्ड नहीं है।",
+    },
+    "risk.fog.one": {
+        "en": "Fog below 550 m on about 1 morning in 10 at {place} around {hour}.",
+        "hi": "{place} पर {hour} के आसपास 10 में से लगभग 1 सुबह कोहरा (550 मी से कम)।",
+    },
+    "risk.fog.climatology.one": {
+        "en": "Fog below 550 m on about 1 morning in 10 at {place} around {hour} at this time of year (past winters).",
+        "hi": "साल के इस समय {place} पर {hour} के आसपास 10 में से लगभग 1 सुबह कोहरा (550 मी से कम; पिछली सर्दियाँ)।",
+    },
+    "risk.summary.train": {
+        "en": "{number}: on time on {n} of {runs} recorded runs; nothing unusual.",
+        "hi": "{number}: {runs} दर्ज यात्राओं में से {n} में समय पर; कुछ असामान्य नहीं।",
+    },
+    "risk.summary.none": {"en": "Nothing unusual found for this trip.", "hi": "इस यात्रा में कुछ असामान्य नहीं मिला।"},
     "fact.fog_days": {
         "en": "Fog below 550 m on {n} of {total} winter days at {city} ({window}, winters {first} to {last}).",
         "hi": "{city} पर {total} सर्दियों के दिनों में से {n} दिन कोहरा 550 मी से कम ({window}, सर्दियाँ {first} से {last})।",

@@ -36,11 +36,18 @@ def test_flight_facts_amritsar_to_delhi(real: DataSet) -> None:
     leg = FlightLegInput("l5", "6E 584", "ATQ", "DEL", "2027-01-17")
     facts = flight_facts(leg, real, [], "en")
     texts = [f.text for f in facts]
-    assert "Delhi is on the official CAT III list: its runway is certified for landing in low visibility." in texts
+    assert (
+        "Delhi has a runway certified for low-visibility (CAT III) landings; whether your flight can use it depends "
+        "on the aircraft and crew, which we cannot see." in texts
+    )
     assert any(t.startswith("Fog below 550 m on 94 of 189 winter days at Delhi (10 Dec to 10 Feb") for t in texts)
     assert any("6E flights at Delhi were on time 65.4% in the fog months 2026-01 to 2026-02" in t for t in texts)
     rules = [f for f in facts if f.kind == "if-it-happens"]
-    assert [f.ruleId for f in rules] == ["flight-delay-meals", "flight-delay-6h"]
+    assert [f.ruleId for f in rules] == [
+        "flight-delay-6h",
+        "flight-cancel-refund",
+    ]  # no meals or hotel: not owed in fog
+    assert not any("Meals" in f.text or "meal" in f.text for f in facts)
     assert all(f.label for f in facts) and all(f.source is not None for f in facts if f.kind != "if-it-happens")
 
 
@@ -50,8 +57,7 @@ def test_flight_facts_agra_has_no_cat3_claim_beyond_the_source(real: DataSet) ->
     assert len(landing) == 1 and landing[0].airport == "AGR" and "CAT III" in landing[0].text
     en = [f.text for f in flight_facts(leg, real, [], "en") if f.kind == "landing"]
     assert en == [
-        "Agra is not on the official CAT III (low-visibility landing) list; "
-        "its exact landing category is not confirmed."
+        "No runway at Agra is on the official low-visibility (CAT III) list; in thick fog arrivals wait or divert."
     ]
 
 
@@ -114,3 +120,63 @@ def test_arrival_airport_fog_hour_is_found() -> None:
     assert _airport_fog_kind(af, parse_iso("2027-01-09T13:45:00+05:30")) == "forecast"  # type: ignore[arg-type]
     assert _airport_fog_kind(af, parse_iso("2027-01-09T14:10:00+05:30")) is None  # type: ignore[arg-type]
     assert _airport_fog_kind(None, parse_iso("2027-01-09T13:45:00+05:30")) is None
+
+
+def _fp(p: float, method: str = "climatology") -> Any:
+    from foglink.engine.contract import SourceRef
+    from foglink.v2.model import FogProbability
+
+    src = SourceRef("iem", "x", "https://example.org", "history")
+    return FogProbability("2027-01-09T07:00:00+05:30", p, method, "history", None, None, "", "", src)  # type: ignore[arg-type]
+
+
+def test_flight_band_levels() -> None:
+    from foglink.v2.risks import flight_band
+
+    high = flight_band(
+        "f", "6E 941 (Bengaluru to Agra)", [("Bengaluru", True, None, None), ("Agra", False, "forecast", None)], "en"
+    )
+    assert high.level == "high" and high.label == "estimate" and "no runway there is on the official" in high.text
+    assert high.text.endswith("Check with your airline before leaving.")
+    medium = flight_band("f", "x", [("Delhi", True, "observed", None), ("Agra", False, None, None)], "en")
+    assert medium.level == "medium" and "has a CAT III runway" in medium.text
+    usual = flight_band("f", "x", [("Delhi", True, None, _fp(0.31)), ("Agra", False, None, _fp(0.1))], "en")
+    assert usual.level == "medium" and usual.count is not None and usual.count.n == 3
+    low = flight_band("f", "x", [("Chennai", False, None, _fp(0.02))], "hi")
+    assert low.level == "low" and "एयरलाइन से पूछें" in low.text
+
+
+def test_fog_items_drop_low_and_say_one_morning() -> None:
+    from foglink.v2.risks import _fog_text, fog_risk
+
+    assert fog_risk("l", False, _fp(0.02), "Chennai", "en") is None  # no "about 0 mornings in 10"
+    assert fog_risk("l", False, _fp(0.15), "Kanpur", "en") is None  # low is not listed either
+    assert _fog_text(_fp(0.12), "Kanpur", "en")[0].startswith("Fog below 550 m on about 1 morning in 10 at Kanpur")
+    assert fog_risk("l", False, _fp(0.25), "Kanpur", "en") is not None
+
+
+def test_low_trip_folds_and_has_one_summary_line(make_services: Callable[..., Services]) -> None:
+    a = itin._risk_run(make_services)
+    later = a.trips[1]
+    assert later.risks and all(r.fold for r in later.risks)
+    assert later.riskSummary == "12013: on time on 80 of 82 recorded runs; nothing unusual."
+    assert a.risks and a.risks[0].fold is None and a.riskSummary is None
+
+
+def test_flight_absorb_says_there_is_no_run_history(make_services: Callable[..., Services]) -> None:
+    a = itin._risk_run(make_services)
+    flight_change = next(h for h in a.handovers if h.toLegId == "l2")
+    assert flight_change.absorbText is not None and flight_change.absorbText.endswith(
+        "We have no run history for flights."
+    )
+
+
+def test_train_label_is_number_then_name() -> None:
+    from types import SimpleNamespace
+
+    from foglink.v2.assess import _label
+
+    leg = TrainLegInput("l3", "11905", "AGC", "CDG", "2027-01-09")
+    work = SimpleNamespace(name="Hoshiarpur Express")
+    label = _label(leg, "en", lambda c, lg, m=None: c, {"l3": work})  # type: ignore[dict-item]
+    assert label == "11905 Hoshiarpur Express (AGC to CDG)"

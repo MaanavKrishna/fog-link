@@ -14,7 +14,9 @@ from foglink.v2.model import FlightLegInput, LegFact, RouteFogStop
 from foglink.v2.risks import _fog_text
 from foglink.v2.text import t
 
-IF_IT_HAPPENS_RULES = ("flight-delay-meals", "flight-delay-6h")  # rules.json ids, in this order
+# rules.json ids, in this order. Only the rights that stand in fog: meals, hotel and compensation are not owed when
+# the delay is due to weather (DGCA CAR, extraordinary circumstances), so they are not offered as "if it happens".
+IF_IT_HAPPENS_RULES = ("flight-delay-6h", "flight-cancel-refund")
 
 
 def flight_facts(leg: FlightLegInput, data: DataSet, route_fog: list[RouteFogStop], lang: Lang) -> list[LegFact]:

@@ -44,6 +44,7 @@ from foglink.v2.model import (
     Label,
     LeaveHome,
     LegEstimate,
+    LegHistory,
     LegProblem,
     MinutesRange,
     Move,
@@ -508,7 +509,10 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         if i == current:
             summary.risks = result.risks
         elif i > current:
-            summary.risks = _later_risks(split[i], deps, overlay, now, journey.lang) or None
+            later, line = _later_risks(split[i], deps, overlay, now, journey.lang)
+            summary.risks, summary.riskSummary = later or None, line
+    if 0 <= current < len(result.trips):
+        result.trips[current].riskSummary = result.riskSummary
     return result
 
 
@@ -533,12 +537,15 @@ def _history_source(overlay: Overlay) -> SourceRef:
     return replace(RR_SOURCE, freshness="history", asOf=overlay[2])
 
 
-def _later_risks(trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: datetime, lang: Lang) -> list[Risk]:
+def _later_risks(
+    trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: datetime, lang: Lang
+) -> tuple[list[Risk], str | None]:
     """Risks for a trip days away: recorded runs (they do not need the day to be near) and fog climatology for that
     calendar date and hour at the airports reporting for each end. Handovers are judged on the day."""
     names = namer(deps, {})
     model = deps.fog_model() if deps.fog_model else None
     out: list[Risk] = []
+    histories: list[tuple[str, LegHistory | None]] = []
     for leg in trip:
         if not isinstance(leg, TrainLegInput | FlightLegInput):
             continue
@@ -547,8 +554,10 @@ def _later_risks(trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: date
             hist = risks_mod.leg_history(
                 leg, overlay[0], overlay[1], _history_source(overlay), lambda c, lg: names(c, lg, "train"), lang
             )
+            histories.append((leg.number, hist))
             out += risks_mod.history_risks(leg.id, label, hist, lang)
         worst: tuple[FogProbability, str] | None = None
+        ends: list[tuple[str, bool, str | None, FogProbability | None]] = []
         for code, when in ((leg.from_, leg.scheduledDep), (leg.to, leg.scheduledArr)):
             if not when or model is None:
                 continue
@@ -566,13 +575,19 @@ def _later_risks(trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: date
             if icao is None or iata is None:
                 continue
             fp = fogprob.probability(model, deps.store, icao, parse_iso(when), now, lang)
+            if isinstance(leg, FlightLegInput):
+                ap = deps.data.airports.get(code)
+                ends.append((names(code, lang, "flight"), bool(ap and ap.cat3), None, fp))
             if fp is not None and (worst is None or fp.probability > worst[0].probability):
                 worst = (fp, names(iata, lang, "flight"))
-        if worst is not None:
-            r = risks_mod.fog_risk(leg.id, isinstance(leg, FlightLegInput), worst[0], worst[1], lang)
+        if isinstance(leg, FlightLegInput):
+            out.append(risks_mod.flight_band(leg.id, label, ends, lang))  # climatology only: days away
+        elif worst is not None:
+            r = risks_mod.fog_risk(leg.id, False, worst[0], worst[1], lang)
             if r is not None:
                 out.append(r)
-    return risks_mod.rank(out)
+    ranked = risks_mod.rank(out)
+    return ranked, risks_mod.summary(ranked, histories, lang)
 
 
 MAX_RISK_ALTERNATIVES = 3
@@ -901,6 +916,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             ea.history if ea else None,
             _scheduled_slack(journey.legs, ho, estimates),
             lang,
+            flight=isinstance(a_leg, FlightLegInput),
         )
     risk_list: list[Risk] = []
     for leg in journey.legs:
@@ -914,6 +930,16 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             risk_list += risks_mod.history_risks(leg.id, label, e_r.history, lang)
         else:
             e_r.facts = flight_facts(leg, deps.data, route_fog, lang) or None
+        if isinstance(leg, FlightLegInput):
+            ends: list[tuple[str, bool, str | None, FogProbability | None]] = []
+            for end_code, end_at in ((leg.from_, e_r.scheduledDep), (leg.to, e_r.scheduledArr)):
+                end_ap = deps.data.airports.get(end_code)
+                end_stop = next((st for st in route_fog if st.legId == leg.id and st.code == end_code), None)
+                end_kind = _airport_fog_kind(fog.get(end_code), parse_iso(end_at)) if end_at else None
+                end_fp = end_stop.fogProbability if end_stop else None
+                ends.append((names(end_code, lang, "flight"), bool(end_ap and end_ap.cat3), end_kind, end_fp))
+            risk_list.append(risks_mod.flight_band(leg.id, label, ends, lang))
+            continue
         fogged = [
             s
             for s in route_fog
@@ -938,6 +964,15 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         if r_h is not None:
             risk_list.append(r_h)
     ranked_risks = risks_mod.rank(risk_list)
+    risk_line = risks_mod.summary(
+        ranked_risks,
+        [
+            (leg.number, estimates[leg.id].history)
+            for leg in journey.legs
+            if isinstance(leg, TrainLegInput) and leg.id in estimates
+        ],
+        lang,
+    )
 
     weakest = _weakest(handovers, estimates, journey.legs, lang, names, trains)
 
@@ -1044,6 +1079,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         constants=[*est.CONSTANTS, *ROUTE_FOG_CONSTANTS, *risks_mod.CONSTANTS],
         sources=[*sources, _history_source(overlay)] if overlay[0] or overlay[1] else sources,
         risks=ranked_risks or None,
+        riskSummary=risk_line,
         alternatives=alternatives,
     )
 
@@ -1402,10 +1438,10 @@ def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
         st = deps.data.stations.get(code)
         if lang == "hi" and st is not None and st.nameHi:
             return st.nameHi
+        if st is not None:
+            return st.name  # stations.json first, so a place reads the same in every trip of a list
         if code in halts:
             return halts[code]
-        if st is not None:
-            return st.name
         if mode == "train":
             return code
         return airport_city(code, airport.city, lang) if airport is not None else code
@@ -1416,7 +1452,8 @@ def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
 def _label(leg: JourneyLeg, lang: Lang, name: Namer, trains: dict[str, TrainWork]) -> str:
     if isinstance(leg, TrainLegInput | FlightLegInput):
         work = trains.get(leg.id)
-        title = (work.name if work is not None and work.name else None) or leg.number
+        known = work.name if work is not None and work.name else None
+        title = f"{leg.number} {known}" if known and not known.startswith(leg.number) else leg.number
         return t(lang, "label.leg", title=title, a=name(leg.from_, lang, leg.kind), b=name(leg.to, lang, leg.kind))
     if isinstance(leg, AppointmentLegInput):
         return name(leg.place, lang) if leg.place.isupper() else leg.place

@@ -537,6 +537,8 @@ export interface Risk {
   legId?: string;
   handover?: { fromLegId: string; toLegId: string };
   count?: { n: number; of: number }; // "3 of 14 recorded runs"; fog: "n mornings in 10"
+  /** v2.22: true on a low item the page can fold ("nothing unusual in its recorded runs"). */
+  fold?: boolean;
 }
 
 /** v2.21: a statement about a flight leg (not a probability). */
@@ -840,6 +842,8 @@ export interface JourneyAssessment {
   trips?: TripSummary[];
   /** v2.20: ranked risks for the assessed trip (at most 5). */
   risks?: Risk[];
+  /** v2.22: one line when every risk is low. */
+  riskSummary?: string;
   /** v2.21: up to three later trains (each with `history`) when the move is "fix-handover" for a train leg, or a
    *  train leg is high risk for cancellation. */
   alternatives?: Alternatives;
@@ -858,6 +862,8 @@ export interface TripSummary {
   watchFrom?: string;
   /** v2.20: ranked risks; for a later trip from recorded runs and fog climatology for that date and hour. */
   risks?: Risk[];
+  /** v2.22: one line when every item is low: "12013: on time on 80 of 82 recorded runs; nothing unusual." */
+  riskSummary?: string;
 }
 
 // ---------- ways in ----------

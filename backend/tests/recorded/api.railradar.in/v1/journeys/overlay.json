@@ -1,22 +1,90 @@
 {
-  "_note": "Test fixture for POST /v1/journeys/overlay. Figures for 12230 at LKO, 11905 at CDG, 12013 at ASR and the three reliability rows are the ones the coordinator read from one real call on 20 Dec 2026; the row layout (train and station keys) and the MB, AGC and UMB rows are assumed for tests.",
-  "success": true,
-  "data": {
-    "delays": [
-      {"train": "12230", "station": "LKO", "arrivalDelayMinutes": 30, "departureDelayMinutes": 0, "samples": 72, "maxDelayMinutes": 204, "ontimeCount": 43},
-      {"train": "12230", "station": "MB", "arrivalDelayMinutes": 20, "departureDelayMinutes": 22, "samples": 70, "maxDelayMinutes": 180, "ontimeCount": 40},
-      {"train": "11905", "station": "CDG", "arrivalDelayMinutes": 25, "departureDelayMinutes": 25, "samples": 90, "maxDelayMinutes": 256, "ontimeCount": 43},
-      {"train": "11905", "station": "AGC", "arrivalDelayMinutes": 5, "departureDelayMinutes": 8, "samples": 6, "maxDelayMinutes": 60, "ontimeCount": 4},
-      {"train": "12013", "station": "ASR", "arrivalDelayMinutes": -15, "departureDelayMinutes": -15, "samples": 82, "maxDelayMinutes": 71, "ontimeCount": 80},
-      {"train": "12013", "station": "UMB", "arrivalDelayMinutes": 2, "departureDelayMinutes": 3, "samples": 80, "maxDelayMinutes": 40, "ontimeCount": 74}
-    ],
-    "reliability": [
-      {"train": "12230", "cancelRate": 0.0714, "divertRate": 0.0714, "samples": 14},
-      {"train": "11905", "cancelRate": 0.214, "divertRate": 0.0, "samples": 14},
-      {"train": "12013", "cancelRate": 0.0667, "divertRate": 0.0, "samples": 15}
-    ],
-    "exceptions": [],
-    "delaysAvailable": true,
-    "liveAvailable": true
-  }
+ "_note": "Test fixture for POST /v1/journeys/overlay. The 12230 LKO, 11905 CDG and 12013 ASR delay rows, the three reliability rows and the layout are the raw body of one real call on 20 Dec 2026 (HTTP 200, source database). The MB, AGC and UMB delay rows are made up for tests (AGC has 6 samples on purpose).",
+ "success": true,
+ "data": {
+  "delays": [
+   {
+    "train": "12230",
+    "station": "LKO",
+    "arrivalDelayMinutes": 30,
+    "departureDelayMinutes": 0,
+    "samples": 72,
+    "maxDelayMinutes": 204,
+    "ontimeCount": 43
+   },
+   {
+    "train": "12230",
+    "station": "MB",
+    "arrivalDelayMinutes": 20,
+    "departureDelayMinutes": 22,
+    "samples": 70,
+    "maxDelayMinutes": 180,
+    "ontimeCount": 40
+   },
+   {
+    "train": "11905",
+    "station": "CDG",
+    "arrivalDelayMinutes": 25,
+    "departureDelayMinutes": 19,
+    "samples": 90,
+    "maxDelayMinutes": 256,
+    "ontimeCount": 43
+   },
+   {
+    "train": "11905",
+    "station": "AGC",
+    "arrivalDelayMinutes": 5,
+    "departureDelayMinutes": 8,
+    "samples": 6,
+    "maxDelayMinutes": 60,
+    "ontimeCount": 4
+   },
+   {
+    "train": "12013",
+    "station": "ASR",
+    "arrivalDelayMinutes": -15,
+    "departureDelayMinutes": 0,
+    "samples": 82,
+    "maxDelayMinutes": 71,
+    "ontimeCount": 80
+   },
+   {
+    "train": "12013",
+    "station": "UMB",
+    "arrivalDelayMinutes": 2,
+    "departureDelayMinutes": 3,
+    "samples": 80,
+    "maxDelayMinutes": 40,
+    "ontimeCount": 74
+   }
+  ],
+  "reliability": [
+   {
+    "train": "12230",
+    "cancelRate": 0.07142857142857142,
+    "divertRate": 0.07142857142857142,
+    "samples": 14
+   },
+   {
+    "train": "11905",
+    "cancelRate": 0.21428571428571427,
+    "divertRate": 0.07142857142857142,
+    "samples": 14
+   },
+   {
+    "train": "12013",
+    "cancelRate": 0.06666666666666667,
+    "divertRate": 0,
+    "samples": 15
+   }
+  ],
+  "exceptions": [],
+  "delaysAvailable": true,
+  "liveAvailable": true
+ },
+ "meta": {
+  "timestamp": "2026-12-20T12:57:58+05:30",
+  "source": "database",
+  "executionTime": 30
+ }
 }
