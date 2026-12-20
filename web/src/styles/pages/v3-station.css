@@ -1,106 +1,120 @@
-/* Version 3: station page on the shared board parts. A short scene, the search, then one departure board. */
+/* Station tonight, "Through the fog": the title and search on the fog, then one departure board in Ink. Late by is
+   the heavy column; the signal colour lives only in the shape beside the words. Hairlines, no boxes. */
 
 .v3-station { position: relative; outline: none; padding-bottom: calc(var(--s-8) + env(safe-area-inset-bottom)); }
 
-/* ---------- the scene: a short band at the top, never behind the board ---------- */
-.v3-station .v3st-stage { position: relative; inset: auto; height: clamp(210px, 27svh, 240px); }
-.v3-station .v3st-stage .caption { display: none; }
-
-.v3st-body { position: relative; z-index: 1; display: grid; gap: var(--s-5); padding: 0 var(--gutter); margin-top: calc(-1 * var(--s-6)); }
-.v3st-head { display: grid; gap: var(--s-2); }
-.v3st-title { font-size: var(--t-hero); font-weight: 640; line-height: 1.04; letter-spacing: -0.03em; }
-html[lang="hi"] .v3st-title { line-height: 1.22; letter-spacing: 0; }
-.v3st-lead { font-size: var(--t-17); line-height: 1.45; color: var(--ink-2); max-width: 36rem; }
+.v3st-body { position: relative; display: grid; gap: var(--s-6); padding: var(--s-4) var(--gutter) 0; }
+.v3st-head { display: grid; gap: var(--s-3); }
+.v3st-title { font-size: var(--t-answer); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--ink-c); }
+html[lang="hi"] .v3st-title { line-height: 1.2; letter-spacing: 0; }
+.v3st-lead { font-size: var(--t-17); line-height: 1.45; color: var(--slate); max-width: 36rem; }
 
 /* ---------- search ---------- */
 .v3st-search { display: grid; gap: var(--s-1); max-width: 32rem; }
 .v3st-search .combo { grid-template-columns: 1fr; gap: var(--s-1); }
-.v3st-search .combo > label { font-size: var(--t-15); font-weight: 650; color: var(--ink-2); }
+.v3st-search .combo > label { font-size: var(--t-15); font-weight: 640; color: var(--ink-c); }
 .v3st-search .combo-list, .v3st-search .combo-note { grid-column: 1; }
-.v3st-hint { font-size: var(--t-13); color: var(--ink-2); }
+.v3st-hint { font-size: var(--t-13); color: var(--slate); }
 
-/* ---------- above the board: name, label and time checked ---------- */
-.v3st-board { display: grid; gap: var(--s-4); }
-.v3st-top { display: grid; gap: var(--s-1); }
-.v3st-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); font-size: var(--t-24); font-weight: 680; font-stretch: var(--w-semi); line-height: 1.2; }
-.v3st-code { font-size: var(--t-15); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.v3st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); font-size: var(--t-13); color: var(--ink-2); }
-.v3st-sum { font-size: var(--t-17); margin-top: var(--s-2); }
-.v3st-worst { font-weight: 720; color: var(--miss); font-variant-numeric: tabular-nums; }
-.v3st-count { font-size: var(--t-15); color: var(--ink-2); }
+/* ---------- the station summary ---------- */
+.v3st-board { display: grid; gap: var(--s-5); padding-top: var(--s-5); border-top: 1px solid var(--rail-c); }
+.v3st-main { display: grid; gap: var(--s-4); min-width: 0; align-content: start; }
+.v3-station .sample-banner {
+  border: 1px solid var(--rail-c);
+  border-radius: var(--r-sheet);
+  background: rgba(246, 248, 249, 0.78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: var(--ink-c);
+  padding: var(--s-3) var(--s-4);
+}
+.v3st-top { display: grid; gap: var(--s-2); align-content: start; }
+.v3st-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); font-size: var(--t-24); font-weight: 700; line-height: 1.2; color: var(--ink-c); }
+.v3st-code { font-size: var(--t-15); font-weight: 560; color: var(--slate); font-variant-numeric: tabular-nums; }
+.v3st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); font-size: var(--t-13); color: var(--slate); }
+.v3st-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); margin-top: var(--s-2); font-size: var(--t-15); color: var(--slate); }
+.v3st-worst { display: inline-flex; align-items: center; gap: 10px; font-size: var(--t-32); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; color: var(--ink-c); font-variant-numeric: tabular-nums; }
+.v3st-worst .v3st-shape { width: 14px; height: 14px; }
+.v3st-worst .v3st-shape.lm-high { width: 0; height: 0; border-left-width: 8px; border-right-width: 8px; border-bottom-width: 14px; }
+.v3st-count { font-size: var(--t-15); line-height: 1.4; color: var(--slate); }
 
 /* ---------- the board ---------- */
 .v3st-table { display: grid; }
 .v3st-heads { display: none; }
-.v3st-rows { list-style: none; display: grid; border-top: 1px solid var(--rule-strong); }
+.v3st-rows { list-style: none; display: grid; border-top: 1px solid var(--steel); }
 .v3st-row {
   display: grid;
-  grid-template-columns: 4.9rem minmax(0, 1fr);
+  grid-template-columns: 4.6rem minmax(0, 1fr);
   grid-template-areas: "due late" "due train" "due pf";
   align-items: baseline;
   gap: 2px var(--s-3);
-  padding: var(--s-3) var(--s-1);
-  border-bottom: 1px solid var(--rule);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--rail-c);
+  color: var(--ink-c);
 }
 .v3st-due { grid-area: due; display: grid; gap: 1px; font-variant-numeric: tabular-nums; }
-.v3st-t { font-size: var(--t-17); font-weight: 680; line-height: 1.2; white-space: nowrap; }
-.v3st-day { font-size: var(--t-13); font-weight: 560; color: var(--ink-2); }
+.v3st-t { font-size: var(--t-17); font-weight: 640; line-height: 1.2; white-space: nowrap; }
+.v3st-day { font-size: var(--t-13); font-weight: 500; color: var(--slate); }
 .v3st-train { grid-area: train; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); line-height: 1.3; }
-.v3st-num { font-weight: 700; font-variant-numeric: tabular-nums; }
-.v3st-tname { min-width: 0; overflow-wrap: anywhere; }
+.v3st-num { font-weight: 640; font-variant-numeric: tabular-nums; }
+.v3st-tname { min-width: 0; overflow-wrap: anywhere; color: var(--slate); }
 .v3st-late { grid-area: late; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); }
-.v3st-ltext { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-15); font-weight: 600; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.v3st-exp { font-size: var(--t-13); color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.v3st-pf { grid-area: pf; font-size: var(--t-13); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v3st-ltext { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-15); font-weight: 560; color: var(--slate); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v3st-exp { font-size: var(--t-13); color: var(--slate); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.v3st-pf { grid-area: pf; font-size: var(--t-13); color: var(--slate); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* Late by is the loud column: bold, a shape and the words, coloured by size. */
-.lv-medium .v3st-ltext, .lv-high .v3st-ltext { font-size: var(--t-17); font-weight: 760; }
-.lv-medium .v3st-ltext { color: var(--tight-text); }
-.lv-high .v3st-ltext { color: var(--miss); }
-.v3st-shape { width: 11px; height: 11px; flex: none; background: currentColor; }
-.v3st-shape.lm-medium { transform: rotate(45deg) scale(0.82); }
-.v3st-shape.lm-high { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid currentColor; }
+/* Late by is the heavy column: Ink 700 words; the shape carries the level (sodium diamond 15-59, red triangle 60+). */
+.lv-medium .v3st-ltext, .lv-high .v3st-ltext { font-size: var(--t-17); font-weight: 700; color: var(--ink-c); }
+.v3st-shape { width: 10px; height: 10px; flex: none; }
+.v3st-shape.lm-medium { background: var(--sodium); transform: rotate(45deg); }
+.v3st-shape.lm-high { width: 0; height: 0; background: none; border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 11px solid var(--red); }
 
-/* Cancelled: struck through, with the word. */
-.is-cancelled .v3st-t, .is-cancelled .v3st-train { text-decoration: line-through; text-decoration-thickness: 1.5px; color: var(--ink-2); }
-.is-cancelled .v3st-ltext { color: var(--miss); font-weight: 760; text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--t-13); }
+/* Cancelled: struck through, with the word in Ink. */
+.is-cancelled .v3st-t, .is-cancelled .v3st-train { text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: var(--ink-c); color: var(--slate); }
+.is-cancelled .v3st-ltext { color: var(--ink-c); font-weight: 700; font-size: var(--t-17); }
 
-/* The trains on time, folded under the late ones. */
-.v3st-rest > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
+/* The trains on time, folded under the late ones: quieter, further into the fog. */
+.v3st-rest > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-15); font-weight: 600; color: var(--ink-c); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--steel); }
+.v3st-rest > summary::-webkit-details-marker { display: none; }
+@media (hover: hover) { .v3st-rest > summary:hover { text-decoration-color: var(--ink-c); text-decoration-thickness: 2px; } }
 .v3st-rest[open] > summary { margin-bottom: var(--s-2); }
-.v3st-quiet .v3st-t { font-weight: 600; }
+.v3st-quiet .v3st-t, .v3st-quiet .v3st-num { font-weight: 560; }
+.v3st-quiet .v3st-rows { border-top-color: var(--rail-c); }
 
 /* ---------- empty, error ---------- */
-.v3st-state { display: grid; gap: var(--s-3); justify-items: start; padding-left: var(--s-4); border-left: 4px solid var(--board); font-size: var(--t-17); max-width: 36rem; }
+.v3st-state { display: grid; gap: var(--s-3); justify-items: start; padding-left: var(--s-4); border-left: 2px solid var(--ink-c); font-size: var(--t-17); color: var(--ink-c); max-width: 36rem; }
 .v3st-action { width: auto; min-height: 48px; padding: 0 var(--s-5); justify-content: center; }
 
 /* ---------- loading: the board's own outline ---------- */
 .v3st-skel { display: grid; gap: var(--s-3); }
-.v3st-skel-words { font-size: var(--t-15); color: var(--ink-2); }
-.v3st-skrow { display: grid; grid-template-columns: 4.9rem minmax(0, 1fr) 6rem; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-1); border-bottom: 1px solid var(--rule); }
+.v3st-skel-words { font-size: var(--t-15); color: var(--slate); }
+.v3st-skrow { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 6rem; gap: var(--s-3); align-items: center; padding: var(--s-3) 0; border-bottom: 1px solid var(--rail-c); }
 .v3st-skrow .sk { height: 1rem; }
 .v3st-skrow .sk-b { width: 80%; }
 .v3st-skrow .sk-d { display: none; }
 
-/* ---------- wide: one board, fixed columns, left on the page gutter ---------- */
+/* ---------- tablet and up: fixed columns, heads in sentence case ---------- */
 @media (min-width: 760px) {
-  .v3st-heads, .v3st-skrow { grid-template-columns: 7.5rem minmax(0, 1fr) 11rem 7rem; }
-  .v3st-heads { display: grid; gap: var(--s-3); padding: 0 var(--s-1) var(--s-2); font-size: var(--t-13); font-weight: 650; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.06em; }
-  html[lang="hi"] .v3st-heads { text-transform: none; letter-spacing: 0; }
+  .v3st-heads, .v3st-skrow { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem 7rem; }
+  .v3st-heads { display: grid; gap: var(--s-3); padding: 0 0 var(--s-2); font-size: var(--t-13); font-weight: 600; color: var(--slate); }
   .v3st-heads span:nth-child(3) { text-align: right; }
-  .v3st-row { grid-template-columns: 7.5rem minmax(0, 1fr) 11rem 7rem; grid-template-areas: "due train late pf"; }
+  .v3st-row { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem 7rem; grid-template-areas: "due train late pf"; padding: var(--s-4) 0; }
   .v3st-late { justify-self: end; display: grid; justify-items: end; gap: 2px; text-align: right; }
-  .v3st-pf { font-size: var(--t-15); color: var(--ink); }
+  .v3st-pf { font-size: var(--t-15); color: var(--ink-c); padding-left: var(--s-4); }
+  .v3st-heads span:nth-child(4) { padding-left: var(--s-4); }
   .v3st-skrow .sk-d { display: block; }
 }
-@media (min-width: 1024px) {
-  /* app.css fixes every scene to the window on wide screens; here it is a picture beside the title and search,
-     ending above the board. */
-  .v3-station { padding-top: 96px; }
-  .v3-station .v3st-stage { position: absolute; inset: 64px auto auto calc(var(--gutter) + 540px); width: 460px; height: 300px; }
-  .v3-station .v3st-stage .stage { left: 0; }
-  .v3-station .v3st-stage::after { inset: 0; height: auto; background: linear-gradient(to bottom, var(--bg), transparent 14%, transparent 55%, var(--bg) 98%), linear-gradient(to right, var(--bg), transparent 22%, transparent 85%, var(--bg)); }
-  .v3st-body { margin-top: 0; max-width: calc(1000px + 2 * var(--gutter)); }
-  .v3st-head, .v3st-search { max-width: 500px; }
-  .v3st-board { max-width: 1000px; }
+
+/* ---------- wide: the board up to about 1100 px, the station summary in a frosted side column ---------- */
+@media (min-width: 1100px) {
+  .v3-station { padding-left: 56px; padding-right: 56px; }
+  .v3st-body { padding: var(--s-6) 0 0; max-width: 1440px; gap: var(--s-7); }
+  .v3st-title { font-size: clamp(3.4rem, 1.4rem + 3.6vw, 5.6rem); }
+  .v3st-head { max-width: 760px; }
+  .v3st-board { grid-template-columns: minmax(0, 1fr) 320px; grid-auto-flow: row dense; gap: var(--s-5) var(--s-8); align-items: start; }
+  .v3st-board > .sample-banner { grid-column: 1 / -1; justify-self: start; }
+  .v3st-main { grid-column: 1; max-width: 1100px; }
+  .v3st-top { grid-column: 2; position: sticky; top: var(--s-5); padding: var(--s-5); background: rgba(246, 248, 249, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--rail-c); border-radius: var(--r-sheet); }
+  .v3st-worst { font-size: clamp(2.2rem, 1.2rem + 1.4vw, 2.8rem); }
+  .v3st-heads, .v3st-row, .v3st-skrow { grid-template-columns: 7rem minmax(0, 1fr) 12rem 7.5rem; }
 }

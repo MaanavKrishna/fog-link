@@ -7,12 +7,11 @@ import { usePageT } from "../i18n/page";
 import { v3FogStrings } from "../i18n/pages/v3-fog";
 import { api } from "../api/client";
 import { vis } from "../lib/fogwords";
-import { Lamps } from "../components/Lamps";
 import type { AirportFog, FogClimatology } from "../api/types";
 import { v2api } from "./api";
 import type { FogModelCard } from "./types";
 import { Credits, clockText, dayText, otherDay } from "./ui";
-import { labelOf } from "./Tonight";
+import { labelOf, lampLook } from "./Tonight";
 import { DataLabel, TenDots } from "../v3/parts";
 
 /** The fog belt, in two requests (the API takes up to 10 airports at once). */
@@ -87,9 +86,6 @@ export function FogTonight({ now }: { now: number }) {
   };
   return (
     <main id="main" className="v3-fog" tabIndex={-1}>
-      <div className="stage-wrap v3f-stage">
-        <Lamps visibilityM={worst?.visibilityM ?? null} variant="station" board={worst ? { en: worst.airport.city, hi: place(worst.airport.city, "hi") } : undefined} className="stage" />
-      </div>
       <header className="v3f-head">
         <h1 className="v3f-title">{t("title")}</h1>
         <p className="v3f-lead">{t("lead")}</p>
@@ -111,29 +107,29 @@ export function FogTonight({ now }: { now: number }) {
           </div>
         )}
         {fresh.length > 0 && (
-          <>
-            <ol className="v3f-list">
-              {fresh.map((c, i) => (
-                <City key={c.airport.iata} c={c} rank={i + 1} now={now} model={modelAt.has(c.airport.icao)} />
-              ))}
-            </ol>
-            <p className="v3f-key">{t("scaleKey")}</p>
-          </>
+          <ol className="v3f-list">
+            {fresh.map((c, i) => (
+              <City key={c.airport.iata} c={c} rank={i + 1} now={now} model={modelAt.has(c.airport.icao)} />
+            ))}
+          </ol>
         )}
-        {stale.length > 0 && (
-          <details className="v3f-stale">
-            <summary>{t("staleTitle", { n: stale.length })}</summary>
-            <ul>
-              {stale.map((c) => (
-                <li key={c.airport.iata}>
-                  <span className="v3f-stale-city">{place(c.airport.city, lang)}</span>
-                  <span className="v3f-stale-at">{c.observedAt ? t("lastReport", { time: when(c.observedAt, now, lang) }) : t("noReport")}</span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-        <Credits sources={all.map((c) => c.source)} />
+        <div className="v3f-side">
+          {fresh.length > 0 && <p className="v3f-key">{t("scaleKey")}</p>}
+          {stale.length > 0 && (
+            <details className="v3f-stale">
+              <summary>{t("staleTitle", { n: stale.length })}</summary>
+              <ul>
+                {stale.map((c) => (
+                  <li key={c.airport.iata}>
+                    <span className="v3f-stale-city">{place(c.airport.city, lang)}</span>
+                    <span className="v3f-stale-at">{c.observedAt ? t("lastReport", { time: when(c.observedAt, now, lang) }) : t("noReport")}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <Credits sources={all.map((c) => c.source)} />
+        </div>
       </section>
     </main>
   );
@@ -190,8 +186,13 @@ function City({ c, rank, now, model }: { c: AirportFog; rank: number; now: numbe
   const fc = worstForecast(c, now);
   const at6 = hist && hist !== "none" ? hist.byHour.find((h) => h.hourIST === 6) : undefined;
   const step = stepOf(c.visibilityM!);
+  // The lamp: thick fog a big soft halo around a dim lamp, clear air a small crisp dot. Drawing only.
+  const look = lampLook(c.visibilityM!);
+  const dim = (look.halo - 24) / 120;
+  const lamp = { ["--halo" as string]: `${look.halo}px`, ["--blur" as string]: `${look.blur}px`, ["--core" as string]: `${look.core}px`, ["--glow" as string]: `${(1 - dim * 0.4).toFixed(2)}` };
   return (
     <li className={`v3f-row v3f-r-${step}`}>
+      <span className="v3f-lamp" aria-hidden="true" style={lamp} />
       <div className="v3f-top">
         <h2 className="v3f-city">
           <span className="v3f-rank" aria-label={t("rank", { n: rank })}>

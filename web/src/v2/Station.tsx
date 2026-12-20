@@ -2,7 +2,6 @@
 // Columns: due | number and name | late by | platform. The board has no destination field, so the train's name
 // (which carries its route) stands for it.
 import { useEffect, useRef, useState } from "react";
-import { Lamps } from "../components/Lamps";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -12,7 +11,7 @@ import { StationField } from "./Search";
 import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { Lang, StationBoard } from "./types";
-import { Credits, Tag, boardName, clockText, dayText, minutesText } from "./ui";
+import { Credits, Tag, clockText, dayText, minutesText } from "./ui";
 
 type Train = StationBoard["trains"][number];
 type Shown = { s: "idle" } | { s: "loading" } | { s: "ok"; b: StationBoard } | { s: "error" };
@@ -74,7 +73,6 @@ export function StationTonight({ now }: { now: number }) {
   const b = board.s === "ok" ? board.b : null;
   const st = b?.station ?? (picked ? { code, ...picked } : null);
   const shownName = st ? (lang === "hi" && st.nameHi ? st.nameHi : place(st.name, lang)) : code;
-  const sceneBoard = st ? { en: boardName(st.name), hi: boardName(st.nameHi ?? place(st.name, "hi")) } : undefined;
 
   const checked = b ? Date.parse(b.fetchedAt) : now;
   const sorted = b ? [...b.trains].sort((x, y) => rank(y) - rank(x)) : [];
@@ -86,10 +84,6 @@ export function StationTonight({ now }: { now: number }) {
 
   return (
     <main id="main" className="v3-station" tabIndex={-1}>
-      <div className="stage-wrap v3st-stage">
-        <Lamps visibilityM={null} variant="station" board={sceneBoard} className="stage" />
-      </div>
-
       <div className="v3st-body">
         <header className="v3st-head">
           <h1 className="v3st-title">{t("stTitle")}</h1>
@@ -136,31 +130,37 @@ export function StationTonight({ now }: { now: number }) {
               </p>
               {b.worstDelayMinutes != null && b.worstDelayMinutes > 0 && late.length > 0 && (
                 <p className="v3st-sum">
-                  <span className="v3st-worst">{minutesText(b.worstDelayMinutes, lang)}</span> {t("stWorst")}
+                  <span className="v3st-worst">
+                    {b.worstDelayMinutes >= 15 && <span className={`v3st-shape lm-${b.worstDelayMinutes >= 60 ? "high" : "medium"}`} aria-hidden="true" />}
+                    {minutesText(b.worstDelayMinutes, lang)}
+                  </span>{" "}
+                  <span className="v3st-sumw">{t("stWorst")}</span>
                 </p>
               )}
               {late.length > 0 && <p className="v3st-count">{t("stCount", { late: b.lateCount, all: b.trains.length, h: b.windowHours })}</p>}
             </div>
 
-            {late.length === 0 ? (
-              <div className="v3st-state">
-                <p>{s("empty", { station: shownName, h: b.windowHours })}</p>
-                <button type="button" className="textbtn" onClick={focusSearch}>
-                  {s("emptyAction")}
-                </button>
-              </div>
-            ) : (
-              <Board rows={late} checked={checked} lang={lang} s={s} label={s("boardName", { station: shownName })} />
-            )}
+            <div className="v3st-main">
+              {late.length === 0 ? (
+                <div className="v3st-state">
+                  <p>{s("empty", { station: shownName, h: b.windowHours })}</p>
+                  <button type="button" className="textbtn" onClick={focusSearch}>
+                    {s("emptyAction")}
+                  </button>
+                </div>
+              ) : (
+                <Board rows={late} checked={checked} lang={lang} s={s} label={s("boardName", { station: shownName })} />
+              )}
 
-            {rest.length > 0 && (
-              <details className="v3st-rest">
-                <summary>{rest.length === 1 ? s("oneMoreOnTime") : s("moreOnTime", { n: rest.length })}</summary>
-                <Board rows={rest} checked={checked} lang={lang} s={s} label={shownName} quiet />
-              </details>
-            )}
+              {rest.length > 0 && (
+                <details className="v3st-rest">
+                  <summary>{rest.length === 1 ? s("oneMoreOnTime") : s("moreOnTime", { n: rest.length })}</summary>
+                  <Board rows={rest} checked={checked} lang={lang} s={s} label={shownName} quiet />
+                </details>
+              )}
 
-            <Credits sources={b.sources ?? [b.source]} />
+              <Credits sources={b.sources ?? [b.source]} />
+            </div>
           </section>
         )}
       </div>
