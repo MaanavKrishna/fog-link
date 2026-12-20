@@ -55,8 +55,8 @@ flowchart LR
 - **Talking about the trip** (`POST /api/v2/chat`): code reads the question and runs every check that needs fresh
   data; a text model (Amazon Ergo through Bedrock's global inference profile, falling back to Nova Pro, then to
   answers built by code) writes the reply from a code-written brief of every trip plus this turn's new facts. The
-  global profile can route outside Asia-Pacific; personal details are removed first. Checks code runs: the trip check, steadier
-  options (other trains, one change through the hub on the way, earlier or later flights from the DGCA schedule), a
+  global profile can route outside Asia-Pacific; personal details are removed first. Checks code runs: the trip
+  check, steadier options (other trains, one change through the hub on the way, earlier or later flights from the DGCA schedule), a
   re-check of the whole trip with an option swapped in, recorded runs, rules and the fog record. Option cards are built
   by code. Every number, time, train or flight number and station code in the model's reply must appear in the brief,
   this turn's new facts or the journey, and the numbers of the must-say sentences must survive; otherwise the reply is
