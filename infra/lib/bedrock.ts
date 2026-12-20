@@ -11,6 +11,17 @@ const PROFILE_PREFIX = /^(us|eu|apac|jp|au|ca|global|us-gov)\./;
 const INVOKE_ACTIONS = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"];
 
 /**
+ * Regions each known inference profile routes to, read with `aws bedrock get-inference-profile` on 20 Dec 2026, so
+ * the foundation-model statement can name them instead of `*`. A profile not listed here falls back to `*`, still
+ * limited by the `bedrock:InferenceProfileArn` condition.
+ */
+export const PROFILE_REGIONS: Record<string, readonly string[]> = {
+  "apac.amazon.nova-lite-v1:0": [
+    "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
+  ],
+};
+
+/**
  * Statements that let a role call exactly one text model.
  *
  * - A plain model id: the foundation model in this stack's region.
@@ -44,7 +55,9 @@ export function textModelStatements(stack: Stack, modelId: string): iam.PolicySt
     new iam.PolicyStatement({
       sid: "TextModelThroughProfile",
       actions: INVOKE_ACTIONS,
-      resources: [`arn:${partition}:bedrock:*::foundation-model/${baseModelId}`],
+      resources: (PROFILE_REGIONS[modelId] ?? ["*"]).map(
+        (r) => `arn:${partition}:bedrock:${r}::foundation-model/${baseModelId}`,
+      ),
       conditions: { StringEquals: { "bedrock:InferenceProfileArn": profileArn } },
     }),
   ];

@@ -730,3 +730,19 @@ test("site router: receiver page, folders and extensionless paths", () => {
   assert.equal(route("/sw.js"), "/sw.js");
   assert.equal(route("/manifest.webmanifest"), "/manifest.webmanifest");
 });
+
+test("text model: Nova Lite through its APAC profile, foundation model only in the regions the profile routes to", () => {
+  const t = synth({ bedrockModelId: "apac.amazon.nova-lite-v1:0" });
+  const fn = Object.values(t.findResources("AWS::Lambda::Function")).find(
+    (f: any) => f.Properties.Environment?.Variables?.BEDROCK_MODEL_ID,
+  ) as any;
+  assert.equal(fn.Properties.Environment.Variables.BEDROCK_MODEL_ID, "apac.amazon.nova-lite-v1:0");
+  const bedrock = statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("bedrock:")));
+  const text = JSON.stringify(bedrock);
+  assert.match(text, /inference-profile\/apac\.amazon\.nova-lite-v1:0/);
+  for (const region of ["ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3"]) {
+    assert.ok(text.includes(`bedrock:${region}::foundation-model/amazon.nova-lite-v1:0`), region);
+  }
+  assert.ok(!text.includes("bedrock:*::foundation-model"), "no wildcard region for a known profile");
+  assert.match(text, /bedrock:InferenceProfileArn/);
+});

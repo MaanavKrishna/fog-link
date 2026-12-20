@@ -312,3 +312,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   because this train's recorded runs vary widely here (worst W min)". No history, no change.
 - Track record: an entry with no observed arrival 24 h after its scheduled time has outcome "unchecked" and is not
   counted as settled. The note records the 20 Dec 2026 widening after the first checked answer missed by 31 min.
+
+## v2.30 (20 Dec 2026)
+- `ParseResult.readBy?: "text-model" | "rules"`: which reader produced the legs. With a text model configured
+  (Amazon Nova Lite on Amazon Bedrock), free text is read by the model after personal details are removed, every field
+  is validated by code, and the rule parser answers on any doubt. When both readings disagree, the one whose numbers
+  check against the schedule wins and a note "Two readings differed for <number>; check this." is added.

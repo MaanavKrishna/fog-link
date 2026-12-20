@@ -27,9 +27,10 @@ from foglink.api import requests as req
 from foglink.api.requests import BadRequest
 from foglink.data import DataSet, dataset_from_env
 from foglink.engine.contract import Lang, Leg, LegStatus, to_json
+from foglink.engine.lookup import lookup_flight
 from foglink.engine.timeutil import IST, parse_iso
 from foglink.service import NotFound, Services
-from foglink.v2 import fogprob, search, track
+from foglink.v2 import fogprob, search, textread, track
 from foglink.v2 import service as v2
 from foglink.v2.assess import Deps
 from foglink.v2.model import VoiceJob
@@ -143,6 +144,7 @@ def register_v2(
     services: Callable[[], Services],
     media_factory: Callable[[], Media] = media_from_env,
     nightwatch_factory: Callable[[], NightWatch] = _default_nightwatch,
+    reader_factory: Callable[[], textread.Reader | None] = textread.reader_from_env,
     vapid_key: Callable[[], str | None] = vapid_public_key,
 ) -> None:
     media = lru_cache(maxsize=1)(media_factory)
@@ -168,6 +170,7 @@ def register_v2(
         )
 
     nightwatch = lru_cache(maxsize=1)(nightwatch_factory)
+    text_reader = lru_cache(maxsize=1)(reader_factory)
 
     @app.exception_handler(WatchError)
     async def watch_error(_: Request, e: WatchError) -> JSONResponse:
@@ -259,8 +262,20 @@ def register_v2(
         status = 413 if "4 MB" in str(e) else 503 if "not installed" in str(e) else 400
         return JSONResponse({"error": "media", "detail": str(e)[:200]}, status_code=status)
 
-    def _parsed(text: str, lang: Lang, kind: str) -> Any:
+    def _parsed(text: str, lang: Lang, kind: str, client: str | None = None) -> Any:
         s = services()
+        today = s.clock().astimezone(IST).date()
+        model = textread.read_with_model(
+            text,
+            today,
+            s.data.stations,
+            s.data.airports,
+            text_reader(),
+            textread.token_budget(s.store),
+            client,
+            lang,
+            s.data.station_aliases,
+        )
         result = parse_text(
             text,
             s.clock().astimezone(IST).date(),
@@ -270,6 +285,16 @@ def register_v2(
             kind,  # type: ignore[arg-type]
             s.data.station_aliases,
         )
+        timetable = s.data.trains
+        flight_source = s.data.source("dgca-schedule")
+
+        def known_flight(number: str, day: str) -> bool:
+            found = lookup_flight(s.data.schedule, number, date.fromisoformat(day), flight_source, lang)
+            return bool(found.legs)
+
+        result = textread.choose(model, result, lambda n: n in timetable, known_flight, lang)
+        if model is not None and result is model:
+            result.input = kind  # type: ignore[assignment]
         result = v2.fit_to_schedule(result, rail_for(s), s.data.stations, lang)
         if kind in ("image", "pdf"):
             result.sources = [TEXTRACT_SOURCE]
@@ -288,7 +313,7 @@ def register_v2(
         text = str(body["text"])
         if len(text) > 5000:
             raise BadRequest("text must be at most 5000 characters")
-        return JSONResponse(to_json(_parsed(text, lang, "text")))
+        return JSONResponse(to_json(_parsed(text, lang, "text", _client(request))))
 
     @app.post("/api/v2/parse/upload")
     async def parse_upload(request: Request, lang: LangQuery = "en") -> JSONResponse:
@@ -296,7 +321,7 @@ def register_v2(
         spend("textract", request)
         text, kind = media().read_document(body, request.headers.get("content-type", ""))
         del body  # the file is not kept
-        return JSONResponse(to_json(_parsed(text, lang, kind)))
+        return JSONResponse(to_json(_parsed(text, lang, kind, _client(request))))
 
     @app.post("/api/v2/parse/voice", status_code=202)
     async def parse_voice(request: Request) -> JSONResponse:
@@ -308,7 +333,7 @@ def register_v2(
         return JSONResponse(to_json(VoiceJob(job, "pending")), status_code=202)
 
     @app.get("/api/v2/parse/voice/{job}")
-    def parse_voice_result(job: str, lang: Annotated[Lang | None, Query()] = None) -> JSONResponse:
+    def parse_voice_result(job: str, request: Request, lang: Annotated[Lang | None, Query()] = None) -> JSONResponse:
         status, text, language = media().voice_result(job)
         if status == "pending":
             return JSONResponse(to_json(VoiceJob(job, "pending")))
@@ -316,7 +341,9 @@ def register_v2(
             return JSONResponse(to_json(VoiceJob(job, "failed", error="could not transcribe the clip")))
         # The asked language decides the notes; without ?lang, the language Transcribe identified.
         heard: Lang = "hi" if (language or "").startswith("hi") else "en"
-        return JSONResponse(to_json(VoiceJob(job, "done", result=_parsed(text, lang or heard, "voice"))))
+        return JSONResponse(
+            to_json(VoiceJob(job, "done", result=_parsed(text, lang or heard, "voice", _client(request))))
+        )
 
     @app.get("/api/v2/speak/{key}")
     def speak(key: str, request: Request, lang: LangQuery = "en") -> Response:

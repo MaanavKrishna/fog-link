@@ -157,7 +157,10 @@ npx cdk deploy \
   -c alertEmail=<your email>
 ```
 
-Optional text model (v1 only; the deployed v2 app does not use one): add `-c bedrockModelId=<model or inference profile id>`. In Mumbai, some text models run
+Text model for reading free text: add `-c bedrockModelId=apac.amazon.nova-lite-v1:0` (Amazon Nova Lite on Amazon
+Bedrock through the APAC cross-region inference profile; the bare model id does not work in Mumbai). The policy allows
+the profile, and the foundation model only in the six regions that profile routes to (`PROFILE_REGIONS` in
+`lib/bedrock.ts`, read with `aws bedrock get-inference-profile` on 20 Dec 2026), and only through the profile. In Mumbai, some text models run
 only through cross-region inference profiles, so use the profile id (the `apac.` form), and test one call early:
 whether cross-region inference works on a free-plan account is untested. A model may also need to be enabled once
 in the Bedrock console.

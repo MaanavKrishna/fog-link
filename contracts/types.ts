@@ -916,6 +916,8 @@ export interface ParseResult {
    *  compatibility; always absent. */
   recognisedText?: string;
   sources: SourceRef[]; // e.g. Amazon Textract / Amazon Transcribe credit
+  /** v2.30: which reader produced the legs: the text model (validated by code) or the rule parser. */
+  readBy?: "text-model" | "rules";
 }
 
 export interface VoiceJob {

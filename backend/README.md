@@ -15,7 +15,8 @@ Port 8787. CORS allows `http://localhost:5173`. Runs fully on a laptop with no k
 
 The app uses the **v2 engine** (`/api/v2`, section "v2" below; how the pieces fit: [docs/architecture.md](../docs/architecture.md)).
 The v1 endpoints (`/api/trip/assess`, `/api/plan`, `/api/fog`, `/api/watch`, ...) stay for compatibility; the sections
-"How the numbers are made" and "Watch my trip" describe them. No v2 path uses a text model.
+"How the numbers are made" and "Watch my trip" describe them. The only v2 use of a text model is reading free text
+(`v2/textread.py`): it reads legs, code validates them, and the rule parser answers on any doubt.
 
 ## Layout
 
@@ -42,7 +43,7 @@ field is reported by its path, for example `$.legs[0].mode`.
 |---|---|---|
 | `RAILRADAR_API_KEY` | empty | Live train status. Empty: timetable only, `freshness: "schedule"` with a note. |
 | `AERODATABOX_RAPIDAPI_KEY` | empty | Delhi departures board. Empty: schedule only, with a note. |
-| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | v1 only, off and not deployed: an optional text model for the v1 ticket reader and explanation wording. Needs `uv sync --extra aws`. |
+| `BEDROCK_MODEL_ID`, `AWS_REGION` | empty, `ap-south-1` | Text model for reading free text (v2 `textread.py`), e.g. `apac.amazon.nova-lite-v1:0` (Amazon Nova Lite on Amazon Bedrock). Empty: rules only. Also enables the v1 ticket reader's gap filling. |
 | `FOGLINK_STORE` | `local` | `local` (SQLite) or `dynamodb`. |
 | `FOGLINK_TABLE` | `foglink` | DynamoDB table: partition key `pk` (string), TTL attribute `expires_at`. |
 | `FOGLINK_LOCAL_DB` | `backend/.local/foglink.db` | SQLite path. |
@@ -242,7 +243,12 @@ anyone else):
 Plan, fog and lookup are reads: static data plus airport weather cached 5 minutes per airport. The 300 total is
 5 requests/s, a fifth of the stage-wide API Gateway throttle (25/s, burst 50) on AWS.
 
-**Text model (v1 only).** Off unless `BEDROCK_MODEL_ID` is set; not set in the deployed stack. Pasted text is data. Only lines with journey facts (times,
+**Text model, v2 reader.** With `BEDROCK_MODEL_ID` set, `v2/textread.py` sends the text (personal details already
+removed, at most 4,000 characters) to the model and validates every field of its JSON; any doubt, timeout or a used-up
+token allowance (200,000 a day, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
+reading. `readBy` says which reader answered. Input text is never logged.
+
+**Text model (v1).** Off unless `BEDROCK_MODEL_ID` is set. Pasted text is data. Only lines with journey facts (times,
 dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced
 by placeholders. The model's answer is cut to 4,000 characters and parsed as JSON; it may only fill fields the parser
 left empty, only with values written in the message, and the result is always marked for the traveller to check.

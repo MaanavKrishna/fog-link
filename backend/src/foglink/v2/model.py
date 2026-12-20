@@ -646,6 +646,7 @@ class ParseResult:
     input: Literal["text", "image", "pdf", "voice"]
     sources: list[SourceRef]
     recognisedText: str | None = opt()
+    readBy: Literal["text-model", "rules"] | None = opt()  # v2.30: which reader produced the legs
 
 
 @dataclass
