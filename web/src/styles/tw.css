@@ -1,0 +1,28 @@
+/* Tailwind: theme and utilities only, in layers, with no preflight reset. The existing stylesheets are unlayered on
+   purpose, so they keep winning where they style an element; utilities style the markup written with them. Every
+   value comes from the CSS variables in tokens.css: one source of truth for plain CSS and utilities alike. */
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-paper: var(--color-paper);
+  --color-paper-2: var(--color-paper-2);
+  --color-paper-3: var(--color-paper-3);
+  --color-ink: var(--color-ink);
+  --color-muted: var(--color-muted);
+  --color-rule: var(--color-rule);
+  --color-calm: var(--signal-calm);
+  --color-wait: var(--signal-wait);
+  --color-stop: var(--signal-stop);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-hindi: var(--font-hindi);
+  --radius-panel: 18px;
+  --radius-control: 10px;
+  --ease-dusk: var(--m-ease);
+  --duration-quick: var(--m-quick);
+  --duration-base: var(--m-base);
+  --duration-slow: var(--m-slow);
+  --duration-clear: var(--m-clear);
+}

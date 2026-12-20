@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { en } from "../src/i18n/strings";
 import "@fontsource-variable/anek-latin/wdth.css";
 import "@fontsource-variable/anek-devanagari/wdth.css";
+import "../src/styles/tw.css";
 import "../src/styles/app.css";
 import "../src/styles/pages/v2.css";
 import "../src/styles/pages/v3.css";
