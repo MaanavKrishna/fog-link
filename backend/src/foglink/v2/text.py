@@ -343,9 +343,9 @@ _T: dict[str, dict[Lang, str]] = {
         "नहीं, या बदलाव नहीं हो पाता।",
     },
     "opt.none.facts": {
-        "en": "No better option found. The trains from {a} toward {b} that day are {list}; none has a steadier record "
+        "en": "No better option found. The trains from {a} toward {b} on {day} are {list}; none has a steadier record "
         "with a change that holds.",
-        "hi": "बेहतर विकल्प नहीं मिला। उस दिन {a} से {b} की ओर की ट्रेनें: {list}; किसी का रिकॉर्ड ज़्यादा भरोसेमंद "
+        "hi": "बेहतर विकल्प नहीं मिला। {day} को {a} से {b} की ओर की ट्रेनें: {list}; किसी का रिकॉर्ड ज़्यादा भरोसेमंद "
         "नहीं, या बदलाव नहीं हो पाता।",
     },
     "opt.trade.change": {"en": "One extra change.", "hi": "एक बदलाव ज़्यादा।"},

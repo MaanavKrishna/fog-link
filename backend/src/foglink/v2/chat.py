@@ -575,6 +575,8 @@ def chat(
     tools.last_user = last_user
     tools.trips = trips if trips is not None else a.trips
     trip_brief = brief(journey, a, tools.trips, tools.names, lang, deps.data.rules)
+    if offer is None and CHECK_WITH_RE.search(last_user):
+        offer = last_card_offer(journey, a, deps, lang, convo, tools)  # "check my trip with that" after a lost offer
     turn = read_turn(last_user, journey.legs, offer)
     if MISSED_RE.search(last_user) and turn.intent != "flight-late":
         flights = [x for x in journey.legs if isinstance(x, FlightLegInput)]
@@ -624,6 +626,7 @@ def chat(
                 text
                 and text.strip() != REFUSAL
                 and "[removed]" not in text
+                and not LEAK_RE.search(text)  # an internal leg id or the word "brief"
                 and grounded(text, corpus, codes)
                 and keeps_facts(text, " ".join(must))
                 and not (english and state == "cards" and "Seats and fares not checked" not in text)
@@ -631,11 +634,32 @@ def chat(
                 reply, read_by = text, "text-model"
             break
     new_offer: Any = tools.cards[0].variant if state == "cards" and tools.cards else tools.next_offer
-    if read_by == "text-model" and turn.intent in ("open", "check") and isinstance(offer, list):
-        new_offer = offer  # "why is that better?" keeps the option on the table for a yes
+    if offer and not tools.cards and (ask_model or turn.intent in CARRY_INTENTS):
+        new_offer = offer  # a turn that offers nothing new keeps the earlier offer on the table for a yes
     return ChatReply(
         reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer, cap
     )
+
+
+CARRY_INTENTS = ("open", "check", "off-topic", "fog", "handover", "compare", "record")
+CHECK_WITH_RE = re.compile(r"check (?:my )?(?:whole )?(?:trip|plan) with|is se check|isse check|इससे जाँच", re.I)
+
+
+def last_card_offer(
+    journey: Journey, a: JourneyAssessment, deps: Any, lang: Lang, convo: list[dict[str, Any]], tools: Tools
+) -> Any:
+    """The card of the latest earlier turn that produced one, worked out again by code (the page lost its offer)."""
+    users = [m["content"][0]["text"] for m in convo if m["role"] == "user"][:-1]
+    for text in reversed(users[-4:]):
+        turn = read_turn(text, journey.legs, None)
+        if turn.intent not in ("options", "flight-late", "cancel"):
+            continue
+        probe = Tools(journey, a, deps, lang)
+        probe.last_user, probe.trips = text, tools.trips
+        skeleton(probe, turn, None, lang)
+        if probe.cards:
+            return probe.cards[0].variant
+    return None
 
 
 ADVICE_RE = re.compile(
@@ -643,6 +667,7 @@ ADVICE_RE = re.compile(
     r"|chahiye|क्यों|चाहिए|सलाह",
     re.I,
 )
+LEAK_RE = re.compile(r"\b[lL]\d+\b|\bbrief\b", re.I)
 BRIEF_RE = re.compile(r"\b(?:the|this) (?:trip )?brief\b", re.I)
 MARKDOWN_RE = re.compile(r"\*\*|__|^#+\s*|^\s*[-*]\s+", re.M)
 
@@ -1031,10 +1056,15 @@ def brief(
     """A compact, code-written brief of the trip for the model: legs, the verdict and its answers, handovers with
     spare minutes, risks, options, and every trip's headline. Grounding checks replies against it."""
     lines = []
+    label = {  # legs by number and route, never by internal id (the model would repeat it)
+        leg.id: f"{leg.number} {names(leg.from_, lang, leg.kind)} to {names(leg.to, lang, leg.kind)}"
+        for leg in journey.legs
+        if isinstance(leg, TrainLegInput | FlightLegInput)
+    }
     for leg in journey.legs:
         if isinstance(leg, TrainLegInput | FlightLegInput):
             lines.append(
-                f"{leg.id}: {leg.kind} {leg.number} {names(leg.from_, lang, leg.kind)} ({leg.from_}) to "
+                f"{leg.kind.capitalize()} {leg.number}: {names(leg.from_, lang, leg.kind)} ({leg.from_}) to "
                 f"{names(leg.to, lang, leg.kind)} ({leg.to}) on {leg.date}"
                 + (f", leaves {leg.scheduledDep[11:16]}" if leg.scheduledDep else "")
                 + (f", arrives {leg.scheduledArr[11:16]}" if leg.scheduledArr else "")
@@ -1046,7 +1076,8 @@ def brief(
         if h.bufferMinutes is not None:
             total = h.bufferMinutes.likely + (h.transferMinutes or 0)
             lines.append(
-                f"Change {h.fromLegId} to {h.toLegId}: {h.verdict}; {total} min there "
+                f"Change from {label.get(h.fromLegId, '')} to {label.get(h.toLegId, '')}: {h.verdict}; "
+                f"{total} min there "
                 f"({duration(lang, total)}); {h.text}"
             )
     lines += [f"Risk: {r.text}" for r in a.risks or [] if r.level != "low"]

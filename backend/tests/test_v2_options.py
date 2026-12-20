@@ -129,7 +129,7 @@ def test_no_better_option_note(real: DataSet) -> None:
     )
     assert opts == []
     assert note == (
-        "No better option found. The trains from AGC toward CDG that day are 11905 at 7:10 pm; none has a steadier "
+        "No better option found. The trains from AGC toward CDG on 9 Jan are 11905 at 7:10 pm; none has a steadier "
         "record with a change that holds."
     )
 

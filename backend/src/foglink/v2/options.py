@@ -251,7 +251,13 @@ def train_options(
         after = earliest.astimezone(IST).strftime("%H:%M") if earliest else None
         key = "opt.none.facts_after" if after else "opt.none.facts"
         text = t(
-            lang, key, a=name(leg.from_, lang, "train"), b=name(leg.to, lang, "train"), after=after or "", list=listing
+            lang,
+            key,
+            a=name(leg.from_, lang, "train"),
+            b=name(leg.to, lang, "train"),
+            after=after or "",
+            list=listing,
+            day=f"{date.fromisoformat(leg.date):%-d %b}",  # no ready time (another day): say which day
         )
         return [], clock_12(text, lang)  # times as the rest of the app writes them: "3:10 pm"
     return [], clock_12(note, lang) if note else note

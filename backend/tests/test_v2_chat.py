@@ -3,6 +3,7 @@ sentences. Real recorded RailRadar answers (Agra, Ambala, Chandigarh) and real d
 
 from __future__ import annotations
 
+import re
 import sys
 from collections.abc import Callable
 from datetime import datetime
@@ -398,3 +399,42 @@ def test_text_model_allowances() -> None:
     )
     assert C.CHAT_PER_CLIENT_DAILY_TOKENS == 80_000
     assert textread.MONTHLY_TOKENS >= 12 * textread.DAILY_TOKENS  # the month never bites before the day
+
+
+def test_brief_names_legs_and_leaks_are_rejected(trip: Any) -> None:
+    journey, a, deps = trip("2027-01-09", "en")
+    b = C.brief(journey, a, a.trips, C.Tools(journey, a, deps, "en").names, "en")
+    assert not re.search(r"\bl\d+\b", b) and "6E 6815" in b
+    q = "honestly what would you change first?"
+    assert ask(trip, q, models=[Rephraser("I'd first move l1 to 6E 6081 at 07:10.")]).readBy == "rules"
+    assert (
+        ask(trip, q, models=[Rephraser("The brief has no more on 11905.")]).reply == "Your plan has no more on 11905."
+    )
+    assert ask(trip, q, models=[Rephraser("Per my brief, 11905 is weak.")]).readBy == "rules"
+
+
+def test_offer_survives_an_open_turn_and_is_rebuilt_when_lost(trip: Any) -> None:
+    journey, a, deps = trip("2027-01-09", "en")
+    first = ask(trip, "what if my first flight is late?")
+    assert isinstance(first.offer, list)
+    why = C.chat(
+        journey,
+        a,
+        deps,
+        "en",
+        [{"role": "user", "text": "why is that one better?"}],
+        [Rephraser("It gives you 2 h 55 min at Bengaluru instead of 1 h 0 min.")],
+        None,
+        "c1",
+        first.offer,
+    )
+    assert why.readBy == "text-model" and why.offer == first.offer
+    history = [
+        {"role": "user", "text": "what if my first flight is late?"},
+        {"role": "assistant", "text": first.reply},
+        {"role": "user", "text": "why is that one better?"},
+        {"role": "assistant", "text": "It gives more time."},
+        {"role": "user", "text": "yes check my trip with that"},
+    ]
+    lost = C.chat(journey, a, deps, "en", history, [], None, "c1", None)
+    assert lost.reply.startswith("Checked your trip with 6E 6081")

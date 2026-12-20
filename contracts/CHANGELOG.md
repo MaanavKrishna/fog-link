@@ -433,3 +433,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 ## v2.43 (20 Dec 2026)
 - Text-model token allowance: 1,000,000 a day and 12,000,000 a month shared (was 200,000 and 3,000,000);
   conversation 80,000 per visitor a day; the reader stays at 20,000 per visitor.
+
+## v2.44 (20 Dec 2026)
+- Conversation: the brief names legs by number and route (no internal ids); a reply with a leg id or "brief" is
+  rewritten ("the brief" to "your plan") or replaced by the code reply. The incoming `offer` is carried forward on
+  turns that offer nothing new (open, advice, fog, handover, compare, refusals); "check my trip with that" with no
+  offer rebuilds it from the latest earlier card. A train list with no ready time names its day ("on 10 Jan").
