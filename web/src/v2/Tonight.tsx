@@ -60,3 +60,53 @@ function barWidth(m: number): number {
   const v = Math.max(50, Math.min(5000, m));
   return Math.round((1 - Math.log(v / 50) / Math.log(100)) * 100);
 }
+
+/**
+ * Halo size and softness for a visibility: thick fog is a big soft halo around a faint lamp, clear air a small crisp
+ * dot. Drawing only; no rule uses it. Visibility on a log scale between 50 m and 5 km.
+ */
+export function lampLook(visibilityM: number): { halo: number; blur: number; core: number } {
+  const v = Math.min(5000, Math.max(50, visibilityM));
+  const k = 1 - (Math.log(v) - Math.log(50)) / (Math.log(5000) - Math.log(50)); // 1 dense, 0 clear
+  return { halo: Math.round(24 + k * 120), blur: Math.round(k * 22), core: Math.round(14 - k * 4) };
+}
+
+/** Tonight's thickest cities as lamps seen through fog, each with its visibility and label. */
+export function FogLamps({ list, max = 3 }: { list: AirportFog[]; max?: number }) {
+  const t = usePageT(v2Strings);
+  const { lang } = useI18n();
+  const all = worstFirst(list);
+  const rows = all.slice(0, max);
+  if (rows.length === 0) return null;
+  const at = rows.map((r) => r.observedAt).filter((x): x is string => !!x).sort().pop();
+  return (
+    <section className="flamps" aria-labelledby="flamps-h">
+      <h2 id="flamps-h" className="v3-h">
+        {t("tonightTitle")}
+      </h2>
+      <ol className="flamps-list">
+        {rows.map((f) => {
+          const look = lampLook(f.visibilityM!);
+          return (
+            <li key={f.airport.iata} className="flamp">
+              <span className="flamp-lamp" aria-hidden="true" style={{ ["--halo" as string]: `${look.halo}px`, ["--blur" as string]: `${look.blur}px`, ["--core" as string]: `${look.core}px` }} />
+              <span className="flamp-city">{place(f.airport.city, lang)}</span>
+              <span className="flamp-vis time">{vis(f.visibilityM!, lang)}</span>
+              <span className="flamp-band">
+                {bandWord(f.band, lang)} <Tag label={labelOf(f)} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="tonight-meta">
+        {at && t("tonightAt", { time: clockText(at, lang) })} {t("tonightSource")}{" "}
+        {all.length > max && (
+          <a className="textbtn" href="/fog/">
+            {t("tonightAll", { n: all.length })}
+          </a>
+        )}
+      </p>
+    </section>
+  );
+}

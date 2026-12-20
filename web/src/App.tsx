@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Health, Lang } from "./api/types";
 import { api } from "./api/client";
 import { I18nContext, makeT } from "./i18n/i18n";
-import { LampMark, MoonIcon, SunIcon } from "./components/Icons";
+import { LampMark } from "./components/Icons";
 import { useNow } from "./lib/hooks";
 import type { View } from "./ClientApp";
 import { Nav } from "./components/Nav";
@@ -50,21 +50,6 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
     document.title = t("appName");
   }, [lang, t]);
 
-  const [theme, setTheme] = useState<"light" | "dark">(() => (document.documentElement.dataset.theme === "light" ? "light" : "dark"));
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0A0E26" : "#E8ECEF");
-  }, [theme]);
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    try {
-      localStorage.setItem("foglink.theme", next);
-    } catch {
-      /* ignore */
-    }
-  };
-
   // Health every 20 s, only to say plainly when the service is not answering.
   const [health, setHealth] = useState<Health | null>(null);
   const [healthChecked, setHealthChecked] = useState(false);
@@ -96,9 +81,6 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
           <Nav view={view} hasTrip={hasSavedTrip()} />
           <button type="button" className="quiet" lang={lang === "en" ? "hi" : "en"} aria-label={t("langToggleLabel")} onClick={() => setLang(lang === "en" ? "hi" : "en")}>
             {t("langToggle")}
-          </button>
-          <button type="button" className="quiet" onClick={toggleTheme} aria-label={theme === "dark" ? t("themeToDay") : t("themeToNight")}>
-            {theme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
         </header>
         {healthChecked && !health && (

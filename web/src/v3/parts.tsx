@@ -173,7 +173,7 @@ export function BoardRow({
     </>
   );
   return (
-    <li className={`br-li${dashed ? " br-dashed" : ""}`} style={style}>
+    <li className={`br-li lv-${level ?? "none"}${dashed ? " br-dashed" : ""}`} style={style}>
       {onOpen ? (
         <button type="button" className="br" onClick={onOpen} aria-label={openLabel}>
           {body}
@@ -202,7 +202,7 @@ export function PointRow({ time, title, sub, style }: { time: string; title: str
 export function ChangeRow({ level, title, line, weak, style }: { level: Level | null; title: string; line: ReactNode; weak?: boolean; style?: React.CSSProperties }) {
   const t = useT();
   return (
-    <li className={`cr${weak ? " cr-weak" : ""}`} style={style}>
+    <li className={`cr lv-${level ?? "none"}${weak ? " cr-weak" : ""}`} style={style}>
       <span className="cr-head">
         {level && <LevelMark level={level} />}
         <span className="cr-title">{title}</span>
@@ -243,5 +243,21 @@ function AnnCheck({ lines, apiLang, rule }: { lines: string[]; apiLang: Lang; ru
       )}
       {rest.length === 0 && rule}
     </div>
+  );
+}
+
+/** A risk hanging off the stop or change it belongs to: level, the API's sentence, its count drawn. */
+export function RiskNote({ r, apiLang, style }: { r: Risk; apiLang: Lang; style?: React.CSSProperties }) {
+  return (
+    <li className={`rk-note lv-${r.level}`} style={style}>
+      <p className="rk-line">
+        <LevelMark level={r.level} />{" "}
+        <span lang={apiLang}>{splitCaveat(r).main}</span>
+      </p>
+      <div className="rr-meta">
+        <RiskCount r={r} />
+        <DataLabel label={r.label} />
+      </div>
+    </li>
   );
 }

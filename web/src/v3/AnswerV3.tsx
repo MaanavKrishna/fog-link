@@ -4,7 +4,6 @@
 // put; risks and the board fill the right.
 import { useState, type CSSProperties } from "react";
 import { place, useI18n } from "../i18n/i18n";
-import { Lamps } from "../components/Lamps";
 import { ShareIcon, WatchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
 import type { JourneyAssessment, JourneyLeg, Lang, LegEstimate, TripSummary } from "../v2/types";
@@ -14,7 +13,7 @@ import { AIRPORT_CITY, Credits, boardName, clockText, dayText, placeLabel, place
 import { Speak, handoverTitle, moveTitle } from "../v2/Answer";
 import { RouteFog } from "../v2/RouteFog";
 import { anythingSerious, caveatOf, changeFigures, changeLevel, legFact, legLevel, type LegFactKey } from "./model";
-import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, RiskRow, useT } from "./parts";
+import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, RiskNote, RiskRow, useT } from "./parts";
 import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
 
@@ -51,29 +50,20 @@ export function AnswerV3({
   const later = shown !== null ? a.trips?.find((x) => x.index === shown && x.state !== "now") ?? null : null;
 
   const legs = answeredLegs(a);
-  const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
-  const scene = first?.kind === "flight" ? "airport" : "station";
-  const board = first ? { en: boardName(placeName(first, "from", "en")), hi: boardName(placeName(first, "from", "hi")) } : undefined;
-  const firstStop = a.routeFog[0];
-  const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
-  const lh = a.leaveHome;
 
   const allTripRisks = later ? risksOf(later) : risksOf(a);
   const named = verdictRisk(allTripRisks);
   // The verdict names the biggest risk; the list below holds the rest.
   const risks = allTripRisks.filter((r) => r !== named);
+  // Hung off the journey line: risks that matter (not low, not marked foldable) and that the row itself does not say.
+  const attached = risks.filter((r) => r.level !== "low" && !(r as typeof r & { fold?: boolean }).fold && r.kind !== "tight-change");
   const summary = later ? (later as TripSummary & { riskSummary?: string }).riskSummary : a.riskSummary;
 
   return (
-    <main id="main" className="v3-answer" tabIndex={-1}>
-      <div className="stage-wrap answer-stage v3-stage">
-        <Lamps visibilityM={vis} variant={scene} board={board} at={lh ? Date.parse(lh.range.likely) : undefined} className="stage" />
-      </div>
-
-      {a.trips && a.trips.length > 1 && <PlanRail trips={a.trips} risksNow={risksOf(a)} shown={later ? later.index : nowTrip?.index ?? null} onPick={(tr) => setShown(tr.state === "now" ? null : tr.index)} t={t} lang={lang} />}
-
-      <div className="v3-cols">
-        <div className="v3-left">
+    <main id="main" className="v3-answer fz-answer" tabIndex={-1}>
+      <div className="fz-grid">
+        <div className="fz-left">
+          {a.trips && a.trips.length > 1 && <PlanRail trips={a.trips} risksNow={risksOf(a)} shown={later ? later.index : nowTrip?.index ?? null} onPick={(tr) => setShown(tr.state === "now" ? null : tr.index)} t={t} lang={lang} />}
           {later ? (
             <LaterVerdict a={a} trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
           ) : (
@@ -90,27 +80,9 @@ export function AnswerV3({
               {t("shareShort")}
             </button>
           </div>
-          {/* Wide screens: the scene sits in the flow at the foot of this column, always beneath the words. */}
-          <div className="stage-wrap v3-stage-low" aria-hidden="true">
-            <Lamps visibilityM={vis} variant={scene} board={board} at={lh ? Date.parse(lh.range.likely) : undefined} className="stage" />
-          </div>
         </div>
 
-        <div className="v3-right">
-          <section className="v3-risks" aria-labelledby="v3-risk-h">
-            <h2 id="v3-risk-h" className="v3-h">
-              {t("riskTitle")}
-            </h2>
-            {!anythingSerious(risks) ? (
-              <p className="v3-calm">
-                <LevelMark level="low" />{" "}
-                <span lang={summary && !named ? apiLang : undefined}>{named ? t("vd_nothingElse") : (summary ?? t("v3Calm"))}</span>
-              </p>
-            ) : (
-              <RiskList risks={risks} apiLang={apiLang} all={allRisks} onAll={() => setAllRisks(true)} t={t} />
-            )}
-          </section>
-
+        <div className="fz-mid">
           <section className="v3-journey" aria-labelledby="v3-j-h">
             <h2 id="v3-j-h" className="v3-h">
               {later ? t("laterBoardH") : t("v3Journey")}
@@ -118,10 +90,31 @@ export function AnswerV3({
             {later ? (
               <LaterBoard a={a} trip={later} t={t} lang={lang} />
             ) : (
-              <Board a={a} legs={legs} t={t} lang={lang} now={now} risks={risks} onOpen={(id) => setSheet({ k: "leg", id })} />
+              <Board a={a} legs={legs} t={t} lang={lang} now={now} risks={allTripRisks} onOpen={(id) => setSheet({ k: "leg", id })} attach={attached} />
             )}
           </section>
+          {(() => {
+            // A risk hangs off the stop or change it belongs to; the list holds only what cannot be attached.
+            const loose = later ? risks : risks.filter((r) => !attached.includes(r) && !(r.kind === "tight-change" && r.handover));
+            return (
+              <section className="v3-risks" aria-labelledby="v3-risk-h">
+                <h2 id="v3-risk-h" className="v3-h">
+                  {t("riskTitle")}
+                </h2>
+                {!anythingSerious(loose) ? (
+                  <p className="v3-calm">
+                    <LevelMark level="low" />{" "}
+                    <span lang={summary && !named ? apiLang : undefined}>{named || risks.length > 0 ? t("vd_nothingElse") : (summary ?? t("v3Calm"))}</span>
+                  </p>
+                ) : (
+                  <RiskList risks={loose} apiLang={apiLang} all={allRisks} onAll={() => setAllRisks(true)} t={t} />
+                )}
+              </section>
+            );
+          })()}
+        </div>
 
+        <aside className="fz-right">
           {!later && (
             <nav className="v3-links" aria-label={t("v3Journey")}>
               {a.routeFog.length > 0 && (
@@ -148,7 +141,7 @@ export function AnswerV3({
               </button>
             </span>
           </p>
-        </div>
+        </aside>
       </div>
 
       <div className="actionbar v3-bar">
@@ -339,7 +332,7 @@ export function factWords(f: LegFactKey | null, t: T): string | null {
 
 const delay = (i: number): CSSProperties => ({ ["--i" as string]: i }) as CSSProperties;
 
-function Board({ a, legs, t, lang, now, risks, onOpen }: { a: JourneyAssessment; legs: JourneyLeg[]; t: T; lang: Lang; now: number; risks: ReturnType<typeof risksOf>; onOpen: (id: string) => void }) {
+function Board({ a, legs, t, lang, now, risks, onOpen, attach = [] }: { a: JourneyAssessment; legs: JourneyLeg[]; t: T; lang: Lang; now: number; risks: ReturnType<typeof risksOf>; onOpen: (id: string) => void; attach?: ReturnType<typeof risksOf> }) {
   const lh = a.leaveHome;
   const weakH = a.weakestLink?.handover;
   let prevDay = lh ? dayOf(lh.range.likely) : dayOf(new Date(now).toISOString());
@@ -370,6 +363,7 @@ function Board({ a, legs, t, lang, now, risks, onOpen }: { a: JourneyAssessment;
           }
         />,
       );
+      for (const r of attach.filter((x) => x.handover && x.handover.fromLegId === h.fromLegId && x.handover.toLegId === h.toLegId)) rows.push(<RiskNote key={`n-${r.kind}-${h.fromLegId}`} r={r} apiLang={a.journey.lang} style={delay(i++)} />);
     }
     if (l.kind === "train" || l.kind === "flight") {
       const est = a.legs.find((x) => x.legId === l.id);
@@ -394,6 +388,7 @@ function Board({ a, legs, t, lang, now, risks, onOpen }: { a: JourneyAssessment;
           style={delay(i++)}
         />,
       );
+      for (const r of attach.filter((x) => x.legId === l.id)) rows.push(<RiskNote key={`n-${r.kind}-${l.id}`} r={r} apiLang={a.journey.lang} style={delay(i++)} />);
     } else if (l.kind === "appointment") {
       if (!a.handovers.some((h) => h.toLegId === l.id))
         rows.push(<PointRow key={l.id} time={clockText(l.by, lang)} title={t("stepAppointment", { place: placeLabel(l.place, legs, lang), time: clockText(l.by, lang) })} style={delay(i++)} />);

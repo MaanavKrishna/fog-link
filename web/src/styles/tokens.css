@@ -1,13 +1,18 @@
-/* Fog Link design tokens. Source of direction: the rework brief; documented in web/DESIGN.md.
-   Two themes: day (dawn haze, the default) and night (deep indigo, lamps glowing). */
+/* Fog Link design tokens: "Through the fog". One light theme: the page is a fog bank, what is certain is sharp and
+   dark, what is uncertain is seen through haze, a risk is a signal lamp glowing through fog. See web/DESIGN.md. */
 
 :root {
   /* Named colours */
-  --haze: #e8ecef;
-  --indigo-ink: #17203b;
-  --indigo-night: #0e1530;
-  --sodium: #f4a63a;
-  --board: #ffd21f;
+  --fog: #e8ecef; /* the page */
+  --mist: #f6f8f9; /* raised, frosted planes */
+  --ink-c: #12171c; /* text and sharp things */
+  --slate: #46525c; /* secondary text (6.6:1 on Fog) */
+  --steel: #8894a0; /* lines and far things */
+  --rail-c: #c9d1d8; /* hairlines */
+  --red: #d4382a;
+  --sodium: #f0a21a; /* the sodium lamp: a filled shape, never text on a light ground */
+  --green: #1e9a55;
+  --board: #12171c; /* the primary action: solid Ink */
 
   /* Type: one family across both scripts. Width carries the role: wide and heavy for the answer,
      condensed for times and boards, regular for reading. */
@@ -44,9 +49,9 @@
   --measure: 34rem;
 
   /* Shape: squared like a station sign; only sheets are rounded. */
-  --r-sign: 6px;
-  --r-field: 10px;
-  --r-sheet: 22px;
+  --r-sign: 8px; /* buttons */
+  --r-field: 6px;
+  --r-sheet: 10px; /* frosted planes */
 
   /* Motion: transform and opacity only. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -61,106 +66,26 @@
   --d-drift: 90s;
 }
 
+/* One theme. */
 :root,
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: #e8ecef;
-  --bg-raised: #f6f8f9;
-  --ink: #17203b;
-  --ink-2: #4a536b;
-  --rule: rgba(23, 32, 59, 0.14);
-  --rule-strong: rgba(23, 32, 59, 0.42);
-  --clear: #17764f;
-  --tight: #b4540f; /* large type and shapes only (4.19:1 on haze) */
-  --tight-text: #a64b0b; /* small text (4.87:1 on haze) */
-  --miss: #b3262e;
-  --on-board: #17203b;
-  --focus: #17203b;
-  --backdrop: rgba(23, 32, 59, 0.32);
-  --shadow-sheet: 0 -10px 50px rgba(23, 32, 59, 0.2);
-  --field: rgba(255, 255, 255, 0.72);
-  --scrim-shadow: rgba(232, 236, 239, 0.9);
-
-  /* Scene, day: dawn haze with the lamps still on */
-  --sc-sky-top: #9fadc1;
-  --sc-sky-low: #e4e2df;
-  --sc-sky-glow: #f2d7bd;
-  --sc-skyline: #7f8ca0;
-  --sc-ground: #b9c0c9;
-  --sc-fog: #e8ebee;
-  --sc-halo: #f4a63a;
-  --sc-bulb: #fff1d2;
-  --sc-post: #2f3753;
-  --sc-pillar: #4f5873;
-  --sc-platform: #aeb6c1;
-  --sc-stripe: #e2bb16;
-  --sc-roof: #59627c;
-  --sc-fascia: #6c7590;
-  --sc-bed: #7f8899;
-  --sc-rail: #3e465c;
-  --sc-sleeper: #6b7487;
-  --sc-verge: #9ea8b4;
-  --sc-runway: #808a9b;
-  --sc-marking: #f1f3f5;
-  --sc-structure: #616c82;
-  --sc-sign: #f6c90e;
-  --sc-sign-ink: #111522;
-  --sc-dawn-top: #b8c6d8;
-  --sc-dawn-mid: #f3e6da;
-  --sc-dawn-low: #ffd9b0;
-  --sc-clock: #f4f5f2;
-  --sc-pool: 0.45;
-  --sc-glow: 0.95;
-  --sc-blend: normal;
-}
-
+[data-theme="light"],
 [data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #0a0e26;
-  --bg-raised: #141a38;
-  --ink: #e8ecef;
-  --ink-2: #a7b0c6;
-  --rule: rgba(232, 236, 239, 0.13);
-  --rule-strong: rgba(232, 236, 239, 0.36);
-  --clear: #4cc38a;
-  --tight: #f2a25c;
-  --tight-text: #f2a25c;
-  --miss: #ff7a80;
-  --on-board: #17203b;
-  --focus: #ffd21f;
-  --backdrop: rgba(4, 7, 20, 0.6);
-  --shadow-sheet: 0 -10px 60px rgba(0, 0, 0, 0.55);
-  --field: rgba(255, 255, 255, 0.06);
-  --scrim-shadow: rgba(4, 6, 20, 0.85);
-
-  --sc-sky-top: #03061a;
-  --sc-sky-low: #111839;
-  --sc-sky-glow: #2b2440;
-  --sc-skyline: #080c24;
-  --sc-ground: #090d24;
-  --sc-fog: #1d1e38;
-  --sc-halo: #f6a43c;
-  --sc-bulb: #fff1d0;
-  --sc-post: #04071a;
-  --sc-pillar: #0c112e;
-  --sc-platform: #141936;
-  --sc-stripe: #b8941a;
-  --sc-roof: #05081a;
-  --sc-fascia: #0f1435;
-  --sc-bed: #090c20;
-  --sc-rail: #4f5679;
-  --sc-sleeper: #161a33;
-  --sc-verge: #080b20;
-  --sc-runway: #12172f;
-  --sc-marking: #6c7398;
-  --sc-structure: #05081c;
-  --sc-sign: #e9bd0d;
-  --sc-sign-ink: #0d1020;
-  --sc-dawn-top: #2c3f6e;
-  --sc-dawn-mid: #8b6f86;
-  --sc-dawn-low: #e59a62;
-  --sc-clock: #e9e6dc;
-  --sc-pool: 0.8;
-  --sc-glow: 1;
-  --sc-blend: screen;
+  color-scheme: light;
+  --bg: var(--fog);
+  --bg-raised: var(--mist);
+  --ink: var(--ink-c);
+  --ink-2: var(--slate);
+  --rule: var(--rail-c);
+  --rule-strong: var(--steel);
+  --clear: var(--green);
+  --tight: var(--sodium);
+  --tight-text: var(--ink-c); /* the word beside a sodium shape is Ink */
+  --miss: var(--red);
+  --on-board: var(--mist);
+  --focus: var(--ink-c);
+  --leave-ink: var(--ink-c);
+  --backdrop: rgba(18, 23, 28, 0.28);
+  --shadow-sheet: none;
+  --field: rgba(255, 255, 255, 0.7);
+  --scrim-shadow: rgba(232, 236, 239, 0.9);
 }

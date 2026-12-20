@@ -8,7 +8,7 @@ import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
 import { Lamps } from "../components/Lamps";
 import { vis } from "../lib/fogwords";
-import { TonightStrip, labelOf, worstFirst } from "./Tonight";
+import { FogLamps, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
 import { StationField, TrainField } from "./Search";
 import { Sheet } from "../components/Sheet";
@@ -209,6 +209,8 @@ export function Start({
         )}
       </div>
       )}
+      <div className={r ? "fz-start-one" : "fz-start"}>
+      <div className="fz-start-left">
       {!r && (
       <header className="start-head">
         <h1 className="start-title">{t("startTitle")}</h1>
@@ -302,7 +304,16 @@ export function Start({
         )}
       </form>
 
-      {!r && status.s !== "reading" && (
+      {status.s === "failed" && (
+        <section className="read-fail" role="alert">
+          <h2>{status.via === "file" ? t("fileFailed") : status.via === "voice" ? t("voiceFailed") : t("textFailed")}</h2>
+          <p>{t("failedSub")}</p>
+        </section>
+      )}
+      </div>
+      {!r && (
+      <div className="fz-start-right">
+      {status.s !== "reading" && (
         <section className="try" aria-labelledby={`${ids}-try`}>
           <h2 id={`${ids}-try`} className="v3-h">
             {t("tryOne")}
@@ -325,13 +336,10 @@ export function Start({
           </ul>
         </section>
       )}
-
-      {status.s === "failed" && (
-        <section className="read-fail" role="alert">
-          <h2>{status.via === "file" ? t("fileFailed") : status.via === "voice" ? t("voiceFailed") : t("textFailed")}</h2>
-          <p>{t("failedSub")}</p>
-        </section>
+      {cities && <FogLamps list={cities} />}
+      </div>
       )}
+      </div>
 
       {r && (
         <section className="understood v3-understood" aria-labelledby="understood">
@@ -466,7 +474,7 @@ export function Start({
           }}
         />
       </Sheet>
-      {!r && cities && <TonightStrip list={cities} max={3} />}
+      
       <p className="privacy-line">{t("privacyLine")}</p>
     </main>
   );

@@ -158,7 +158,11 @@ function laterAnswers(a: JourneyAssessment, trip: TripSummary, t: T, lang: Lang)
 export function VerdictBlock({ v, kicker, hear, apiLang }: { v: Verdict; kicker: ReactNode; hear?: ReactNode; apiLang: Lang }) {
   const t = useT();
   return (
-    <section className="vd" aria-labelledby="answer-title">
+    <section className={`vd vd-${v.level}`} aria-labelledby="answer-title">
+      {/* The trip's level as a signal lamp seen through fog: a soft halo with a sharp lamp at its centre. */}
+      <span className={`halo halo-${v.level}`} aria-hidden="true">
+        <span className="halo-lamp" />
+      </span>
       <p className="v3-kicker">{kicker}</p>
       <div className="vd-row">
         <h1 id="answer-title" className="vd-h v3-in" tabIndex={-1}>

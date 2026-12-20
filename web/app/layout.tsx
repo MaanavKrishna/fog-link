@@ -10,6 +10,7 @@ import "../src/styles/pages/v3-station.css";
 import "../src/styles/pages/v3-fog.css";
 import "../src/styles/pages/v3-record.css";
 import "../src/styles/pages/v3-rights.css";
+import "../src/styles/fog.css";
 
 // Link previews need absolute URLs; set FOGLINK_SITE_URL to the public origin when deploying.
 const site = process.env.FOGLINK_SITE_URL ?? "http://localhost:5173";
@@ -33,16 +34,16 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0A0E26",
+  themeColor: "#E8ECEF",
 };
 
 // Set theme and language before first paint, from the device's saved choice, to avoid a flash.
-const boot = `try{var t=localStorage.getItem("foglink.theme");if(t!=="light")t="dark";document.documentElement.dataset.theme=t;if(localStorage.getItem("foglink.lang")==="hi")document.documentElement.lang="hi"}catch(e){}`;
+const boot = `try{if(localStorage.getItem("foglink.lang")==="hi")document.documentElement.lang="hi"}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // The boot script changes data-theme and lang before React loads; that difference is expected.
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    // The boot script sets lang before React loads; that difference is expected.
+    <html lang="en" data-theme="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>

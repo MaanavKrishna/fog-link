@@ -1,0 +1,274 @@
+/* "Through the fog": the visual layer over every page. Visibility is the design system: what is certain is sharp
+   and dark, what is uncertain is seen through haze, a risk is a signal lamp glowing through fog. Loaded last. */
+
+/* ---------- the ground: a fog bank with depth, lighter toward the top like a horizon ---------- */
+html, body { background: var(--fog); }
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vh -20vw;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vw 40vh at 30% 0%, rgba(255, 255, 255, 0.9), transparent 70%),
+    radial-gradient(70vw 50vh at 85% 35%, rgba(246, 248, 249, 0.85), transparent 70%),
+    radial-gradient(80vw 60vh at 10% 85%, rgba(201, 209, 216, 0.45), transparent 70%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body::before { animation: fog-drift 90s ease-in-out infinite alternate; }
+}
+@keyframes fog-drift { from { transform: translate3d(-3vw, 0, 0); } to { transform: translate3d(3vw, -2vh, 0); } }
+
+/* The night platform scene is gone: the lamp is the picture. */
+.stage-wrap { display: none !important; }
+
+/* ---------- shell ---------- */
+.topbar { position: relative; background: transparent; border-bottom: 1px solid var(--rail-c); }
+.wordmark { color: var(--ink-c); font-weight: 760; }
+.nav-links a { color: var(--slate); }
+.nav-links a[aria-current="page"] { color: var(--ink-c); text-decoration-color: var(--ink-c); text-decoration-thickness: 2px; text-underline-offset: 10px; }
+.quiet { color: var(--ink-c); }
+.nav-chip { border: 0; padding: 0; background: none; color: var(--ink-c); }
+:focus-visible { outline: 2px solid var(--ink-c) !important; outline-offset: 2px; box-shadow: 0 0 0 2px var(--mist); }
+
+/* Pages start under the bar, not under a scene. */
+main { padding-top: var(--s-6); }
+
+/* ---------- surfaces: no shadows, no pills, no outlined chips; frost only on raised planes ---------- */
+.sheet,
+.actionbar,
+.v3-answer .v3-bar,
+.start-bar {
+  background: rgba(246, 248, 249, 0.78) !important;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--rail-c);
+  box-shadow: none !important;
+}
+.actionbar::before, .start-bar::before { display: none !important; }
+.sheet { border-radius: var(--r-sheet) var(--r-sheet) 0 0; }
+@media (min-width: 1024px) { .sheet { border-radius: var(--r-sheet) 0 0 var(--r-sheet); } }
+
+/* Buttons: primary solid Ink with Mist text; secondary is underlined text. */
+.board {
+  background: var(--ink-c) !important;
+  color: var(--mist) !important;
+  border-radius: var(--r-sign);
+  box-shadow: none;
+}
+.board .label { color: inherit; }
+.board svg { color: var(--mist); }
+.tool { border: 0 !important; background: none !important; color: var(--ink-c); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.textbtn { text-decoration-color: var(--steel); }
+@media (hover: hover) { .textbtn:hover, .tool:hover { text-decoration-thickness: 2px; text-decoration-color: var(--ink-c); } }
+
+/* ---------- data labels: a tiny mark and a lowercase word, no box ---------- */
+.tag {
+  border: 0 !important;
+  background: none !important;
+  padding: 0;
+  min-height: 0;
+  gap: 4px;
+  color: var(--slate);
+  font-size: var(--t-13);
+  text-transform: lowercase;
+}
+.tag-live .tag-mark { background: var(--ink-c); }
+.tag-estimate .tag-mark { border-radius: 50%; background: radial-gradient(circle, var(--slate) 0 35%, transparent 75%); border: 0; transform: none; }
+
+/* ---------- levels: the word is Ink; only the shape carries the signal colour ---------- */
+.lm, .lv, .lvl { color: var(--ink-c) !important; }
+.lm-low .lm-shape { background: var(--green); }
+.lm-medium .lm-shape { background: var(--sodium); }
+.lm-high .lm-shape { background: none; border-bottom-color: var(--red) !important; }
+.lm-word { font-weight: 640; }
+
+/* Run tallies: Steel outlines; counted ones filled. Split bars: Sodium or Red against a quiet track. */
+.tm { border-color: var(--steel); border-radius: 1px; }
+.tally-high .tm.on { background: var(--red); border-color: var(--red); }
+.tally-medium .tm.on { background: var(--sodium); border-color: var(--sodium); }
+.tally-low .tm.on { background: var(--ink-c); border-color: var(--ink-c); }
+.tb { background: var(--rail-c); border-radius: 0; height: 6px; }
+.tally-high .tb-on { background: var(--red); }
+.tally-medium .tb-on { background: var(--sodium); }
+.td { border-color: var(--steel); }
+.td.on { background: var(--ink-c); border-color: var(--ink-c); }
+.ten-high .td.on { background: var(--red); border-color: var(--red); }
+.ten-medium .td.on { background: var(--sodium); border-color: var(--sodium); }
+
+/* ---------- the trip rail: plain dated words with the level shape ---------- */
+.rail { margin: 0 0 var(--s-4); }
+.rail ol { padding: 0; gap: var(--s-5); }
+.chip-trip { border: 0 !important; background: none !important; padding: 0 0 4px; min-height: 40px; color: var(--slate) !important; border-radius: 0; font-weight: 560; }
+.chip-trip.on { color: var(--ink-c) !important; box-shadow: inset 0 -2px 0 var(--ink-c); }
+.ct-mark.lm-low .lm-shape { background: var(--green); }
+.ct-mark.lm-medium .lm-shape { background: var(--sodium); }
+.ct-mark.lm-high .lm-shape { border-bottom-color: var(--red); }
+
+/* ---------- the lamp: a signal seen through fog behind the verdict ---------- */
+.vd { position: relative; isolation: isolate; }
+/* The halo is centred on the level mark, whose shape is the sharp lamp; the sentence sits beside it. */
+.vd { --hs: clamp(260px, 34vw, 440px); }
+.halo {
+  position: absolute;
+  z-index: -1;
+  width: var(--hs);
+  aspect-ratio: 1;
+  right: calc(var(--hs) / -2 + 40px);
+  top: calc(var(--hs) / -2 + 40px);
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.55;
+  filter: blur(24px);
+}
+.halo-low { background: radial-gradient(circle, rgba(30, 154, 85, 0.6) 0, rgba(30, 154, 85, 0.2) 30%, transparent 66%); }
+.halo-medium { background: radial-gradient(circle, rgba(240, 162, 26, 0.65) 0, rgba(240, 162, 26, 0.22) 30%, transparent 66%); }
+.halo-high { background: radial-gradient(circle, rgba(212, 56, 42, 0.6) 0, rgba(212, 56, 42, 0.2) 30%, transparent 66%); }
+.halo-lamp { display: none; }
+/* The sharp lamp at the halo's centre. */
+.vd::after { content: ""; position: absolute; z-index: -1; right: 33px; top: 33px; width: 14px; height: 14px; border-radius: 50%; }
+.vd-low::after { background: var(--green); }
+.vd-medium::after { background: var(--sodium); }
+.vd-high::after { background: var(--red); }
+.vd .v3-kicker, .vd-h { padding-right: 64px; }
+.vd-h .lm .lm-shape { width: 16px; height: 16px; }
+.vd-h .lm-high .lm-shape { width: 0; height: 0; border-left-width: 9px; border-right-width: 9px; border-bottom-width: 15px; }
+.vd-h { font-weight: 700; letter-spacing: -0.015em; color: var(--ink-c); }
+.vd-text { max-width: 22ch; }
+.vd-h .lm { font-size: var(--t-15); }
+
+/* The answers: a ruled list, question in Slate, answer in Ink; the leave time in Ink 600. */
+.vd-answers { border-top: 1px solid var(--rail-c); }
+.vd-a { border-bottom: 1px solid var(--rail-c); }
+.vd-a dt { color: var(--slate); }
+.vd-a dd { color: var(--ink-c); }
+.vd-lead dd { color: var(--ink-c) !important; font-weight: 640; }
+
+/* What to do: no coloured box; a sharp Ink rule. */
+.ann { border-left: 2px solid var(--ink-c); }
+
+/* ---------- the journey: a line of stops whose sharpness is the certainty ---------- */
+.board-list { border-top: 0; }
+.board-list > li { position: relative; border-bottom: 0; padding-left: 26px; }
+.board-list > li::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--ink-c);
+}
+.board-list > li:first-child::before { top: 22px; }
+.board-list > li:last-child::before { bottom: calc(100% - 22px); }
+.board-list > li.lv-medium::before { width: 2px; background: repeating-linear-gradient(to bottom, var(--steel) 0 7px, transparent 7px 12px); }
+.board-list > li.lv-high::before { width: 2px; background: repeating-linear-gradient(to bottom, var(--steel) 0 2px, transparent 2px 6px); }
+.board-list > li.br-li::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ink-c);
+  box-shadow: 0 0 0 3px var(--fog);
+}
+.board-list > li.br-li.lv-medium::after { background: var(--fog); border: 2px solid var(--steel); }
+.board-list > li.br-li.lv-high::after { background: var(--red); box-shadow: 0 0 0 3px var(--fog), 0 0 14px 4px rgba(212, 56, 42, 0.45); }
+.br { padding-left: 0; border: 0; }
+.br-icon svg { color: var(--ink-c); }
+.cr { border-bottom: 0; padding-left: calc(var(--s-2)); background: none !important; }
+.cr-weak .cr-title { text-decoration: underline; text-decoration-color: var(--sodium); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.weak-tag { background: none; color: var(--ink-c); padding: 0; font-weight: 640; }
+.weak-tag::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--sodium); transform: rotate(45deg); }
+.rk-note { padding: var(--s-1) 0 var(--s-3) 26px; display: grid; gap: 4px; }
+.rk-line { font-size: var(--t-15); line-height: 1.4; max-width: 36rem; }
+.rk-line .lm { margin-right: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .board-list > li { animation: fog-clear 700ms var(--ease-out) both; animation-delay: calc(120ms + var(--i, 0) * 60ms); }
+}
+
+/* ---------- the one moment: the fog clears when an answer arrives ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .vd-h, .vd-answers { animation: fog-clear 700ms var(--ease-out) both; }
+  .vd-answers { animation-delay: 120ms; }
+  .halo { animation: halo-bloom 900ms var(--ease-out) 500ms both; }
+}
+@keyframes fog-clear { from { opacity: 0.2; filter: blur(8px); } to { opacity: 1; filter: blur(0); } }
+@keyframes halo-bloom { from { opacity: 0; transform: scale(0.7); } to { opacity: 0.55; transform: none; } }
+
+/* ---------- the answer: three zones on wide screens ---------- */
+.fz-grid { display: grid; gap: var(--s-6); padding: 0 var(--gutter); }
+.fz-left, .fz-mid, .fz-right { display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
+.fz-answer .v3-actions { display: none; }
+@media (min-width: 1100px) {
+  .fz-answer { padding: var(--s-6) 0 var(--s-8); }
+  .fz-grid { grid-template-columns: minmax(0, 38fr) minmax(0, 34fr) minmax(0, 28fr); gap: var(--s-7); padding: 0 56px; max-width: 1600px; }
+  .fz-answer .v3-actions { display: flex; gap: var(--s-3); align-items: center; }
+  .fz-answer .v3-bar { display: none; }
+  .fz-right { position: sticky; top: var(--s-5); align-self: start; padding: var(--s-5); background: rgba(246, 248, 249, 0.78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid var(--rail-c); border-radius: var(--r-sheet); }
+  .vd-h { font-size: clamp(2.6rem, 1.2rem + 2.4vw, 4.4rem); line-height: 1.06; }
+  .fz-answer .v3-h { font-size: var(--t-17); color: var(--ink-c); font-weight: 680; }
+}
+.v3-h { color: var(--ink-c); font-weight: 680; }
+.v3-kicker { color: var(--slate); font-weight: 560; }
+main { overflow-x: clip; }
+/* Headings that receive focus by script on page change show no ring; keyboard focus elsewhere still does. */
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none !important; box-shadow: none !important; }
+.vd-row { align-items: flex-end; }
+.vd .v3-kicker { padding-right: 40px; }
+.vd-h { padding-right: 0; }
+.vd-text { max-width: 20ch; }
+@media (max-width: 1099px) {
+  .vd { --hs: 240px; }
+  .vd-h { font-size: clamp(1.3rem, 1.05rem + 1.3vw, 1.9rem); }
+  .v3-hear .speak { width: 48px; height: 48px; min-height: 48px; }
+  .vd::after { right: 23px; top: 23px; }
+  .halo { right: calc(var(--hs) / -2 + 30px); top: calc(var(--hs) / -2 + 30px); }
+}
+@media (min-width: 1100px) {
+  .vd-h { font-size: clamp(2.4rem, 1.3rem + 2vw, 3.7rem); }
+}
+
+/* ---------- Start: the question over the fog; tonight's fog as lamps ---------- */
+.v2-start { max-width: none; }
+.fz-start, .fz-start-one { display: grid; gap: var(--s-6); }
+.fz-start-left, .fz-start-right { display: grid; gap: var(--s-5); align-content: start; min-width: 0; }
+.start-title { font-weight: 700; letter-spacing: -0.02em; color: var(--ink-c); line-height: 1.02; }
+.start-sub { color: var(--slate); max-width: 38rem; }
+.composer {
+  background: rgba(246, 248, 249, 0.78);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--rail-c);
+  border-radius: var(--r-sheet);
+  box-shadow: none;
+}
+.composer:focus-within { border-color: var(--ink-c); box-shadow: none; }
+.composer-text { color: var(--ink-c); }
+.composer-text::placeholder { color: var(--slate); }
+.composer-tools .tool-pill { border: 0; background: none; color: var(--ink-c); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--steel); border-radius: 0; }
+.composer-tools .tool-pill svg { color: var(--ink-c); }
+.composer .read-btn.board { background: var(--ink-c) !important; color: var(--mist) !important; border-radius: var(--r-sign); }
+.composer .read-btn.board:disabled { opacity: 0.35; }
+.try-list { border-top: 1px solid var(--rail-c); }
+.try-list li { border-bottom: 1px solid var(--rail-c); }
+.try-row { font-size: var(--t-17); }
+.last-trip { border-left: 2px solid var(--ink-c); }
+.flamps { display: grid; gap: var(--s-3); }
+.flamps-list { list-style: none; display: grid; gap: var(--s-4); }
+.flamp { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-areas: "lamp city vis" "lamp band band"; align-items: baseline; gap: 2px var(--s-3); min-height: 72px; }
+.flamp-lamp { grid-area: lamp; position: relative; align-self: center; justify-self: center; width: var(--core); height: var(--core); border-radius: 50%; background: var(--sodium); }
+.flamp-lamp::before { content: ""; position: absolute; left: 50%; top: 50%; width: var(--halo); height: var(--halo); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(240, 162, 26, 0.5), rgba(240, 162, 26, 0.12) 45%, transparent 70%); filter: blur(var(--blur)); z-index: -1; }
+.flamp-city { grid-area: city; font-size: var(--t-17); font-weight: 640; color: var(--ink-c); }
+.flamp-vis { grid-area: vis; font-size: var(--t-32); font-weight: 300; color: var(--ink-c); letter-spacing: -0.01em; }
+.flamp-band { grid-area: band; color: var(--slate); font-size: var(--t-15); display: flex; gap: var(--s-2); align-items: center; }
+.tonight-meta { color: var(--slate); font-size: var(--t-13); }
+@media (min-width: 1100px) {
+  .v2-start { padding: var(--s-7) 56px var(--s-8); width: auto; }
+  .fz-start { grid-template-columns: minmax(0, 58fr) minmax(0, 42fr); gap: var(--s-8); max-width: 1500px; align-items: start; }
+  .fz-start .start-title { font-size: clamp(3.4rem, 1.4rem + 3.6vw, 5.6rem); }
+  .fz-start-right { padding-top: var(--s-4); }
+  .fz-start-one { max-width: 760px; }
+}
