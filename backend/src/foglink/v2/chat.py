@@ -649,7 +649,8 @@ def write_reply(
         + "\nRules: under 60 words unless listing trains; reply in the traveller's language (English, Hindi, or "
         "Hinglish as they write); use only facts in the brief and the new facts; when the brief does not have the "
         "answer, say plainly that your plan does not say (never mention a brief); never give a verdict or risk "
-        "level of your own; never suggest buses, taxis or other ways the brief does not cover; never say anything is booked; plain text, no markdown. If the question has "
+        "level of your own; never suggest buses, taxis or other ways the brief does not cover; "
+        "never say anything is booked; plain text, no markdown. If the question has "
         "nothing to do with this trip, reply only: I can only help with this trip."
     )
     response = model.converse(system, [dict(m) for m in convo], [])
