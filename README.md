@@ -1,17 +1,20 @@
 # Fog Link
 
-**When should you leave home?** On a foggy winter night in North India, trains run hours late and people
-find out on the platform. Fog Link takes your trip in whatever form you have it, and tells you the real
-time to leave home, what will slip along the way, and the one best move. It answers in English or Hindi,
-reads the answer aloud, and keeps watching through the night.
+**Will your trip go to plan?** On a foggy winter night in North India, trains run hours late, some are
+cancelled, connections break, and people find out on the platform. Fog Link takes your whole plan in
+whatever form you have it and checks every leg: will it run, how late, will your changes hold, when you
+arrive, when to leave, and what to do if it goes wrong. It answers in English or Hindi, reads the answer
+aloud, and keeps watching through the night.
+
+Try it: https://dacitsi7v1fok.cloudfront.net
 
 Built for Winter Hacks (17 to 20 December 2026).
 
 ## Who it is for
 
-Anyone travelling by train or flight across North and East India between December and February, at the
-moment that matters: the evening before, at home, deciding when to go. And the person waiting at the other
-end, who gets their own "leave at" time from a shared link.
+Anyone travelling by train or flight across North and East India between December and February: the person
+planning a nine-day trip weeks ahead, the person at home the evening before deciding whether to go, and the
+person waiting at the other end, who gets their own answer from a shared link.
 
 Why this season: on Northern Railway, across the winters of 2021-22 to 2025-26, 12.1% of Mail/Express
 trains lost punctuality and 2.7% were cancelled because of fog (Lok Sabha Starred Question 165, answered
@@ -19,35 +22,53 @@ trains lost punctuality and 2.7% were cancelled because of fog (Lok Sabha Starre
 
 ## What it does
 
-- **Takes the trip any way you have it.** Upload a ticket photo or PDF, paste a booking message, hold to
-  speak in Hindi or English, or type a train number. Several legs at once are fine: train, flight, a fixed
-  time you must be somewhere, and the minutes from home.
-- **Gives one answer: a time.** "Not yet. Leave at 3:40 am", with a range, the temperature outside when a
-  nearby airport is reporting, and a spoken version.
-- **Shows the whole journey door to door.** Every time is a range. Each handover is marked safe, tight or
-  missed, and the weakest link is named first.
+- **Takes the plan any way you have it.** Upload a ticket photo or PDF, paste a booking message or a whole
+  itinerary, hold to speak in Hindi or English, or search for a train. A plan with several trips over
+  several days is split into trips and each is checked on its own.
+- **Leads with a verdict on the trip**, in one sentence with its evidence: "One serious risk on this trip:
+  11905 was cancelled on 3 of its last 14 recorded runs."
+- **Answers the questions a traveller has**, one line each: Will it run? How late? Will my changes hold?
+  When do I arrive? When do I leave? Fog?
+- **Says how often, as counts.** "Late on 47 of 90 recorded runs", "fog on about 3 mornings in 10". Never
+  a bare percentage and never a made-up score. Flights get fog odds at both ends and whether the airport
+  can land aircraft in very low visibility; they do not get a delay percentage, because no official source
+  publishes one.
+- **Shows the whole journey as a board**, door to door. Every time is a range. Each change is marked safe,
+  tight or missed, with the minutes of lateness it can absorb, and the weakest link is named.
+- **Recommends one move**, chosen by a small rule table: leave as planned, wait at home, leave by a time,
+  fix a change that will not hold, claim a refund while it is still open, or rebook. It adds what to check
+  before setting out and what you are owed if it fails. The rules come from the railway's refund rules and
+  the aviation regulator's passenger charter, with the source printed beside each.
 - **Shows fog along the route**, stop by stop, from the nearest airport that has reported in the last three
-  hours, with the distance stated. When no airport within 120 km is reporting, it says so instead of
-  showing a distant number.
-- **Recommends one move**, chosen by a small rule table: wait at home, leave by a time, take another train,
-  claim a refund while it is still open, or rebook a flight. The rules come from the railway's refund rules
-  and the aviation regulator's passenger charter, with the source printed beside each.
+  hours, with the distance stated. When no airport within 120 km is reporting, it says so.
 - **Keeps watching.** One tap starts a night watch that rechecks the trip and sends a browser notification
-  when the leave time moves.
-- **Says nothing rather than guess.** If a train cannot be read, the answer is "we cannot give a leave time
-  for this trip", with the reason and a one-tap fix when you named the wrong station of the right city.
-- **Publishes its own track record.** What it said against what happened, per city, misses included.
+  when the answer changes.
+- **Gives the person meeting you their own page**: when to leave to be there, the arrival range, and the
+  trip's main risk.
+- **Says nothing rather than guess.** If a leg cannot be read, it says which one and why, with a one-tap
+  fix when you named the wrong station of the right city.
+- **Publishes its own track record**, misses included (see below).
 
-Other pages: fog tonight across the cities, tonight's late trains at any station, what you can do when a
-trip breaks, and how it works.
+Other pages: fog tonight across the cities, tonight's late trains at any station, what to do when a trip
+breaks, and how it works.
 
 ## How it decides
 
-Plain code decides every time, verdict, deadline and recommendation. No language model is used anywhere.
+Plain code decides every verdict, time, risk level, deadline and recommendation. The deployed app uses no
+language model. (The code keeps an optional model-based reader for ticket text, switched off; it can only
+read input, never decide anything.)
 
-- **Train time at your stop** = the train's live delay now, plus how much that train usually loses between
-  where it is and your stop, as a range that widens when fog is observed or forecast on the remaining
-  route. The widening factors are named constants, returned with every answer and labelled as estimates.
+- **Will it run, and how late** come from each train's recorded runs at your stop: how many were on time,
+  the mean and worst lateness, and how many were cancelled or diverted. On the night, the train's live
+  delay replaces the history.
+- **Train time at your stop** = the live delay now, plus how much that train usually loses between where
+  it is and your stop, as a range. The range widens when fog is observed or forecast on the remaining
+  route, and when that train's recorded runs vary widely at the stop. The constants are named, returned
+  with every answer and labelled as estimates.
+- **Changes** compare the latest plausible arrival with the earliest plausible departure, less the time to
+  get across (stated, including between an airport and a station in the same city).
+- **Risk levels** (low, medium, high) are fixed thresholds on those counts, listed on the How it works
+  page.
 - **Leave-home time** = the earliest plausible departure, minus your travel time, minus a platform margin.
   It never tells you to arrive after the train could leave.
 - **Fog odds for a morning hour** come from a gradient-boosted model at five airports (Delhi, Lucknow,
@@ -56,7 +77,16 @@ Plain code decides every time, verdict, deadline and recommendation. No language
 - **Every number carries a label**: live, forecast, history, estimate, timetable or sample. Sample data is
   never shown as live.
 
-### Honest numbers on the fog model
+### Honest numbers
+
+Arrival times, so far: one train run has been checked against what happened, and it was a miss. For 12230
+at Lucknow on 20 December 2026 the app's latest time was 7:44 am and the train came at 8:15 am, 31 minutes
+outside the range. After that miss the latest-time bound was widened using each train's own recorded runs
+(a quarter of the gap between its worst and mean lateness at the stop, capped at 60 minutes). The miss
+stays on the track record page, and the page says the bound was changed after seeing it. One run is far too
+few to claim anything about accuracy.
+
+The fog model:
 
 - Trained on ten winters (2015-16 to 2024-25) of hourly airport reports; the 2025-26 winter was held out
   and scored once. For visibility under 550 m, forecast at 6 pm for the next morning, it beat hour-of-day
@@ -73,10 +103,12 @@ Details: [data/FOG_MODEL_RESULT.md](data/FOG_MODEL_RESULT.md) and
 
 ## Where AWS fits
 
-Everything except the web pages runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK.
+Everything runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK and deployed as one stack.
 
 | Service | What it does here |
 |---|---|
+| Amazon CloudFront | Serves the site worldwide over HTTPS, with security headers |
+| Amazon S3 | Private buckets: the site's files, voice clips (deleted within a day), cached speech (seven days) |
 | Amazon API Gateway (HTTP API) | The public `/api` routes, with throttling |
 | AWS Lambda | The API, the weather refresh job, the night-watch check |
 | Amazon DynamoDB | Caches, allowance counters, watches, share links, track record, weather history |
@@ -85,13 +117,13 @@ Everything except the web pages runs on AWS in Mumbai (ap-south-1), defined in c
 | Amazon Textract | Reads uploaded ticket photos and PDFs |
 | Amazon Transcribe | Turns a short Hindi or English voice clip into text |
 | Amazon Polly | Speaks the answer in Hindi and Indian English (neural voice Kajal) |
-| Amazon S3 | Private bucket for voice clips (deleted within a day) and cached speech (seven days) |
 | AWS Systems Manager Parameter Store | API keys and the push signing key, encrypted |
 | Amazon CloudWatch Logs | Logs, including where the time went for any slow request |
 | AWS IAM | One least-privilege role per function |
 
 Take any of Textract, Transcribe, Polly or Step Functions away and a feature stops working: ticket upload,
-voice input, the spoken answer, or the night watch.
+voice input, the spoken answer, or the night watch. Architecture diagrams are in
+[docs/architecture.md](docs/architecture.md).
 
 ## Privacy
 
@@ -101,13 +133,20 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
 
 ## Limits
 
-- Leave times are estimates. They are shown as ranges and rechecked; they will sometimes be wrong.
+- Every time and risk is an estimate from past runs, live reports and forecasts. They are shown as ranges
+  and counts and rechecked; they will sometimes be wrong, and the track record shows when.
+- "Recorded runs" are the runs the train data source has on record. It does not publish the exact period
+  they cover or its definition of on time, so the app says "recorded runs" and nothing more precise.
+- Flights: no per-flight delay or cancellation history. Live flight boards cover only Delhi, Mumbai and
+  Bengaluru; other airports use the published schedule plus fog. The app does not know whether a given
+  aircraft and crew are approved for low-visibility landings.
 - Fog is measured at airports, not stations. Many stations have no reporting airport within 120 km, and
   those stops say "no fog reading near this station".
-- Live flight boards cover only Delhi, Mumbai and Bengaluru. Other airports use the published schedule
-  plus fog.
-- Live train data comes from a small monthly allowance, shared by all visitors and capped per visitor and
-  per day. When it runs out the app says so and falls back to the timetable, labelled.
+- Live train data opens a few days before a run and comes from a small monthly allowance, shared by all
+  visitors and capped per visitor and per day. When it runs out the app says so and falls back to the
+  timetable and history, labelled.
+- Input is read by rules, not a language model, so unusual layouts can be misread. The app always shows
+  what it understood and asks before checking.
 - Alerts are browser notifications. There are no SMS messages or phone calls.
 - Some refund points are not settled between official sources; the app marks them and says to confirm with
   the railway.
@@ -146,8 +185,8 @@ cd web && pnpm typecheck && pnpm test
 cd infra && npm ci && npm test
 ```
 
-Keys go in a `.env` file at the repository root, copied from `.env.example`. Deploying to AWS is described
-in [infra/README.md](infra/README.md).
+Keys go in a `.env` file at the repository root, copied from `.env.example`. Deploying to AWS, and
+publishing the site to S3 and CloudFront, is described in [infra/README.md](infra/README.md).
 
 ## Layout
 
