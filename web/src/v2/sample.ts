@@ -100,7 +100,7 @@ export function sampleAnswer(now: number, homeMinutes = 35): JourneyAssessment {
         source: SAMPLE_SRC,
       },
     ],
-    handovers: [{ fromLegId: "s1", toLegId: "s3", verdict: "tight", bufferMinutes: { min: -45, likely: 50, max: 105 }, neededMinutes: 60, reasonCode: "handover-tight", text: "" }],
+    handovers: [{ fromLegId: "s1", toLegId: "s3", verdict: "tight", bufferMinutes: { min: 15, likely: 110, max: 165 }, neededMinutes: 60, reasonCode: "handover-tight", text: "" }],
     weakestLink: { handover: { fromLegId: "s1", toLegId: "s3" }, reasonCode: "handover-tight", text: "" },
     routeFog: [
       stop("LKO", "Lucknow", d, "04:30", { iata: "LKO", icao: "VILK", name: "Lucknow" }, 13, 300, null, 33),

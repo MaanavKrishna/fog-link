@@ -197,6 +197,7 @@ export function V2Home({ now }: { now: number }) {
           journey={shareJourney}
           fixedCode={trip.sample ? "sample" : undefined}
           arrivalPlace={answer.a.receiver?.place ?? ""}
+          arrivalPlaceName={answer.a.receiver?.placeName}
         />
       </>
     );

@@ -182,3 +182,13 @@ export function watchOpensAt(start: string | null | undefined): string | null {
   const s = ms(start ?? undefined);
   return s === null ? null : new Date(s - WATCH_MAX_DAYS_AHEAD * 86_400_000).toISOString();
 }
+
+/**
+ * Spare time at a handover after its allowance: the gap (which already has any transfer across a city taken off)
+ * minus the minutes needed there (45 for a flight change at one airport). Matches the numbers in the API's sentence.
+ */
+export function spareAfterAllowance(h: Handover): { min: number; likely: number; max: number } | null {
+  const b = h.bufferMinutes;
+  if (!b) return null;
+  return { min: b.min - h.neededMinutes, likely: b.likely - h.neededMinutes, max: b.max - h.neededMinutes };
+}

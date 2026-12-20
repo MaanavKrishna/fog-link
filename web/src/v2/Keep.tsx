@@ -147,6 +147,7 @@ export function ShareSheet({
   journey,
   fixedCode,
   arrivalPlace,
+  arrivalPlaceName,
 }: {
   open: boolean;
   onClose: () => void;
@@ -154,6 +155,8 @@ export function ShareSheet({
   /** The sample and the recorded answer have their own receiver pages; nothing is sent to the API. */
   fixedCode?: string;
   arrivalPlace: string;
+  /** The arrival place by name, as the API gives it (the airport's city for a flight, the station for a train). */
+  arrivalPlaceName?: string;
 }) {
   const t = usePageT(v2Strings);
   const { lang } = useI18n();
@@ -172,7 +175,7 @@ export function ShareSheet({
       })
       .catch(() => setSt("failed"));
   }, [open, url, journey, fixedCode]);
-  const where = place(AIRPORT_CITY[arrivalPlace] ?? arrivalPlace, lang);
+  const where = place(arrivalPlaceName ?? AIRPORT_CITY[arrivalPlace] ?? arrivalPlace, lang);
   const text = url ? t("sMessage", { place: where, url }) : "";
   return (
     <Sheet open={open} title={t("sTitle")} onClose={onClose}>

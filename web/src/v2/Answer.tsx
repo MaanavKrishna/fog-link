@@ -10,7 +10,7 @@ import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
 import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move, TripSummary } from "./types";
 import { RouteFog } from "./RouteFog";
-import { answeredLegs, handoverKind, headlineAndMove, isPoint, timetableCause } from "./journey";
+import { answeredLegs, handoverKind, headlineAndMove, isPoint, spareAfterAllowance, timetableCause } from "./journey";
 import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
@@ -57,6 +57,7 @@ export function AnswerScreen({
   const { headline, move } = headlineAndMove(a);
   const moveEst = a.legs.find((l) => l.legId === (move.legId ?? first?.id));
   const noLive = !!moveEst && !moveEst.inputs.some((i) => i.label === "live");
+  const moveLeg = legs.find((l) => l.id === (move.legId ?? first?.id));
   const state = headline.state;
   const leaveAt = headline.state === "wait" || headline.state === "planned" ? headline.at : null;
   const leave = leaveAt ? clock(leaveAt, lang) : null;
@@ -135,7 +136,7 @@ export function AnswerScreen({
         {headline.state === "wait" && headline.by && (
           <p className="leave-range">{t("noLaterThan", { time: clockText(headline.by, lang) })}</p>
         )}
-        <TimetableLine est={a.legs.find((l) => l.legId === first?.id)} t={t} lang={a.journey.lang} />
+        {first?.kind === "train" && <TimetableLine est={a.legs.find((l) => l.legId === first.id)} t={t} lang={a.journey.lang} />}
         {lh && !point && (
           <p className="leave-range">
             {t("rangeLine", rangeText(lh.range, lang))} <Tag label={lh.range.label} />
@@ -168,7 +169,7 @@ export function AnswerScreen({
         <h2 id="move-h" className="kicker">
           {t("doThis")}
         </h2>
-        <MoveBlock m={move} t={t} lang={lang} big noLive={noLive} />
+        <MoveBlock m={move} t={t} lang={lang} big noLive={noLive} flightFrom={moveLeg?.kind === "flight" ? placeName(moveLeg, "from", lang) : undefined} />
         {a.otherMoves.length > 0 && (
           <details className="options">
             <summary>
@@ -200,7 +201,14 @@ export function AnswerScreen({
             <p className="weak-what">
               {handoverTitle(weakH, legs, t, lang)} <VerdictWord v={weakH.verdict} t={t} />
             </p>
-            <p className="weak-sub">{t(`rc_${weakH.reasonCode}` as keyof typeof v2Strings.en)}</p>
+            {/* The API's sentence: the spare time after the allowance, and the allowance itself. */}
+            {weakH.text ? (
+              <p className="weak-sub" lang={a.journey.lang}>
+                {weakH.text}
+              </p>
+            ) : (
+              <p className="weak-sub">{t(`rc_${weakH.reasonCode}` as keyof typeof v2Strings.en)}</p>
+            )}
           </div>
         )}
         <ol className="line">
@@ -223,7 +231,7 @@ export function AnswerScreen({
             return (
               <Fragment key={l.id}>
                 {hs.map((h) => (
-                  <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} />
+                  <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} apiLang={a.journey.lang} />
                 ))}
                 {/* A fixed time reached through a handover is already named by it ("Reach X by T"). */}
                 {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} apiLang={a.journey.lang} />}
@@ -339,14 +347,21 @@ function Speak({ url, lang }: { url: string | null; lang: Lang }) {
   );
 }
 
-function MoveBlock({ m, t, lang, big, noLive }: { m: Move; t: T; lang: Lang; big?: boolean; noLive?: boolean }) {
+function MoveBlock({ m, t, lang, big, noLive, flightFrom }: { m: Move; t: T; lang: Lang; big?: boolean; noLive?: boolean; flightFrom?: string }) {
   const alt = m.alternative;
   return (
     <div className={`mv${big ? " mv-big" : ""}`}>
-      <p className="mv-title">{moveTitle(m, t, lang)}</p>
+      <p className="mv-title">
+        {m.kind === "fix-handover" && <AlertIcon />}
+        {moveTitle(m, t, lang)}
+      </p>
       <p className="mv-reason">
         {/* "On time so far" needs a live position; without one the answer rests on the timetable, and says so. */}
-        {noLive && m.reasonCode === "on-time-so-far" ? t("rcNoLiveYet") : t(`rc_${m.reasonCode}` as keyof typeof v2Strings.en)}
+        {noLive && m.reasonCode === "on-time-so-far"
+          ? flightFrom !== undefined
+            ? t("rcNoLiveFlight", { place: flightFrom })
+            : t("rcNoLiveYet")
+          : t(`rc_${m.reasonCode}` as keyof typeof v2Strings.en)}
         {alt?.spareMinutes != null && (
           <>
             {" "}
@@ -382,8 +397,8 @@ function VerdictWord({ v, t }: { v: Handover["verdict"]; t: T }) {
   );
 }
 
-function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: JourneyLeg[]; weak: boolean; t: T; lang: Lang; sample: boolean }) {
-  const b = h.bufferMinutes;
+function HandoverRow({ h, legs, weak, t, lang, sample, apiLang }: { h: Handover; legs: JourneyLeg[]; weak: boolean; t: T; lang: Lang; sample: boolean; apiLang: Lang }) {
+  const s = spareAfterAllowance(h);
   return (
     <li className={`ln ln-hand ln-${h.verdict}${weak ? " ln-weak" : ""}`}>
       <span className="ln-dot" aria-hidden="true" />
@@ -391,9 +406,14 @@ function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: Jo
         <p className="ln-title">
           {handoverTitle(h, legs, t, lang)} <VerdictWord v={h.verdict} t={t} />
         </p>
-        {b && (
+        {s && (
           <p className="ln-sub">
-            {t("spare", { min: b.likely })}; {b.min < 0 ? t("spareWorstNeg", { min: -b.min }) : t("spareWorstPos", { min: b.min })} <Tag label={sample ? "sample" : "estimate"} />
+            {t("spare", { min: s.likely })}; {s.min < 0 ? t("spareWorstNeg", { min: -s.min }) : t("spareWorstPos", { min: s.min })} <Tag label={sample ? "sample" : "estimate"} />
+          </p>
+        )}
+        {h.text && (
+          <p className="ln-src" lang={apiLang}>
+            {h.text}
           </p>
         )}
       </div>
@@ -437,8 +457,8 @@ function StepRow({ l, est, t, lang, legs, apiLang }: { l: JourneyLeg; est?: LegE
         {est && (est.state === "delayed" || est.state === "on-time") && (
           <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
         )}
-        <TimetableLine est={est} t={t} />
-        {l.kind === "flight" && <FlightSource est={est} t={t} apiLang={apiLang} />}
+        {/* The timetable lines speak of trains; a flight says where its times come from instead. */}
+        {l.kind === "train" ? <TimetableLine est={est} t={t} /> : <FlightSource est={est} t={t} apiLang={apiLang} />}
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
@@ -544,3 +564,9 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
     </section>
   );
 }
+const AlertIcon = () => (
+  <svg {...ic} className="mv-icon">
+    <path d="M12 3 2.5 20h19z" />
+    <path d="M12 10v4.5M12 17.2v.3" />
+  </svg>
+);

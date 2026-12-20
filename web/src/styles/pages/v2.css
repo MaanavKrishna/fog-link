@@ -1297,3 +1297,4 @@ h2[tabindex="-1"]:focus {
   }
   .later-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s-4) var(--s-8); }
 }
+.mv-icon { width: 1em; height: 1em; margin-right: 0.35em; vertical-align: -0.12em; color: var(--miss); }

@@ -193,3 +193,12 @@ describe("splitTrips", () => {
     expect(watchOpensAt(null)).toBeNull();
   });
 });
+
+import { spareAfterAllowance } from "./journey";
+describe("spareAfterAllowance", () => {
+  it("takes the allowance off the gap, as in the API's sentence for a flight change at Bengaluru", () => {
+    const h = { fromLegId: "l1", toLegId: "l2", verdict: "tight" as const, bufferMinutes: { min: 50, likely: 60, max: 70 }, neededMinutes: 45, reasonCode: "handover-tight" as const, text: "" };
+    expect(spareAfterAllowance(h)).toEqual({ min: 5, likely: 15, max: 25 });
+    expect(spareAfterAllowance({ ...h, bufferMinutes: null })).toBeNull();
+  });
+});
