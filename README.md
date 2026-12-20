@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" alt="Fog Link mark: a lamp cut by bands of fog" width="72">
+
 # Fog Link
 
 **Will your trip go to plan?** On a foggy winter night in North India, trains run hours late, some are
