@@ -40,6 +40,12 @@ export const PlaneIcon = () => (
   </svg>
 );
 
+export const ArrowUpIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+  </svg>
+);
+
 export const ShareIcon = () => (
   <svg {...base}>
     <path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" />

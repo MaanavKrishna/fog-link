@@ -450,3 +450,55 @@ textarea.chat-in:placeholder-shown { white-space: nowrap; overflow: hidden; text
 .rail li:nth-child(2) .chip-trip:not(.on) .ct-mark { opacity: 0.9; }
 .v3-bar .board .label, .actionbar .board .label { white-space: nowrap; font-size: 15px; letter-spacing: -0.005em; }
 .composer .read-btn.board:disabled, .board.chat-send:disabled { opacity: 1 !important; background: color-mix(in oklch, var(--color-ink) 35%, transparent) !important; color: #fff !important; }
+
+/* ======================================================================================================
+   The conversation panel: a tall sticky column on wide screens (header, thread that scrolls, composer always in
+   view), a sheet at about 85% height on phones with the same three rows. Inner markup is Tailwind (Chat.tsx).
+   ====================================================================================================== */
+@media (min-width: 1100px) {
+  .fz-grid { grid-template-columns: minmax(0, 40fr) minmax(0, 30fr) minmax(400px, 30fr); }
+  .fz-lamp { height: 280px; }
+  .fz-chat {
+    padding: 0 !important;
+    margin-top: 290px;
+    top: 24px;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 290px - 24px);
+    min-height: 460px;
+    max-height: calc(100vh - 48px);
+    overflow: hidden;
+  }
+}
+/* Phone: the conversation sheet's own title already names it, so the panel's title row shrinks to the orb line. */
+dialog.sheet:has(.cx) { height: 85vh; height: 85dvh; display: flex; flex-direction: column; }
+dialog.sheet:has(.cx)[open] { display: flex; }
+dialog.sheet:has(.cx) .sheet-body { flex: 1; min-height: 0; overflow: hidden; padding: 0 !important; display: flex; flex-direction: column; }
+dialog.sheet .cx > header h2 { display: none; }
+dialog.sheet .cx > header { padding-top: 0; }
+dialog.sheet .cx > header p { padding-left: 0; }
+/* Motion for the new pieces: replies' cards and switch rise after the words; chips arrive one after another. */
+.cx-reply.is-fresh .cx-card, .cx-reply.is-fresh .cx-switch { animation: card-in var(--m-clear) var(--m-ease) both; }
+.cx-chip { animation: card-in var(--m-slow) var(--m-ease) both; }
+.cx-you { animation: you-in var(--m-base) var(--m-ease) both; }
+.cx-done { animation: card-in var(--m-slow) var(--m-ease) both; }
+.cx-send.is-loading > svg, .cx-send.is-done > svg { opacity: 0; }
+.cx-send.is-loading::after { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.cx-in:focus-visible { outline: none !important; box-shadow: none !important; }
+/* Older global button rules must not reach the panel's own controls. */
+.cx .cx-chip button { border: 1px solid var(--color-rule); }
+@media (hover: hover) { .cx .cx-chip button:hover { border-color: var(--color-ink); } }
+@media (min-width: 1100px) {
+  .fz-lamp { height: 250px; }
+  .fz-chat { margin-top: 250px; height: max(460px, calc(100vh - 370px)); }
+}
+
+/* Colours and sizes the older global rules (font and colour inherit) would otherwise override. */
+.cx .cx-primary, .cx .cx-send { color: var(--color-paper-2); }
+.cx .cx-chip button { font-size: 13px; }
+.cx .cx-row { font-size: 15px; }
+.cx textarea { font-size: 15px; line-height: 1.45; }
+dialog.sheet .sheet-body > .cx { flex: 1 1 auto; min-height: 0; height: auto; }
+.fz-chat > .cx { flex: 1 1 auto; min-height: 0; }
+dialog.sheet .sheet-body > .chat-sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+dialog.sheet .chat-sheet > .cx { flex: 1 1 auto; min-height: 0; height: auto; }

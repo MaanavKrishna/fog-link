@@ -66,7 +66,7 @@ export function AnswerV3({
   const [askOpen, setAskOpen] = useState(false);
   // On a wide screen the conversation is always open beside the answer; on a phone it opens as a sheet.
   const openAsk = () => {
-    if (matchMedia("(min-width: 1100px)").matches) document.getElementById("chat-in")?.focus();
+    if (matchMedia("(min-width: 1100px)").matches) document.querySelector<HTMLTextAreaElement>(".fz-chat [data-chat-in]")?.focus();
     else setAskOpen(true);
   };
   const nowTrip = a.trips?.find((x) => x.state === "now");

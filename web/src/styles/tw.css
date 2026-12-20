@@ -1,7 +1,7 @@
 /* Tailwind: theme and utilities only, in layers, with no preflight reset. The existing stylesheets are unlayered on
    purpose, so they keep winning where they style an element; utilities style the markup written with them. Every
    value comes from the CSS variables in tokens.css: one source of truth for plain CSS and utilities alike. */
-@layer theme, utilities;
+@layer theme, base, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -25,4 +25,9 @@
   --duration-base: var(--m-base);
   --duration-slow: var(--m-slow);
   --duration-clear: var(--m-clear);
+}
+
+/* A reset scoped to markup written with utilities (no global preflight): browser defaults off for its controls. */
+@layer base {
+  .cx button, .cx textarea { margin: 0; padding: 0; border: 0; background: transparent; }
 }
