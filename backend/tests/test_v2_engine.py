@@ -161,9 +161,10 @@ def test_calls_are_cached(services: Services, transport: RecordedTransport) -> N
         "/v1/trains/12230",
         "/v1/trains/12230/delay",
         "/v1/trains/12230/live",
+        "/v1/trains/between/MB/LKO",  # steadier options for its medium long-delay risk (no recording: none found)
     ]
     assess(journey(MB_LKO), deps)
-    assert len([r for r in transport.requests if r.url.host == "api.railradar.in"]) == 4
+    assert len([r for r in transport.requests if r.url.host == "api.railradar.in"]) == 5
 
 
 def test_no_key_falls_back_without_calls(make_services: Callable[..., Services], transport: RecordedTransport) -> None:
@@ -625,7 +626,7 @@ def _counts(services: Services, client: str) -> tuple[int, int]:
 def test_cached_assessments_cost_nothing(services: Services) -> None:
     assess(journey(MB_LKO), deps_for(services, "judge"))
     after_first = _counts(services, "judge")
-    assert after_first == (4, 4)  # schedule, delay history, live, recorded-runs overlay: four calls sent
+    assert after_first == (5, 5)  # schedule, delay history, live, recorded-runs overlay, trains between (options)
     for _ in range(10):
         assess(journey(MB_LKO), deps_for(services, "judge"))  # all from the cache
     assert _counts(services, "judge") == after_first

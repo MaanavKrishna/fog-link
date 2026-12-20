@@ -489,6 +489,7 @@ class Move:
     ruleId: str | None = opt()
     alternative: TrainAlternative | None = opt()
     check: MoveCheck | None = opt()
+    optionsCount: int | None = opt()  # v2.33: steadier options listed for this trip
 
 
 @dataclass
@@ -532,6 +533,43 @@ class Constant:
 
 
 @dataclass
+class OptionLeg:
+    mode: Literal["train", "flight"]
+    number: str
+    from_: str
+    to: str
+    date: str
+    depart: str | None = opt()
+    arrive: str | None = opt()
+    name: str | None = opt()
+
+
+@dataclass
+class OptionEvidence:
+    onTimeRuns: int | None = opt()
+    runs: int | None = opt()
+    cancelledRuns: int | None = opt()
+    runsChecked: int | None = opt()
+    meanLateMinutes: int | None = opt()
+
+
+@dataclass
+class TripOption:
+    """v2.33: a concrete steadier option chosen by plain code from timetables and recorded runs (not availability)."""
+
+    kind: Literal["other-train", "via-change", "earlier-flight", "later-leg", "leave-earlier"]
+    title: str
+    legs: list[OptionLeg]
+    why: str
+    tradeoff: str
+    label: Label
+    note: str  # "Seats and fares not checked."
+    forLegId: str | None = opt()
+    forHandover: HandoverRef | None = opt()
+    evidence: OptionEvidence | None = opt()
+
+
+@dataclass
 class VerdictAnswer:
     """v2.27: one traveller question answered: will-it-run, how-late, changes, arrive, leave, fog."""
 
@@ -565,6 +603,8 @@ class TripSummary:
     risks: list[Risk] | None = opt()  # ranked; for later trips from recorded runs and fog climatology
     riskSummary: str | None = opt()  # v2.22: one line when every item is low
     verdict: Verdict | None = opt()  # v2.27
+    options: list[TripOption] | None = opt()  # v2.33: up to 3 steadier options, ranked
+    optionsNote: str | None = opt()  # v2.33: when nothing better exists
 
 
 @dataclass
@@ -589,6 +629,8 @@ class JourneyAssessment:
     risks: list[Risk] | None = opt()  # ranked, for the assessed trip
     riskSummary: str | None = opt()  # v2.22: one line when every item is low
     verdict: Verdict | None = opt()  # v2.27
+    options: list[TripOption] | None = opt()  # v2.33: up to 3 steadier options, ranked
+    optionsNote: str | None = opt()  # v2.33: when nothing better exists
     alternatives: Alternatives | None = opt()  # v2.21: later trains when a change is likely missed or a leg high risk
 
 

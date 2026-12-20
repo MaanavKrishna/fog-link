@@ -795,6 +795,8 @@ export interface Move {
   /** v2.23: a second line when a later train leg is high risk for cancellation: check it runs before setting out,
    *  what to do if not (first later train, or ask for the next one), and the cancelled-train rule's text. */
   check?: { text: string; legId: string; ruleId?: string };
+  /** v2.33: how many steadier options are listed for this trip ("2 better options below"). */
+  optionsCount?: number;
 }
 
 export interface LeaveHome {
@@ -853,6 +855,10 @@ export interface JourneyAssessment {
   riskSummary?: string;
   /** v2.27: the verdict on the assessed trip: lead with this; the leave time is one of its answers. */
   verdict?: TripVerdict;
+  /** v2.33: up to 3 steadier options, ranked, for medium or high risks. */
+  options?: TripOption[];
+  /** v2.33: why there is none ("No better option found: ..."). */
+  optionsNote?: string;
   /** v2.21: up to three later trains (each with `history`) when the move is "fix-handover" for a train leg, or a
    *  train leg is high risk for cancellation. */
   alternatives?: Alternatives;
@@ -876,6 +882,20 @@ export interface TripVerdict {
   answers: VerdictAnswer[];
 }
 
+/** v2.33: a steadier option, chosen by plain code from timetables and recorded runs. Not availability. */
+export interface TripOption {
+  kind: "other-train" | "via-change" | "earlier-flight" | "later-leg" | "leave-earlier";
+  title: string; // "Train 14681 at 21:00", "12903, then 12011 via Ambala", "Flight 6E 6081 at 07:10"
+  legs: { mode: Mode; number: string; from: string; to: string; date: string; depart?: string; arrive?: string; name?: string }[];
+  why: string; // one sentence with counts
+  tradeoff: string; // "Arrives 1 h 47 min later." / "One extra change."
+  label: Label;
+  note: string; // always "Seats and fares not checked."
+  forLegId?: string;
+  forHandover?: { fromLegId: string; toLegId: string };
+  evidence?: { onTimeRuns?: number; runs?: number; cancelledRuns?: number; runsChecked?: number; meanLateMinutes?: number };
+}
+
 /** v2.17: one trip of a longer itinerary. */
 export interface TripSummary {
   index: number; // 1-based, in travel order
@@ -893,6 +913,10 @@ export interface TripSummary {
   riskSummary?: string;
   /** v2.27: later trips answer will-it-run, how-late and fog from history; "leave" says when checking opens. */
   verdict?: TripVerdict;
+  /** v2.33: up to 3 steadier options, ranked, for medium or high risks. */
+  options?: TripOption[];
+  /** v2.33: why there is none ("No better option found: ..."). */
+  optionsNote?: string;
 }
 
 // ---------- ways in ----------

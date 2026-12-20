@@ -24,6 +24,7 @@ from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso, utc_no
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
+from foglink.v2 import options as options_mod
 from foglink.v2 import risks as risks_mod
 from foglink.v2 import trips as trips_mod
 from foglink.v2 import verdict as verdict_mod
@@ -63,6 +64,7 @@ from foglink.v2.model import (
     TrainAlternative,
     TrainLegInput,
     TrainRoute,
+    TripOption,
     TripSummary,
     Verdict,
     WaitAvoided,
@@ -518,9 +520,12 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
             later, line, hists = _later_risks(split[i], deps, overlay, now, journey.lang)
             summary.risks, summary.riskSummary = later or None, line
             summary.verdict = _later_verdict(split[i], later, hists, deps, journey.lang)
+            summary.options, summary.optionsNote = _later_options(split[i], later, deps, journey.lang)
     if 0 <= current < len(result.trips):
         result.trips[current].riskSummary = result.riskSummary
         result.trips[current].verdict = result.verdict
+        result.trips[current].options = result.options
+        result.trips[current].optionsNote = result.optionsNote
     return result
 
 
@@ -833,6 +838,144 @@ def _widen_from_history(e: LegEstimate, lang: Lang) -> None:
                     widenMinutes=minutes,
                 )
             )
+
+
+def _next_fixed_point(legs: list[JourneyLeg], leg: JourneyLeg, estimates: dict[str, LegEstimate]) -> datetime | None:
+    """When the traveller must be ready for what follows `leg`: the next leg's earliest departure less the minutes a
+    change needs, or the must-be-there time. None for the last leg."""
+    ids = [x.id for x in legs]
+    for nxt in legs[ids.index(leg.id) + 1 :]:
+        if isinstance(nxt, GroundLegInput):
+            continue
+        if isinstance(nxt, AppointmentLegInput):
+            return parse_iso(nxt.by)
+        e = estimates.get(nxt.id)
+        dep = (e.depart.earliest if e and e.depart else None) or getattr(nxt, "scheduledDep", None)
+        return parse_iso(dep) - timedelta(minutes=_needed(leg, nxt)) if dep else None
+    return None
+
+
+def _trip_options(
+    journey: Journey,
+    deps: Deps,
+    estimates: dict[str, LegEstimate],
+    handovers: list[Handover],
+    risks: list[Risk],
+    names: Namer,
+    lang: Lang,
+) -> tuple[list[TripOption], str | None]:
+    """Steadier options for the medium and high risks of the assessed trip (options.py), with a note when none."""
+    by_id = {leg.id: leg for leg in journey.legs}
+    found: list[TripOption] = []
+    notes: list[str] = []
+    risky_trains = [
+        r.legId for r in risks if r.kind in ("cancellation", "long-delay") and r.level != "low" and r.legId in by_id
+    ]
+    today = deps.clock().astimezone(IST).date()
+    for leg_id in dict.fromkeys(risky_trains):
+        leg = by_id[str(leg_id)]
+        if not isinstance(leg, TrainLegInput):
+            continue
+        if not deps.rail.configured or not deps.time_left():
+            continue
+        if deps.rail.remaining(deps.client) < options_mod.MAX_EXTRA_CALLS:
+            notes.append(t(lang, "opt.none.allowance"))
+            continue
+        day = date.fromisoformat(leg.date)
+        use_live = LIVE_WINDOW_DAYS[0] <= (day - today).days <= LIVE_WINDOW_DAYS[1]
+        from foglink.v2.service import alternatives as find_alternatives  # late import: service imports this module
+
+        def find(
+            o: str, d: str, on: date, after: datetime, leg_id: str = leg.id, live: bool = use_live
+        ) -> list[TrainAlternative]:
+            try:
+                return find_alternatives(deps.rail, o, d, on, after, None, leg_id, deps.client, live, None).trains
+            except Exception:  # an unreadable answer means no option from it
+                return []
+
+        def overlay(
+            pairs: list[tuple[str, str]], dates: list[str]
+        ) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[str, dict[str, Any]]]:
+            try:
+                got = deps.rail.overlay(pairs, dates, deps.client, fetch=deps.time_left())
+            except Exception:
+                return {}, {}
+            return got[0], got[1]
+
+        e = estimates.get(leg.id)
+        old_arrival = (e.arrive.likely if e and e.arrive else None) or leg.scheduledArr
+        opts, note = options_mod.train_options(
+            leg,
+            e.history if e else None,
+            old_arrival,
+            _next_fixed_point(journey.legs, leg, estimates),
+            find,
+            overlay,
+            deps.data,
+            names,
+            lang,
+        )
+        found += opts
+        if note and not opts:
+            notes.append(note)
+    for h in handovers:
+        a, b = by_id.get(h.fromLegId), by_id.get(h.toLegId)
+        if h.verdict in ("tight", "miss") and isinstance(a, FlightLegInput) and isinstance(b, FlightLegInput):
+            ea, eb = estimates.get(a.id), estimates.get(b.id)
+            found += options_mod.flight_change_options(
+                a,
+                b,
+                h,
+                (eb.scheduledDep if eb else None) or b.scheduledDep,
+                (ea.scheduledArr if ea else None) or a.scheduledArr,
+                _next_fixed_point(journey.legs, b, estimates),
+                deps.data,
+                names,
+                lang,
+            )
+    for r in risks:
+        fleg = by_id.get(r.legId or "")
+        if r.kind == "flight-fog" and r.level != "low" and isinstance(fleg, FlightLegInput):
+            for code in (fleg.from_, fleg.to):
+                ap = deps.data.airports.get(code)
+                if ap is not None and not ap.cat3:
+                    opt = options_mod.fog_flight_option(
+                        fleg, code, _next_fixed_point(journey.legs, fleg, estimates), deps.data, names, lang
+                    )
+                    if opt is not None:
+                        found.append(opt)
+                        break
+    ranked = options_mod.rank_all(found)
+    if ranked:
+        return ranked, None
+    if any(r.level != "low" for r in risks):
+        return [], notes[0] if notes else t(lang, "opt.none.generic")
+    return [], None
+
+
+def _later_options(
+    trip: list[JourneyLeg], risks: list[Risk], deps: Deps, lang: Lang
+) -> tuple[list[TripOption] | None, str | None]:
+    """Later trips: train options are looked up nearer the day (no calls now); flight options need only the schedule."""
+    names = namer(deps, {})
+    found: list[TripOption] = []
+    by_id = {leg.id: leg for leg in trip}
+    for r in risks:
+        leg = by_id.get(r.legId or "")
+        if r.kind == "flight-fog" and r.level != "low" and isinstance(leg, FlightLegInput):
+            for code in (leg.from_, leg.to):
+                ap = deps.data.airports.get(code)
+                if ap is not None and not ap.cat3:
+                    opt = options_mod.fog_flight_option(leg, code, None, deps.data, names, lang)
+                    if opt is not None:
+                        found.append(opt)
+                        break
+    ranked = options_mod.rank_all(found)
+    if ranked:
+        return ranked, None
+    if any(r.kind in ("cancellation", "long-delay") and r.level != "low" for r in risks):
+        return None, t(lang, "opt.none.later")
+    return None, None
 
 
 def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
@@ -1190,6 +1333,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
 
     alternatives = _risk_alternatives(journey, deps, estimates, handovers, recommended, ranked_risks, names, lang)
     recommended.check = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, lang)
+    trip_options, options_note = _trip_options(journey, deps, estimates, handovers, ranked_risks, names, lang)
+    recommended.optionsCount = len(trip_options) or None
 
     receiver = None
     if final is not None:
@@ -1229,6 +1374,11 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         if check_en is not None and check_hi is not None:
             risk_say = {"en": check_en.text, "hi": check_hi.text}
     check_say = risk_say if recommended.check is not None else None
+    if trip_options:
+        option_line = {
+            lg: t(lg, "say.option", title=options_mod.title_in(trip_options[0], lg, names)) for lg in ("en", "hi")
+        }
+        check_say = {lg: " ".join(x for x in ((check_say or {}).get(lg), option_line[lg]) if x) for lg in ("en", "hi")}
     spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, headlines, check_say)
 
     sources = _sources(estimates, route_fog, temperature, deps)
@@ -1252,6 +1402,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         risks=ranked_risks or None,
         riskSummary=risk_line,
         verdict=trip_verdict,
+        options=trip_options or None,
+        optionsNote=options_note,
         alternatives=alternatives,
     )
 

@@ -292,6 +292,59 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Range widened by {minutes} min because this train's recorded runs vary widely here (worst {worst} min)",
         "hi": "दायरा {minutes} मिनट बढ़ाया क्योंकि यहाँ इस ट्रेन की दर्ज यात्राओं में बहुत अंतर है (सबसे ज़्यादा {worst} मिनट)",
     },
+    # steadier options (v2.33): timetable and recorded-run facts, not availability
+    "opt.note": {"en": "Seats and fares not checked.", "hi": "सीट और किराया जाँचे नहीं गए।"},
+    "opt.why": {
+        "en": "On time on {n} of {runs} recorded runs; cancelled on {cancelled} of its last {checked}.",
+        "hi": "{runs} दर्ज यात्राओं में से {n} में समय पर; पिछली {checked} में से {cancelled} में रद्द।",
+    },
+    "opt.why.none": {"en": "No recorded runs to compare.", "hi": "तुलना के लिए दर्ज यात्राएँ नहीं।"},
+    "opt.why.via": {
+        "en": "Weaker of the two trains: {worst} Change at {hub}: {gap}.",
+        "hi": "दोनों में कमज़ोर ट्रेन: {worst} {hub} पर बदलाव: {gap}।",
+    },
+    "opt.why.change": {
+        "en": "The change at {place} becomes {spare}.",
+        "hi": "{place} पर बदलाव का समय {spare} हो जाता है।",
+    },
+    "opt.why.fog": {
+        "en": "At {place}, fog below 550 m in about {now} reports in 10 around {hour_now}:00, {then} in 10 around "
+        "{hour_then}:00 (past winters).",
+        "hi": "{place} पर {hour_now}:00 के आसपास 10 में से लगभग {now} रिपोर्ट में कोहरा (550 मी से कम), "
+        "{hour_then}:00 के आसपास 10 में से {then} (पिछली सर्दियाँ)।",
+    },
+    "opt.title.train": {"en": "Train {number} at {time}", "hi": "{time} पर ट्रेन {number}"},
+    "opt.title.via": {"en": "{first}, then {second} via {hub}", "hi": "{hub} होकर {first}, फिर {second}"},
+    "opt.title.flight": {"en": "Flight {number} at {time}", "hi": "{time} पर फ़्लाइट {number}"},
+    "opt.trade.later": {"en": "Arrives {d} later.", "hi": "{d} देर से पहुँचती है।"},
+    "opt.trade.earlier": {"en": "Arrives {d} earlier.", "hi": "{d} पहले पहुँचती है।"},
+    "opt.trade.same": {"en": "Arrives at the same time.", "hi": "उसी समय पहुँचती है।"},
+    "opt.trade.unknown": {"en": "Arrival time not known.", "hi": "पहुँचने का समय पता नहीं।"},
+    "opt.trade.change": {"en": "One extra change.", "hi": "एक बदलाव ज़्यादा।"},
+    "opt.trade.leaves_earlier": {"en": "Leaves {d} earlier.", "hi": "{d} पहले निकलती है।"},
+    "opt.none.train": {
+        "en": "{leg} is the only direct train from {a} to {b} we found with a steadier record",
+        "hi": "{a} से {b} के लिए बेहतर रिकॉर्ड वाली सीधी ट्रेन {leg} के अलावा नहीं मिली",
+    },
+    "opt.none.hub": {
+        "en": "No better option found: {note}, and the routes with one change at {hub} arrive later than your plan "
+        "allows or are no steadier.",
+        "hi": "बेहतर विकल्प नहीं मिला: {note}, और {hub} पर एक बदलाव वाले रास्ते आपकी योजना से देर से पहुँचते हैं या "
+        "ज़्यादा भरोसेमंद नहीं।",
+    },
+    "opt.none.allowance": {
+        "en": "Other trains were not looked up: today's train-data allowance is nearly used.",
+        "hi": "दूसरी ट्रेनें नहीं देखी गईं: आज का ट्रेन-डेटा भत्ता लगभग ख़त्म है।",
+    },
+    "opt.none.later": {
+        "en": "Other trains are looked up nearer the day.",
+        "hi": "दूसरी ट्रेनें यात्रा के दिन के पास देखी जाएँगी।",
+    },
+    "opt.none.generic": {
+        "en": "No better option found in the timetables and recorded runs we can read.",
+        "hi": "जो समय-सारणी और दर्ज यात्राएँ हम पढ़ सकते हैं, उनमें बेहतर विकल्प नहीं मिला।",
+    },
+    "say.option": {"en": "A steadier option exists: {title}.", "hi": "एक ज़्यादा भरोसेमंद विकल्प है: {title}।"},
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {

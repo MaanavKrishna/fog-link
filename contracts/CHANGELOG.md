@@ -331,3 +331,14 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   (flights, city names) whichever reader read the legs.
 - Hindi "मीटिंग" and "बैठक" count as an event appointment, so "शाम 5 बजे मीटिंग है" is a meeting by 17:00, not the
   train's departure.
+
+## v2.33 (20 Dec 2026)
+- `options?: TripOption[]` and `optionsNote?` on `JourneyAssessment` and `TripSummary`; `Move.optionsCount?`.
+  For a train leg with a medium or high cancellation or long-delay risk: other direct trains that day clearly
+  steadier on their recorded runs (no more cancellations by share, and on time on 10 points more of runs or 15 min
+  less late on average), else one-change routes through the hub most nearly on the way (at least 60 min to change,
+  arriving before the plan's next fixed point). For a tight or missed change between flights: an earlier first or a
+  later second flight from the DGCA schedule that makes it safe. For fog at a non-CAT III end: a later flight from
+  11:00 when that airport's hourly record shows fog rarer. At most 4 extra RailRadar reads per trip; later trips get
+  flight options only, train options nearer the day. Every option says "Seats and fares not checked."
+- Spoken summary adds "A steadier option exists: <title>." when there is one.
