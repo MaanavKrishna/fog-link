@@ -16,6 +16,11 @@ import { anythingSerious, caveatOf, changeFigures, changeLevel, legFact, legLeve
 import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, RiskNote, RiskRow, useT } from "./parts";
 import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
+import { ChatPanel } from "./Chat";
+import { OptionBlock, journeyOf, optionsOf } from "./Options";
+import { usePageT } from "../i18n/page";
+import { v4Strings } from "../i18n/pages/v4";
+import type { Journey } from "../v2/types";
 
 const TEMP_MAX_AGE = 3 * 3600_000;
 type T = ReturnType<typeof useT>;
@@ -29,7 +34,12 @@ export function AnswerV3({
   onShare,
   onWatchTrip,
   recorded,
+  onUseJourney,
+  onBackToPlan,
 }: {
+  /** Check another plan (from an option or the conversation); the current one is kept to go back to. */
+  onUseJourney?: (j: Journey) => void;
+  onBackToPlan?: () => void;
   a: JourneyAssessment;
   audioUrl: string | null;
   onEdit: () => void;
@@ -46,10 +56,18 @@ export function AnswerV3({
   const [shown, setShown] = useState<number | null>(null); // a later trip chosen on the plan rail
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [allRisks, setAllRisks] = useState(false);
+  const t4 = usePageT(v4Strings);
+  const [askOpen, setAskOpen] = useState(false);
+  // On a wide screen the conversation is always open beside the answer; on a phone it opens as a sheet.
+  const openAsk = () => {
+    if (matchMedia("(min-width: 1100px)").matches) document.getElementById("chat-in")?.focus();
+    else setAskOpen(true);
+  };
   const nowTrip = a.trips?.find((x) => x.state === "now");
   const later = shown !== null ? a.trips?.find((x) => x.index === shown && x.state !== "now") ?? null : null;
 
   const legs = answeredLegs(a);
+  const opts = optionsOf(later ?? a);
 
   const allTripRisks = later ? risksOf(later) : risksOf(a);
   const named = verdictRisk(allTripRisks);
@@ -69,7 +87,33 @@ export function AnswerV3({
           ) : (
             <Verdict a={a} t={t} lang={lang} now={now} audioUrl={audioUrl} recorded={recorded} sample={sample} onEdit={onEdit} nowTrip={nowTrip} legs={legs} />
           )}
+          {onBackToPlan && (
+            <button type="button" className="textbtn fz-back" onClick={onBackToPlan}>
+              {t4("optBack")}
+            </button>
+          )}
+          {!later && (
+            <button type="button" className="textbtn fz-ask" onClick={openAsk}>
+              {t4("askOpen")}
+            </button>
+          )}
           {!later && <Advice a={a} t={t} lang={lang} legs={legs} />}
+          {!later && opts.list && opts.list.length > 0 && (
+            <section className="fz-options" id="options" aria-labelledby="opt-h">
+              <h2 id="opt-h" className="v3-h">
+                {t4("optTitle")}
+              </h2>
+              <OptionBlock o={opts.list[0]} apiLang={apiLang} lang={lang} onCheck={journeyOf(opts.list[0].variant) && onUseJourney ? () => onUseJourney(journeyOf(opts.list![0].variant)!) : undefined} />
+              <button type="button" className="textbtn" onClick={openAsk}>
+                {t4("optMore")}
+              </button>
+            </section>
+          )}
+          {!later && opts.list && opts.list.length === 0 && opts.note && (
+            <p className="fz-opt-note" lang={apiLang}>
+              {opts.note}
+            </p>
+          )}
           <div className="v3-actions">
             <button type="button" className="board" onClick={onWatch}>
               <WatchIcon />
@@ -112,9 +156,7 @@ export function AnswerV3({
               </section>
             );
           })()}
-        </div>
-
-        <aside className="fz-right">
+          <footer className="fz-foot">
           {!later && (
             <nav className="v3-links" aria-label={t("v3Journey")}>
               {a.routeFog.length > 0 && (
@@ -141,10 +183,21 @@ export function AnswerV3({
               </button>
             </span>
           </p>
+          </footer>
+        </div>
+
+        <aside className="fz-right">
+          {!later && <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={onUseJourney} />}
         </aside>
       </div>
 
       <div className="actionbar v3-bar">
+        {!later && (
+          <button type="button" className="tool" onClick={() => setAskOpen(true)}>
+            <ChatIcon />
+            {t4("askShort")}
+          </button>
+        )}
         <button type="button" className="board" onClick={onWatch}>
           <WatchIcon />
           <span className="label">{t("keepWatching")}</span>
@@ -156,6 +209,14 @@ export function AnswerV3({
       </div>
 
       <LegSheet a={a} legId={sheet?.k === "leg" ? sheet.id : null} onClose={() => setSheet(null)} />
+      <Sheet open={askOpen} title={t4("askTitle")} onClose={() => setAskOpen(false)}>
+        <div className="chat-sheet">
+          <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={(j) => {
+            setAskOpen(false);
+            onUseJourney?.(j);
+          }} autoFocus />
+        </div>
+      </Sheet>
       <Sheet open={sheet?.k === "route"} title={t("lnkRoute")} onClose={() => setSheet(null)}>
         <div className="v3-sheet-route">
           <RouteFog a={a} />
@@ -538,3 +599,9 @@ function HowBody({ a, t, lang }: { a: JourneyAssessment; t: T; lang: Lang }) {
     </div>
   );
 }
+
+const ChatIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+);

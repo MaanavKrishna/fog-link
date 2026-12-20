@@ -272,3 +272,52 @@ main { overflow-x: clip; }
   .fz-start-right { padding-top: var(--s-4); }
   .fz-start-one { max-width: 760px; }
 }
+
+/* ---------- ask about this trip ---------- */
+.chat { display: grid; gap: var(--s-3); align-content: start; }
+.chat-intro { color: var(--slate); font-size: var(--t-15); }
+.chat-thread { display: grid; gap: var(--s-3); max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; }
+.chat-thread:empty { display: none; }
+.chat-you { justify-self: end; max-width: 85%; padding: var(--s-2) var(--s-3); background: var(--mist); border: 1px solid var(--rail-c); border-radius: var(--r-sheet); color: var(--ink-c); }
+.chat-reply { display: grid; gap: var(--s-3); color: var(--ink-c); }
+.chat-rules { font-size: var(--t-13); color: var(--slate); }
+.chat-error { color: var(--ink-c); font-size: var(--t-15); padding-left: var(--s-3); border-left: 2px solid var(--red); }
+.chat-thinking { display: flex; align-items: center; gap: var(--s-2); color: var(--slate); font-size: var(--t-15); }
+.chat-dots { display: inline-flex; gap: 4px; }
+.chat-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--steel); opacity: 0.4; }
+@media (prefers-reduced-motion: no-preference) {
+  .chat-dots span { animation: chat-drift 1.4s var(--ease-in-out) infinite; }
+  .chat-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .chat-dots span:nth-child(3) { animation-delay: 0.4s; }
+}
+@keyframes chat-drift { 0%, 100% { opacity: 0.25; filter: blur(1.5px); } 50% { opacity: 0.9; filter: blur(0); } }
+.chat-starters { list-style: none; display: grid; gap: 2px; }
+.chat-starters .textbtn { text-align: left; min-height: 40px; }
+.chat-form { display: flex; gap: var(--s-2); align-items: stretch; }
+.chat-in { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 var(--s-3); border: 1px solid var(--steel); border-radius: var(--r-sign); background: rgba(255, 255, 255, 0.7); color: var(--ink-c); font: inherit; }
+.chat-in::placeholder { color: var(--slate); }
+.chat-send { flex: none; width: auto !important; min-height: 44px !important; padding: 0 var(--s-4); }
+.chat-send:disabled { opacity: 0.35; }
+.chat-sheet .chat > h2 { display: none; }
+.fz-ask { justify-self: start; }
+.fz-back { justify-self: start; }
+.fz-foot { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--rail-c); }
+
+/* ---------- better options: ruled blocks, never a booking button ---------- */
+.fz-options { display: grid; gap: var(--s-3); }
+.opt { display: grid; gap: var(--s-2); padding: var(--s-3) 0; border-top: 1px solid var(--ink-c); border-bottom: 1px solid var(--rail-c); }
+.opt-title { font-size: var(--t-20); font-weight: 700; color: var(--ink-c); line-height: 1.2; }
+.opt-legs { list-style: none; display: grid; gap: 4px; padding-left: 18px; border-left: 2px solid var(--ink-c); }
+.opt-leg { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); font-size: var(--t-15); }
+.opt-icon svg { width: 15px; height: 15px; display: block; color: var(--ink-c); }
+.opt-num { font-weight: 680; }
+.opt-route { color: var(--ink-c); }
+.opt-time { color: var(--slate); }
+.opt-why { font-size: var(--t-15); color: var(--ink-c); }
+.opt-late, .opt-trade, .opt-seats { font-size: var(--t-15); color: var(--slate); }
+.opt-check { justify-self: start; width: auto !important; min-height: 44px !important; padding: 0 var(--s-4); }
+.fz-opt-note { color: var(--slate); font-size: var(--t-15); }
+@media (min-width: 1100px) {
+  .fz-right .chat-thread { max-height: calc(100vh - 360px); }
+  .v3-answer .v3-bar .tool { display: none; }
+}

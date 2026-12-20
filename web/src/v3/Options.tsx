@@ -1,0 +1,93 @@
+// A better option, as the checker found it: a title, its legs on the journey line, why (with its recorded runs drawn),
+// the trade-off, and the plain line that seats and fares were not checked. Used under "What to do" and in replies of
+// the conversation. Nothing here books anything.
+import { usePageT } from "../i18n/page";
+import { v4Strings } from "../i18n/pages/v4";
+import { PlaneIcon, TrainIcon } from "../components/Icons";
+import type { Journey, Label, Lang } from "../v2/types";
+import { clockText, dayText } from "../v2/ui";
+import { DataLabel, RunTally } from "./parts";
+
+export type OptionLeg = { mode?: string; number?: string; name?: string; from?: string; to?: string; depart?: string; arrive?: string; date?: string };
+export type OptionCard = {
+  kind?: string;
+  title?: string;
+  legs?: OptionLeg[];
+  why?: string;
+  evidence?: { onTimeRuns?: number; runs?: number; cancelledRuns?: number; runsChecked?: number; meanLateMinutes?: number };
+  tradeoff?: string;
+  label?: Label;
+  variant?: Journey | unknown;
+};
+
+/** The options the assessment carries, read loosely (the field arrives in a later API release). */
+export function optionsOf(holder: unknown): { list: OptionCard[] | null; note: string | null } {
+  const h = holder as { options?: unknown; optionsNote?: unknown } | null;
+  const list = Array.isArray(h?.options) ? (h!.options as OptionCard[]).filter((o) => o && typeof o.title === "string") : null;
+  return { list, note: typeof h?.optionsNote === "string" && h.optionsNote ? h.optionsNote : null };
+}
+
+/** A journey to check instead, when the option or reply carries one. */
+export function journeyOf(x: unknown): Journey | null {
+  const j = x as Journey | null;
+  return j && Array.isArray(j.legs) && j.legs.length > 0 ? j : null;
+}
+
+export function OptionBlock({ o, apiLang, lang, onCheck }: { o: OptionCard; apiLang: Lang; lang: Lang; onCheck?: () => void }) {
+  const t = usePageT(v4Strings);
+  const ev = o.evidence ?? {};
+  return (
+    <article className="opt">
+      <h3 className="opt-title" lang={apiLang}>
+        {o.title}
+      </h3>
+      {o.legs && o.legs.length > 0 && (
+        <ol className="opt-legs">
+          {o.legs.map((l, i) => (
+            <li key={i} className="opt-leg">
+              <span className="opt-icon" aria-hidden="true">
+                {l.mode === "flight" ? <PlaneIcon /> : <TrainIcon />}
+              </span>
+              <span className="opt-num">{l.number}</span>
+              <span className="opt-route" lang={apiLang}>
+                {[l.from, l.to].filter(Boolean).join(" – ")}
+                {l.name ? `, ${l.name}` : ""}
+              </span>
+              {l.depart && (
+                <span className="opt-time time">
+                  {clockText(l.depart, lang)}
+                  {l.arrive ? ` – ${clockText(l.arrive, lang)}` : ""}
+                  {l.date || l.depart ? `, ${dayText(l.depart, lang)}` : ""}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      {o.why && (
+        <p className="opt-why" lang={apiLang}>
+          {o.why}
+        </p>
+      )}
+      {typeof ev.runsChecked === "number" && ev.runsChecked > 0 && typeof ev.cancelledRuns === "number" ? (
+        <RunTally n={ev.cancelledRuns} of={ev.runsChecked} level={ev.cancelledRuns === 0 ? "low" : "medium"} words={t("optRuns", { n: ev.cancelledRuns, of: ev.runsChecked })} />
+      ) : typeof ev.runs === "number" && ev.runs > 0 && typeof ev.onTimeRuns === "number" ? (
+        <RunTally n={ev.runs - ev.onTimeRuns} of={ev.runs} level={ev.runs - ev.onTimeRuns > ev.runs / 3 ? "medium" : "low"} words={t("optRuns", { n: ev.runs - ev.onTimeRuns, of: ev.runs })} />
+      ) : null}
+      {typeof ev.meanLateMinutes === "number" && ev.meanLateMinutes > 0 && <p className="opt-late">{t("optLate", { min: Math.round(ev.meanLateMinutes) })}</p>}
+      {o.tradeoff && (
+        <p className="opt-trade" lang={apiLang}>
+          {o.tradeoff}
+        </p>
+      )}
+      <p className="opt-seats">
+        {t("optSeats")} {o.label && <DataLabel label={o.label} />}
+      </p>
+      {onCheck && (
+        <button type="button" className="board opt-check" onClick={onCheck}>
+          <span className="label">{t("optCheck")}</span>
+        </button>
+      )}
+    </article>
+  );
+}

@@ -82,6 +82,8 @@ export function V2Home({ now }: { now: number }) {
     sampleMode !== null && sampleMode !== "read" ? { legs: sampleParse(Date.now()).legs, homeMinutes: 35, mustBe: null, sample: true, at: Date.now() } : load(),
   );
   const [editing, setEditing] = useState(false);
+  /** The plan before "Check this instead", to go back to. */
+  const [prevTrip, setPrevTrip] = useState<Saved | null>(null);
   const [answer, setAnswer] = useState<State>({ s: "idle" });
   const [sheet, setSheet] = useState<"watch" | "share" | null>(null);
   /** The trip of a longer plan the watch sheet is for; null is the trip being answered. */
@@ -219,6 +221,18 @@ export function V2Home({ now }: { now: number }) {
             setWatchTrip(null);
             setSheet("watch");
           }}
+          onUseJourney={(j) => {
+            setPrevTrip(trip);
+            setTrip({ ...trip, legs: j.legs.filter((l) => l.id !== "must-be"), at: Date.now() });
+          }}
+          onBackToPlan={
+            prevTrip
+              ? () => {
+                  setTrip(prevTrip);
+                  setPrevTrip(null);
+                }
+              : undefined
+          }
           onWatchTrip={(tr) => {
             setWatchTrip(tr);
             setSheet("watch");
