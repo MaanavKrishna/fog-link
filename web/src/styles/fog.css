@@ -321,3 +321,11 @@ main { overflow-x: clip; }
   .fz-right .chat-thread { max-height: calc(100vh - 360px); }
   .v3-answer .v3-bar .tool { display: none; }
 }
+
+/* Meaningful marks use Slate (6.7:1 on Fog); Steel is for decorative lines only. */
+.tm, .td { border-color: var(--slate); }
+.board-list > li.lv-medium::before { background: repeating-linear-gradient(to bottom, var(--slate) 0 7px, transparent 7px 12px); }
+.board-list > li.lv-high::before { background: repeating-linear-gradient(to bottom, var(--slate) 0 2px, transparent 2px 6px); }
+.board-list > li.br-li.lv-medium::after { border-color: var(--slate); }
+/* The sodium diamond carries a thin Ink edge, so the shape reads even where sodium is faint on fog. */
+.lm-medium .lm-shape, .ct-mark.lm-medium .lm-shape { outline: 1px solid var(--ink-c); outline-offset: -1px; }

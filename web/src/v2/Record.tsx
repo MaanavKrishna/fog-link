@@ -8,7 +8,7 @@ import { v2api } from "./api";
 import type { TimeRange, TrackRecord, TrackRecordEntry } from "./types";
 import { clockText, dayText, rangeText } from "./ui";
 import { DataLabel } from "../v3/parts";
-import { BandError, BandSkeleton, FogRecordSection } from "./FogRecord";
+import { Band, BandError, BandSkeleton, FogRecordSection } from "./FogRecord";
 
 type Load<T> = { s: "loading" } | { s: "ok"; v: T } | { s: "error" };
 
@@ -29,66 +29,81 @@ export function RecordPage() {
         <h1 className="page-title">{t("title")}</h1>
         <p className="page-lead">{t("lead")}</p>
       </header>
-      <section className="v3r-band" aria-labelledby="v3r-b1">
-        <h2 id="v3r-b1" className="v3r-h">
-          {t("b1H")}
-        </h2>
-        {r.s === "loading" && <BandSkeleton text={t("loading")} />}
-        {r.s === "error" && (
-          <BandError
-            text={t("b1Failed")}
-            retry={() => {
-              setR({ s: "loading" });
-              setAttempt((n) => n + 1);
-            }}
-          />
-        )}
-        {r.s === "ok" && <Answers r={r.v} lang={lang} />}
-      </section>
+      <Band
+        id="v3r-b1"
+        title={t("b1H")}
+        left={
+          r.s === "loading" ? (
+            <BandSkeleton text={t("loading")} />
+          ) : r.s === "error" ? (
+            <BandError
+              text={t("b1Failed")}
+              retry={() => {
+                setR({ s: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+            />
+          ) : (
+            <AnswersLead r={r.v} lang={lang} />
+          )
+        }
+        right={r.s === "ok" ? <AnswersChecks r={r.v} lang={lang} /> : null}
+      />
       <FogRecordSection />
     </main>
   );
 }
 
-function Answers({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
+/** The misses first, then the rest of the latest checks, each once. */
+function checkedRows(r: TrackRecord): TrackRecordEntry[] {
+  const ids = new Set<string>();
+  return [...r.recentMisses, ...r.recent].filter((e) => e.outcome !== "pending" && !ids.has(e.id) && ids.add(e.id));
+}
+
+/** The band's one number and sentence. */
+function AnswersLead({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
   const t = usePageT(v3RecordStrings);
   if (r.settled === 0)
     return (
       <div className="v3r-lead">
-        <p className="v3r-num time">0</p>
+        <p className="v3r-num">
+          <span className="time">0</span>
+        </p>
         <p className="v3r-sent">{t("b1None")}</p>
       </div>
     );
-  // The misses first, then the rest of the latest checks, each once.
-  const ids = new Set<string>();
-  const rows = [...r.recentMisses, ...r.recent].filter((e) => e.outcome !== "pending" && !ids.has(e.id) && ids.add(e.id));
   return (
-    <>
-      <div className="v3r-lead">
-        <p className="v3r-num">
-          <span className="time">{r.settled}</span> <span className="v3r-unit">{t("b1Checked")}</span>
+    <div className="v3r-lead">
+      <p className="v3r-num">
+        <span className="time">{r.settled}</span> <span className="v3r-unit">{t("b1Checked")}</span>
+      </p>
+      <p className="v3r-sent">
+        {t("b1Line", { within: r.within, misses: r.misses })}
+        {r.medianOutsideMinutes != null && r.misses > 0 && <> {t("b1Typical", { n: r.medianOutsideMinutes })}</>} <DataLabel label="history" source={r.note} />
+      </p>
+      {r.note && (
+        <p className="v3r-note" lang={lang}>
+          {r.note}
         </p>
-        <p className="v3r-sent">
-          {t("b1Line", { within: r.within, misses: r.misses })}
-          {r.medianOutsideMinutes != null && r.misses > 0 && <> {t("b1Typical", { n: r.medianOutsideMinutes })}</>} <DataLabel label="history" source={r.note} />
-        </p>
-        {r.note && (
-          <p className="v3r-note" lang={lang}>
-            {r.note}
-          </p>
-        )}
-      </div>
-      {rows.length > 0 && (
-        <div className="v3r-checks">
-          <h3 className="v3r-sub">{t("b1Latest")}</h3>
-          <ul className="v3r-list">
-            {rows.map((e) => (
-              <Check key={e.id} e={e} lang={lang} />
-            ))}
-          </ul>
-        </div>
       )}
-    </>
+    </div>
+  );
+}
+
+/** The detail beside it: the latest checks, misses first. */
+function AnswersChecks({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
+  const t = usePageT(v3RecordStrings);
+  const rows = r.settled === 0 ? [] : checkedRows(r);
+  if (rows.length === 0) return null;
+  return (
+    <div className="v3r-checks">
+      <h3 className="v3r-sub">{t("b1Latest")}</h3>
+      <ul className="v3r-list">
+        {rows.map((e) => (
+          <Check key={e.id} e={e} lang={lang} />
+        ))}
+      </ul>
+    </div>
   );
 }
 

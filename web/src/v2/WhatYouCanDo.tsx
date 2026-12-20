@@ -87,81 +87,86 @@ export function WhatYouCanDo() {
         <p className="page-lead">{t("rLead")}</p>
       </header>
 
-      {travel.length > 0 ? (
-        <div className="r3-trip">
-          <p className="r3-k">{t("rLegs")}</p>
-          <ul className="r3-legs">
-            {travel.map((l, i) => (
-              <li key={i}>
-                <span className="r3-icon" aria-label={l.kind === "train" ? t("rTrainKind") : t("rFlightKind")}>
-                  {l.kind === "train" ? <TrainIcon /> : <PlaneIcon />}
-                </span>
-                <span className="r3-num">{l.number}</span>
-                <span className="r3-route">{t2("fromTo", { from: placeName(l, "from", lang), to: placeName(l, "to", lang) })}</span>
-                <span className="r3-day">{dayText(`${l.date}T12:00:00+05:30`, lang)}</span>
-              </li>
-            ))}
-          </ul>
-          <a className="textbtn r3-link" href="/">
-            {t("rBack")}
-          </a>
-        </div>
-      ) : (
-        <p className="r3-empty">
-          {t("rNoTrip")}{" "}
-          <a className="r3-inline" href="/">
-            {t("rCheckTrip")}
-          </a>
-        </p>
-      )}
-
-      <section className="ann r3-first" aria-labelledby="r3-first-h">
-        <h2 id="r3-first-h" className="ann-h">
-          {t("rFirstH")}
-        </h2>
-        <ul className="r3-moves">
-          <li>
-            <strong>{t2("wyWait")}.</strong> {t2("wyWaitBody")}
-          </li>
-          {(modes.size === 0 || modes.has("train")) && (
-            <li>
-              <strong>{t2("wySwitch")}.</strong> {t2("wySwitchBody")}
-            </li>
+      <div className="r3-grid">
+        <aside className="r3-side">
+          {travel.length > 0 ? (
+            <div className="r3-trip">
+              <p className="r3-k">{t("rLegs")}</p>
+              <ul className="r3-legs">
+                {travel.map((l, i) => (
+                  <li key={i}>
+                    <span className="r3-icon" aria-label={l.kind === "train" ? t("rTrainKind") : t("rFlightKind")}>
+                      {l.kind === "train" ? <TrainIcon /> : <PlaneIcon />}
+                    </span>
+                    <span className="r3-num">{l.number}</span>
+                    <span className="r3-route">{t2("fromTo", { from: placeName(l, "from", lang), to: placeName(l, "to", lang) })}</span>
+                    <span className="r3-day">{dayText(`${l.date}T12:00:00+05:30`, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+              <a className="textbtn r3-link" href="/">
+                {t("rBack")}
+              </a>
+            </div>
+          ) : (
+            <p className="r3-empty">
+              {t("rNoTrip")}{" "}
+              <a className="r3-inline" href="/">
+                {t("rCheckTrip")}
+              </a>
+            </p>
           )}
-          <li>
-            <strong>{t2("wyTell")}.</strong> {t2("wyTellBody")}
-          </li>
-        </ul>
-      </section>
 
-      {state === "loading" && <RulesSkeleton text={t("rLoading")} />}
-      {state === "error" && (
-        <p className="r3-empty" role="alert">
-          {t("rFailed")}{" "}
-          <button type="button" className="r3-inline" onClick={load}>
-            {t("rRetry")}
-          </button>
-        </p>
-      )}
-      {typeof state === "object" && state.sample && <p className="r3-sample">{t2("sampleData")}</p>}
+          <section className="ann r3-first" aria-labelledby="r3-first-h">
+            <h2 id="r3-first-h" className="ann-h">
+              {t("rFirstH")}
+            </h2>
+            <ul className="r3-moves">
+              <li>
+                <strong>{t2("wyWait")}.</strong> {t2("wyWaitBody")}
+              </li>
+              {(modes.size === 0 || modes.has("train")) && (
+                <li>
+                  <strong>{t2("wySwitch")}.</strong> {t2("wySwitchBody")}
+                </li>
+              )}
+              <li>
+                <strong>{t2("wyTell")}.</strong> {t2("wyTellBody")}
+              </li>
+            </ul>
+          </section>
+        </aside>
+        <div className="r3-main">
+          {state === "loading" && <RulesSkeleton text={t("rLoading")} />}
+          {state === "error" && (
+            <p className="r3-empty" role="alert">
+              {t("rFailed")}{" "}
+              <button type="button" className="r3-inline" onClick={load}>
+                {t("rRetry")}
+              </button>
+            </p>
+          )}
+          {typeof state === "object" && state.sample && <p className="r3-sample">{t2("sampleData")}</p>}
 
-      {forTrip.length > 0 && (
-        <section className="r3-part" aria-labelledby="r3-trip-h">
-          <h2 id="r3-trip-h" className="r3-h">
-            {t("rForTrip")}
-          </h2>
-          <p className="r3-note">{t("rForTripNote")}</p>
-          <Groups rules={forTrip} note={note} idPrefix="trip" />
-        </section>
-      )}
-      {rest.length > 0 && (
-        <section className="r3-part" aria-labelledby="r3-rest-h">
-          <h2 id="r3-rest-h" className="r3-h">
-            {forTrip.length > 0 ? t("rOther") : t("rAll")}
-          </h2>
-          <Groups rules={rest} note={note} idPrefix="rest" />
-        </section>
-      )}
+          {forTrip.length > 0 && (
+            <section className="r3-part" aria-labelledby="r3-trip-h">
+              <h2 id="r3-trip-h" className="r3-h">
+                {t("rForTrip")}
+              </h2>
+              <p className="r3-note">{t("rForTripNote")}</p>
+              <Groups rules={forTrip} note={note} idPrefix="trip" />
+            </section>
+          )}
+          {rest.length > 0 && (
+            <section className="r3-part" aria-labelledby="r3-rest-h">
+              <h2 id="r3-rest-h" className="r3-h">
+                {forTrip.length > 0 ? t("rOther") : t("rAll")}
+              </h2>
+              <Groups rules={rest} note={note} idPrefix="rest" />
+            </section>
+          )}
+        </div>
+      </div>
 
       <Credits sources={rules.map((r) => r.source)} />
     </main>

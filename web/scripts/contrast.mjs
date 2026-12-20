@@ -9,11 +9,7 @@ function block(start) {
   for (const m of body.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)) vars[m[1]] = m[2].toLowerCase();
   return vars;
 }
-const named = block(":root {");
-const themes = {
-  day: { ...named, ...block('[data-theme="light"] {') },
-  night: { ...named, ...block('[data-theme="dark"] {') },
-};
+const v = block(":root {");
 
 const lum = (hex) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -24,34 +20,26 @@ const ratio = (a, b) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-// [foreground, background, target, what]. 3.0 = large text (24px+, or 19px+ bold) or graphics only.
+// [foreground, background, target, what]. 3.0 = large text or graphics; 0 = a shape that always has its word beside it.
 const pairs = [
-  ["ink", "bg", 4.5, "text on the page"],
-  ["ink-2", "bg", 4.5, "secondary text on the page"],
-  ["ink", "bg-raised", 4.5, "text on a sheet or field"],
-  ["ink-2", "bg-raised", 4.5, "secondary text on a sheet or field"],
-  ["clear", "bg", 4.5, "Safe words and spare time"],
-  ["tight-text", "bg", 4.5, "Tight words (small text)"],
-  ["tight", "bg", 3.0, "Tight shape and large type"],
-  ["miss", "bg", 4.5, "Likely-miss words"],
-  ["on-board", "board", 4.5, "text on the Board-yellow action"],
-  // The caption and the top bar sit on the scene itself. Worst cases are the scene's own colours there.
-  ["ink", "sc-sky-top", 4.5, "top bar over the sky"],
-  ["ink", "sc-sky-low", 4.5, "text near the horizon"],
-  ["ink", "sc-platform", 4.5, "caption over the platform floor"],
-  ["ink", "sc-fog", 4.5, "caption over thick fog"],
-  ["sc-sign-ink", "sc-sign", 4.5, "lettering on the station board"],
+  ["ink-c", "fog", 4.5, "text on the page"],
+  ["slate", "fog", 4.5, "secondary text on the page"],
+  ["ink-c", "mist", 4.5, "text on a frosted plane"],
+  ["slate", "mist", 4.5, "secondary text on a frosted plane"],
+  ["mist", "ink-c", 4.5, "text on the primary button"],
+  ["steel", "fog", 0, "decorative lines only (meaningful marks use slate)"],
+  ["red", "fog", 3.0, "High shape and red lamp"],
+  ["green", "fog", 3.0, "Low shape"],
+  ["sodium", "fog", 0, "Medium shape, always beside its word in Ink"],
 ];
 
 let fail = false;
-const rows = ["| Theme | Pair | Use | Ratio | Target |", "|---|---|---|---|---|"];
-for (const [theme, v] of Object.entries(themes)) {
-  for (const [fg, bg, target, what] of pairs) {
-    if (!v[fg] || !v[bg]) throw new Error(`missing token ${fg} or ${bg} in ${theme}`);
-    const r = ratio(v[fg], v[bg]);
-    if (r < target) fail = true;
-    rows.push(`| ${theme} | ${fg} ${v[fg]} on ${bg} ${v[bg]} | ${what} | ${r.toFixed(2)} | ${target}${r < target ? " FAIL" : ""} |`);
-  }
+const rows = ["| Pair | Use | Ratio | Target |", "|---|---|---|---|"];
+for (const [fg, bg, target, what] of pairs) {
+  if (!v[fg] || !v[bg]) throw new Error(`missing token ${fg} or ${bg}`);
+  const r = ratio(v[fg], v[bg]);
+  if (r < target) fail = true;
+  rows.push(`| ${fg} ${v[fg]} on ${bg} ${v[bg]} | ${what} | ${r.toFixed(2)} | ${target || "no target"}${r < target ? " FAIL" : ""} |`);
 }
 console.log(rows.join("\n"));
 process.exit(fail ? 1 : 0);

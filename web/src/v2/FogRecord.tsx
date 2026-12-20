@@ -1,7 +1,7 @@
 // The fog forecast's own record, as two bands of the track record: the fog model in plain words (where it runs, its
 // held-out test, the failed ship test), and December so far per city on mornings the model never saw. Good, weak and
 // too-few-to-say results sit in the same table in a fixed order, so no win leads; misses are listed by date.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v3RecordStrings } from "../i18n/pages/v3-record";
@@ -73,41 +73,57 @@ export function FogRecordSection() {
 
   return (
     <>
-      <section className="v3r-band" aria-labelledby="v3r-b2">
-        <h2 id="v3r-b2" className="v3r-h">
-          {t("b2H")}
-        </h2>
-        {card === null && <BandSkeleton text={t("loading")} />}
-        {card === "none" && <BandError text={t("b2None")} retry={retry} />}
-        {card && card !== "none" && <ModelCard card={card} city={city} />}
-      </section>
-
-      <section className="v3r-band" aria-labelledby="v3r-b3">
-        <h2 id="v3r-b3" className="v3r-h">
-          {t("b3H")}
-        </h2>
-        {rec === null && <BandSkeleton text={t("loading")} />}
-        {rec === "none" && <BandError text={t("b3None")} retry={retry} />}
-        {rec && rec !== "none" && <December rec={rec} city={city} lang={lang} />}
-      </section>
+      <Band
+        id="v3r-b2"
+        title={t("b2H")}
+        left={card === null ? <BandSkeleton text={t("loading")} /> : card === "none" ? <BandError text={t("b2None")} retry={retry} /> : <ModelLead card={card} city={city} />}
+        right={card && card !== "none" ? <ModelDetail card={card} /> : null}
+      />
+      <Band
+        id="v3r-b3"
+        title={t("b3H")}
+        left={rec === null ? <BandSkeleton text={t("loading")} /> : rec === "none" ? <BandError text={t("b3None")} retry={retry} /> : <DecemberLead rec={rec} lang={lang} />}
+        right={rec && rec !== "none" ? <DecemberDetail rec={rec} city={city} lang={lang} /> : null}
+      />
       <Credits sources={sources} />
     </>
   );
 }
 
-function ModelCard({ card, city }: { card: FogModelCard; city: (icao: string) => string }) {
+/** A band: its title, one number and a sentence on the left; the detail on the right on wide screens. */
+export function Band({ id, title, left, right }: { id: string; title: string; left: ReactNode; right: ReactNode }) {
+  return (
+    <section className="v3r-band" aria-labelledby={id}>
+      <div className="v3r-left">
+        <h2 id={id} className="v3r-h">
+          {title}
+        </h2>
+        {left}
+      </div>
+      {right && <div className="v3r-right">{right}</div>}
+    </section>
+  );
+}
+
+function ModelLead({ card, city }: { card: FogModelCard; city: (icao: string) => string }) {
+  const t = usePageT(v3RecordStrings);
+  return (
+    <div className="v3r-lead">
+      <p className="v3r-num">
+        <span className="time">{card.modelAirports.length}</span> <span className="v3r-unit">{t("b2Count")}</span>
+      </p>
+      <p className="v3r-sent">{t("b2Where", { cities: card.modelAirports.map(city).join(", ") })}</p>
+    </div>
+  );
+}
+
+function ModelDetail({ card }: { card: FogModelCard }) {
   const t = usePageT(v3RecordStrings);
   const h = card.heldOut ?? {};
   const hasTest = typeof h.n === "number" && typeof h.positives === "number";
   const closer = typeof h.brier === "number" && typeof h.brier_climatology === "number" ? h.brier < h.brier_climatology : null;
   return (
     <>
-      <div className="v3r-lead">
-        <p className="v3r-num">
-          <span className="time">{card.modelAirports.length}</span> <span className="v3r-unit">{t("b2Count")}</span>
-        </p>
-        <p className="v3r-sent">{t("b2Where", { cities: card.modelAirports.map(city).join(", ") })}</p>
-      </div>
       <ul className="v3r-facts">
         {hasTest && (
           <li>
@@ -127,16 +143,40 @@ function ModelCard({ card, city }: { card: FogModelCard; city: (icao: string) =>
   );
 }
 
-function December({ rec, city, lang }: { rec: FogTrackRecord; city: (icao: string) => string; lang: "en" | "hi" }) {
-  const t = usePageT(v3RecordStrings);
-  // Airports shown: the model's, then any other with fog mornings in the period, in a fixed alphabetical order.
-  const rows: Row[] = Object.entries(rec.byAirport)
+/** Airports shown: the model's, then any other with fog mornings in the period, in a fixed alphabetical order. */
+function decemberRows(rec: FogTrackRecord): Row[] {
+  return Object.entries(rec.byAirport)
     .filter(([icao, v]) => rec.modelAirports.includes(icao) || v.summary.fogMornings > 0)
     .sort(([a], [b]) => (ICAO_CITY[a] ?? a).localeCompare(ICAO_CITY[b] ?? b));
-  const inArea = rows.filter(([icao]) => AREA.has(icao));
-  const elsewhere = rows.filter(([icao]) => !AREA.has(icao));
+}
+
+function DecemberLead({ rec, lang }: { rec: FogTrackRecord; lang: "en" | "hi" }) {
+  const t = usePageT(v3RecordStrings);
+  const rows = decemberRows(rec);
   const better = rows.filter(([, v]) => verdictOf(v.summary) === "better").length;
   const few = rows.filter(([, v]) => verdictOf(v.summary) === "tooFew").length;
+  return (
+    <div className="v3r-lead">
+      <p className="v3r-num">
+        <span className="time">{better}</span> <span className="v3r-unit">{t("b3Count", { all: rows.length })}</span>
+      </p>
+      <p className="v3r-sent">
+        {t("b3Line", { from: dayText(rec.period.from, lang), to: dayText(rec.period.to, lang), few })} <DataLabel label="history" source={rec.source.label} />
+      </p>
+      {rec.note && (
+        <p className="v3r-note" lang={rec.lang ?? lang}>
+          {rec.note}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function DecemberDetail({ rec, city, lang }: { rec: FogTrackRecord; city: (icao: string) => string; lang: "en" | "hi" }) {
+  const t = usePageT(v3RecordStrings);
+  const rows = decemberRows(rec);
+  const inArea = rows.filter(([icao]) => AREA.has(icao));
+  const elsewhere = rows.filter(([icao]) => !AREA.has(icao));
   const dated = (outcome: string) =>
     rows
       .map(([icao, v]) => [icao, v.mornings.filter((m) => m.outcome === outcome).map((m) => shortDay(m.date, lang))] as const)
@@ -145,19 +185,6 @@ function December({ rec, city, lang }: { rec: FogTrackRecord; city: (icao: strin
   const alarms = dated(OUT.falseAlarm);
   return (
     <>
-      <div className="v3r-lead">
-        <p className="v3r-num">
-          <span className="time">{better}</span> <span className="v3r-unit">{t("b3Count", { all: rows.length })}</span>
-        </p>
-        <p className="v3r-sent">
-          {t("b3Line", { from: dayText(rec.period.from, lang), to: dayText(rec.period.to, lang), few })} <DataLabel label="history" source={rec.source.label} />
-        </p>
-        {rec.note && (
-          <p className="v3r-note" lang={rec.lang ?? lang}>
-            {rec.note}
-          </p>
-        )}
-      </div>
       <CityTable title={t("b3Area")} rows={inArea} city={city} />
       {elsewhere.length > 0 && <CityTable title={t("b3Other")} rows={elsewhere} city={city} />}
       <div className="v3r-misses">
