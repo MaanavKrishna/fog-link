@@ -35,6 +35,8 @@ export interface FogLinkConfig {
   readonly bedrockModelId?: string;
   /** Text model for the trip conversation (POST /api/v2/chat), e.g. apac.amazon.nova-pro-v1:0. */
   readonly bedrockChatModelId?: string;
+  /** Second model for the conversation when the first fails, e.g. apac.amazon.nova-pro-v1:0. */
+  readonly bedrockChatFallbackModelId?: string;
   /** Monthly budget in USD. */
   readonly budgetUsd: number;
   /** Address for the budget and error alarm emails. Unset: no budget and no alarm emails. */
@@ -154,6 +156,7 @@ export class FogLinkStack extends Stack {
     };
     if (config.bedrockModelId) apiEnv.BEDROCK_MODEL_ID = config.bedrockModelId;
     if (config.bedrockChatModelId) apiEnv.BEDROCK_CHAT_MODEL_ID = config.bedrockChatModelId;
+    if (config.bedrockChatFallbackModelId) apiEnv.BEDROCK_CHAT_FALLBACK_MODEL_ID = config.bedrockChatFallbackModelId;
 
     // One outside call can take up to 11 s (3 s connect + 8 s read, no retries), so 25 s leaves room for a few:
     // long enough for that, still under the HTTP API's 30 s integration limit.
@@ -252,10 +255,12 @@ export class FogLinkStack extends Stack {
     grantNightWatchControl(apiFn, nightWatch);
 
     // Only the API may call the text model, and only that one model.
-    const models = [config.bedrockModelId, config.bedrockChatModelId].filter((m): m is string => Boolean(m));
+    const models = [config.bedrockModelId, config.bedrockChatModelId, config.bedrockChatFallbackModelId].filter(
+      (m): m is string => Boolean(m),
+    );
     [...new Set(models)].forEach((modelId, i) => {
-      // Statement ids stay unique when both models are set.
-      for (const statement of textModelStatements(this, modelId, i === 0 ? "" : "Chat")) {
+      // Statement ids stay unique when several models are set.
+      for (const statement of textModelStatements(this, modelId, i === 0 ? "" : `Chat${i}`)) {
         apiFn.addToRolePolicy(statement);
       }
     });

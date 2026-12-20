@@ -146,22 +146,6 @@ def test_6_off_topic_is_one_fixed_sentence(trip: Any) -> None:
     assert r.reply == "I can only help with this trip." and model.seen == []
 
 
-def test_rephrase_must_keep_every_number(trip: Any) -> None:
-    """The model rewrites only Hindi or Hindi-English turns, and only when every number survives."""
-    question = "11905 se behtar train hai kya?"
-    vague = Rephraser("Koi behtar train nahi mili. Kya aap pehle nikal sakte hain?")
-    lost = ask(trip, question, models=[vague])
-    assert lost.readBy == "rules"
-    kept_text = (
-        "Koi behtar option nahi: 3:10 pm ke baad trains 18237 (4:20 pm), 11077 (5:25 pm), 11905 (7:10 pm) aur "
-        "11057 (11:50 pm) hain. Kya aap Agra Cantonment se pehle ya agli subah nikal sakte hain?"
-    )
-    kept = ask(trip, question, models=[Rephraser(kept_text)])
-    assert kept.readBy == "text-model" and kept.reply == kept_text
-    english = ask(trip, "is there a safer train than 11905?", models=[Rephraser(kept_text)])
-    assert english.readBy == "rules"  # English turns keep the code's own sentences
-
-
 def test_personal_details_never_reach_the_model(trip: Any) -> None:
     model = Rephraser("ok")
     ask(trip, "PNR 2345678901, Passenger: RAVI KUMAR, call 9812345678. Is 11905 safe?", models=[model])
@@ -194,6 +178,7 @@ def test_grounding_rule() -> None:
     assert C.grounded("It leaves at 7:10 pm; on time on 43 of 90 runs.", corpus, {"AGC"})
     assert not C.grounded("It leaves at 8:10 pm.", corpus, {"AGC"})
     assert not C.grounded("From AGC.", corpus, {"AGC"})
+    assert C.grounded("On 9 January it leaves at 7:10 pm.", corpus, set())  # day of 2027-01-09
 
 
 def test_an_introduced_name_never_reaches_the_model(trip: Any) -> None:
@@ -278,42 +263,76 @@ def test_handover_and_compare_intents(trip: Any) -> None:
     assert c.reply == "Trip 1: One serious risk. Trip 2: Looks steady. The riskiest is trip 1."
 
 
-def test_open_questions_go_to_the_model_with_tools(trip: Any) -> None:
-    class ToolModel:
-        def __init__(self) -> None:
-            self.calls = 0
-
-        def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-            self.calls += 1
-            if self.calls == 1:
-                return {
-                    "stopReason": "tool_use",
-                    "output": {
-                        "message": {"content": [{"toolUse": {"toolUseId": "a", "name": "get_trip_check", "input": {}}}]}
-                    },
-                }
-            return {
-                "stopReason": "end_turn",
-                "output": {
-                    "message": {
-                        "content": [{"text": "The weak point is 11905: cancelled on 3 of its last 14 recorded runs."}]
-                    }
-                },
-            }
-
-    m = ToolModel()
-    r = ask(trip, "which station change should I plan around?", models=[m])
-    assert m.calls == 2 and r.readBy == "text-model" and "3 of its last 14" in r.reply
-
-
 def test_hindi_times_read_naturally(trip: Any) -> None:
     r = ask(trip, "क्या 11905 से बेहतर ट्रेन है?", lang="hi")
     assert "दोपहर 3:10 के बाद" in r.reply and " at " not in r.reply
 
 
-def test_english_model_opener_keeps_the_code_sentences_verbatim(trip: Any) -> None:
-    code = ask(trip, "is there a safer train than 11905?")
-    r = ask(trip, "is there a safer train than 11905?", models=[Rephraser("Here is what the timetable shows.")])
-    assert r.readBy == "text-model" and r.reply == "Here is what the timetable shows. " + code.reply
-    bad = ask(trip, "is there a safer train than 11905?", models=[Rephraser("Good news, 12715 is safe!")])
-    assert bad.readBy == "rules" and bad.reply == code.reply
+def test_model_reply_must_keep_the_must_say_numbers(trip: Any) -> None:
+    q = "what if my first flight is late?"
+    vague = ask(trip, q, models=[Rephraser("Take an earlier flight. Seats and fares not checked.")])
+    assert vague.readBy == "rules"
+    good = (
+        "You could take Flight 6E 6081 at 7:10 am: the change at Bengaluru becomes 2 h 55 min, from 1 h 0 min, "
+        "and you leave 1 h 45 min earlier. Seats and fares not checked. Shall I check your whole trip with it?"
+    )
+    kept = ask(trip, q, models=[Rephraser(good)])
+    assert kept.readBy == "text-model" and kept.reply == good
+    no_note = ask(trip, q, models=[Rephraser(good.replace(" Seats and fares not checked.", ""))])
+    assert no_note.readBy == "rules"  # an English option reply must say seats and fares were not checked
+
+
+def test_open_questions_answered_from_the_brief(trip: Any) -> None:
+    grounded_text = "Your tightest point is the change at Bengaluru: 6E 6815 to 6E 941."
+    r = ask(trip, "what should I watch out for at Bengaluru?", models=[Rephraser(grounded_text)])
+    assert r.readBy == "text-model" and r.reply == grounded_text
+    made_up = ask(trip, "what should I watch out for at Bengaluru?", models=[Rephraser("Gate 14 closes at 9:05 am.")])
+    assert made_up.readBy == "rules"
+
+
+def test_a_recheck_stays_verbatim_with_an_opening_line(trip: Any) -> None:
+    first = ask(trip, "what if my first flight is late?")
+    code = ask(trip, "yes check my trip with that", offer=first.offer)
+    r = ask(
+        trip,
+        "yes check my trip with that",
+        models=[Rephraser("Here is your trip with that flight.")],
+        offer=first.offer,
+    )
+    assert r.readBy == "text-model" and r.reply == "Here is your trip with that flight. " + code.reply
+
+
+def test_markdown_and_reasoning_are_removed() -> None:
+    class Ergo:
+        def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+            return {
+                "usage": {"totalTokens": 1100},
+                "output": {
+                    "message": {
+                        "content": [
+                            {"reasoningContent": {"reasoningText": {"text": "secret steps"}}},
+                            {"text": "Your **first day** is riskier."},
+                        ]
+                    }
+                },
+            }
+
+    text, used = C.write_reply(Ergo(), "brief", [], "", [{"role": "user", "content": [{"text": "q"}]}])
+    assert text == "Your first day is riskier." and used == 1100
+
+    class Empty:
+        def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+            return {"stopReason": "max_tokens", "output": {"message": {"content": [{"reasoningContent": {}}]}}}
+
+    assert C.write_reply(Empty(), "b", [], "", [{"role": "user", "content": [{"text": "q"}]}])[0] is None
+
+
+def test_models_from_env_order() -> None:
+    models = C.chat_models_from_env(
+        {
+            "BEDROCK_CHAT_MODEL_ID": "global.amazon.ergo-1.0",
+            "BEDROCK_CHAT_FALLBACK_MODEL_ID": "apac.amazon.nova-pro-v1:0",
+            "BEDROCK_MODEL_ID": "apac.amazon.nova-lite-v1:0",
+        }
+    )
+    assert [m.model_id for m in models] == ["global.amazon.ergo-1.0", "apac.amazon.nova-pro-v1:0"]  # type: ignore[attr-defined]

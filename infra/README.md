@@ -82,7 +82,8 @@ line, not in `cdk.json`.
 | `ssmPrefix` | `/foglink` | Prefix of the two SecureString parameters |
 | `ssmKmsKeyArn` | unset | Only if the parameters use a customer managed KMS key |
 | `bedrockModelId` | unset | Text model or inference profile id. Unset: no text model and no Bedrock permission |
-| `bedrockChatModelId` | unset | Text model for the trip conversation, e.g. `apac.amazon.nova-pro-v1:0`; its own least-privilege statements (profile plus the six APAC regions) |
+| `bedrockChatModelId` | unset | Text model for the trip conversation, e.g. `global.amazon.ergo-1.0` (a global profile: it can route outside Asia-Pacific; the foundation model is allowed only through that profile) |
+| `bedrockChatFallbackModelId` | unset | Second conversation model when the first fails, e.g. `apac.amazon.nova-pro-v1:0` |
 | `weatherAirports` | `DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR` | Airports the weather job refreshes |
 | `pulseAirports` | `DEL` | Airports the pulse job polls |
 | `watchEnabled` | `false` | `true` adds "Watch my trip" (see below). Unset: the stack has no watch resources |
@@ -160,7 +161,8 @@ npx cdk deploy \
   -c alertEmail=<your email> \
   -c vapidSubject=mailto:<contact> \
   -c bedrockModelId=apac.amazon.nova-lite-v1:0 \
-  -c bedrockChatModelId=apac.amazon.nova-pro-v1:0 \
+  -c bedrockChatModelId=global.amazon.ergo-1.0 \
+  -c bedrockChatFallbackModelId=apac.amazon.nova-pro-v1:0 \
   -c railradarPerClient=<calls per visitor per day>
 ```
 

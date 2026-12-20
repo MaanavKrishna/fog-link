@@ -407,3 +407,12 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   minutes, risks, options, every trip's headline), answers open questions from it (tools only when needed) and is
   grounded against it. English replies keep the code's sentences verbatim; the model may add one short opening
   sentence without numbers, places or judgement words. A question naming a place of the trip is on topic.
+
+## v2.40 (20 Dec 2026)
+- Conversation model order: `BEDROCK_CHAT_MODEL_ID` (Amazon Ergo, global inference profile: no temperature, up to
+  3,000 output tokens because reasoning counts, 9 s, one attempt; only text blocks are read, reasoning never shown or
+  logged, markdown removed), then `BEDROCK_CHAT_FALLBACK_MODEL_ID` (Nova Pro), then code. The model writes every reply
+  except re-check results (verbatim, with an opening line) from a code-written brief of all trips (verdicts, answers,
+  handovers, risks, options, notes, the cancellation and delay rules) plus this turn's new facts; kept only when
+  grounded, when the must-say numbers survive, and, for English option replies, when "Seats and fares not checked"
+  is said. Real token use is counted against the daily cap. Infra: `bedrockChatFallbackModelId`.

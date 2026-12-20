@@ -19,6 +19,9 @@ export const PROFILE_REGIONS: Record<string, readonly string[]> = {
   "apac.amazon.nova-lite-v1:0": [
     "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
   ],
+  // A global profile routes anywhere: its foundation model is listed without a region and with "*", still only
+  // through the profile (the InferenceProfileArn condition).
+  "global.amazon.ergo-1.0": ["", "*"],
   "apac.amazon.nova-pro-v1:0": [
     "ap-south-1", "ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3",
   ],

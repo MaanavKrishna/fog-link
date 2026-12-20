@@ -250,8 +250,12 @@ removed, at most 4,000 characters) to the model and validates every field of its
 token allowance (200,000 a day, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
 reading. `readBy` says which reader answered. Input text is never logged.
 
-**Trip conversation.** `POST /api/v2/chat` (`v2/chat.py`) with `BEDROCK_CHAT_MODEL_ID` (Nova Pro), falling back to
-`BEDROCK_MODEL_ID` (Nova Lite), then to replies built by code. The model talks and chooses tools; code produces every
+**Trip conversation.** `POST /api/v2/chat` (`v2/chat.py`) with `BEDROCK_CHAT_MODEL_ID` (Amazon Ergo through the global
+inference profile), falling back to `BEDROCK_CHAT_FALLBACK_MODEL_ID` (Nova Pro), then to replies built by code. Code
+reads the question and runs every check; the model writes the reply from a code-written brief of all trips plus this
+turn's new facts, and its reply is kept only when grounded in them and keeping every number of the must-say sentences.
+Privacy: the global profile can route a request to a region outside Asia-Pacific; names, PNRs, booking references,
+phone numbers and emails are removed before any text leaves the function. The model talks and chooses tools; code produces every
 fact and card, and a reply whose numbers, times, train or flight numbers or station codes are not in the tool results
 is replaced by a code-built one (`readBy: "rules"`). Constants: 12 turns of 600 characters, 4 tool rounds, 8 s a turn,
 40,000 tokens per visitor per day inside the shared 200,000 daily cap.

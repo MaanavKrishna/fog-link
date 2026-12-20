@@ -759,3 +759,23 @@ test("conversation model: Nova Pro env and its own profile statements next to th
   assert.match(text, /inference-profile\/apac\.amazon\.nova-lite-v1:0/);
   assert.ok(!text.includes("bedrock:*::foundation-model"));
 });
+
+test("conversation with Ergo (global profile) and Nova Pro fallback: env and only-through-profile access", () => {
+  const t = synth({
+    bedrockModelId: "apac.amazon.nova-lite-v1:0",
+    bedrockChatModelId: "global.amazon.ergo-1.0",
+    bedrockChatFallbackModelId: "apac.amazon.nova-pro-v1:0",
+  });
+  const fn = Object.values(t.findResources("AWS::Lambda::Function")).find(
+    (f: any) => f.Properties.Environment?.Variables?.BEDROCK_CHAT_MODEL_ID,
+  ) as any;
+  assert.equal(fn.Properties.Environment.Variables.BEDROCK_CHAT_MODEL_ID, "global.amazon.ergo-1.0");
+  assert.equal(fn.Properties.Environment.Variables.BEDROCK_CHAT_FALLBACK_MODEL_ID, "apac.amazon.nova-pro-v1:0");
+  const bedrock = statements(t).filter((s) => asList(s.Action).some((a) => a.startsWith("bedrock:")));
+  const text = JSON.stringify(bedrock);
+  assert.match(text, /inference-profile\/global\.amazon\.ergo-1\.0/);
+  assert.match(text, /bedrock:::foundation-model\/amazon\.ergo-1\.0/);
+  const ergo = bedrock.filter((s) => JSON.stringify(s.Resource).includes("foundation-model/amazon.ergo-1.0"));
+  assert.ok(ergo.length && ergo.every((s) => JSON.stringify(s.Condition ?? {}).includes("bedrock:InferenceProfileArn")));
+  assert.match(text, /inference-profile\/apac\.amazon\.nova-pro-v1:0/);
+});
