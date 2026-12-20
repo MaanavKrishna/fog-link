@@ -11,9 +11,6 @@ importers:
       '@fontsource-variable/anek-devanagari':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource-variable/anek-latin':
-        specifier: ^5.3.1
-        version: 5.3.1
       '@fontsource-variable/wix-madefor-display':
         specifier: 5.3.1
         version: 5.3.1
@@ -66,9 +63,6 @@ packages:
 
   '@fontsource-variable/anek-devanagari@5.3.1':
     resolution: {integrity: sha512-TAYw8B7lqxYo58dq+ZXhyeq5m4v9f8afSSsjDdpyItmzZ2nKqcAOQHY2FlZ+Mm2zPgWVtBY8mjO3CznsYE99nA==}
-
-  '@fontsource-variable/anek-latin@5.3.1':
-    resolution: {integrity: sha512-lDmFd9E4p4hd9d7gB/2MTGTHrXElLiT/uJQ/tVaBCGjA7A95l00i3DusqIStikvd+f7+J3cvwIMEwa1JXT51Yw==}
 
   '@fontsource-variable/wix-madefor-display@5.3.1':
     resolution: {integrity: sha512-DE+KdmshdTSSVH6r4L1zmh7n0S3mSXgUS5q9v8UitG/paU9rIRLu2FX/Promlj1iEh/GkmGpmbdC0jv9OAq9lA==}
@@ -1112,8 +1106,6 @@ snapshots:
     optional: true
 
   '@fontsource-variable/anek-devanagari@5.3.1': {}
-
-  '@fontsource-variable/anek-latin@5.3.1': {}
 
   '@fontsource-variable/wix-madefor-display@5.3.1': {}
 

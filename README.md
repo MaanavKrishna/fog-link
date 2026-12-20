@@ -212,7 +212,7 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
 - State boundaries: Natural Earth (public domain)
 - Railway and aviation ministry releases: Press Information Bureau, Government of India
 - Aircraft positions, for the optional live pulse (off by default): adsb.fi (https://adsb.fi)
-- Typefaces: Wix Madefor Display and Text, Anek Devanagari and Anek Latin (SIL Open Font License 1.1)
+- Typefaces: Wix Madefor Display and Text, and Anek Devanagari (SIL Open Font License 1.1)
 - Fog background shaders: Paper Shaders, `@paper-design/shaders-react` (Apache License 2.0)
 
 The full list, with links and dates, is in `data/out/sources.json` and is printed in the app beside the
