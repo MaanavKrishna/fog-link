@@ -26,7 +26,9 @@ from foglink.v2 import fogprob, track
 from foglink.v2 import risks as risks_mod
 from foglink.v2 import trips as trips_mod
 from foglink.v2.airport_names import airport_city
+from foglink.v2.flightfacts import flight_facts
 from foglink.v2.model import (
+    Alternatives,
     AppointmentLegInput,
     Constant,
     CurrentStop,
@@ -573,6 +575,103 @@ def _later_risks(trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: date
     return risks_mod.rank(out)
 
 
+MAX_RISK_ALTERNATIVES = 3
+
+
+def _top_risk_said(
+    ranked: list[Risk],
+    by_leg: dict[str, JourneyLeg],
+    estimates: dict[str, LegEstimate],
+    route_fog: list[RouteFogStop],
+    names: Namer,
+    trains: dict[str, TrainWork],
+) -> dict[Lang, str] | None:
+    """The one risk sentence for the spoken summary: the top medium or high risk that is a count (recorded runs or
+    fog mornings), in both languages. A tight or missed change is already said by the handover sentence."""
+    top = next((r for r in ranked if r.level != "low" and r.count is not None and r.kind != "tight-change"), None)
+    if top is None or top.legId is None or top.legId not in by_leg:
+        return None
+    leg = by_leg[top.legId]
+    e = estimates.get(leg.id)
+    out: dict[Lang, str] = {}
+    for lg in ("en", "hi"):
+        label = _label(leg, lg, names, trains)
+        if top.kind in ("cancellation", "long-delay") and e is not None:
+            same = [r for r in risks_mod.history_risks(leg.id, label, e.history, lg) if r.kind == top.kind]
+        else:
+            stops = [
+                st
+                for st in route_fog
+                if st.legId == leg.id and st.fogProbability is not None and st.fogProbability.supersededBy is None
+            ]
+            best = max(stops, key=lambda st: st.fogProbability.probability if st.fogProbability else 0.0, default=None)
+            r = None
+            if best is not None:
+                place = best.name or names(best.code, lg, getattr(leg, "kind", None))
+                r = risks_mod.fog_risk(leg.id, top.kind == "flight-fog", best.fogProbability, place, lg)
+            same = [r] if r is not None else []
+        if not same:
+            return None
+        out[lg] = same[0].text
+    return out
+
+
+def _risk_alternatives(
+    journey: Journey,
+    deps: Deps,
+    estimates: dict[str, LegEstimate],
+    handovers: list[Handover],
+    move: Move,
+    ranked: list[Risk],
+    names: Namer,
+    lang: Lang,
+) -> Alternatives | None:
+    """Up to three later trains for the leg after a change likely to be missed, or for a train leg at high risk of
+    cancellation, each with its own recorded runs. Uses the alternatives service (trains between two stations)."""
+    by_id = {leg.id: leg for leg in journey.legs}
+    target: TrainLegInput | None = None
+    after: datetime | None = None
+    if move.kind == "fix-handover" and isinstance(by_id.get(move.legId or ""), TrainLegInput):
+        target = by_id[move.legId or ""]  # type: ignore[assignment]
+        h = next((h for h in handovers if h.toLegId == move.legId), None)
+        ea = estimates.get(h.fromLegId) if h else None
+        if ea is not None and ea.arrive is not None and h is not None:
+            after = parse_iso(ea.arrive.latest) + timedelta(minutes=h.neededMinutes + (h.transferMinutes or 0))
+    else:
+        high = next((r for r in ranked if r.kind == "cancellation" and r.level == "high"), None)
+        if high is not None and isinstance(by_id.get(high.legId or ""), TrainLegInput):
+            found_leg = by_id[high.legId or ""]
+            assert isinstance(found_leg, TrainLegInput)
+            target = found_leg
+            e = estimates.get(found_leg.id)
+            sched = (e.scheduledDep if e else None) or found_leg.scheduledDep
+            after = parse_iso(sched) if sched else None
+    if target is None or after is None or not deps.rail.configured or not deps.time_left():
+        return None
+    from foglink.v2.service import alternatives as find_alternatives  # late import: service imports this module
+
+    try:
+        found = find_alternatives(
+            deps.rail, target.from_, target.to, date.fromisoformat(target.date), after, None, target.id, deps.client
+        )
+    except Exception:  # alternatives are extra; they never break the answer
+        return None
+    trains = [a for a in found.trains if a.number != target.number][:MAX_RISK_ALTERNATIVES]
+    if not trains:
+        return None
+    pairs = [p for a in trains for p in ((a.number, target.from_), (a.number, target.to))]
+    try:
+        delays, rel, fetched = deps.rail.overlay(pairs, [target.date], deps.client, fetch=deps.time_left())
+    except Exception:
+        delays, rel, fetched = {}, {}, None
+    for a in trains:
+        stand_in = TrainLegInput(a.number, a.number, target.from_, target.to, target.date)
+        a.history = risks_mod.leg_history(
+            stand_in, delays, rel, _history_source(({}, {}, fetched)), lambda c, lg: names(c, lg, "train"), lang
+        )
+    return replace(found, trains=trains)
+
+
 def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
     """Next departure (earliest) minus the arriving leg's scheduled arrival, minus ground and transfer minutes."""
     ids = [leg.id for leg in legs]
@@ -813,6 +912,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             risk_list.append(risks_mod.diverted_risk(leg.id, label, lang))
         if isinstance(leg, TrainLegInput):
             risk_list += risks_mod.history_risks(leg.id, label, e_r.history, lang)
+        else:
+            e_r.facts = flight_facts(leg, deps.data, route_fog, lang) or None
         fogged = [
             s
             for s in route_fog
@@ -898,6 +999,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         in_both = {lang: recommended, other: _cannot_assess(blocked, other)}
         leave, wait = (leave if leave is not None and blocked.leg.id != (first.id if first else None) else None), None
 
+    alternatives = _risk_alternatives(journey, deps, estimates, handovers, recommended, ranked_risks, names, lang)
+
     receiver = None
     if final is not None:
         receiver = ReceiverSummary(final[0], final[2], None, placeName=names(final[2], lang, final[3]))
@@ -919,7 +1022,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             )
             for lg in ("en", "hi")
         }
-    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, weak_say)
+    risk_say = _top_risk_said(ranked_risks, by_leg, estimates, route_fog, names, trains)
+    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, weak_say, risk_say)
 
     sources = _sources(estimates, route_fog, temperature, deps)
     return JourneyAssessment(
@@ -940,6 +1044,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         constants=[*est.CONSTANTS, *ROUTE_FOG_CONSTANTS, *risks_mod.CONSTANTS],
         sources=[*sources, _history_source(overlay)] if overlay[0] or overlay[1] else sources,
         risks=ranked_risks or None,
+        alternatives=alternatives,
     )
 
 
@@ -1063,14 +1168,7 @@ def _flight_estimate(
     block = sched_arr - sched_dep
     likely = parse_iso(status.expectedDep) if status.expectedDep else sched_dep
     af = fog.get(v1.from_)
-    kind = None
-    if af is not None:
-        for p in af.timeline:
-            start = parse_iso(p.time)
-            if start <= likely < start + timedelta(hours=1):
-                bad = p.band in ("fog", "dense") or (p.variation is not None and p.variation.band in ("fog", "dense"))
-                kind = ("observed" if p.freshness == "live" else "forecast") if bad else None
-                break
+    kind = _airport_fog_kind(af, likely)
     widen = est.fog_widen_minutes(4.0, kind) if kind else 0  # a fogged-in departure: up to 4 h of hold-ups
     label: Label = "live" if status.freshness == "live" else "schedule"
     # Earliest stays at the scheduled departure: an airline can still close check-in on schedule.
@@ -1081,6 +1179,14 @@ def _flight_estimate(
         label,
     )
     arr = _shift(dep, round(block.total_seconds() / 60), label)
+    # Fog at the arrival airport around the likely landing widens the latest arrival too (holding, diversion).
+    af_arr = fog.get(v1.to)
+    arr_kind = _airport_fog_kind(af_arr, parse_iso(arr.likely))
+    arr_widen = est.fog_widen_minutes(4.0, arr_kind) if arr_kind else 0
+    if arr_widen:
+        arr = TimeRange(
+            arr.earliest, arr.likely, to_ist_iso(parse_iso(arr.latest) + timedelta(minutes=arr_widen)), arr.label
+        )
     inputs = [
         EstimateInput(
             "schedule",
@@ -1115,6 +1221,18 @@ def _flight_estimate(
                 widenMinutes=widen,
             )
         )
+    if arr_widen and arr_kind:
+        inputs.append(
+            EstimateInput(
+                "route-fog",
+                0,
+                "fog-observed-on-route" if arr_kind == "observed" else "fog-forecast-on-route",
+                t(lang, "in.fog_arrival", kind=t(lang, f"fogkind.{arr_kind}"), minutes=arr_widen, airport=v1.to),
+                "estimate",
+                af_arr.source if af_arr else None,
+                widenMinutes=arr_widen,
+            )
+        )
     state_map = {
         "on-time": "on-time",
         "delayed": "delayed",
@@ -1136,6 +1254,19 @@ def _flight_estimate(
         scheduledArr=v1.scheduledArr,
         name=v1.name,
     )
+
+
+def _airport_fog_kind(af: AirportFog | None, at: datetime) -> str | None:
+    """ "observed" or "forecast" when the airport's report or forecast for the hour containing `at` is fog or dense
+    fog (a TEMPO or PROB group counts), else None."""
+    if af is None:
+        return None
+    for p in af.timeline:
+        start = parse_iso(p.time)
+        if start <= at < start + timedelta(hours=1):
+            bad = p.band in ("fog", "dense") or (p.variation is not None and p.variation.band in ("fog", "dense"))
+            return ("observed" if p.freshness == "live" else "forecast") if bad else None
+    return None
 
 
 def _needed(a: JourneyLeg, b: JourneyLeg) -> int:
@@ -1392,6 +1523,7 @@ def _spoken(
     final: tuple[TimeRange, int, str, str] | None,
     deps: Deps,
     weak_say: dict[Lang, str] | None = None,
+    risk_say: dict[Lang, str] | None = None,
 ) -> Spoken:
     out: dict[Lang, list[str]] = {"en": [], "hi": []}
     for lang in ("en", "hi"):
@@ -1419,6 +1551,8 @@ def _spoken(
             out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
         if weak_say is not None and move[lang].kind != "fix-handover":  # the move already says it
             out[lang].append(weak_say[lang])
+        if risk_say is not None:
+            out[lang].append(risk_say[lang])
         if move[lang].kind == "cannot-assess":
             out[lang].append(move[lang].text)  # no "Best move:" before "we could not read the train"
         else:

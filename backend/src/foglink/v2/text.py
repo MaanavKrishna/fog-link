@@ -102,6 +102,27 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "{leg} is diverted today and will not reach your station.",
         "hi": "{leg} का आज रास्ता बदला गया है और यह आपके स्टेशन नहीं पहुँचेगी।",
     },
+    # flight facts (statements, not probabilities)
+    "fact.cat3": {
+        "en": "{city} is on the official CAT III list: its runway is certified for landing in low visibility.",
+        "hi": "{city} आधिकारिक CAT III सूची में है: इसका रनवे कम दृश्यता में उतरने के लिए प्रमाणित है।",
+    },
+    "fact.not_cat3": {
+        "en": "{city} is not on the official CAT III (low-visibility landing) list; its exact landing category is not "
+        "confirmed.",
+        "hi": "{city} आधिकारिक CAT III (कम दृश्यता में उतरने की) सूची में नहीं है; इसकी सही श्रेणी की पुष्टि नहीं है।",
+    },
+    "fact.fog_days": {
+        "en": "Fog below 550 m on {n} of {total} winter days at {city} ({window}, winters {first} to {last}).",
+        "hi": "{city} पर {total} सर्दियों के दिनों में से {n} दिन कोहरा 550 मी से कम ({window}, सर्दियाँ {first} से {last})।",
+    },
+    "fact.airline_on_time": {
+        "en": "{airline} flights at {city} were on time {pct}% in the fog months {period} (DGCA monthly figures for "
+        "the airline at this airport, not this flight).",
+        "hi": "कोहरे के महीनों {period} में {city} पर {airline} की उड़ानें {pct}% समय पर रहीं (DGCA के मासिक आँकड़े, "
+        "इस हवाई अड्डे पर एयरलाइन के, इस उड़ान के नहीं)।",
+    },
+    "fact.rule": {"en": "If it happens: {situation}: {entitlement}", "hi": "अगर ऐसा हो: {situation}: {entitlement}"},
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {
@@ -135,6 +156,10 @@ _T: dict[str, dict[Lang, str]] = {
     "in.out_of_time": {
         "en": "Live train data was not read in time: this leg uses the timetable",
         "hi": "लाइव ट्रेन डेटा समय पर नहीं पढ़ा जा सका: यह हिस्सा समय-सारणी से है",
+    },
+    "in.fog_arrival": {
+        "en": "Fog {kind} at {airport} around landing: latest arrival widened by {minutes} min (estimate)",
+        "hi": "उतरने के समय {airport} पर कोहरा {kind}: सबसे देर की पहुँच {minutes} मिनट बढ़ाई (अनुमान)",
     },
     "in.fog": {
         "en": "Fog {kind} on the remaining route: latest time widened by {minutes} min (estimate)",

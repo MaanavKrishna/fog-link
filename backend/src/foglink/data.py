@@ -45,8 +45,10 @@ FILES = (
     "fog_blend_weights",
     "track_record_fog",
     "station_code_aliases",
+    "on_time_fog_season",
 )
 OPTIONAL = {
+    "on_time_fog_season",
     "trains",
     "fog_model",
     "fog_blend_weights",
@@ -125,6 +127,13 @@ class DataSet:
         """data/out/fog_model.json as shipped (read by foglink.v2.fogprob), or None when absent."""
         raw = self._load("fog_model")
         return raw if isinstance(raw, dict) and raw else None
+
+    @cached_property
+    def on_time_fog_season(self) -> list[dict[str, Any]]:
+        """data/out/on_time_fog_season.json: per airport and airline, the DGCA monthly on-time figure for January and
+        February (the fog season) and its mean; [] when absent."""
+        raw = self._load("on_time_fog_season")
+        return [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
 
     @cached_property
     def fog_blend_weights(self) -> dict[str, Any] | None:

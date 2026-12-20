@@ -539,6 +539,16 @@ export interface Risk {
   count?: { n: number; of: number }; // "3 of 14 recorded runs"; fog: "n mornings in 10"
 }
 
+/** v2.21: a statement about a flight leg (not a probability). */
+export interface LegFact {
+  kind: "fog-odds" | "landing" | "fog-days" | "airline-on-time" | "if-it-happens";
+  text: string;
+  label: Label;
+  source: SourceRef | null;
+  airport?: string;
+  ruleId?: string; // if-it-happens: rules.json id (flight-delay-meals, flight-delay-6h)
+}
+
 export interface LegEstimate {
   legId: string;
   kind: JourneyLegKind;
@@ -555,6 +565,9 @@ export interface LegEstimate {
   source: SourceRef | null;
   /** v2.20: trains: recorded runs at the boarding and alighting stations, cancellations and diversions. */
   history?: LegHistory;
+  /** v2.21: flights: fog odds at each end at the scheduled hour, CAT III status of the arrival airport, fog-day counts,
+   *  the airline's DGCA fog-season on-time figure at that airport (DEL, LKO), and the rules that apply if it happens. */
+  facts?: LegFact[];
   /** v2.9: why this leg cannot be timed (then depart and arrive are null and the move is "cannot-assess"). */
   problem?: {
     reasonCode: ReasonCode;
@@ -742,6 +755,7 @@ export interface Temperature {
 export interface TrainAlternative {
   number: string;
   name?: string;
+  history?: LegHistory; // v2.21: inside an assessment
   from: string;
   to: string;
   depart: TimeRange | null;
@@ -826,6 +840,9 @@ export interface JourneyAssessment {
   trips?: TripSummary[];
   /** v2.20: ranked risks for the assessed trip (at most 5). */
   risks?: Risk[];
+  /** v2.21: up to three later trains (each with `history`) when the move is "fix-handover" for a train leg, or a
+   *  train leg is high risk for cancellation. */
+  alternatives?: Alternatives;
 }
 
 /** v2.17: one trip of a longer itinerary. */

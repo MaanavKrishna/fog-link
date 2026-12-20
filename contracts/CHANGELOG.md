@@ -230,3 +230,13 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   flight-fog, diverted) with levels from named constants (risk-*). Later trips use recorded runs and fog climatology.
 - Live exceptions: DIVERTED / isDiverted, PARTIALLY_CANCELLED and RESCHEDULED give a reason input; a run diverted
   away from, or cut short of, the traveller's station drives the move as a cancellation does.
+
+## v2.21 (20 Dec 2026)
+- Flights: fog at the ARRIVAL airport around the likely landing now widens the latest arrival (input "route-fog").
+  `LegEstimate.facts?: LegFact[]`: fog odds at each end (model or climatology, as labelled), whether the arrival
+  airport is on the official CAT III list (airports.json and its PIB source; nothing claimed beyond it), fog-day
+  counts from fog_climatology.json, the airline's fog-season on-time figure (DGCA monthly, airport level, not per
+  flight), and the flight-delay-meals and flight-delay-6h rules as "If it happens" lines.
+- `JourneyAssessment.alternatives?`: up to three later trains with their own `history` when a change is likely
+  missed before a train leg, or a train leg is high risk for cancellation. `TrainAlternative.history?`.
+- Spoken summary: at most one risk sentence, the top medium or high risk that is a count.

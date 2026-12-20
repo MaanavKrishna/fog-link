@@ -247,6 +247,19 @@ class Risk:
 
 
 @dataclass
+class LegFact:
+    """v2.21: a statement about a flight leg, not a probability: fog odds at an end, whether the airport can land in
+    low visibility, fog-day counts, the airline's fog-season on-time figure, or a rule that applies if it happens."""
+
+    kind: Literal["fog-odds", "landing", "fog-days", "airline-on-time", "if-it-happens"]
+    text: str
+    label: Label
+    source: SourceRef | None
+    airport: str | None = opt()
+    ruleId: str | None = opt()
+
+
+@dataclass
 class LegEstimate:
     legId: str
     kind: JourneyLegKind
@@ -262,6 +275,7 @@ class LegEstimate:
     name: str | None = opt()
     problem: LegProblem | None = opt()
     history: LegHistory | None = opt()  # trains: recorded runs (label history), not a probability
+    facts: list[LegFact] | None = opt()  # flights: fog, landing capability, fog days, airline record, rules
 
 
 @dataclass
@@ -447,6 +461,7 @@ class TrainAlternative:
     label: Label
     source: SourceRef | None
     name: str | None = opt()
+    history: LegHistory | None = opt()  # v2.21: its own recorded runs, when offered inside an assessment
 
 
 @dataclass
@@ -536,6 +551,7 @@ class JourneyAssessment:
     temperatureNote: TemperatureNote | None = opt()
     trips: list[TripSummary] | None = opt()  # set when the journey holds more than one trip
     risks: list[Risk] | None = opt()  # ranked, for the assessed trip
+    alternatives: Alternatives | None = opt()  # v2.21: later trains when a change is likely missed or a leg high risk
 
 
 @dataclass
