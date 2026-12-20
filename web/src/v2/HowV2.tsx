@@ -1,7 +1,8 @@
 // How it works: the six steps of a trip check (reads, looks up, decides, suggests, talks, tells) as one drawn line, each
 // with one sentence and a folded "more"; then how it stays honest and what a text model does and does not do; then the
 // AWS services, what it cannot do, and the details (leave time, labels, fog numbers, the fog model, privacy).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { useSlider } from "../fx/motion";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -54,23 +55,123 @@ const ICAO_CITY: Record<string, string> = {
   VEGY: "Gaya",
 };
 
-/** A small folded "more" under a step: the detail as short lines, closed by default. */
-function More({ label, items, children }: { label: string; items: string[]; children?: ReactNode }) {
+type TT = ReturnType<typeof usePageT<typeof v3RightsStrings.en>>;
+const SERVICES = /Amazon Textract|Amazon Transcribe|Amazon Bedrock|Amazon Polly|AWS Step Functions/g;
+
+/** A step's detail as short points: a bold lead-in and its sentence, with the AWS services it names as quiet labels. */
+function Points({ t, keys }: { t: TT; keys: readonly string[] }) {
   return (
-    <details className="h3-more">
-      <summary>
-        <span>{label}</span>
-        <span className="r3-chev" aria-hidden="true" />
-      </summary>
-      <div className="h3-more-acc">
-        <ul className="h3-more-list">
-          {items.map((x) => (
-            <li key={x}>{x}</li>
+    <ul className="h4-points">
+      {keys.map((k) => {
+        const text = t(k as keyof typeof v3RightsStrings.en);
+        const services = [...new Set(text.match(SERVICES) ?? [])];
+        return (
+          <li key={k}>
+            <strong>{t(`${k}L` as keyof typeof v3RightsStrings.en)}</strong>
+            <span>{text}</span>
+            {services.length > 0 && (
+              <span className="h4-svc">
+                {services.map((x) => (
+                  <span key={x}>{x}</span>
+                ))}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The six stops as a selector. Wide screens: a tablist on the drawn line and ONE shared detail panel below it (the
+ * first stop open by default; arrow keys move between stops). Phones: the stops down a vertical line, each opening its
+ * detail underneath as an accordion, one at a time.
+ */
+function StepTabs({ t }: { t: TT }) {
+  const [sel, setSel] = useState(0);
+  const [open, setOpen] = useState(0);
+  const box = useRef<HTMLDivElement>(null);
+  const bar = useSlider(box, '.h4-tab[aria-selected="true"]', [sel]);
+  const ids = useId();
+  const go = (i: number) => {
+    const n = (i + STEPS.length) % STEPS.length;
+    setSel(n);
+    box.current?.querySelectorAll<HTMLButtonElement>(".h4-tab")[n]?.focus();
+  };
+  const st = STEPS[sel];
+  return (
+    <>
+      <div className="h4-wide">
+        <div
+          ref={box}
+          className="h4-tabs slider-box"
+          role="tablist"
+          aria-label={t("hStepsH")}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") go(sel + 1);
+            else if (e.key === "ArrowLeft") go(sel - 1);
+            else if (e.key === "Home") go(0);
+            else if (e.key === "End") go(STEPS.length - 1);
+            else return;
+            e.preventDefault();
+          }}
+        >
+          <span aria-hidden="true" className="slider" style={bar} />
+          {STEPS.map((x, i) => (
+            <button
+              key={x.h}
+              type="button"
+              role="tab"
+              id={`${ids}-t${i}`}
+              aria-selected={i === sel}
+              aria-controls={`${ids}-p`}
+              tabIndex={i === sel ? 0 : -1}
+              className="h4-tab"
+              onClick={() => setSel(i)}
+            >
+              <span className="h4-dot" aria-hidden="true" />
+              <span className="h4-name">
+                {t(x.h)}
+                {x.isNew && <span className="h3-new">{t("hNew")}</span>}
+              </span>
+              <span className="h4-one">{t(x.body)}</span>
+            </button>
           ))}
-        </ul>
-        {children}
+        </div>
+        <div className="h4-panel" role="tabpanel" id={`${ids}-p`} aria-labelledby={`${ids}-t${sel}`}>
+          <div key={sel} className="h4-panel-in">
+            <div className="h4-panel-head">
+              <h3>
+                {t(st.h)}
+                {st.isNew && <span className="h3-new">{t("hNew")}</span>}
+              </h3>
+              <p>{t(st.body)}</p>
+            </div>
+            <Points t={t} keys={st.more} />
+          </div>
+        </div>
       </div>
-    </details>
+
+      <ol className="h4-narrow">
+        {STEPS.map((x, i) => (
+          <li key={x.h} className={`h4-acc${open === i ? " is-open" : ""}`}>
+            <button type="button" className="h4-acc-btn" aria-expanded={open === i} aria-controls={`${ids}-a${i}`} onClick={() => setOpen(open === i ? -1 : i)}>
+              <span className="h4-dot" aria-hidden="true" />
+              <span className="h4-name">
+                {t(x.h)}
+                {x.isNew && <span className="h3-new">{t("hNew")}</span>}
+              </span>
+              <span className="h4-one">{t(x.body)}</span>
+              <span className="r3-chev" aria-hidden="true" />
+            </button>
+            <div className="h4-acc-body" id={`${ids}-a${i}`} hidden={open !== i}>
+              <Points t={t} keys={x.more} />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -80,7 +181,6 @@ export function HowV2() {
   const { lang, t: tg } = useI18n();
   const [card, setCard] = useState<FogModelCard | null | "none">(null);
   const [sources, setSources] = useState<SourceRef[]>([]);
-  const steps = useReveal<HTMLOListElement>();
   const aws = useReveal<HTMLDListElement>();
   useEffect(() => {
     v2api.model(lang).then(setCard, () => setCard("none"));
@@ -98,40 +198,25 @@ export function HowV2() {
         <p className="page-lead">{t("hLead")}</p>
       </header>
 
-      <section aria-labelledby="h3-steps">
+      <section aria-labelledby="h3-steps" className="h4">
         <h2 id="h3-steps" className="r3-h">
           {t("hStepsH")}
         </h2>
-        <ol ref={steps.ref} className={`h3-line ${steps.cls}`}>
-          {STEPS.map((st, i) => (
-            <li key={st.h} className="h3-step" style={nth(i)}>
-              <span className="h3-dot" aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3 className="h3-sh">
-                {t(st.h)}
-                {st.isNew && <span className="h3-new">{t("hNew")}</span>}
-              </h3>
-              <p className="h3-sp">{t(st.body)}</p>
-              <More label={t("hMore")} items={st.more.map((k) => t(k))} />
-            </li>
-          ))}
-        </ol>
+        <StepTabs t={t} />
       </section>
 
-      <div className="h3-after">
-        <section className="h3-honest" aria-labelledby="h3-honest">
+      <div className="h3-after h4-after">
+        <section className="h4-block" aria-labelledby="h3-honest">
           <h2 id="h3-honest" className="r3-h">
             {t("hHonestH")}
           </h2>
-          <p className="h3-sp">{t("hHonest")}</p>
-          <More label={t("hMore")} items={[t("hHonestM1"), t("hHonestM2")]}>
-            <a className="textbtn r3-link" href="/record/">
-              {t("hHonestLink")}
-            </a>
-          </More>
+          <p className="h4-lead">{t("hHonest")}</p>
+          <Points t={t} keys={["hHonestM1", "hHonestM2"]} />
+          <a className="textbtn r3-link" href="/record/">
+            {t("hHonestLink")}
+          </a>
         </section>
-        <section className="h3-model" aria-labelledby="h3-model">
+        <section className="h4-block h3-model" aria-labelledby="h3-model">
           <h2 id="h3-model" className="r3-h">
             {t("hModelH")}
           </h2>
