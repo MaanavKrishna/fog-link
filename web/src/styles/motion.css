@@ -418,8 +418,9 @@ h1, .vd-h, .start-title, .understood-title { font-weight: 600; letter-spacing: -
 @keyframes tick-draw { from { transform: rotate(-45deg) scale(0.3); opacity: 0; } }
 textarea.chat-in { height: 44px; white-space: pre-wrap; }
 textarea.chat-in:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fz-top .vd-h { font-size: clamp(2.8rem, 1.2rem + 2.2vw, 3.8rem); }
+@media (min-width: 1100px) { .fz-top .vd-h { font-size: clamp(2.8rem, 1.2rem + 2.2vw, 3.8rem); } }
 /* Later trips recede: the date stays readable in muted ink (7:1), only the level mark fades into the fog. */
 .rail li .chip-trip:not(.on) { opacity: 1 !important; color: var(--color-muted) !important; }
 .rail li:nth-child(2) .chip-trip:not(.on) .ct-mark { opacity: 0.7; }
 .rail li:nth-child(n + 3) .chip-trip:not(.on) .ct-mark { opacity: 0.45; }
+.vd-text, .start-title, .understood-title { text-wrap: balance; }

@@ -22,50 +22,75 @@ Tokens live in `src/styles/tokens.css`; the identity layer in `src/styles/fog.cs
 5. **Nothing raised but what must be.** Sections are separated by space and one hairline. Only sheets, the action bar
    and the conversation panel are raised: frosted Mist with a hairline edge.
 
-## Colour
+## Theme: dusk, in a day-fog colourway
 
-One light theme.
+The theme was chosen by naming the material (fog at night on a railway platform), the audience (travellers and the
+people meeting them, often anxious, often on a phone), the use (one decision: when to leave, what to do) and the tone
+(calm, exact). That is dusk: fog, periwinkle and apricot, glass. We use it on a light ground, because the traveller's
+fog is pale, not dark: the fog is cool blue-slate, the sky above it faintly periwinkle, the horizon faintly apricot.
 
-| Name | Hex | Role |
+### Tokens (`src/styles/tokens.css`, oklch; every colour and font goes through them)
+
+| Token | Value | Role |
 |---|---|---|
-| Fog | `#E8ECEF` | the page: sky glow near white at the top, a darker band of mist low on the first screen, wide translucent banks drifting behind the content, and fine grain (about 3.5%) so the light has texture |
-| Mist | `#F6F8F9` | raised, frosted planes (at about 78% with backdrop blur) |
-| Ink | `#12171C` | text and sharp things; the primary button |
-| Slate | `#46525C` | secondary text; meaningful outlines (tally squares, uncertain lines) |
-| Steel | `#8894A0` | decorative lines only |
-| Rail | `#C9D1D8` | hairlines |
-| Red | `#D4382A` | High: the shape and the lamp |
-| Sodium | `#F0A21A` | Medium: the shape and the lamp; never text on a light ground |
-| Green | `#1E9A55` | Low: the shape and the lamp |
+| `--color-paper` | oklch(95.5% 0.008 262) | fog: the page |
+| `--color-paper-2` | oklch(98% 0.005 262) | mist: raised glass planes |
+| `--color-paper-3` | oklch(91% 0.012 264) | deeper fog |
+| `--color-ink` | oklch(17.5% 0.02 268) | dusk's slate as ink: text and sharp things |
+| `--color-muted` | oklch(42% 0.02 266) | secondary text |
+| `--color-rule` | oklch(84% 0.015 264) | hairlines |
+| `--color-far` | oklch(64% 0.02 264) | decorative lines only |
+| `--signal-calm` | oklch(62% 0.13 274), periwinkle | low, safe, done: shapes and the lamp |
+| `--signal-calm-glow` | oklch(77% 0.09 274) | periwinkle as a fill or glow |
+| `--signal-wait` | oklch(83% 0.095 62), apricot | medium and warmth: fills and glows only, never text on paper; words beside it are ink |
+| `--signal-stop` | oklch(58% 0.21 28), coral red | High only |
 
-The level colour is the only large colour on a page: the halo of the lamp behind the verdict. Level words are always
-Ink; only the shape carries the colour.
+**The red exception.** Dusk allows two signals; a trip needs three levels. Red is the one stated exception and means
+one thing: High (its lamp, its triangle, the cancelled squares). Green is not in the palette: low is periwinkle.
 
-### Contrast (measured, `node scripts/contrast.mjs`)
+The older names (`--fog`, `--mist`, `--ink-c`, `--slate`, `--steel`, `--rail-c`, `--red`, `--sodium`, `--green`)
+alias these tokens, so every rule reads from the theme. Tailwind's theme maps the same variables (one source).
 
-| Pair | Use | Ratio | Target |
-|---|---|---|---|
-| ink-c #12171c on fog #e8ecef | text on the page | 15.17 | 4.5 |
-| slate #46525c on fog #e8ecef | secondary text on the page | 6.74 | 4.5 |
-| ink-c #12171c on mist #f6f8f9 | text on a frosted plane | 16.92 | 4.5 |
-| slate #46525c on mist #f6f8f9 | secondary text on a frosted plane | 7.52 | 4.5 |
-| mist #f6f8f9 on ink-c #12171c | text on the primary button | 16.92 | 4.5 |
-| steel #8894a0 on fog #e8ecef | decorative lines only (meaningful marks use slate) | 2.60 | no target |
-| red #d4382a on fog #e8ecef | High shape and red lamp | 4.02 | 3 |
-| green #1e9a55 on fog #e8ecef | Low shape | 3.04 | 3 |
-| sodium #f0a21a on fog #e8ecef | Medium shape, always beside its word in Ink | 1.79 | no target |
+### Contrast (measured from screenshots with the text hidden, colours converted from oklch)
 
-Over the halo, text is measured from screenshots with the text hidden: the lowest is the Slate trip line at 4.79:1 on
-a wide screen; the verdict and the answers are 15:1. If the halo ever reduces contrast below 4.5:1, the halo moves or
-lightens, never the text.
+| Pair | Ratio |
+|---|---|
+| ink on paper | 16.6:1 |
+| muted on paper | 7.4:1 |
+| muted on paper-3 | 6.5:1 |
+| paper-2 on ink (the primary button) | 17.9:1 |
+| periwinkle shape on paper | 3.3:1 (shapes only, always with an ink word) |
+| coral red shape on paper | 4.2:1 (shapes only) |
+| apricot on paper | 1.5:1 (fill only, with an ink edge and an ink word) |
+| worst text over the shader and the lamp, answer page | 6.36:1 wide, 5.65:1 phone |
+| worst text over the shader, Start | 5.74:1 wide, 5.19:1 phone |
 
 ## Type
 
-**Anek Latin** and **Anek Devanagari** (variable, self-hosted from `@fontsource-variable`), so Hindi is drawn as the same
-design. Verdict: weight 700, tight tracking, Ink, 60 to 72 px wide and 30 to 36 px on a phone, sentence case. Page
-titles: 700, very large on fog. Numbers that are the point (visibility on Fog tonight) are large and light (300).
-Body 16 to 17 px; secondary in Slate. Tabular numerals. No all-caps, no labels above headings, no middle-dot strings,
-no arrows on links. Hindi gets more line height for the matras.
+**Wix Madefor Display** (variable, weight 600, tracking -0.025em) for Latin headlines; **Wix Madefor Text** for
+reading. Wix has no Devanagari, so Hindi is **Anek Devanagari** at the same weight (600 for headlines, line height
+1.2 so the matras never clip). Self-hosted from `@fontsource-variable`. Numbers tabular everywhere. Sentence case; no
+eyebrow labels, no tracked capitals, no middle-dot strings, no single italic word in a heading. Headlines wrap
+balanced.
+
+## Surfaces
+
+Smoked glass for raised planes only (the conversation panel, the composer, sheets, the action bar, the confirm side
+plane): paper-2 at 72%, 22 px backdrop blur, a lit 1 px top edge. Never glass on glass. Radius 18 for panels and
+sheets, 10 for controls and cards; a pill shape only for the trip rail's sliding indicator and the language switch.
+Hairlines in `--color-rule`. No shadows except one soft one under sheets.
+
+## Component library
+
+Our own, built on the tokens above, in React with plain CSS and Tailwind utilities. No third-party component library:
+a library that ships its own reset and theme CSS would fight the global styles and the motion system. Components and
+their states are listed under "Components and their states".
+
+**Tailwind (v4, theme and utilities only, no preflight).** Utilities sit in CSS layers; the existing stylesheets are
+unlayered on purpose, so finished components keep their styles and utilities style the markup written with them.
+Written in Tailwind: the attachment chip in the composer, and anything new from here on. Still plain CSS:
+`tokens.css`, `app.css`, `fog.css`, `motion.css` and the page stylesheets in `styles/pages/`. The rest moves over
+after the hackathon.
 
 ## Shape and motion
 
@@ -119,7 +144,7 @@ Nothing animates forever except the ground, the lamp and the orb's breathing.
 | Component | Rest | Hover | Press | Focus | Disabled | Loading | Error |
 |---|---|---|---|---|---|---|---|
 | Primary button | Ink, Mist text, radius 8 | sheen, magnetic lean | dip 0.97 | 2 px Ink ring, 2 px Mist gap | 40% | spinner, width locked | not used |
-| Quiet button / link | text, Steel underline | Ink underline 2 px | dip | ring | 40% | not used | not used |
+| Quiet button / link | text, far-grey underline | Ink underline 2 px | dip | ring | 40% | not used | not used |
 | Icon button (Hear it) | Ink circle, Mist mark | fast fade | dip | ring | hidden when no audio | not used | "Could not play" line |
 | Composer | frosted, Slate edge | not used | not used | Ink edge with Mist gap | not used | Read it spins | failed block; drop zone dashed while a file is over it; "Looks like an itinerary" on a plan-like paste |
 | Conversation input | one line, grows to 160 px | not used | not used | ring | while thinking | Send spins | error line; limit line in the checker's words |
@@ -137,15 +162,15 @@ Nothing animates forever except the ground, the lamp and the orb's breathing.
 | Skeleton | drifting fog band | not used | not used | not used | not used | drifts | not used |
 | Empty / error | one sentence that says what to do, an Ink retry | not used | not used | not used | not used | not used | shown |
 
-Text selection is sodium at 32% with Ink text; scroll bars are thin Steel.
+Text selection is apricot at 32% with ink text; scroll bars are thin far-grey.
 
 ## Parts
 
 | Part | What it is |
 |---|---|
-| Lamp | the hero image: the trip's level as a signal seen through fog. Layers of light (a 500 px faint bloom, a mid glow, a bright core), a 20 px disc with an Ink edge and a short post fading down into the fog. Wide: above the conversation, the verdict beside it. Phone: 280 px, at the verdict's top right, bleeding off the edge. Start has a calm near-white lamp far off. Fog tonight lamps: clear a small crisp near-white dot with no halo, mist a pale halo, fog and worse a heavy sodium halo |
-| Level mark | shape plus word, never colour alone; the word in Ink; the sodium diamond carries a thin Ink edge |
-| Run tally | a count as marks: up to 20 runs one square each, counted ones filled Red or Sodium, the rest outlined in Slate; more than 20, a split bar with both numbers at its ends; never a percent |
+| Lamp | the hero image: the trip's level as a signal seen through fog. Light in fog: white-hot at the disc, a fast fall-off in the level colour (periwinkle, apricot or red), the shader as faint wisps crossing the light, and a 760 px very faint tint; a 20 px disc with an ink edge and a short post fading down into the fog. Wide: above the conversation, the verdict beside it. Phone: 280 px, at the verdict's top right, bleeding off the edge. Start has a row of platform lamps receding to the right into thicker fog. Fog tonight lamps: clear a small crisp near-white dot with no halo, mist a pale halo, fog and worse a heavy apricot halo |
+| Level mark | shape plus word, never colour alone; the word in Ink; the apricot diamond carries a thin ink edge |
+| Run tally | a count as marks: up to 20 runs one square each, counted ones filled red or apricot, the rest outlined in muted ink; more than 20, a split bar with both numbers at its ends; never a percent |
 | Ten dots | "N mornings in 10"; zero is said ("fog is rare here at this hour"), never drawn |
 | Data label | a tiny mark and a lowercase word, no box: live a solid dot, forecast a ring, history three bars, estimate a feathered dot, timetable a square, sample a hatched square |
 | Journey line | a vertical line of stops; sharp Ink with a filled stop where a leg is low risk; dashed with a hollow stop where it is medium; a dotted trace with a glowing red lamp where it is high; serious risks hang off their stop |
