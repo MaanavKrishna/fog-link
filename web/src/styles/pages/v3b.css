@@ -1,52 +1,172 @@
-/* Version 3: Cannot say and Receiver, on the shared board parts. Frame and verdict come from v3.css. */
+/* Version 3: Cannot say, Receiver and the leg sheet, in "Through the fog": the page is fog, what is certain is sharp
+   Ink, what is uncertain feathers into haze, a risk is a lamp glowing behind the words. fog.css loads after this,
+   so rules here are scoped to win where they differ. */
 
-/* A shorter scene: these screens are one phone screen of words. */
-.v3b .v3-stage { height: clamp(190px, 25svh, 230px); }
-.v3b .v3-left { gap: var(--s-4); }
+.v3b { padding-top: var(--s-5); }
+.v3b .v3-left { gap: var(--s-5); }
+.v3b .v3-kicker { color: var(--slate); font-weight: 560; font-size: var(--t-17); }
 
-/* ---------- Cannot say ---------- */
-.v3b-title { font-size: var(--t-answer); font-weight: 700; font-stretch: var(--w-semi); line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; color: var(--ink); }
-.v3b-reason { font-size: var(--t-17); line-height: 1.45; max-width: 34rem; }
-.v3b-hint { font-size: var(--t-15); color: var(--ink-2); max-width: 34rem; }
-.v3b-acts { display: grid; gap: var(--s-2); max-width: 30rem; }
-.v3b-acts .board { justify-content: center; }
+/* Sample or recorded data: a sharp Ink rule and plain words, never a box. */
+.v3b .sample-banner { border: 0; border-left: 2px solid var(--ink-c); border-radius: 0; background: none; padding: 2px 0 2px var(--s-3); color: var(--ink-c); font-weight: 640; }
+
+/* Secondary actions are underlined text. */
 .v3b-second {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: 48px;
-  padding: 0 var(--s-4);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--r-field);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
   background: none;
-  color: var(--ink);
+  color: var(--ink-c);
   font: inherit;
-  font-weight: 620;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--steel);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
-@media (hover: hover) { .v3b-second:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
-.v3b-second:focus-visible { outline: 2px solid var(--focus, var(--board)); outline-offset: 2px; }
-.v3b-read .v3-h { margin-bottom: var(--s-2); }
-.v3b-bad { color: var(--tight-text); font-weight: 620; }
+@media (hover: hover) { .v3b-second:hover { text-decoration-color: var(--ink-c); text-decoration-thickness: 2px; } }
+.v3b-second:focus-visible { outline: 2px solid var(--ink-c); outline-offset: 2px; }
 
-/* ---------- Receiver ---------- */
-.v3b-rx .v3-verdict { gap: var(--s-2); }
-.v3b-arrive { font-size: var(--t-17); font-weight: 620; }
-.v3b-rx .rx-early { font-size: var(--t-15); }
-.v3b-min > span { font-size: var(--t-15); }
-.v3b-checked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.v3b-checked .v3b-second { min-height: 40px; }
-
-/* Loading and error states for the receiver sit below the top bar. */
-.v3b-state { padding-top: 96px; }
-
-/* ---------- wide: one left column about 520 px, the scene low beneath it ---------- */
-@media (min-width: 1100px) {
-  .v3b .v3-cols { grid-template-columns: 520px; }
-  .v3b.v3-answer .v3-stage { width: calc(520px + 2 * var(--gutter)); height: 28vh; }
-  .v3b .v3-left { position: static; }
-  .v3b-title { font-size: clamp(2.6rem, 1.6rem + 1.6vw, 3.4rem); }
-  /* The scene stays under the words, never behind a row. */
-  .v3b-read .board-list { background: var(--bg); }
+/* ---------- the range band ---------- */
+.rb { display: grid; gap: var(--s-1); min-width: 0; }
+.rb-label { font-size: var(--t-15); font-weight: 650; color: var(--ink-c); }
+.rb-one { font-size: var(--t-24); font-weight: 680; color: var(--ink-c); font-variant-numeric: tabular-nums; }
+.rb-point { grid-template-columns: auto; }
+.rb-row { display: grid; grid-template-columns: auto minmax(64px, 1fr) auto; align-items: start; gap: var(--s-3); }
+.rb-end { font-size: var(--t-17); font-weight: 640; color: var(--ink-c); font-variant-numeric: tabular-nums; line-height: 1.2; padding-top: 2px; white-space: nowrap; }
+.rb-track { position: relative; display: block; height: 46px; }
+/* A hairline shows the whole span; the band is solid at the likely time and fades to nothing at both ends. */
+.rb-track::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 1px; background: var(--rail-c); }
+.rb-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 12px;
+  background: var(--ink-c);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 calc(var(--p) * 1% - 14%), #000 calc(var(--p) * 1% + 14%), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 calc(var(--p) * 1% - 14%), #000 calc(var(--p) * 1% + 14%), transparent 100%);
 }
-.rx-risk { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); font-size: var(--t-15); max-width: 36rem; }
+.rb-mark { position: absolute; top: 0; left: calc(var(--p) * 1%); width: 2px; height: 24px; margin-left: -1px; background: var(--ink-c); }
+.rb-likely {
+  position: absolute;
+  top: 26px;
+  left: calc(var(--p) * 1%);
+  transform: translateX(calc(var(--p) * -1%));
+  font-size: var(--t-15);
+  font-weight: 700;
+  color: var(--ink-c);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the leg sheet: ruled blocks on the frosted plane ---------- */
+.ls.v3-sheet { gap: 0; }
+.ls-sub { color: var(--slate); margin: calc(-1 * var(--s-2)) 0 var(--s-4); font-size: var(--t-15); }
+.ls > section { gap: var(--s-3); padding: var(--s-4) 0 var(--s-5); border-top: 1px solid var(--rail-c); }
+.ls > section > h3 { margin: 0; font-size: var(--t-17); font-weight: 700; color: var(--ink-c); letter-spacing: -0.005em; }
+.ls > section p, .ls .ls-list li { color: var(--ink-c); line-height: 1.45; }
+.ls .ls-list { gap: var(--s-4); }
+.ls .ls-hist, .ls .ls-quiet, .ls .ls-spread { color: var(--slate); }
+.ls-time { display: grid; gap: var(--s-1); padding: var(--s-1) 0 var(--s-2); }
+.ls-time > .tag, .ls-time > span[title] { justify-self: start; }
+.ls .mv-rule { color: var(--ink-c); text-decoration: underline; text-decoration-color: var(--steel); text-underline-offset: 4px; justify-self: start; }
+.ls .textbtn { justify-self: start; color: var(--ink-c); }
+.ls-src { padding-top: var(--s-3); border-top: 1px solid var(--rail-c); color: var(--slate); }
+.ls .v3-caveat { color: var(--slate); }
+
+/* ---------- Cannot say ---------- */
+.v3b-title { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.2rem); font-weight: 700; font-stretch: var(--w-semi); line-height: 1.06; letter-spacing: -0.015em; text-wrap: balance; color: var(--ink-c); }
+.v3b-reason { font-size: var(--t-20); line-height: 1.4; max-width: 34rem; color: var(--ink-c); }
+.v3b-hint { font-size: var(--t-15); color: var(--slate); max-width: 34rem; }
+.v3b-acts { display: grid; gap: var(--s-2); max-width: 30rem; justify-items: start; }
+.v3b-acts .board { justify-content: center; width: 100%; min-height: 52px; }
+.v3b-read { display: grid; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--rail-c); }
+.v3b-read .v3-h { margin: 0; font-size: var(--t-17); }
+.v3b-read .board-list { background: none; }
+.v3b-bad { color: var(--ink-c); font-weight: 640; display: inline-flex; align-items: baseline; gap: 6px; }
+.v3b-bad::before { content: ""; flex: none; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--red); }
+.v3b .privacy-line { color: var(--slate); }
+
+/* ---------- Receiver: the leave time is the hero ---------- */
+.v3b-rx .v3-verdict { gap: var(--s-3); }
+.rx-hero { position: relative; isolation: isolate; display: grid; gap: var(--s-3); padding: var(--s-2) 0; }
+.v3b-rx .v3-time { color: var(--ink-c); }
+.v3b-rx .v3-big { font-size: clamp(5.2rem, 3rem + 11vw, 8.6rem); font-weight: 720; letter-spacing: -0.04em; text-shadow: none; color: var(--ink-c); }
+.v3b-rx .v3-word { color: var(--ink-c); }
+/* The lamp: a soft glow of the level's colour behind the numerals, never over the words. */
+.rx-halo {
+  position: absolute;
+  z-index: -1;
+  left: -12%;
+  top: 50%;
+  width: min(120%, 520px);
+  aspect-ratio: 1.6;
+  transform: translateY(-58%);
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(28px);
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rx-halo { animation: rx-bloom 900ms var(--ease-out) 300ms both; }
+}
+@keyframes rx-bloom { from { opacity: 0; transform: translateY(-58%) scale(0.75); } to { opacity: 0.6; transform: translateY(-58%); } }
+.rx-risk { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-2); font-size: var(--t-17); line-height: 1.4; max-width: 34rem; color: var(--ink-c); }
+.rx-risk .lm .lm-shape { width: 12px; height: 12px; }
+.rx-risk .lm-high .lm-shape { width: 0; height: 0; }
+.v3b-rx .v3-range { font-size: var(--t-15); color: var(--slate); font-weight: 560; }
+.v3b-arrive { display: grid; gap: var(--s-1); max-width: 30rem; padding: var(--s-3) 0 var(--s-2); border-top: 1px solid var(--rail-c); }
+.v3b-arrive > .tag, .v3b-arrive > span[title] { justify-self: start; }
+.v3b-rx .rx-early { font-size: var(--t-15); font-weight: 560; color: var(--ink-c); padding: 2px 0 2px var(--s-3); border-left: 2px solid var(--ink-c); max-width: 34rem; }
+
+/* The stepper: two solid Ink keys and the minutes between them, no box around it. */
+.v3b-min { display: grid; gap: var(--s-2); padding-top: var(--s-4); border-top: 1px solid var(--rail-c); }
+.v3b-min > span { font-size: var(--t-15); font-weight: 620; color: var(--ink-c); }
+.v3b-min .stepper { border: 0; border-radius: 0; overflow: visible; grid-template-columns: 48px minmax(7.5rem, auto) 48px; gap: var(--s-2); }
+.v3b-min .stepper button { min-height: 48px; width: 48px; border-radius: var(--r-sign); background: var(--ink-c); color: var(--mist); font-size: 1.5rem; line-height: 1; }
+.v3b-min .stepper button:active { background: var(--slate); transform: scale(0.97); }
+.v3b-min .stepper output { border: 0; min-height: 48px; font-size: var(--t-24); font-weight: 680; color: var(--ink-c); }
+.v3b-checked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); color: var(--slate); }
+
+/* Loading and error states sit below the top bar. */
+.v3b-state { padding-top: 96px; }
+.v3b-state h1 { color: var(--ink-c); }
+
+/* ---------- wide: one column about 560 px on the fog ---------- */
+@media (min-width: 1100px) {
+  .v3b { padding: var(--s-7) 56px var(--s-8); }
+  .v3b .v3-cols { grid-template-columns: minmax(0, 600px); }
+  .v3b .v3-left { position: static; padding: 0; }
+  .v3b-title { font-size: clamp(2.6rem, 1.4rem + 1.8vw, 3.6rem); }
+  .rx-halo { width: 640px; }
+}
+
+/* Receiver on wide screens: the leave time large on the fog at the left; the arrival, the minutes and the check on a
+   frosted plane at the right; privacy and sources below both. */
+.rx-side { display: grid; gap: var(--s-5); }
+.rx-foot { display: grid; gap: var(--s-4); }
+@media (min-width: 1100px) {
+  .v3b-rx .v3-cols { grid-template-columns: minmax(0, 1240px); }
+  .v3b-rx .v3-left { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "verdict side" "foot foot"; gap: var(--s-6) var(--s-8); align-items: start; }
+  .v3b-rx .v3-verdict { grid-area: verdict; }
+  .v3b-rx .rx-side {
+    grid-area: side;
+    margin-top: var(--s-6);
+    padding: var(--s-5);
+    background: rgba(246, 248, 249, 0.78);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--rail-c);
+    border-radius: var(--r-sheet);
+  }
+  .v3b-rx .rx-side .v3b-arrive { border-top: 0; padding-top: 0; }
+  .v3b-rx .rx-foot { grid-area: foot; max-width: 760px; padding-top: var(--s-5); border-top: 1px solid var(--rail-c); }
+  .v3b-rx .v3-big { font-size: clamp(8rem, 4rem + 7vw, 12rem); }
+  .v3b-rx .rx-halo { width: 760px; left: -8%; }
+}
+/* When the likely time is an end, the end already prints it: no second label under the band. */
+.rb-row-edge .rb-track { height: 26px; }
+.v3b-cannot .v3-verdict { gap: var(--s-3); }

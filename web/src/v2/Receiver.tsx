@@ -7,13 +7,13 @@ import { LevelMark } from "../v3/parts";
 import { v2Strings } from "../i18n/pages/v2";
 import { v3bStrings } from "../i18n/pages/v3b";
 import { DataLabel } from "../v3/parts";
-import { Lamps } from "../components/Lamps";
+import { RangeBand } from "../v3/RangeBand";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
 import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Credits, boardName, clock, clockText, dayText, otherDay, rangeText, Loading } from "./ui";
+import { AIRPORT_CITY, Credits, clock, clockText, dayText, otherDay, Loading } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
@@ -65,13 +65,12 @@ export function Receiver({ code, now }: { code: string; now: number }) {
     );
   const v = view.v;
   const where = place(v.placeName ?? AIRPORT_CITY[v.place] ?? v.place, lang) || t("rxTheStation");
-  const isAir = v.place.length === 3 && !!AIRPORT_CITY[v.place];
+  // The top medium or high risk of the trip, when the API sends it (optional field).
+  const r = (v as typeof v & { risk?: { level?: string; text?: string } }).risk;
+  const risk = r && (r.level === "medium" || r.level === "high") && r.text ? { level: r.level as "medium" | "high", text: r.text } : null;
   const leave = v.leaveAt ? clock(v.leaveAt.likely, lang) : null;
   return (
     <main id="main" className="v3-answer v3b v3b-rx" tabIndex={-1}>
-      <div className="stage-wrap answer-stage v3-stage">
-        <Lamps visibilityM={null} variant={isAir ? "airport" : "station"} board={v.place ? { en: boardName(v.placeName ?? v.place), hi: boardName(place(v.placeName ?? v.place, "hi")) } : undefined} className="stage" />
-      </div>
       <div className="v3-cols">
         <div className="v3-left">
           <section className="v3-verdict" aria-labelledby="answer-title">
@@ -82,81 +81,95 @@ export function Receiver({ code, now }: { code: string; now: number }) {
             )}
             {recorded && (
               <p className="sample-banner">
-                <span>{t("recordedBanner", { day: dayText(v.updatedAt, lang), time: clockText(v.updatedAt, lang) })}</span>
+                <span>
+                  {t("recordedBanner", {
+                    day: dayText(v.updatedAt, lang),
+                    time: clockText(v.updatedAt, lang),
+                  })}
+                </span>
               </p>
             )}
             <p className="v3-kicker">{tb("rxGoing", { place: where })}</p>
-            <h1 id="answer-title" className="v3-time v3-in" tabIndex={-1}>
-              {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="v3-day">{dayText(v.leaveAt.likely, lang)}</span>}
-              {leave ? (
-                lang === "hi" ? (
-                  <>
-                    <span className="v3-big">
-                      <span className="v3-part v3-part-pre">{leave.part}</span>
-                      {leave.time}
-                    </span>
-                    <span className="v3-word">{t("v3LeaveAt")}</span>
-                  </>
+            <div className={`rx-hero${risk ? ` rx-hero-${risk.level}` : ""}`}>
+              {risk && <span className={`rx-halo halo-${risk.level}`} aria-hidden="true" />}
+              <h1 id="answer-title" className="v3-time v3-in" tabIndex={-1}>
+                {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="v3-day">{dayText(v.leaveAt.likely, lang)}</span>}
+                {leave ? (
+                  lang === "hi" ? (
+                    <>
+                      <span className="v3-big">
+                        <span className="v3-part v3-part-pre">{leave.part}</span>
+                        {leave.time}
+                      </span>
+                      <span className="v3-word">{t("v3LeaveAt")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="v3-word">{t("v3LeaveAt")}</span>
+                      <span className="v3-big">
+                        {leave.time}
+                        <span className="v3-part">{leave.part}</span>
+                      </span>
+                    </>
+                  )
                 ) : (
-                  <>
-                    <span className="v3-word">{t("v3LeaveAt")}</span>
-                    <span className="v3-big">
-                      {leave.time}
-                      <span className="v3-part">{leave.part}</span>
-                    </span>
-                  </>
-                )
-              ) : (
-                <span className="v3-word">{t("rxNoTime")}</span>
+                  <span className="v3-word">{t("rxNoTime")}</span>
+                )}
+              </h1>
+              {risk && (
+                <p className="rx-risk">
+                  <LevelMark level={risk.level} /> <span lang={v.lang}>{risk.text}</span>
+                </p>
               )}
-            </h1>
+            </div>
             {v.arrival && v.leaveAt && (
               <p className="v3-range">
                 {t("rxForLikely", { time: clockText(v.arrival.likely, lang) })} <DataLabel label={v.arrival.label} />
               </p>
             )}
+          </section>
+          <div className="rx-side">
             {v.arrival && (
-              <p className="v3-range v3b-arrive">
-                {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))} <DataLabel label={v.arrival.label} />
-              </p>
+              <div className="v3b-arrive">
+                <RangeBand r={v.arrival} lang={lang} label={tb("rxArriveLabel")} />
+                <DataLabel label={v.arrival.label} />
+              </div>
             )}
             {v.arrival && v.leaveAt && !isPoint(v.arrival) && v.leaveAt.earliest !== v.leaveAt.likely && (
-              <p className="rx-early">{t("rxEarly", { arr: clockText(v.arrival.earliest, lang), leave: clockText(v.leaveAt.earliest, lang) })}</p>
-            )}
-          </section>
-          <div className="home-min v3b-min">
-            <span id="rx-m">{t("rxMinutes", { place: where })}</span>
-            <div className="stepper" role="group" aria-labelledby="rx-m">
-              <button type="button" aria-label={t("less")} onClick={() => setMins((m) => Math.max(5, m - 5))}>
-                −
-              </button>
-              <output aria-live="polite" className="time">
-                {t("minutes", { n: mins })}
-              </output>
-              <button type="button" aria-label={t("more")} onClick={() => setMins((m) => Math.min(240, m + 5))}>
-                +
-              </button>
-            </div>
-          </div>
-          <p className="checked v3b-checked">
-            {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
-            {!sample && !recorded && (
-              <button type="button" className="v3b-second" onClick={() => setAsked((n) => n + 1)}>
-                {t("rxCheckAgain")}
-              </button>
-            )}
-          </p>
-          {/* The top medium or high risk of the trip, when the API sends it (optional field). */}
-          {(() => {
-            const r = (v as typeof v & { risk?: { level?: string; text?: string } }).risk;
-            return r && (r.level === "medium" || r.level === "high") && r.text ? (
-              <p className="rx-risk">
-                <LevelMark level={r.level} /> <span lang={v.lang}>{r.text}</span>
+              <p className="rx-early">
+                {t("rxEarly", {
+                  arr: clockText(v.arrival.earliest, lang),
+                  leave: clockText(v.leaveAt.earliest, lang),
+                })}
               </p>
-            ) : null;
-          })()}
-          <p className="privacy-line">{t("rxPrivate")}</p>
-          <Credits sources={v.sources} />
+            )}
+            <div className="home-min v3b-min">
+              <span id="rx-m">{t("rxMinutes", { place: where })}</span>
+              <div className="stepper" role="group" aria-labelledby="rx-m">
+                <button type="button" aria-label={t("less")} onClick={() => setMins((m) => Math.max(5, m - 5))}>
+                  −
+                </button>
+                <output aria-live="polite" className="time">
+                  {t("minutes", { n: mins })}
+                </output>
+                <button type="button" aria-label={t("more")} onClick={() => setMins((m) => Math.min(240, m + 5))}>
+                  +
+                </button>
+              </div>
+            </div>
+            <p className="checked v3b-checked">
+              {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
+              {!sample && !recorded && (
+                <button type="button" className="v3b-second" onClick={() => setAsked((n) => n + 1)}>
+                  {t("rxCheckAgain")}
+                </button>
+              )}
+            </p>
+          </div>
+          <div className="rx-foot">
+            <p className="privacy-line">{t("rxPrivate")}</p>
+            <Credits sources={v.sources} />
+          </div>
         </div>
       </div>
     </main>

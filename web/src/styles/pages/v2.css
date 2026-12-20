@@ -554,10 +554,6 @@ html[lang="hi"] .leave-word {
 .v2-start {
   padding-top: 0;
 }
-.start-stage {
-  height: clamp(220px, 34svh, 340px);
-  margin: 0 calc(-1 * var(--gutter)) -88px;
-}
 .start-head {
   position: relative;
 }
@@ -722,11 +718,6 @@ h2[tabindex="-1"]:focus {
 .rx .kicker { margin-bottom: calc(-1 * var(--s-2)); }
 
 /* Content sits above the scene. */
-.v2-start > :not(.stage-wrap),
-.v2-answer > :not(.stage-wrap):not(.actionbar) {
-  position: relative;
-  z-index: 1;
-}
 
 /* ---------- wide screens: the scene fills the window (app.css); words sit in the left column ---------- */
 @media (min-width: 1024px) {
@@ -738,7 +729,6 @@ h2[tabindex="-1"]:focus {
     margin: 0;
     padding: 128px 0 var(--s-8) var(--gutter);
   }
-  .start-stage,
   .answer-stage {
     margin: 0;
     height: auto;

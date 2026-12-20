@@ -1,9 +1,10 @@
-// The leg sheet, opened from a board row: now (only while the run is under way), times on a three-tick scale, its
+// The leg sheet, opened from a board row: now (only while the run is under way), times as range bands, its
 // recorded runs as tallies, fog along it, a flight's fog and landing facts, what to do if it goes wrong, the source.
 import { useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { Sheet } from "../components/Sheet";
 import type { JourneyAssessment, Lang, RouteFogStop, TimeRange } from "../v2/types";
+import { RangeBand } from "./RangeBand";
 import { hasNews } from "../v2/RouteFog";
 import { laterTrainsFor, legHistory, splitCaveat } from "../v2/risk";
 import { clockText, dayText, placeName } from "../v2/ui";
@@ -199,33 +200,11 @@ function FactDots({ text }: { text: string }) {
   );
 }
 
-/** Earliest, likely and latest on one short line with three ticks. */
+/** One time of the leg: its range as a band, with the data label. */
 function Scale({ label, r, lang }: { label: string; r: TimeRange; lang: Lang }) {
-  const e = Date.parse(r.earliest);
-  const l = Date.parse(r.latest);
-  const k = Date.parse(r.likely);
-  const pos = l > e ? Math.max(0, Math.min(100, ((k - e) / (l - e)) * 100)) : 50;
-  const same = l <= e;
   return (
-    <div className="scale">
-      <span className="scale-label">{label}</span>
-      {same ? (
-        <span className="scale-one time">{clockText(r.likely, lang)}</span>
-      ) : (
-        <span className="scale-line" role="img" aria-label={`${clockText(r.earliest, lang)} – ${clockText(r.latest, lang)}, ${clockText(r.likely, lang)}`}>
-          <span className="scale-e time" aria-hidden="true">
-            {clockText(r.earliest, lang)}
-          </span>
-          <span className="scale-track" aria-hidden="true">
-            <span className="scale-tick" style={{ left: 0 }} />
-            <span className="scale-tick scale-likely" style={{ left: `${pos}%` }} />
-            <span className="scale-tick" style={{ left: "100%" }} />
-          </span>
-          <span className="scale-l time" aria-hidden="true">
-            {clockText(r.latest, lang)}
-          </span>
-        </span>
-      )}
+    <div className="ls-time">
+      <RangeBand r={r} lang={lang} label={label} />
       <DataLabel label={r.label} />
     </div>
   );

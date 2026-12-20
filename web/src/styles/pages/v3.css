@@ -169,9 +169,7 @@ button.br { cursor: pointer; }
   .v3-answer { padding: 96px var(--gutter) var(--s-8); max-width: none; }
   /* The scene sits low in the verdict column, under the words, never behind them. */
   .v3-answer .v3-stage { position: fixed; inset: auto auto 0 0; width: calc(420px + 2 * var(--gutter)); height: 44vh; }
-  .v3-answer .v3-stage .stage { left: 0; }
   .v3-answer .v3-stage::after { inset: 0; height: auto; background: linear-gradient(to bottom, var(--bg) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 35%, transparent 60%); }
-  .v3-answer .v3-stage .caption { display: none; }
   .rail { margin: 0 0 var(--s-5); }
   .rail ol { padding: 0; }
   .v3-cols { grid-template-columns: 420px minmax(0, 1fr); gap: var(--s-8); align-items: start; max-width: 1240px; }
@@ -286,9 +284,7 @@ button.br { cursor: pointer; }
 @media (min-width: 1100px) {
   .v3-answer > .v3-stage { display: none; }
   .v3-stage-low { display: block; position: relative; height: 280px; margin: var(--s-4) calc(-1 * var(--gutter)) 0; border-radius: var(--r-sheet); overflow: hidden; }
-  .v3-stage-low .stage { left: 0; }
   .v3-stage-low::after { inset: 0; height: auto; background: linear-gradient(to bottom, var(--bg) 0%, transparent 35%); }
-  .v3-stage-low .caption { display: none; }
   .v3-left { position: static; }
 }
 @media (max-width: 1099px) {

@@ -1,5 +1,5 @@
 // Tonight's fog across the cities, worst first: proof that fog is not only Delhi's. One request serves the strip
-// and the scene behind the Start screen.
+// and the lamps on the Start screen.
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";

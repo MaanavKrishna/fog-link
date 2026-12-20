@@ -6,9 +6,7 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
-import { Lamps } from "../components/Lamps";
-import { vis } from "../lib/fogwords";
-import { FogLamps, labelOf, worstFirst } from "./Tonight";
+import { FogLamps } from "./Tonight";
 import { Tag } from "./ui";
 import { StationField, TrainField } from "./Search";
 import { Sheet } from "../components/Sheet";
@@ -144,7 +142,6 @@ export function Start({
   const travel = steps.filter((s) => s.kind === "train" || s.kind === "flight");
   const ready = travel.length > 0 && missing.length === 0;
 
-  const worst = cities ? worstFirst(cities)[0] : undefined;
   const update = (id: string, patch: Partial<JourneyLeg>) => setSteps((all) => all.map((s) => (s.id === id ? ({ ...s, ...patch } as JourneyLeg) : s)));
 
   const trips = splitTrips(steps);
@@ -190,25 +187,6 @@ export function Start({
   };
   return (
     <main id="main" className="v2-start" tabIndex={-1}>
-      {!r && (
-      <div className="stage-wrap start-stage">
-        <Lamps
-          visibilityM={worst?.visibilityM ?? null}
-          variant="station"
-          board={worst ? { en: worst.airport.city, hi: place(worst.airport.city, "hi") } : undefined}
-          className="stage"
-        />
-        {worst && (
-          <p className="caption">
-            <span className="cap-place">{labelOf(worst) === "live" ? t("capNow", { place: place(worst.airport.city, lang) }) : t("capNext", { place: place(worst.airport.city, lang) })}</span>
-            <span className="cap-vis time">{vis(worst.visibilityM!, lang)}</span>
-            <span className="cap-meta">
-              <Tag label={labelOf(worst)} />
-            </span>
-          </p>
-        )}
-      </div>
-      )}
       <div className={r ? "fz-start-one" : "fz-start"}>
       <div className="fz-start-left">
       {!r && (

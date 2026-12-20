@@ -1,7 +1,7 @@
-// The answer as a departure board. Phone order: plan rail, verdict (the time), announcement (the move and the check),
-// what could go wrong (at most three risks with their counts drawn), your journey (the board), three quiet links that
-// open sheets, a sources line, and the fixed action bar. Wide: the verdict column sits left over the scene and stays
-// put; risks and the board fill the right.
+// The trip's answer. Phone order: plan rail, verdict with its lamp, the answers, what to do and the better option,
+// the journey line with risks attached to their stops, the rest, and the fixed action bar (Ask opens the
+// conversation in a sheet). Wide: three zones; the verdict column left, the journey in the middle, and the
+// conversation in a frosted panel on the right.
 import { useState, type CSSProperties } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { ShareIcon, WatchIcon } from "../components/Icons";

@@ -4,6 +4,8 @@ const en = {
   cvRead: "What we read",
   cvThisOne: "This is the one we cannot time",
   rxGoing: "Going to meet someone at {place}",
+  rbRange: "between {e} and {l}, most likely {k}",
+  rxArriveLabel: "They arrive",
 };
 
 const hi: { [K in keyof typeof en]: string } = {
@@ -11,6 +13,8 @@ const hi: { [K in keyof typeof en]: string } = {
   cvRead: "हमने यह पढ़ा",
   cvThisOne: "इसी का समय नहीं निकल पा रहा",
   rxGoing: "{place} पर किसी को लेने जा रहे हैं",
+  rbRange: "{e} से {l} के बीच, शायद {k}",
+  rxArriveLabel: "वे पहुँचेंगे",
 };
 
 export const v3bStrings = { en, hi };

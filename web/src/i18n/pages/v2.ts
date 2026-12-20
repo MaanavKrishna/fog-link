@@ -66,7 +66,6 @@ const en = {
   tonightTitle: "Fog tonight, thickest first",
   tonightAt: "reported by {time}.",
   tonightSource: "Airport weather reports (NOAA Aviation Weather Center).",
-  capNow: "{place} now",
 
   // ---- Answer
   cannotKicker: "We cannot give a leave time for this trip",
@@ -106,7 +105,6 @@ const en = {
   tripOf: "Trip {n} of {total}, {day}",
   riskTitle: "What could go wrong",
   tryOne: "Try one",
-  capNext: "{place}, next hours",
   readAgain: "Read something else",
   readByModel: "Read by a text model (Amazon Nova Lite on Amazon Bedrock). It only reads; the checks below are done by plain code.",
   tonightAll: "All {n} cities",
@@ -520,7 +518,6 @@ const hi: { [K in keyof typeof en]: string } = {
   tonightTitle: "आज रात का कोहरा, सबसे घना पहले",
   tonightAt: "{time} तक की रिपोर्ट।",
   tonightSource: "एयरपोर्ट मौसम रिपोर्ट (NOAA Aviation Weather Center)।",
-  capNow: "{place} अभी",
   cannotKicker: "इस यात्रा के लिए निकलने का समय नहीं बता सकते",
   cannotRuns: "यह {from} से {to} चलती है।",
   cannotUseFrom: "चढ़ने के लिए {name} लें",
@@ -558,7 +555,6 @@ const hi: { [K in keyof typeof en]: string } = {
   tripOf: "{total} में से यात्रा {n}, {day}",
   riskTitle: "क्या गड़बड़ हो सकती है",
   tryOne: "इनमें से कोई आज़माइए",
-  capNext: "{place}, अगले कुछ घंटे",
   readAgain: "कुछ और पढ़वाइए",
   readByModel: "एक टेक्स्ट मॉडल ने पढ़ा (Amazon Bedrock पर Amazon Nova Lite)। यह सिर्फ़ पढ़ता है; नीचे की सारी जाँच सीधे कोड से होती है।",
   tonightAll: "सभी {n} शहर",

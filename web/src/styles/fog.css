@@ -20,7 +20,6 @@ body::before {
 @keyframes fog-drift { from { transform: translate3d(-3vw, 0, 0); } to { transform: translate3d(3vw, -2vh, 0); } }
 
 /* The night platform scene is gone: the lamp is the picture. */
-.stage-wrap { display: none !important; }
 
 /* ---------- shell ---------- */
 .topbar { position: relative; background: transparent; border-bottom: 1px solid var(--rail-c); }
@@ -329,3 +328,4 @@ main { overflow-x: clip; }
 .board-list > li.br-li.lv-medium::after { border-color: var(--slate); }
 /* The sodium diamond carries a thin Ink edge, so the shape reads even where sodium is faint on fog. */
 .lm-medium .lm-shape, .ct-mark.lm-medium .lm-shape { outline: 1px solid var(--ink-c); outline-offset: -1px; }
+.fz-start, .fz-start-one { padding-top: var(--s-6); }

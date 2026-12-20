@@ -5,7 +5,6 @@ import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v3bStrings } from "../i18n/pages/v3b";
-import { Lamps } from "../components/Lamps";
 import { BoardRow, ChangeRow, PointRow } from "../v3/parts";
 import type { JourneyAssessment, JourneyLeg, LegEstimate } from "./types";
 import { Credits, boardName, clockText, dayText, otherDay, placeLabel, placeName } from "./ui";
@@ -38,14 +37,6 @@ export function CannotAssess({
   const firstAction = suggestions.length > 0 || code === "source-down";
   return (
     <main id="main" className="v3-answer v3b v3b-cannot" tabIndex={-1}>
-      <div className="stage-wrap answer-stage v3-stage">
-        <Lamps
-          visibilityM={null}
-          variant={train?.kind === "flight" ? "airport" : "station"}
-          board={train ? { en: boardName(placeName(train, "from", "en")), hi: boardName(placeName(train, "from", "hi")) } : undefined}
-          className="stage"
-        />
-      </div>
       <div className="v3-cols">
         <div className="v3-left">
           <section className="v3-verdict" aria-labelledby="answer-title">
