@@ -5,6 +5,8 @@ import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v3RightsStrings } from "../i18n/pages/v3-rights";
+import { v4Strings } from "../i18n/pages/v4";
+import { StreamText } from "../fx/motion";
 import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
 import { FogLamps } from "./Tonight";
@@ -61,6 +63,9 @@ export function Start({
   const t = usePageT(v2Strings);
   const { lang } = useI18n();
   const [text, setText] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [looksItin, setLooksItin] = useState(false);
+  const t4 = usePageT(v4Strings);
   const [status, setStatus] = useState<Status>(initial ? { s: "done", r: initial.r, sample: initial.sample } : { s: "idle" });
   const [steps, setSteps] = useState<JourneyLeg[]>(initial?.r.legs ?? []);
   const [homeMin, setHomeMin] = useState(initial?.homeMinutes ?? 30);
@@ -192,7 +197,9 @@ export function Start({
       <div className="fz-start-left">
       {!r && (
       <header className="start-head">
-        <h1 className="start-title">{t("startTitle")}</h1>
+        <h1 className="start-title">
+          <StreamText text={t("startTitle")} cap={700} step={90} />
+        </h1>
         <p className="start-sub">{t("startSub")}</p>
       </header>
       )}
@@ -204,7 +211,24 @@ export function Start({
       )}
       <form
         hidden={!!r}
-        className="composer"
+        className={`composer${dragging ? " is-drop" : ""}`}
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer.types).includes("Files")) {
+            e.preventDefault();
+            setDragging(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          const f = e.dataTransfer.files?.[0];
+          setDragging(false);
+          if (f) {
+            e.preventDefault();
+            run("file", reader.file(f));
+          }
+        }}
         onSubmit={(e) => {
           e.preventDefault();
           if (text.trim()) run("text", reader.text(text.trim()));
@@ -220,11 +244,24 @@ export function Start({
           value={text}
           placeholder={t("inputPlaceholder")}
           aria-describedby={`${ids}-hint`}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setLooksItin(itinLike(e.target.value));
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) (e.currentTarget.form as HTMLFormElement).requestSubmit();
           }}
         />
+        {dragging && (
+          <p className="composer-drop" aria-live="polite">
+            {t4("dropHere")}
+          </p>
+        )}
+        {looksItin && !dragging && (
+          <p className="composer-itin" aria-live="polite">
+            {t4("pasteItin")}
+          </p>
+        )}
         <p id={`${ids}-hint`} className="sr-only">
           {t("inputHint")}
         </p>
@@ -306,10 +343,15 @@ export function Start({
                   className="try-row"
                   onClick={() => {
                     setText(x.text);
+                    setLooksItin(itinLike(x.text));
                     document.getElementById(`${ids}-in`)?.focus();
                   }}
                 >
                   <span>{t(x.key)}</span> <Tag label="sample" />
+                  <span className="try-peek" aria-hidden="true">
+                    {x.text.replace(/\s+/g, " ").slice(0, 120)}
+                    {x.text.length > 120 ? "…" : ""}
+                  </span>
                 </button>
               </li>
             ))}
@@ -600,4 +642,11 @@ function RouteIntoFog() {
       ))}
     </ol>
   );
+}
+
+/** A pasted block that reads like a whole plan: several lines, and more than one train or flight number. */
+function itinLike(x: string): boolean {
+  const lines = x.split(/\n/).filter((l) => l.trim()).length;
+  const numbers = x.match(/\b(?:[0-9]{5}|[A-Z0-9]{2}\s?[0-9]{3,4})\b/g) ?? [];
+  return lines >= 3 && new Set(numbers).size >= 2;
 }

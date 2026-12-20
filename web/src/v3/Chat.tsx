@@ -9,7 +9,7 @@ import { risksOf } from "../v2/risk";
 import { StreamText } from "../fx/motion";
 import { OptionBlock, journeyOf, type OptionCard } from "./Options";
 
-type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean };
+type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean; took?: number; at?: number };
 type Offer = unknown;
 type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown; offer?: Offer; capReached?: string | null };
 
@@ -49,13 +49,24 @@ async function fixture(q: string, a: JourneyAssessment): Promise<ChatResponse> {
 }
 
 /** One conversation per answer, shared by the wide panel and the phone sheet. In memory only. */
-export function useChatThread() {
+export function useChatThread(resetKey?: string) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [state, setState] = useState<"idle" | "thinking" | "error" | "cap">("idle");
   const [suggest, setSuggest] = useState<string[]>([]);
   // The last reply's offer goes back with the next message, so a yes re-checks the trip with it.
   const [offer, setOffer] = useState<Offer | null>(null);
   const [capText, setCapText] = useState<string | null>(null);
+  // A new plan starts a new conversation.
+  const seen = useRef(resetKey);
+  useEffect(() => {
+    if (seen.current === resetKey) return;
+    seen.current = resetKey;
+    setMsgs([]);
+    setSuggest([]);
+    setOffer(null);
+    setCapText(null);
+    setState("idle");
+  }, [resetKey]);
   return { msgs, setMsgs, state, setState, suggest, setSuggest, offer, setOffer, capText, setCapText };
 }
 export type ChatThread = ReturnType<typeof useChatThread>;
@@ -72,7 +83,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
     const id = setTimeout(() => setSlow(true), 5000);
     return () => clearTimeout(id);
   }, [state]);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const apiLang = a.journey.lang;
   useEffect(() => {
@@ -82,9 +93,34 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
     if (msgs.length > 0) end.current?.scrollIntoView({ block: "nearest" });
   }, [msgs, state]);
 
+  // The thinking line counts seconds; when the reply lands it folds into "Thought for N s" (model replies) or
+  // "From the checker". The orb breathes at rest, swirls while thinking and pulses while a reply streams in.
+  const started = useRef(0);
+  const [secs, setSecs] = useState(0);
+  const [speaking, setSpeaking] = useState(false);
+  useEffect(() => {
+    if (state !== "thinking") return;
+    setSecs(0);
+    const id = setInterval(() => setSecs(Math.round((Date.now() - started.current) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [state]);
+  useEffect(() => {
+    if (!speaking) return;
+    const id = setTimeout(() => setSpeaking(false), 1600);
+    return () => clearTimeout(id);
+  }, [speaking]);
+  const grow = () => {
+    const el = input.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  };
+  useEffect(grow, [text]);
+
   const ask = async (q: string) => {
-    const question = q.trim();
+    const question = q.trim().slice(0, 600);
     if (!question || state === "thinking") return;
+    started.current = Date.now();
     const next: Msg[] = [...msgs, { role: "user", text: question }];
     setMsgs(next);
     setText("");
@@ -93,7 +129,8 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
       const useFixture = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("chatfixture");
       const body = { journey: a.journey, tripIndex, lang, messages: next.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 600) })), ...(offer ? { offer } : {}) };
       const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body);
-      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey), capped: !!res.capReached }]);
+      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey), capped: !!res.capReached, took: Math.max(1, Math.round((Date.now() - started.current) / 1000)), at: Date.now() }]);
+      setSpeaking(true);
       setOffer(res.offer === undefined || res.offer === null || (Array.isArray(res.offer) && res.offer.length === 0) ? null : res.offer);
       setSuggest(Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : []);
       setState("idle");
@@ -107,7 +144,10 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
   const shown = msgs.length === 0 ? starters(a, t) : suggest;
   return (
     <section className="chat" aria-labelledby="chat-h">
-      <h2 id="chat-h" className="v3-h">
+      <h2 id="chat-h" className="v3-h chat-h">
+        <span className={`orb orb-${state === "thinking" ? "think" : speaking ? "speak" : "idle"}`} aria-hidden="true">
+          <span />
+        </span>
         {t("askTitle")}
       </h2>
       <p className="chat-intro">{t("askIntro")}</p>
@@ -119,17 +159,25 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
               {m.text}
             </p>
           ) : (
-            <div key={i} className="chat-reply">
+            <div key={i} className={`chat-reply${m.at && Date.now() - m.at < 3000 ? " is-fresh" : ""}`}>
               <p lang={apiLang}>
-                <StreamText text={m.text} cap={1400} step={28} />
+                {m.at && Date.now() - m.at < 3000 ? <StreamText text={m.text} cap={1400} step={28} /> : m.text}
               </p>
-              {m.capped ? <p className="chat-rules">{t("askCapReached")}</p> : m.readBy === "rules" && <p className="chat-rules">{t("askRules")}</p>}
+              {m.capped ? (
+                <p className="chat-rules">{t("askCapReached")}</p>
+              ) : (
+                <p className="chat-rules">{m.readBy === "rules" ? t("askFromChecker") : m.took ? t("askThought", { n: m.took }) : null}</p>
+              )}
               {(m.cards ?? []).map((c, k) => {
                 const j = journeyOf(c.variant);
-                return <OptionBlock key={k} o={c} apiLang={apiLang} lang={lang} onCheck={j && onUseJourney && !m.proposed ? () => onUseJourney(j) : undefined} />;
+                return (
+                  <div key={k} className="chat-card" style={{ animationDelay: `${Math.min(1400, m.text.split(/\s+/).length * 28) + 120 + k * 90}ms` }}>
+                    <OptionBlock o={c} apiLang={apiLang} lang={lang} onCheck={j && onUseJourney && !m.proposed ? () => onUseJourney(j) : undefined} />
+                  </div>
+                );
               })}
               {m.proposed && onUseJourney && !m.kept && (
-                <div className="chat-switch">
+                <div className="chat-switch" style={{ animationDelay: `${Math.min(1400, m.text.split(/\s+/).length * 28) + 200}ms` }}>
                   <button type="button" className="board" onClick={() => onUseJourney(m.proposed!)}>
                     <span className="label">{t("optSwitch")}</span>
                   </button>
@@ -150,6 +198,7 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
             </span>
             {t("askThinking")}
             {slow && <span className="chat-still">{t("askStill")}</span>}
+            <span className="chat-secs">{t("askSecs", { n: secs })}</span>
           </p>
         )}
         {state === "error" && (
@@ -165,9 +214,9 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
         <div ref={end} />
       </div>
       {shown.length > 0 && state !== "cap" && (
-        <ul className="chat-starters">
-          {shown.map((s) => (
-            <li key={s}>
+        <ul className="chat-starters" key={msgs.length}>
+          {shown.map((s, k) => (
+            <li key={s} style={{ animationDelay: `${(msgs.length ? Math.min(1400, (msgs[msgs.length - 1]?.text ?? "").split(/\s+/).length * 28) + 240 : 0) + k * 70}ms` }}>
               <button type="button" className="textbtn" onClick={() => ask(s)} disabled={state === "thinking"}>
                 {s}
               </button>
@@ -186,7 +235,29 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
           <label className="sr-only" htmlFor="chat-in">
             {t("askPlaceholder")}
           </label>
-          <input id="chat-in" ref={input} className="chat-in" value={text} placeholder={t("askPlaceholder")} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+          <textarea
+            id="chat-in"
+            ref={input}
+            className="chat-in"
+            rows={1}
+            maxLength={600}
+            value={text}
+            placeholder={t("askPlaceholder")}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends; Shift+Enter starts a new line.
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                ask(text);
+              }
+            }}
+            autoComplete="off"
+          />
+          {text.length > 500 && (
+            <span className="chat-left" aria-live="polite">
+              {t("askLeft", { n: text.length })}
+            </span>
+          )}
           <button type="submit" className={`board chat-send${state === "thinking" ? " is-loading" : ""}`} disabled={!text.trim() && state !== "thinking"}>
             <span className="label">{t("askSend")}</span>
           </button>

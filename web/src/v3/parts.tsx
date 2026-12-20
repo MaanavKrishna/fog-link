@@ -135,6 +135,7 @@ export function BoardRow({
   openLabel,
   style,
   dashed,
+  fresh,
 }: {
   dashed?: boolean;
   time: string;
@@ -148,6 +149,7 @@ export function BoardRow({
   onOpen?: () => void;
   openLabel: string;
   style?: React.CSSProperties;
+  fresh?: boolean;
 }) {
   const t = useT();
   const body = (
@@ -173,7 +175,7 @@ export function BoardRow({
     </>
   );
   return (
-    <li className={`br-li lv-${level ?? "none"}${dashed ? " br-dashed" : ""}`} style={style}>
+    <li className={`br-li lv-${level ?? "none"}${dashed ? " br-dashed" : ""}${fresh ? " br-new" : ""}`} style={style}>
       {onOpen ? (
         <button type="button" className="br" onClick={onOpen} aria-label={openLabel}>
           {body}

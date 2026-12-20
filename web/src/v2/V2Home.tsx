@@ -221,6 +221,7 @@ export function V2Home({ now }: { now: number }) {
             setWatchTrip(null);
             setSheet("watch");
           }}
+          prevLegs={prevTrip?.legs}
           onUseJourney={(j) => {
             setPrevTrip(trip);
             setTrip({ ...trip, legs: j.legs.filter((l) => l.id !== "must-be"), at: Date.now() });

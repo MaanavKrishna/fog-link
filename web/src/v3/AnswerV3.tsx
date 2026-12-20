@@ -38,7 +38,10 @@ export function AnswerV3({
   recorded,
   onUseJourney,
   onBackToPlan,
+  prevLegs,
 }: {
+  /** The plan before a switch, so the legs that came in can slide in. */
+  prevLegs?: Journey["legs"];
   /** Check another plan (from an option or the conversation); the current one is kept to go back to. */
   onUseJourney?: (j: Journey) => void;
   onBackToPlan?: () => void;
@@ -59,7 +62,7 @@ export function AnswerV3({
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [allRisks, setAllRisks] = useState(false);
   const t4 = usePageT(v4Strings);
-  const chat = useChatThread();
+  const chat = useChatThread(a.journey.legs.map((l) => ("number" in l ? `${l.number}@${(l as { date?: string }).date ?? ""}` : l.id)).join("|"));
   const [askOpen, setAskOpen] = useState(false);
   // On a wide screen the conversation is always open beside the answer; on a phone it opens as a sheet.
   const openAsk = () => {
@@ -145,7 +148,7 @@ export function AnswerV3({
             {later ? (
               <LaterBoard a={a} trip={later} t={t} lang={lang} />
             ) : (
-              <Board a={a} legs={legs} t={t} lang={lang} now={now} risks={allTripRisks} onOpen={(id) => setSheet({ k: "leg", id })} attach={attached} />
+              <Board a={a} legs={legs} t={t} lang={lang} now={now} risks={allTripRisks} onOpen={(id) => setSheet({ k: "leg", id })} attach={attached} prevLegs={prevLegs} />
             )}
           </section>
           {(() => {
@@ -438,7 +441,8 @@ export function factWords(f: LegFactKey | null, t: T): string | null {
 
 const delay = (i: number): CSSProperties => ({ ["--i" as string]: i }) as CSSProperties;
 
-function Board({ a, legs, t, lang, now, risks, onOpen, attach = [] }: { a: JourneyAssessment; legs: JourneyLeg[]; t: T; lang: Lang; now: number; risks: ReturnType<typeof risksOf>; onOpen: (id: string) => void; attach?: ReturnType<typeof risksOf> }) {
+function Board({ a, legs, t, lang, now, risks, onOpen, attach = [], prevLegs }: { a: JourneyAssessment; legs: JourneyLeg[]; t: T; lang: Lang; now: number; risks: ReturnType<typeof risksOf>; onOpen: (id: string) => void; attach?: ReturnType<typeof risksOf>; prevLegs?: Journey["legs"] }) {
+  const isNew = (l: { number: string; date?: string }) => !!prevLegs && !prevLegs.some((p) => "number" in p && p.number === l.number && (p as { date?: string }).date === l.date);
   // Per risky leg with no steadier option: which other trains were checked, folded under that leg.
   const holder = a as JourneyAssessment & { optionsNotes?: { forLegId: string; text: string }[]; trips?: (TripSummary & { optionsNotes?: { forLegId: string; text: string }[] })[] };
   const notes = [...(holder.optionsNotes ?? []), ...(holder.trips ?? []).flatMap((tr) => tr.optionsNotes ?? [])].filter((n, k, xs) => n && typeof n.text === "string" && xs.findIndex((y) => y.forLegId === n.forLegId) === k);
@@ -495,6 +499,7 @@ function Board({ a, legs, t, lang, now, risks, onOpen, attach = [] }: { a: Journ
           onOpen={() => onOpen(l.id)}
           openLabel={t("openLeg", { name })}
           style={delay(i++)}
+          fresh={isNew(l)}
         />,
       );
       for (const r of attach.filter((x) => x.legId === l.id)) rows.push(<RiskNote key={`n-${r.kind}-${l.id}`} r={r} apiLang={a.journey.lang} style={delay(i++)} />);
