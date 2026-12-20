@@ -989,6 +989,12 @@ export interface TrackRecordEntry {
   actual: string | null; // actual time, or "fog" / "no-fog"
   outcome: "within" | "early" | "late" | "hit" | "miss" | "pending";
   errorMinutes: number | null;
+  /** v2.28: minutes outside the range (after latest, or before earliest); 0 when inside. */
+  outsideMinutes?: number;
+  /** v2.28: actual arrival minus the timetable (how late the train was, not how wrong we were). */
+  lateVsScheduleMinutes?: number;
+  /** v2.28: estimates given for this run; only one is scored. */
+  estimatesGiven?: number;
 }
 
 export interface TrackRecord {
@@ -1001,6 +1007,8 @@ export interface TrackRecord {
   recent: TrackRecordEntry[];
   recentMisses: TrackRecordEntry[];
   note: string;
+  /** v2.28: median minutes outside the range, over misses only. (`medianErrorMinutes` is against our likely time.) */
+  medianOutsideMinutes?: number;
 }
 
 // ---------- watch and share ----------

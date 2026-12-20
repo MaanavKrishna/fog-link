@@ -732,7 +732,10 @@ class TrackRecordEntry:
     said: TimeRange | Probability
     actual: str | None
     outcome: Literal["within", "early", "late", "hit", "miss", "pending"]
-    errorMinutes: int | None
+    errorMinutes: int | None  # actual minus our likely time
+    outsideMinutes: int | None = opt()  # v2.28: how far outside the range (after latest, or before earliest); 0 inside
+    lateVsScheduleMinutes: int | None = opt()  # v2.28: actual minus the timetable
+    estimatesGiven: int | None = opt()  # v2.28: how many estimates were given for this run (one is scored)
 
 
 @dataclass
@@ -746,6 +749,7 @@ class TrackRecord:
     recent: list[TrackRecordEntry]
     recentMisses: list[TrackRecordEntry]
     note: str
+    medianOutsideMinutes: float | None = opt()  # v2.28: over misses only
 
 
 # ---------- watch ----------

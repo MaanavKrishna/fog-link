@@ -410,3 +410,47 @@ def services_12230(make_services: Callable[..., Services]) -> Any:
 
     services = make_services(now=eng.NOW, train_key="test-key")
     return assess(eng.journey(eng.MB_LKO), deps_for(services, None))
+
+
+def test_track_record_one_run_is_one_check() -> None:
+    from foglink.store.local import SqliteStore
+    from foglink.v2 import track
+
+    store = SqliteStore(":memory:")
+    sched = "2026-12-19T06:40:00+05:30"
+    said = [
+        ("2026-12-19T00:14:00+05:30", "06:40", "07:29", "07:44"),
+        ("2026-12-19T00:50:00+05:30", "06:40", "07:20", "07:35"),
+        ("2026-12-19T01:30:00+05:30", "06:40", "07:29", "07:44"),
+        ("2026-12-19T05:40:00+05:30", "06:40", "07:06", "07:29"),
+        ("2026-12-19T06:30:00+05:30", "06:40", "07:40", "07:55"),
+    ]
+    for at, e, li, la in said:
+        rng = TimeRange(
+            f"2026-12-19T{e}:00+05:30", f"2026-12-19T{li}:00+05:30", f"2026-12-19T{la}:00+05:30", "estimate"
+        )
+        track.log_estimate(store, "12230", "LKO", sched, rng, datetime.fromisoformat(at))
+    track.settle(store, "12230", "LKO", sched, datetime.fromisoformat("2026-12-19T08:15:00+05:30"))
+    rec = track.summary(store, datetime.fromisoformat("2026-12-19T12:00:00+05:30"))
+    assert (rec.total, rec.settled, rec.within, rec.misses) == (1, 1, 0, 1)
+    (entry,) = rec.recent
+    # The last estimate given at least 30 min before 06:40 (05:40), not the five repeats.
+    assert entry.saidAt == "2026-12-19T05:40:00+05:30" and entry.estimatesGiven == 5
+    assert entry.outcome == "late"
+    assert entry.outsideMinutes == 46  # 08:15 against a latest of 07:29
+    assert entry.lateVsScheduleMinutes == 95  # 08:15 against the timetable's 06:40
+    assert entry.errorMinutes == 69  # 08:15 against our likely 07:06
+    assert rec.medianOutsideMinutes == 46
+
+
+def test_track_record_uses_the_first_estimate_when_none_was_early() -> None:
+    from foglink.store.local import SqliteStore
+    from foglink.v2 import track
+
+    store = SqliteStore(":memory:")
+    sched = "2026-12-19T06:40:00+05:30"
+    for at, la in (("2026-12-19T06:20:00+05:30", "07:00"), ("2026-12-19T06:55:00+05:30", "07:20")):
+        rng = TimeRange(sched, "2026-12-19T06:50:00+05:30", f"2026-12-19T{la}:00+05:30", "estimate")
+        track.log_estimate(store, "12230", "LKO", sched, rng, datetime.fromisoformat(at))
+    rec = track.summary(store, datetime.fromisoformat("2026-12-19T12:00:00+05:30"))
+    assert rec.total == 1 and rec.recent[0].saidAt == "2026-12-19T06:20:00+05:30"

@@ -62,42 +62,69 @@ def settle(store: Store, number: str, code: str, scheduled: str, actual: datetim
     store.put(NAMESPACE, key, item, TTL_SECONDS)
 
 
+ACTED_ON_MINUTES = 30  # the scored estimate is the last one given at least this long before the scheduled arrival
+
+
+def _acted_on(said: list[dict[str, Any]], scheduled: str) -> tuple[int, dict[str, Any]] | None:
+    """One run is one check. The estimate scored is the one a traveller would have acted on: the last given at least
+    ACTED_ON_MINUTES before the scheduled arrival; when none was that early, the first one given."""
+    if not said:
+        return None
+    cutoff = parse_iso(scheduled) - timedelta(minutes=ACTED_ON_MINUTES)
+    early = [(i, s) for i, s in enumerate(said) if parse_iso(s["saidAt"]) <= cutoff]
+    if early:
+        return max(early, key=lambda x: parse_iso(x[1]["saidAt"]))
+    return min(enumerate(said), key=lambda x: parse_iso(x[1]["saidAt"]))
+
+
+def _minutes(a: datetime, b: datetime) -> int:
+    return round((a - b).total_seconds() / 60)
+
+
 def _entries(item: dict[str, Any], key: str) -> list[TrackRecordEntry]:
-    out = []
+    said = list(item.get("said") or [])
+    scheduled = str(item.get("scheduled") or "")
+    picked = _acted_on(said, scheduled) if scheduled else None
+    if picked is None:
+        return []
+    i, s = picked
     actual = item.get("actual")
-    for i, s in enumerate(item.get("said") or []):
-        rng = TimeRange(s["earliest"], s["likely"], s["latest"], "estimate")
-        outcome = "pending"
-        error = None
-        if isinstance(actual, str):
-            a = parse_iso(actual)
-            error = round((a - parse_iso(rng.likely)).total_seconds() / 60)
-            if a < parse_iso(rng.earliest):
-                outcome = "early"
-            elif a > parse_iso(rng.latest):
-                outcome = "late"
-            else:
-                outcome = "within"
-        out.append(
-            TrackRecordEntry(
-                id=f"{key}-{i}",
-                kind="train-arrival",
-                subject=str(item["subject"]),
-                saidAt=s["saidAt"],
-                said=rng,
-                actual=actual if isinstance(actual, str) else None,
-                outcome=outcome,  # type: ignore[arg-type]
-                errorMinutes=error,
-            )
+    rng = TimeRange(s["earliest"], s["likely"], s["latest"], "estimate")
+    outcome = "pending"
+    error = outside = late = None
+    if isinstance(actual, str):
+        a = parse_iso(actual)
+        error = _minutes(a, parse_iso(rng.likely))
+        late = _minutes(a, parse_iso(scheduled))
+        if a < parse_iso(rng.earliest):
+            outcome, outside = "early", _minutes(parse_iso(rng.earliest), a)
+        elif a > parse_iso(rng.latest):
+            outcome, outside = "late", _minutes(a, parse_iso(rng.latest))
+        else:
+            outcome, outside = "within", 0
+    return [
+        TrackRecordEntry(
+            id=f"{key}-{i}",
+            kind="train-arrival",
+            subject=str(item["subject"]),
+            saidAt=s["saidAt"],
+            said=rng,
+            actual=actual if isinstance(actual, str) else None,
+            outcome=outcome,  # type: ignore[arg-type]
+            errorMinutes=error,
+            outsideMinutes=outside,
+            lateVsScheduleMinutes=late,
+            estimatesGiven=len(said),
         )
-    return out
+    ]
 
 
 NOTE: dict[str, str] = {
-    "en": "Train arrival ranges we gave, compared with the arrival RailRadar later observed. "
-    "An estimate is a miss when the train arrived outside the range.",
-    "hi": "हमारे दिए ट्रेन पहुँचने के दायरे, बाद में RailRadar पर दर्ज असल पहुँच से मिलाए गए। "
-    "अगर ट्रेन दायरे के बाहर पहुँची तो अनुमान चूक माना जाता है।",
+    "en": "Train arrival ranges we gave, compared with the arrival RailRadar later observed. One run is one check: "
+    "we score the last range given at least 30 minutes before the scheduled arrival. A miss is an arrival outside "
+    "the range.",
+    "hi": "हमारे दिए ट्रेन पहुँचने के दायरे, बाद में RailRadar पर दर्ज असल पहुँच से मिलाए गए। एक यात्रा एक जाँच है: "
+    "तय पहुँच से कम से कम 30 मिनट पहले दिया गया आख़िरी दायरा गिना जाता है। दायरे के बाहर पहुँचना चूक है।",
 }
 
 
@@ -114,6 +141,7 @@ def summary(store: Store, now: datetime, lang: str = "en") -> TrackRecord:
     within = [e for e in settled if e.outcome == "within"]
     misses = [e for e in settled if e.outcome in ("early", "late")]
     errors = [abs(e.errorMinutes) for e in settled if e.errorMinutes is not None]
+    outside = [e.outsideMinutes for e in misses if e.outsideMinutes is not None]
     entries.sort(key=lambda e: e.saidAt, reverse=True)
     misses.sort(key=lambda e: e.saidAt, reverse=True)
     return TrackRecord(
@@ -123,6 +151,7 @@ def summary(store: Store, now: datetime, lang: str = "en") -> TrackRecord:
         within=len(within),
         misses=len(misses),
         medianErrorMinutes=statistics.median(errors) if errors else None,
+        medianOutsideMinutes=statistics.median(outside) if outside else None,
         recent=entries[:20],
         recentMisses=misses[:20],
         note=NOTE.get(lang, NOTE["en"]),

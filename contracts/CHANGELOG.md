@@ -296,3 +296,11 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   will-it-run, how-late, changes, arrive, leave, fog. Later trips: will-it-run, how-late, fog, and "leave" saying when
   checking opens.
 - Spoken summary order: verdict headline, arrival, leave time, the check line, then the estimates caveat.
+
+## v2.28 (20 Dec 2026)
+- Track record: one run is one check. Estimates are grouped by train, stop and scheduled arrival; the one scored is
+  the last given at least 30 minutes before the scheduled arrival (else the first). Stored history is regrouped at
+  read time; nothing is deleted.
+- `TrackRecordEntry.outsideMinutes`, `lateVsScheduleMinutes`, `estimatesGiven`; `TrackRecord.medianOutsideMinutes`.
+  `errorMinutes` / `medianErrorMinutes` stay "against our likely time": a page saying "outside the range" must use
+  `outsideMinutes`.
