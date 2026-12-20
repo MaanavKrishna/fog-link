@@ -11,8 +11,8 @@ npm run typecheck
 npx cdk synth           # builds the Lambda bundle and the template into cdk.out/
 ```
 
-**Status: never deployed.** Everything below `cdk synth` (bootstrap, deploy, curl checks) is written from the AWS
-and CDK documentation and has not been run against an account yet. See "Not verified" at the end.
+**Status: deployed.** The stack runs in ap-south-1 and was first deployed and checked on 19 Dec 2026; see the end
+of this file for what was checked.
 
 ## What it creates
 
