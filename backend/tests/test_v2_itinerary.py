@@ -234,3 +234,35 @@ def test_single_trip_has_no_trips_list(make_services: Callable[..., Services]) -
     services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST))
     flights = [leg for leg in parse(ITINERARY).legs if isinstance(leg, FlightLegInput)][:2]
     assert assess(Journey(list(flights), 60, "en"), deps_for(services, None)).trips is None
+
+
+def test_route_line_under_a_header_keeps_the_header_date() -> None:
+    result = parse("Sat, Jan 9 | Chennai → Agra (Flight)\nDEL to LKO\nFlight 6E 2135 08:00")
+    assert [(getattr(leg, "number", ""), getattr(leg, "date", "")) for leg in result.legs] == [
+        ("6E 2135", "2027-01-09")
+    ]
+
+
+def test_date_range_header_without_places_dates_the_legs_below() -> None:
+    result = parse("Sat, Jan 9 – Sun, Jan 10\nTrain 11905 AGC → CDG 07:10 PM – 03:13 AM")
+    assert [getattr(leg, "date", "") for leg in result.legs] == ["2027-01-09"]
+
+
+def test_overnight_train_without_arrival_stays_with_next_morning_leg() -> None:
+    night = TrainLegInput("a", "12230", "NDLS", "LKO", "2027-01-09", scheduledDep="2027-01-09T22:00:00+05:30")
+    morning = FlightLegInput("b", "6E 2", "LKO", "BOM", "2027-01-10", scheduledDep="2027-01-10T10:00:00+05:30")
+    assert len(split_trips([night, morning])) == 1
+
+
+def test_appointment_days_later_is_its_own_trip() -> None:
+    a = FlightLegInput(
+        "a",
+        "6E 1",
+        "DEL",
+        "LKO",
+        "2027-01-09",
+        scheduledDep="2027-01-09T06:00:00+05:30",
+        scheduledArr="2027-01-09T07:00:00+05:30",
+    )
+    appt = AppointmentLegInput("x", "Exam hall", "2027-01-12T10:00:00+05:30")
+    assert [[leg.id for leg in trip] for trip in split_trips([a, appt])] == [["a"], ["x"]]

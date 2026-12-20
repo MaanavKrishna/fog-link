@@ -28,8 +28,10 @@ def _start(leg: JourneyLeg) -> tuple[datetime | None, date | None]:
 
 def _end(leg: JourneyLeg) -> tuple[datetime | None, date | None]:
     if isinstance(leg, TrainLegInput | FlightLegInput):
-        at = _at(leg.scheduledArr) or _at(leg.scheduledDep)
-        return (at, at.astimezone(IST).date() if at else _day(leg.date))
+        # Without an arrival time only the day is known: a departure is not the end of an overnight run.
+        at = _at(leg.scheduledArr)
+        dep = _at(leg.scheduledDep)
+        return (at, at.astimezone(IST).date() if at else (dep.astimezone(IST).date() if dep else _day(leg.date)))
     return _start(leg)
 
 
@@ -52,8 +54,8 @@ def _day(text: str) -> date | None:
 def split_trips(legs: list[JourneyLeg]) -> list[list[JourneyLeg]]:
     """Legs in the order given, cut where the gap between one leg's end and the next leg's start is long.
 
-    A ground leg (time to get across a city) stays with the leg after it; an appointment stays with the leg before it
-    when it comes after one, as the end of that trip."""
+    A ground leg (time to get across a city) stays with the leg after it; an appointment within the gap of the leg
+    before it ends that trip, one days later is a trip of its own."""
     trips: list[list[JourneyLeg]] = []
     current: list[JourneyLeg] = []
     last_end: tuple[datetime | None, date | None] = (None, None)
@@ -62,7 +64,7 @@ def split_trips(legs: list[JourneyLeg]) -> list[list[JourneyLeg]]:
             current.append(leg)
             continue
         start = _start(leg)
-        if current and _long_gap(last_end, start) and not isinstance(leg, AppointmentLegInput):
+        if current and _long_gap(last_end, start):
             # Ground legs at the end of a trip lead into the next one.
             tail: list[JourneyLeg] = []
             while current and isinstance(current[-1], GroundLegInput):
@@ -105,13 +107,14 @@ def trip_start(trip: list[JourneyLeg]) -> datetime | None:
 
 
 def trip_end(trip: list[JourneyLeg]) -> datetime | None:
-    """When the trip ends: the last known arrival (end of its date when only the date is known)."""
+    """When the trip ends: the last known arrival. When only the day of the last departure is known, the end of the
+    next day (an overnight run is still under way the morning after)."""
     for leg in reversed(trip):
         at, day = _end(leg)
         if at is not None:
             return at
         if day is not None:
-            return datetime.combine(day + timedelta(days=1), time(0, 0), IST)
+            return datetime.combine(day + timedelta(days=2), time(0, 0), IST)
     return None
 
 

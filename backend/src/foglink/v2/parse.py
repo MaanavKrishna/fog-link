@@ -1649,10 +1649,12 @@ def _sections(pieces: list[_Piece], places: _Places, today: date, lang: Lang = "
         dates = [h for h in _find_dates(piece.text, today) if h.value is not None and h.kind != "relative"]
         explicit = [h for h in dates if h.kind == "explicit"] or dates
         has_places = bool(places.mentions(_mask(piece.text, [(h.start, h.end) for h in dates])))  # "JAN" is a code
-        if len({h.value for h in explicit}) > 1 and not has_places and not _find_times(piece.text):
-            continue  # a title with the whole trip's date range
         nxt = next((p for p in pieces[index + 1 :] if p.kind != "context"), None)
-        if nxt is None or nxt.kind != "transport" or not _numbers(nxt.text):
+        numbered_below = nxt is not None and nxt.kind == "transport" and bool(_numbers(nxt.text))
+        title = len({h.value for h in explicit}) > 1 and not has_places and not _find_times(piece.text)
+        if title and (not numbered_below or (nxt is not None and nxt.kind == "transport" and not _numbers(nxt.text))):
+            continue  # a title with the whole trip's date range (headers or nothing below it, not a numbered leg)
+        if nxt is None or not numbered_below:
             out.append(piece)
             continue
         summary = piece.kind == "transport" or bool(_MODE_TAG_RE.search(piece.text)) or "|" in piece.text
@@ -1717,6 +1719,7 @@ def _merge_transport(pieces: list[_Piece], places: _Places, today: date, lang: L
             b = _read_transport(piece.start, piece.text, places, today, lang)
             if _complementary(a, b):
                 out[-1].text = out[-1].text + "\n" + piece.text
+                out[-1].section = out[-1].section or piece.section
                 continue
         out.append(piece)
     return out
