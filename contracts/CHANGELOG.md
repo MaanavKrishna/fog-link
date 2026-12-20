@@ -416,3 +416,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   handovers, risks, options, notes, the cancellation and delay rules) plus this turn's new facts; kept only when
   grounded, when the must-say numbers survive, and, for English option replies, when "Seats and fares not checked"
   is said. Real token use is counted against the daily cap. Infra: `bedrockChatFallbackModelId`.
+
+## v2.41 (20 Dec 2026)
+- Conversation: only levers code can evaluate are offered (the "earlier flight into the change" question and chip are
+  gone until trains can be re-searched from an earlier arrival). "Missed"/"chhoot gayi" about a flight answers like a
+  late flight into that change. The opening line on re-check results comes only from Ergo and only within 3 s.
+  The model never says "brief" to the traveller. A rate-limited chat returns 429
+  `{"error":"rate-limited","detail":"Too many questions at once; try again in a minute."}` with CORS headers.

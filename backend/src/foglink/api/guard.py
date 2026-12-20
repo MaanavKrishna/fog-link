@@ -160,7 +160,11 @@ class GuardMiddleware:
             scope.setdefault("state", {})["client"] = who  # read by the app for per-client allowances
             bucket = "preview" if self._is_preview(scope) else route_group(path)
             if not limiter.allow(who, bucket):
-                body = b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
+                body = (
+                    b'{"error":"rate-limited","detail":"Too many questions at once; try again in a minute."}'
+                    if bucket == "text"
+                    else b'{"error":"rate-limited","detail":"too many requests; try again in a minute"}'
+                )
                 await _reply(send, 429, body, [(b"retry-after", b"60")])
                 return
 

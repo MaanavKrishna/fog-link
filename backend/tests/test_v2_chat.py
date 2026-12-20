@@ -72,7 +72,6 @@ def test_1_no_option_reply_is_the_code_note_and_one_question(trip: Any) -> None:
     assert r.reply.endswith("It would open up if you could leave Agra Cantonment earlier or the next morning. Can you?")
     assert r.suggestions == [
         "What if I leave the next morning?",
-        "What if I take an earlier flight?",
         "What am I owed if it is cancelled?",
     ]
 
@@ -290,18 +289,6 @@ def test_open_questions_answered_from_the_brief(trip: Any) -> None:
     assert made_up.readBy == "rules"
 
 
-def test_a_recheck_stays_verbatim_with_an_opening_line(trip: Any) -> None:
-    first = ask(trip, "what if my first flight is late?")
-    code = ask(trip, "yes check my trip with that", offer=first.offer)
-    r = ask(
-        trip,
-        "yes check my trip with that",
-        models=[Rephraser("Here is your trip with that flight.")],
-        offer=first.offer,
-    )
-    assert r.readBy == "text-model" and r.reply == "Here is your trip with that flight. " + code.reply
-
-
 def test_markdown_and_reasoning_are_removed() -> None:
     class Ergo:
         def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -311,14 +298,14 @@ def test_markdown_and_reasoning_are_removed() -> None:
                     "message": {
                         "content": [
                             {"reasoningContent": {"reasoningText": {"text": "secret steps"}}},
-                            {"text": "Your **first day** is riskier."},
+                            {"text": "Your **first day** is riskier. The brief does not say more."},
                         ]
                     }
                 },
             }
 
     text, used = C.write_reply(Ergo(), "brief", [], "", [{"role": "user", "content": [{"text": "q"}]}])
-    assert text == "Your first day is riskier." and used == 1100
+    assert text == "Your first day is riskier. Your plan does not say more." and used == 1100
 
     class Empty:
         def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
@@ -336,3 +323,27 @@ def test_models_from_env_order() -> None:
         }
     )
     assert [m.model_id for m in models] == ["global.amazon.ergo-1.0", "apac.amazon.nova-pro-v1:0"]  # type: ignore[attr-defined]
+
+
+def test_no_lever_the_code_cannot_evaluate(trip: Any) -> None:
+    r = ask(trip, "is there a safer train than 11905 from 6 am the next morning?")
+    assert "earlier flight" not in r.reply.lower() and "earlier flight" not in " ".join(r.suggestions).lower()
+    assert isinstance(r.offer, dict) and r.offer["action"] == "cancel"
+
+
+def test_missed_flight_is_answered_like_a_late_one(trip: Any) -> None:
+    late = ask(trip, "what if my first flight is late?")
+    for q in ("agar bengaluru wali flight chhoot gayi to kya hoga", "what if I miss the Bengaluru flight?"):
+        r = ask(trip, q)
+        assert r.cards and r.cards[0].title == late.cards[0].title, q
+
+
+def test_opener_only_from_a_quick_ergo(trip: Any) -> None:
+    first = ask(trip, "what if my first flight is late?")
+    code = ask(trip, "yes check my trip with that", offer=first.offer)
+    nova = Rephraser("Here is your trip with that flight.")
+    assert ask(trip, "yes check my trip with that", models=[nova], offer=first.offer).reply == code.reply
+    ergo = Rephraser("Here is your trip with that flight.")
+    ergo.model_id = "global.amazon.ergo-1.0"  # type: ignore[attr-defined]
+    r = ask(trip, "yes check my trip with that", models=[ergo], offer=first.offer)
+    assert r.reply == "Here is your trip with that flight. " + code.reply

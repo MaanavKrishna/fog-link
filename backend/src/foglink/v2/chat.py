@@ -12,6 +12,7 @@ import importlib
 import json
 import os
 import re
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -40,6 +41,7 @@ CHAT_MAX_CHARS = 600
 CHAT_MAX_TOKENS = 500
 CHAT_TIMEOUT_SECONDS = 5
 ERGO_TIMEOUT_SECONDS = 9
+OPENER_MAX_SECONDS = 3.0
 ERGO_MAX_TOKENS = 3000  # reasoning counts as output: too low a limit leaves no text (treated as a failure)
 CHAT_PER_CLIENT_DAILY_TOKENS = 40_000  # its own per-visitor share of the text-model daily cap
 CHAT_RESERVE_TOKENS = 4_000  # checked before a conversation turn starts
@@ -575,6 +577,14 @@ def chat(
     tools.trips = trips if trips is not None else a.trips
     trip_brief = brief(journey, a, tools.trips, tools.names, lang, deps.data.rules)
     turn = read_turn(last_user, journey.legs, offer)
+    if MISSED_RE.search(last_user) and turn.intent != "flight-late":
+        flights = [x for x in journey.legs if isinstance(x, FlightLegInput)]
+        named = set(place_codes(last_user, deps.data))
+        into = [x for x in flights if x.to in named and any(h.fromLegId == x.id for h in a.handovers)]
+        pool = into or flights
+        missed = turn.leg if isinstance(turn.leg, FlightLegInput) else (pool[0] if pool else None)
+        if missed is not None:
+            turn = Turn("flight-late", missed, turn.args)  # a missed connection: same answer as a late first flight
     if turn.intent == "off-topic":
         stops = {c for x in journey.legs for c in (getattr(x, "from_", ""), getattr(x, "to", "")) if c}
         if stops & set(place_codes(last_user, deps.data)):
@@ -611,20 +621,19 @@ def chat(
             ):
                 reply, read_by = text, "text-model"
                 break
-    elif turn.intent in ("variant", "switch") and models and can_spend:
+    elif turn.intent in ("variant", "switch") and models and can_spend and "ergo" in getattr(models[0], "model_id", ""):
         # A re-check result stays verbatim (a rewrite once turned "no longer a risk" into a risk); one opening line.
-        for model in models:
-            try:
-                first = opener(model, last_user, code_reply)
-            except Exception:
-                continue
-            if first and safe_opener(first):
+        # Only when it is quick: a code reply alone beats a filler line that cost seconds.
+        started = time.monotonic()
+        with contextlib.suppress(Exception):
+            first = opener(models[0], last_user, code_reply)
+            if first and safe_opener(first) and time.monotonic() - started <= OPENER_MAX_SECONDS:
                 reply, read_by = f"{first} {code_reply}", "text-model"
-            break
     new_offer: Any = tools.cards[0].variant if state == "cards" and tools.cards else tools.next_offer
     return ChatReply(reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer)
 
 
+BRIEF_RE = re.compile(r"\b(?:the|this) (?:trip )?brief\b", re.I)
 MARKDOWN_RE = re.compile(r"\*\*|__|^#+\s*|^\s*[-*]\s+", re.M)
 
 
@@ -639,8 +648,8 @@ def write_reply(
         + (f"\nYou may end with this question: {question}" if question else "")
         + "\nRules: under 60 words unless listing trains; reply in the traveller's language (English, Hindi, or "
         "Hinglish as they write); use only facts in the brief and the new facts; when the brief does not have the "
-        "answer, say so plainly; never give a verdict or risk level of your own; never suggest buses, taxis or other "
-        "ways the brief does not cover; never say anything is booked; plain text, no markdown. If the question has "
+        "answer, say plainly that your plan does not say (never mention a brief); never give a verdict or risk "
+        "level of your own; never suggest buses, taxis or other ways the brief does not cover; never say anything is booked; plain text, no markdown. If the question has "
         "nothing to do with this trip, reply only: I can only help with this trip."
     )
     response = model.converse(system, [dict(m) for m in convo], [])
@@ -648,6 +657,7 @@ def write_reply(
     content = ((response.get("output") or {}).get("message") or {}).get("content") or []
     text = "".join(str(c["text"]) for c in content if isinstance(c, dict) and isinstance(c.get("text"), str))
     text = MARKDOWN_RE.sub("", _strip(text)).strip()
+    text = BRIEF_RE.sub(lambda m: "Your plan" if m.group(0)[0].isupper() else "your plan", text)  # the person's word
     return (text or None), used
 
 
@@ -681,6 +691,7 @@ OPTION_RE = re.compile(
     r"safe|better|option|steadier|alternative|other train|another|बेहतर|सुरक्षित|विकल्प|vikalp|behtar", re.I
 )
 RUN_RE = re.compile(r"\brun\b|running|chalegi|चलेगी|on time|how late|samay par|समय पर", re.I)
+MISSED_RE = re.compile(r"\bmiss(?:ed|es)?\b|chhoot|chhut|छूट", re.I)
 LATE_RE = re.compile(r"\blate\b|delay|der\b|देर", re.I)
 FLIGHT_NUM_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z0-9]{2})\s?-?(\d{1,4})(?!\d)", re.I)
 
@@ -809,11 +820,7 @@ def skeleton(tools: Tools, turn: Turn, offer: Any, lang: Lang) -> tuple[list[str
         if not tried and turn.args.get("allowChange") is not False:
             tools.next_offer = _ask("options", leg, {"dayShift": 1})
             return facts, t(lang, "chat.q.open", place=place), "none"
-        # The person already tried a later or earlier start (or no change): offer the next real lever instead.
-        before = _leg_before(tools.journey.legs, leg)
-        if isinstance(before, FlightLegInput) and "dayShift" not in turn.args:
-            tools.next_offer = _ask("options", before, {})
-            return facts, t(lang, "chat.q.earlier_flight", place=place), "none"
+        # The person already tried a later or earlier start (or no change): offer only a lever code can evaluate.
         tools.next_offer = _ask("cancel", leg, {})
         return facts, t(lang, "chat.q.owed"), "none"
     if turn.intent == "fog":
@@ -864,14 +871,6 @@ def skeleton(tools: Tools, turn: Turn, offer: Any, lang: Lang) -> tuple[list[str
     return [f for f in facts if f], t(lang, "chat.q.safer", number=number) if number else "", "check"
 
 
-def _leg_before(legs: list[JourneyLeg], leg: JourneyLeg | None) -> JourneyLeg | None:
-    timed = [x for x in legs if isinstance(x, TrainLegInput | FlightLegInput)]
-    if leg is None or leg not in timed:
-        return None
-    i = timed.index(leg)
-    return timed[i - 1] if i > 0 else None
-
-
 def _place_in(turn: Turn, tools: Tools, leg: JourneyLeg | None) -> str:
     """The station or airport a fog question names (an airport first), else the leg's own departure."""
     from foglink.v2.parse import _Places
@@ -886,7 +885,7 @@ def _place_in(turn: Turn, tools: Tools, leg: JourneyLeg | None) -> str:
 
 def state_suggestions(state: str, tools: Tools, lang: Lang) -> list[str]:
     if state == "none":
-        return [t(lang, "chat.s.next_morning"), t(lang, "chat.s.earlier_flight"), t(lang, "chat.s.owed")]
+        return [t(lang, "chat.s.next_morning"), t(lang, "chat.s.owed")]
     if state == "cards" and tools.cards:
         return [
             t(lang, "chat.s.check_with", title=tools.cards[0].title),

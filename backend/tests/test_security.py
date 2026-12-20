@@ -121,6 +121,10 @@ def test_text_routes_are_rate_limited_per_client(client: TestClient) -> None:
     r = post(client, "/api/explain", {"text": "x"})
     assert r.status_code == 429  # same group
     assert r.headers["retry-after"] == "60" and r.json()["error"] == "rate-limited"
+    chat = client.post("/api/v2/chat", json={}, headers={"origin": "http://localhost:5173"})
+    assert chat.status_code == 429  # same group; a message the page can show, readable across origins
+    assert chat.json() == {"error": "rate-limited", "detail": "Too many questions at once; try again in a minute."}
+    assert chat.headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert client.get("/api/health").status_code == 200  # other groups have their own allowance
     assert client.get("/api/plan?from=DEL&to=LKO&date=2026-12-19").status_code != 429
 
