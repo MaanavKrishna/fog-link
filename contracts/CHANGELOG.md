@@ -325,3 +325,9 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   model gives is trusted only when the text writes it (else the place name is resolved); a year-less date read as last
   year moves to next year; a bad day offset drops only the arrival. Rule parser: "10 baje exam hai" is an appointment,
   and "17th of jan" is a date.
+
+## v2.32 (20 Dec 2026)
+- Parse results fill `fromName`/`toName`/`fromNameHi`/`toNameHi` from the station list (trains) and the airport table
+  (flights, city names) whichever reader read the legs.
+- Hindi "मीटिंग" and "बैठक" count as an event appointment, so "शाम 5 बजे मीटिंग है" is a meeting by 17:00, not the
+  train's departure.

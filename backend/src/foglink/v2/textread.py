@@ -355,3 +355,33 @@ NOTE_DIFFER: dict[str, str] = {
     "en": "Two readings differed for {number}; check this.",
     "hi": "{number} के लिए दो पढ़ाइयाँ अलग थीं; इसे जाँच लें।",
 }
+
+
+def fill_names(
+    result: ParseResult, stations: Mapping[str, StationLike], airports: Mapping[str, AirportLike]
+) -> ParseResult:
+    """Station names (English and Hindi) for train legs and airport cities for flight legs, whichever reader read
+    them, so the confirm screen never shows a bare code where the data has a name."""
+    from foglink.v2.airport_names import airport_city
+
+    for leg in result.legs:
+        if isinstance(leg, TrainLegInput):
+            for attr, code in (("from", leg.from_), ("to", leg.to)):
+                st = stations.get(code)
+                if st is None:
+                    continue
+                if not getattr(leg, f"{attr}Name"):
+                    setattr(leg, f"{attr}Name", st.name)
+                if not getattr(leg, f"{attr}NameHi") and getattr(st, "nameHi", None):
+                    setattr(leg, f"{attr}NameHi", st.nameHi)  # type: ignore[attr-defined]
+        elif isinstance(leg, FlightLegInput):
+            for attr, code in (("from", leg.from_), ("to", leg.to)):
+                ap = airports.get(code)
+                if ap is None:
+                    continue
+                city = str(getattr(ap, "city", "") or "")
+                if not getattr(leg, f"{attr}Name") and city:
+                    setattr(leg, f"{attr}Name", airport_city(code, city, "en"))
+                if not getattr(leg, f"{attr}NameHi") and city:
+                    setattr(leg, f"{attr}NameHi", airport_city(code, city, "hi"))
+    return result

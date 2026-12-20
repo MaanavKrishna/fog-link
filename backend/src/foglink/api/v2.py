@@ -293,6 +293,7 @@ def register_v2(
             return bool(found.legs)
 
         result = textread.choose(model, result, lambda n: n in timetable, known_flight, lang)
+        result = textread.fill_names(result, s.data.stations, s.data.airports)
         if model is not None and result is model:
             result.input = kind  # type: ignore[assignment]
         result = v2.fit_to_schedule(result, rail_for(s), s.data.stations, lang)

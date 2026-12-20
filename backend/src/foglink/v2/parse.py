@@ -473,7 +473,7 @@ _MODE_TAG_RE = re.compile(r"\((?i:\s*(?:by\s+)?(?:flights?|trains?|air|rail)\s*)
 _WHAT_WORDS = unicodedata.normalize(
     "NFC",
     r"exam(?:ination)?|pariksha|परीक्षा|इम्तिहान|एग्ज़ाम|एग्जाम|interview|इंटरव्यू|साक्षात्कार"
-    r"|wedding|shaadi|shadi|शादी|समारोह|meeting|event|function|ceremony|party|appointment|reporting"
+    r"|wedding|shaadi|shadi|शादी|समारोह|मीटिंग|बैठक|meeting|event|function|ceremony|party|appointment|reporting"
     r"|check[\s\-]?in(?:\s+counter)?(?:\s+(?:closes|close|closing|ends))?|चेक[\s\-]?इन"
     r"|boarding\s+gate\s+closes|gate\s+closes",
 )
@@ -511,7 +511,7 @@ _PURPOSES: tuple[tuple[str, What], ...] = (
     (r"(?i:\bcheck[\s\-]?in\b|\bgate\b)|चेक[\s\-]?इन|फ़्लाइट|फ्लाइट|उड़ान", "check-in"),
     (r"(?i:\b(?:exam(?:ination)?s?|pariksha)\b)|परीक्षा|इम्तिहान|एग्ज़ाम|एग्जाम", "exam"),
     (r"(?i:\binterview\b)|इंटरव्यू|साक्षात्कार", "interview"),
-    (r"(?i:\b(?:wedding|shaadi|shadi|meeting|event|function|ceremony|party)\b)|शादी|समारोह", "event"),
+    (r"(?i:\b(?:wedding|shaadi|shadi|meeting|event|function|ceremony|party)\b)|शादी|समारोह|मीटिंग|बैठक", "event"),
 )
 _WHAT_MAP: tuple[tuple[re.Pattern[str], What], ...] = tuple(
     (re.compile(unicodedata.normalize("NFC", rx)), what) for rx, what in _PURPOSES

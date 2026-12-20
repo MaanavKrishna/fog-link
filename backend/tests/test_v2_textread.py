@@ -275,3 +275,57 @@ def test_rules_read_a_and_b_correctly_without_the_model() -> None:
         ("2027-01-17", "2027-01-17T08:50:00+05:30"),
         ("2027-01-17", "2027-01-17T13:00:00+05:30"),
     ]
+
+
+HI_TEXT = "परसों 12004 से लखनऊ से नई दिल्ली जाना है, शाम 5 बजे मीटिंग है"
+# Raw answer from apac.amazon.nova-lite-v1:0 (20 Dec 2026): it invented 12:00 and copied the meeting as the arrival.
+HI_RAW = """```json
+{"legs": [{"mode": "train", "number": "12004", "fromCode": "LKO", "fromName": "Lucknow", "toCode": "NDLS",
+"toName": "New Delhi", "date": "2026-12-22", "depart": "12:00", "arrive": "17:00", "arriveDayOffset": 1}],
+"mustBeAt": {"place": "", "time": "17:00", "date": "2026-12-22"}, "homeMinutes": null}
+```"""
+
+
+def test_hindi_meeting_is_an_appointment_by_17_00_with_names_filled() -> None:
+    from foglink.engine.contract import Station
+    from foglink.v2.textread import fill_names
+
+    stations = {
+        **tp.STATIONS,
+        "LKO": Station("LKO", "Lucknow Charbagh", 26.83, 80.92, "LKO", nameHi="लखनऊ चारबाग़"),
+        "NDLS": Station("NDLS", "New Delhi", 28.64, 77.22, "DEL", nameHi="नई दिल्ली"),
+    }
+    r = read_with_model(HI_TEXT, TODAY, stations, tp.AIRPORTS, Fake(HI_RAW), None, None, "hi")
+    assert r is not None
+    train, meeting = r.legs
+    assert isinstance(train, TrainLegInput) and (train.from_, train.to, train.date) == ("LKO", "NDLS", "2026-12-22")
+    assert train.scheduledDep is None and train.scheduledArr is None  # 12:00 invented, 17:00 is the meeting
+    assert isinstance(meeting, AppointmentLegInput)
+    assert meeting.by == "2026-12-22T17:00:00+05:30" and meeting.place == "NDLS" and meeting.what == "event"
+    fill_names(r, stations, tp.AIRPORTS)
+    assert (train.fromName, train.toName, train.fromNameHi, train.toNameHi) == (
+        "Lucknow Charbagh",
+        "New Delhi",
+        "लखनऊ चारबाग़",
+        "नई दिल्ली",
+    )
+    # The rules read the same sentence the same way: शाम 5 बजे मीटिंग is the meeting, not the train's departure.
+    from foglink.v2.parse import parse_text
+
+    rules = parse_text(HI_TEXT, TODAY, stations, tp.AIRPORTS, "hi")
+    assert isinstance(rules.legs[0], TrainLegInput) and rules.legs[0].scheduledDep is None
+    assert isinstance(rules.legs[1], AppointmentLegInput) and rules.legs[1].by == "2026-12-22T17:00:00+05:30"
+
+
+def test_model_read_legs_get_names_like_rule_read_legs() -> None:
+    from foglink.v2.textread import fill_names
+
+    r = read(Fake(ITIN_ANSWER))
+    assert r is not None
+    fill_names(r, itin.STATIONS, itin.AIRPORTS)
+    flight, _, train = r.legs
+    assert isinstance(flight, FlightLegInput) and (flight.fromName, flight.toName) == ("Chennai", "Bengaluru")
+    assert isinstance(train, TrainLegInput) and (train.fromName, train.toName) == (
+        "Agra Cantonment",
+        "Chandigarh Railway Station",
+    )
