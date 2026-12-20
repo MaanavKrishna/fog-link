@@ -7,7 +7,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { place } from "../i18n/i18n";
 import { vis } from "../lib/fogwords";
 import type { Handover, JourneyAssessment, JourneyLeg, Label, Lang, LegEstimate } from "./types";
-import { countUnit, dotsFor, laterTrainsFor, legHistory, splitRisks, type Risk, type RiskLevel } from "./risk";
+import { countUnit, dotsFor, laterTrainsFor, legHistory, splitCaveat, splitRisks, type Risk, type RiskLevel } from "./risk";
 import { Tag, clockText } from "./ui";
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
@@ -40,7 +40,7 @@ function RiskItem({ r, apiLang, compact, t }: { r: Risk; apiLang: Lang; compact?
       <p className="risk-line">
         {compact ? <span className="sr-only">{t(`lvl_${r.level}` as Key)}: </span> : <LevelWord level={r.level} t={t} />}{" "}
         <span className="risk-text" lang={apiLang}>
-          {r.text}
+          {splitCaveat(r).main}
         </span>
       </p>
       {(dots !== null || !compact) && (
@@ -74,8 +74,19 @@ export function RiskList({ risks, apiLang, max = 3, compact }: { risks: Risk[]; 
           </ul>
         </details>
       )}
+      {!compact &&
+        caveats(risks).map((c) => (
+          <p key={c} className="risk-caveat" lang={apiLang}>
+            {c}
+          </p>
+        ))}
     </>
   );
+}
+
+/** The flight caveat, once, when the list holds a flight risk (shown in the full list, not in compact rows). */
+function caveats(risks: Risk[]): string[] {
+  return [...new Set(risks.map((r) => splitCaveat(r).caveat).filter((c): c is string => !!c))];
 }
 
 /** "What could go wrong" for the trip being answered. Hidden when the API sends no risk list at all. */

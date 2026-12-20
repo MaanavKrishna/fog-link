@@ -56,3 +56,16 @@ export function riskSummaryOf(trip: TripSummary): string | null {
   const s = (trip as TripSummary & { riskSummary?: unknown }).riskSummary;
   return typeof s === "string" && s ? s : null;
 }
+
+/** Where the API's flight caveat starts inside a flight-fog sentence, in either language. */
+const CAVEAT_START = ["This is not flight status.", "यह उड़ान की स्थिति नहीं है।"];
+
+/** A flight risk's own sentence and the caveat the API appends to every flight risk, so the caveat is shown once. */
+export function splitCaveat(r: Risk): { main: string; caveat: string | null } {
+  if (r.kind !== "flight-fog") return { main: r.text, caveat: null };
+  for (const m of CAVEAT_START) {
+    const i = r.text.indexOf(m);
+    if (i > 0) return { main: r.text.slice(0, i).trim(), caveat: r.text.slice(i).trim() };
+  }
+  return { main: r.text, caveat: null };
+}

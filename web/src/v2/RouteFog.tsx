@@ -33,10 +33,20 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
       <details className="stops-fold" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>{t("routeStops", { n: a.routeFog.length })}</summary>
         <ol className="stops">
-          {a.routeFog.map((s) => (
+          {a.routeFog.filter(hasNews).map((s) => (
             <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} apiLang={a.journey.lang} sample={sample} />
           ))}
         </ol>
+        {a.routeFog.some((s) => !hasNews(s)) && (
+          <details className="stops-quiet">
+            <summary>{t("routeQuiet", { n: a.routeFog.filter((s) => !hasNews(s)).length })}</summary>
+            <ol className="stops">
+              {a.routeFog.filter((s) => !hasNews(s)).map((s) => (
+                <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} apiLang={a.journey.lang} sample={sample} />
+              ))}
+            </ol>
+          </details>
+        )}
       </details>
       {inputs.length > 0 && (
         <details className="options built">
@@ -52,6 +62,16 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
       )}
     </section>
   );
+}
+
+/** A stop worth showing at once: a report or forecast below 1 km, fog odds of at least 1 morning in 10, or a past
+ *  winters' share of at least 5%. The rest fold under one line. */
+export function hasNews(s: RouteFogStop): boolean {
+  const v = s.method === "live" ? s.live?.visibilityM : s.method === "forecast" ? s.forecast?.visibilityM : null;
+  if (v != null && v < 1000) return true;
+  const fp = s.fogProbability;
+  if (fp && (fp.supersededBy || Math.round(fp.probability * 10) >= 1)) return true;
+  return s.method === "climatology" && (s.historicalPctBelow550 ?? 0) >= 5;
 }
 
 /** Chance of fog in the passing hour, in words, always with the method that produced it. */
@@ -88,7 +108,9 @@ function Stop({ s, lang, apiLang, sample }: { s: RouteFogStop; lang: Lang; apiLa
       : s.method === "forecast" && s.forecast?.visibilityM != null
         ? `${vis(s.forecast.visibilityM, lang)}, ${bandWord(s.forecast.band, lang)}`
         : s.method === "climatology" && s.historicalPctBelow550 != null
-          ? t("histOdds", { pct: Math.round(s.historicalPctBelow550) })
+          ? Math.round(s.historicalPctBelow550) < 1
+            ? t("histRare")
+            : t("histOdds", { pct: Math.round(s.historicalPctBelow550) })
           : t("noFogFigure");
   const band = s.method === "live" ? s.live?.band : s.method === "forecast" ? s.forecast?.band : undefined;
   const far = s.distanceKm != null && s.distanceKm > NEAR_KM;

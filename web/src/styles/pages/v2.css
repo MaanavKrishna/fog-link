@@ -1437,3 +1437,32 @@ h2[tabindex="-1"]:focus {
 @media (min-width: 1024px) {
   .later-list { gap: var(--s-1) var(--s-8); max-width: 60rem; }
 }
+
+/* On a phone the actions sit in the page right after the best move: nothing is hidden under a fixed bar. */
+@media (max-width: 1023px) {
+  .v2-answer .actionbar { position: static; margin-top: var(--s-4); padding: 0 var(--gutter); border-top: 0; background: none; }
+  .v2-answer .actionbar::before { display: none; }
+  html:has(.v2-answer .actionbar) { scroll-padding-bottom: 0; }
+  .v2-answer { padding-bottom: calc(var(--s-8) + env(safe-area-inset-bottom)); }
+  .v2-answer .ln,
+  .v2-answer .stop { scroll-margin-bottom: 0; }
+}
+.risk-caveat { font-size: var(--t-13); color: var(--ink-2); max-width: 44rem; }
+.stops-quiet > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--t-15);
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rule-strong);
+}
+.stops-quiet[open] > summary { margin-bottom: var(--s-3); }
+@media (min-width: 1024px) {
+  .answer-more > .route { align-content: start; align-self: start; }
+}
+@media (min-width: 1024px) {
+  .answer-more { grid-template-rows: auto 1fr; }
+}

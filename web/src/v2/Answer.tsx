@@ -198,6 +198,18 @@ export function AnswerScreen({
         )}
       </section>
 
+      {/* The actions follow the move (on a phone too, so the bar never covers the page). */}
+      <div className="actionbar">
+        <button type="button" className="board" onClick={onWatch}>
+          <WatchIcon />
+          <span className="label">{t("keepWatching")}</span>
+        </button>
+        <button type="button" className="tool" onClick={onShare} aria-label={t("shareReceiver")}>
+          <ShareIcon />
+          {t("shareShort")}
+        </button>
+      </div>
+
       {/* What could go wrong on this trip: the API's ranked risks, after the move and before the detail. */}
       <RiskBlock risks={risksOf(a)} present={Array.isArray(a.risks)} apiLang={a.journey.lang} summary={a.riskSummary} />
 
@@ -278,16 +290,6 @@ export function AnswerScreen({
       </section>
       </div>
 
-      <div className="actionbar">
-        <button type="button" className="board" onClick={onWatch}>
-          <WatchIcon />
-          <span className="label">{t("keepWatching")}</span>
-        </button>
-        <button type="button" className="tool" onClick={onShare} aria-label={t("shareReceiver")}>
-          <ShareIcon />
-          {t("shareShort")}
-        </button>
-      </div>
     </main>
   );
 }
