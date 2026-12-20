@@ -23,8 +23,9 @@ trains lost punctuality and 2.7% were cancelled because of fog (Lok Sabha Starre
 ## What it does
 
 - **Takes the plan any way you have it.** Upload a ticket photo or PDF, paste a booking message or a whole
-  itinerary, hold to speak in Hindi or English, or search for a train. A plan with several trips over
-  several days is split into trips and each is checked on its own.
+  itinerary, hold to speak in Hindi or English, or search for a train. Casual text works too ("kal subah
+  12230 se Moradabad se Lucknow, 10 baje exam hai"). A plan with several trips over several days is split
+  into trips and each is checked on its own.
 - **Leads with a verdict on the trip**, in one sentence with its evidence: "One serious risk on this trip:
   11905 was cancelled on 3 of its last 14 recorded runs."
 - **Answers the questions a traveller has**, one line each: Will it run? How late? Will my changes hold?
@@ -54,9 +55,15 @@ breaks, and how it works.
 
 ## How it decides
 
-Plain code decides every verdict, time, risk level, deadline and recommendation. The deployed app uses no
-language model. (The code keeps an optional model-based reader for ticket text, switched off; it can only
-read input, never decide anything.)
+A text model reads; plain code decides. Every verdict, time, risk level, deadline and recommendation is
+computed by ordinary code with named constants.
+
+- **Reading the plan.** Free text is read by a text model (Amazon Nova Lite on Amazon Bedrock) into a list
+  of legs. Names, PNR numbers, phone numbers and email addresses are removed before the text reaches the
+  model. Code then checks every field: number formats, real dates, station and airport codes against the
+  data, and a time is kept only if the text itself writes it. If the model fails, is slow, returns
+  something invalid or the daily allowance is used up, a rule-based reader answers instead. The confirm
+  screen says which reader was used and always asks before checking.
 
 - **Will it run, and how late** come from each train's recorded runs at your stop: how many were on time,
   the mean and worst lateness, and how many were cancelled or diverted. On the night, the train's live
@@ -114,6 +121,7 @@ Everything runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK 
 | Amazon DynamoDB | Caches, allowance counters, watches, share links, track record, weather history |
 | Amazon EventBridge Scheduler | Refreshes weather for 91 airports every five minutes; keeps the API warm |
 | AWS Step Functions | The night watch: one run per watched trip (check, wait, check again, stop) |
+| Amazon Bedrock (Amazon Nova Lite) | Reads pasted text, itineraries, voice transcripts and ticket text into trip legs; never decides anything |
 | Amazon Textract | Reads uploaded ticket photos and PDFs |
 | Amazon Transcribe | Turns a short Hindi or English voice clip into text |
 | Amazon Polly | Speaks the answer in Hindi and Indian English (neural voice Kajal) |
@@ -122,7 +130,8 @@ Everything runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK 
 | AWS IAM | One least-privilege role per function |
 
 Take any of Textract, Transcribe, Polly or Step Functions away and a feature stops working: ticket upload,
-voice input, the spoken answer, or the night watch. Architecture diagrams are in
+voice input, the spoken answer, or the night watch. Take Bedrock away and casual or unusual text is read
+less well, by rules alone. Architecture diagrams are in
 [docs/architecture.md](docs/architecture.md).
 
 ## Privacy
@@ -145,8 +154,8 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
 - Live train data opens a few days before a run and comes from a small monthly allowance, shared by all
   visitors and capped per visitor and per day. When it runs out the app says so and falls back to the
   timetable and history, labelled.
-- Input is read by rules, not a language model, so unusual layouts can be misread. The app always shows
-  what it understood and asks before checking.
+- The reader can misread unusual text, with the model or with rules. The app always shows what it
+  understood and asks before checking. The model has a daily token allowance; past it, rules read.
 - Alerts are browser notifications. There are no SMS messages or phone calls.
 - Some refund points are not settled between official sources; the app marks them and says to confirm with
   the railway.
