@@ -365,3 +365,16 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - When nothing qualifies, `optionsNote` lists the trains seen after the time the traveller can be at the station
   ("The trains from Agra Cantonment toward Chandigarh after 15:10 are 18237 at 16:20, 11077 at 17:25, 11905 at
   19:10, 11057 at 23:50; none has a steadier record with a change that holds.").
+
+## v2.36 (20 Dec 2026)
+- `POST /api/v2/chat` is code-first: a pre-pass reads the question (which leg of the whole journey, cancellation, a
+  safer option, "next morning", "from 6 am", "before noon", "no change", yes to an offer) and runs the tools; the reply
+  is the code's sentences plus one next question. The text model may only rephrase them, and its words are used only
+  when they keep every number and quote no removed detail. Off-topic requests get one fixed sentence from code.
+- Request `offer?` / response `offer?`: the option offered this turn; sending it back with a yes runs the re-check.
+  A question naming a leg of another trip is answered on that trip. `suggestions` follow the state (after no option,
+  after cards, after a check). Names introduced in a sentence ("my name is ...") are removed before the model sees
+  anything. `ChatCard.better?` / `worse?`.
+- Options: an earlier flight's `why` says the change before and after ("becomes 2 h 55 min, from 1 h 0 min"); another
+  airline says "Different airline: separate ticket and baggage." and ranks after the same airline; a one-change route
+  waits at most 6 h at the hub.

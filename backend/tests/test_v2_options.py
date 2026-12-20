@@ -243,8 +243,9 @@ def test_real_answers_for_agra_to_chandigarh_via_ambala(make_services: Callable[
         "No better option found. The trains from AGC toward CDG after 15:10 are 18237 at 16:20, 11077 at 17:25, "
         "11905 at 19:10, 11057 at 23:50; none has a steadier record with a change that holds."
     )
-    # Leaving from the morning instead, the record does show a steadier route (no cancellations on either train).
-    early, _ = O.train_options(
+    # From the morning, the second train must leave within six hours of the traveller being ready at Ambala, and
+    # only the first eight Ambala-Chandigarh trains have records in this recording: still no route, said with facts.
+    early, early_note = O.train_options(
         LEG,
         current,
         "2027-01-10T03:13:00+05:30",
@@ -256,8 +257,7 @@ def test_real_answers_for_agra_to_chandigarh_via_ambala(make_services: Callable[
         "en",
         datetime(2027, 1, 9, 6, 0, tzinfo=IST),
     )
-    assert early and early[0].kind == "via-change" and early[0].legs[0].from_ == "AGC" and early[0].legs[1].to == "CDG"
-    assert early[0].evidence is not None and early[0].evidence.cancelledRuns == 0
+    assert early == [] and early_note is not None and "after 06:00" in early_note
 
 
 def test_trip_one_options_respect_the_plan_and_are_counted(make_services: Callable[..., Any]) -> None:

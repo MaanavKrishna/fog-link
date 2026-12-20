@@ -326,6 +326,14 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Late more often than {number}: on time on {n} of {runs} recorded runs against {cur_n} of {cur_runs}.",
         "hi": "{number} से ज़्यादा बार देर: {runs} दर्ज यात्राओं में से {n} में समय पर, जबकि {number} {cur_runs} में से {cur_n} में।",
     },
+    "opt.why.change_from": {
+        "en": "The change at {place} becomes {spare}, from {old}.",
+        "hi": "{place} पर बदलाव का समय {old} से बढ़कर {spare} हो जाता है।",
+    },
+    "opt.trade.other_airline": {
+        "en": "Different airline: separate ticket and baggage.",
+        "hi": "अलग एयरलाइन: अलग टिकट और सामान।",
+    },
     "opt.trade.leave_home_earlier": {"en": "Leave home {d} earlier.", "hi": "घर से {d} पहले निकलें।"},
     "opt.none.facts_after": {
         "en": "No better option found. The trains from {a} toward {b} after {after} are {list}; none has a steadier "
@@ -381,6 +389,37 @@ _T: dict[str, dict[Lang, str]] = {
     "chat.diff.gone": {"en": "No longer a risk: {text}", "hi": "अब जोखिम नहीं: {text}"},
     "chat.diff.new": {"en": "New risk: {text}", "hi": "नया जोखिम: {text}"},
     "chat.diff.none": {"en": "Nothing changes in the risks.", "hi": "जोखिमों में कोई बदलाव नहीं।"},
+    "chat.refusal": {"en": "I can only help with this trip.", "hi": "मैं केवल इस यात्रा में मदद कर सकता हूँ।"},
+    "chat.best": {"en": "Best option: {title}. {why} {tradeoff}", "hi": "सबसे अच्छा विकल्प: {title}। {why} {tradeoff}"},
+    "chat.also": {"en": "Also: {title}.", "hi": "और: {title}।"},
+    "chat.rule_src": {"en": "If it is cancelled: {text} ({source})", "hi": "रद्द होने पर: {text} ({source})"},
+    "chat.checked": {
+        "en": "Checked your trip with {title}: {verdict}",
+        "hi": "{title} के साथ आपकी यात्रा जाँची: {verdict}",
+    },
+    "chat.that_option": {"en": "that option", "hi": "वह विकल्प"},
+    "chat.q.check": {
+        "en": "Shall I check your whole trip with this instead?",
+        "hi": "क्या मैं इसके साथ आपकी पूरी यात्रा जाँचूँ?",
+    },
+    "chat.q.open": {
+        "en": "It would open up if you could leave {place} earlier or the next morning. Can you?",
+        "hi": "अगर आप {place} से पहले या अगली सुबह निकल सकें तो विकल्प मिल सकते हैं। क्या ऐसा हो सकता है?",
+    },
+    "chat.q.safer": {
+        "en": "Shall I look for a steadier option than {number}?",
+        "hi": "क्या मैं {number} से ज़्यादा भरोसेमंद विकल्प देखूँ?",
+    },
+    "chat.q.switch": {
+        "en": "Do you want to switch your plan to this?",
+        "hi": "क्या आप अपनी योजना इसमें बदलना चाहेंगे?",
+    },
+    "chat.s.next_morning": {"en": "What if I leave the next morning?", "hi": "अगर मैं अगली सुबह निकलूँ तो?"},
+    "chat.s.earlier_flight": {"en": "What if I take an earlier flight?", "hi": "अगर मैं पहले वाली उड़ान लूँ तो?"},
+    "chat.s.owed": {"en": "What am I owed if it is cancelled?", "hi": "रद्द होने पर मुझे क्या मिलेगा?"},
+    "chat.s.check_with": {"en": "Check my trip with {title}", "hi": "{title} के साथ मेरी यात्रा जाँचें"},
+    "chat.s.why": {"en": "Why is that steadier?", "hi": "वह ज़्यादा भरोसेमंद क्यों है?"},
+    "chat.s.direct": {"en": "Anything without a change?", "hi": "बिना बदलाव वाला कुछ?"},
     "chat.s.safer": {"en": "Is there a safer option than {number}?", "hi": "क्या {number} से सुरक्षित विकल्प है?"},
     "chat.s.cancel": {"en": "What if {number} is cancelled?", "hi": "अगर {number} रद्द हो तो?"},
     "chat.s.earlier": {"en": "What if I leave a day earlier?", "hi": "अगर मैं एक दिन पहले निकलूँ तो?"},

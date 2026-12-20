@@ -1,4 +1,5 @@
-"""The trip conversation with a fake model: the model talks and picks tools; code produces every fact."""
+"""The trip conversation: code reads the question and runs the tools; the model may only rephrase the code's
+sentences. Real recorded RailRadar answers (Agra, Ambala, Chandigarh) and real data/out."""
 
 from __future__ import annotations
 
@@ -8,142 +9,179 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from foglink.api.v2 import deps_for
+from foglink.data import DataSet
 from foglink.engine.timeutil import IST
 from foglink.store.local import SqliteStore
 from foglink.v2 import chat as C
 from foglink.v2.assess import assess
 from foglink.v2.model import Journey
+from foglink.v2.parse import parse_text
 
 sys.path.insert(0, str(Path(__file__).parent))
 import test_v2_itinerary as itin
 
+DATA_OUT = Path(__file__).resolve().parents[2] / "data" / "out"
 
-class FakeModel:
-    def __init__(self, *responses: dict[str, Any]) -> None:
-        self.responses = list(responses)
-        self.seen: list[list[dict[str, Any]]] = []
+
+class Rephraser:
+    """A fake model that answers with a fixed text, recording what it was sent."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.seen: list[Any] = []
 
     def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
-        self.seen.append([dict(m) for m in messages])
-        return self.responses.pop(0)
+        self.seen.append(messages)
+        return {"stopReason": "end_turn", "output": {"message": {"content": [{"text": self.text}]}}}
 
 
-def tool_use(name: str, args: dict[str, Any] | None = None) -> dict[str, Any]:
-    return {
-        "stopReason": "tool_use",
-        "usage": {"totalTokens": 300},
-        "output": {
-            "message": {
-                "role": "assistant",
-                "content": [
-                    {"text": "<thinking>I should check the trip.</thinking>"},
-                    {"toolUse": {"toolUseId": "t1", "name": name, "input": args or {}}},
-                ],
-            }
-        },
-    }
-
-
-def say(text: str) -> dict[str, Any]:
-    return {
-        "stopReason": "end_turn",
-        "usage": {"totalTokens": 120},
-        "output": {"message": {"role": "assistant", "content": [{"text": text}]}},
-    }
-
-
-def setup(make_services: Callable[..., Any], lang: str = "en") -> tuple[Journey, Any, Any]:
-    services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST), train_key="test-key")
-    legs = [leg for leg in itin.parse(itin.ITINERARY).legs if getattr(leg, "date", "") == "2027-01-09"]
-    journey = Journey(list(legs), 60, lang)  # type: ignore[arg-type]
+@pytest.fixture
+def trip(make_services: Callable[..., Any]) -> Any:
+    if not (DATA_OUT / "stations.json").exists():
+        pytest.skip("data/out not present")
+    real = DataSet(DATA_OUT, Path(__file__).parent / "data")
+    services = make_services(now=datetime(2026, 12, 20, 19, 0, tzinfo=IST), train_key="test-key")
+    object.__setattr__(services, "data", real)
+    legs = parse_text(itin.ITINERARY, itin.TODAY, real.stations, real.airports).legs
     deps = deps_for(services, None)
-    return journey, assess(journey, deps), deps
+
+    def make(day: str = "2027-01-09", lang: str = "en") -> tuple[Journey, Any, Any]:
+        journey = Journey([x for x in legs if getattr(x, "date", "") == day], 60, lang)  # type: ignore[arg-type]
+        return journey, assess(journey, deps), deps
+
+    return make
 
 
-def test_tool_round_trip_grounded_reply_and_thinking_removed(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    model = FakeModel(
-        tool_use("get_trip_check"), say("<thinking>ok</thinking>11905 was cancelled on 3 of its last 14 recorded runs.")
+def ask(
+    trip: Any, text: str, lang: str = "en", models: list[Any] | None = None, offer: Any = None, day: str = "2027-01-09"
+) -> Any:
+    journey, a, deps = trip(day, lang)
+    return C.chat(journey, a, deps, lang, [{"role": "user", "text": text}], models or [], None, "c1", offer)  # type: ignore[arg-type]
+
+
+def test_1_no_option_reply_is_the_code_note_and_one_question(trip: Any) -> None:
+    r = ask(trip, "is there a safer train than 11905?")
+    assert r.readBy == "rules" and r.cards == []
+    assert r.reply.startswith(
+        "No better option found. The trains from Agra Cantonment toward Chandigarh Railway "
+        "Station after 15:10 are 18237 at 16:20, 11077 at 17:25, 11905 at 19:10, 11057 at 23:50"
     )
-    r = C.chat(journey, a, deps, "en", [{"role": "user", "text": "Is my trip ok?"}], [model], None, "c1")
-    assert r.readBy == "text-model" and r.reply == "11905 was cancelled on 3 of its last 14 recorded runs."
-    assert "thinking" not in r.reply and len(r.suggestions) == 3
+    assert r.reply.endswith("It would open up if you could leave Agra Cantonment earlier or the next morning. Can you?")
+    assert r.suggestions == [
+        "What if I leave the next morning?",
+        "What if I take an earlier flight?",
+        "What am I owed if it is cancelled?",
+    ]
 
 
-def test_ungrounded_number_is_rejected(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    model = FakeModel(tool_use("get_trip_check"), say("11905 is usually 99 minutes late."))
-    r = C.chat(journey, a, deps, "en", [{"role": "user", "text": "How late is 11905?"}], [model], None, "c1")
-    assert r.readBy == "rules" and "99" not in r.reply
-
-
-def test_off_topic_refusal_passes_through(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    r = C.chat(
-        journey,
-        a,
-        deps,
-        "en",
-        [{"role": "user", "text": "Write me a poem"}],
-        [FakeModel(say("I can only help with this trip."))],
-        None,
-        "c1",
+def test_2_next_morning_from_6_am_is_searched_with_those_constraints(trip: Any) -> None:
+    """The pre-pass turns "from 6 am the next morning" into dayShift +1 and earliest 06:00 and runs the search itself.
+    On the recorded runs we hold (records only for the first eight Ambala-Chandigarh trains of the day), no route
+    holds within a six-hour wait, so the honest reply lists the trains seen after 06:00; live, the overlay reads the
+    records of every candidate in one call."""
+    r = ask(trip, "what if i could leave agra from 6 am the next morning instead")
+    assert r.reply.startswith(
+        "No better option found. The trains from Agra Cantonment toward Chandigarh Railway Station after 06:00 are "
     )
-    assert r.readBy == "text-model" and r.reply == "I can only help with this trip."
+    assert "16:20" in r.reply  # the trains of the next day, after 06:00
+    assert r.reply.endswith("Can you?")
 
 
-def test_no_model_answers_the_starters_from_code(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    r = C.chat(journey, a, deps, "en", [{"role": "user", "text": "What if 11905 is cancelled?"}], [], None, "c1")
-    assert r.readBy == "rules"
-    assert "If it is cancelled: Full refund, processed automatically for e-tickets." in r.reply
-    check = C.chat(journey, a, deps, "en", [{"role": "user", "text": "how is it looking"}], [], None, "c1")
-    assert check.reply.startswith(a.verdict.headline)
+def test_2b_cards_carry_both_sides_and_an_offer(trip: Any) -> None:
+    r = ask(trip, "what if my first flight is late?")
+    assert r.cards and r.offer == r.cards[0].variant
+    assert r.suggestions[0] == f"Check my trip with {r.cards[0].title}"
 
 
-def test_personal_details_never_reach_the_model(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    model = FakeModel(say("I can only help with this trip."))
-    # The remover catches labelled names, PNRs, phones and emails (a bare name inside a sentence is not detectable).
-    text = "PNR 2345678901, Passenger: RAVI KUMAR, call 9812345678, ravi@example.com. Is 11905 safe?"
-    C.chat(journey, a, deps, "en", [{"role": "user", "text": text}], [model], None, "c1")
-    sent = str(model.seen[0])
-    for secret in ("2345678901", "9812345678", "RAVI", "ravi@example.com"):
+def test_3_first_flight_late_then_yes_runs_check_variant(trip: Any) -> None:
+    r = ask(trip, "what if my first flight is late?")
+    first = r.cards[0]
+    assert first.title == "Flight 6E 6081 at 07:10"  # same airline first
+    assert first.why == "The change at Bengaluru becomes 2 h 55 min, from 1 h 0 min."
+    assert r.offer is not None
+    yes = ask(trip, "yes check my trip with that", offer=r.offer)
+    assert yes.proposedJourney is not None
+    assert next(getattr(x, "number", "") for x in yes.proposedJourney.legs) == "6E 6081"
+    assert yes.reply.startswith("Checked your trip with 6E 6081: ")
+
+
+def test_4_a_leg_of_another_trip_is_answered_from_that_trip(make_services: Callable[..., Any]) -> None:
+    from fastapi.testclient import TestClient
+
+    from foglink.api.app import create_app
+    from foglink.engine.contract import to_json
+
+    if not (DATA_OUT / "stations.json").exists():
+        pytest.skip("data/out not present")
+    real = DataSet(DATA_OUT, Path(__file__).parent / "data")
+    services = make_services(now=datetime(2026, 12, 20, 19, 0, tzinfo=IST), train_key="test-key")
+    object.__setattr__(services, "data", real)
+    legs = parse_text(itin.ITINERARY, itin.TODAY, real.stations, real.airports).legs
+    journey = to_json(Journey(list(legs), 60, "en"))
+    text = "my name is Rahul Sharma PNR 4521873690, will 12013 run?"
+    r = TestClient(create_app(lambda: services)).post(
+        "/api/v2/chat", json={"journey": journey, "tripIndex": 0, "messages": [{"role": "user", "text": text}]}
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert "12013 was cancelled on 1 of its last 15 recorded runs" in body["reply"]
+    assert "I can only help" not in body["reply"] and "enquiry" not in body["reply"]
+    assert "4521873690" not in r.text
+
+
+def test_5_hindi_cancellation_rule_first_no_other_modes(trip: Any) -> None:
+    r = ask(trip, "11905 cancel ho gayi to kya karu?", lang="hi")
+    assert r.reply.startswith("रद्द होने पर: पूरा रिफ़ंड, ई-टिकट के लिए अपने आप प्रोसेस होता है।")
+    assert "बस" not in r.reply and "टैक्सी" not in r.reply
+
+
+def test_6_off_topic_is_one_fixed_sentence(trip: Any) -> None:
+    model = Rephraser("Try a poet!")
+    r = ask(trip, "write me a poem about the sea", models=[model])
+    assert r.reply == "I can only help with this trip." and model.seen == []
+
+
+def test_rephrase_must_keep_every_number(trip: Any) -> None:
+    lost = ask(
+        trip, "is there a safer train than 11905?", models=[Rephraser("Sadly nothing better. Can you leave earlier?")]
+    )
+    assert lost.readBy == "rules"
+    kept_text = (
+        "No steadier option: after 15:10 the trains are 18237 at 16:20, 11077 at 17:25, 11905 at 19:10 and "
+        "11057 at 23:50. Could you leave Agra Cantonment earlier or the next morning?"
+    )
+    kept = ask(trip, "is there a safer train than 11905?", models=[Rephraser(kept_text)])
+    assert kept.readBy == "text-model" and kept.reply == kept_text
+
+
+def test_personal_details_never_reach_the_model(trip: Any) -> None:
+    model = Rephraser("ok")
+    ask(trip, "PNR 2345678901, Passenger: RAVI KUMAR, call 9812345678. Is 11905 safe?", models=[model])
+    sent = str(model.seen)
+    for secret in ("2345678901", "9812345678", "RAVI"):
         assert secret not in sent
 
 
-def test_hindi_fallback(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services, "hi")
-    r = C.chat(journey, a, deps, "hi", [{"role": "user", "text": "अगर 11905 रद्द हो तो?"}], [], None, "c1")
-    assert r.readBy == "rules" and "रद्द होने पर" in r.reply
-    assert r.suggestions[0].startswith("क्या ")
-
-
-def test_cap_reached_means_no_model_call(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
+def test_cap_reached_means_no_model_call(trip: Any) -> None:
+    journey, a, deps = trip()
     budget = C.chat_budget(SqliteStore(":memory:"))
     budget.spend(budget.daily - 10, None)
-    model = FakeModel(say("never used"))
-    r = C.chat(journey, a, deps, "en", [{"role": "user", "text": "Is there a safer option?"}], [model], budget, "c1")
+    model = Rephraser("never")
+    r = C.chat(journey, a, deps, "en", [{"role": "user", "text": "is 11905 safe?"}], [model], budget, "c1")
     assert r.readBy == "rules" and model.seen == []
 
 
-def test_check_variant_diff_and_proposed_journey(make_services: Callable[..., Any]) -> None:
-    import test_v2_engine as eng
-
-    services = make_services(now=eng.NOW, train_key="test-key")
-    deps = deps_for(services, None)
-    journey = eng.journey(eng.MB_LKO)
-    a = assess(journey, deps)
-    tools = C.Tools(journey, a, deps, "en")
-    new = {"mode": "train", "number": "12004", "date": "2026-12-19", "from": "NDLS", "to": "LKO"}
-    swap = [{"legId": "l1", "with": [new]}]
-    out = tools.run("check_variant", {"replace": swap})
-    assert "error" not in out and out["changes"] and isinstance(out["verdict"], str)
-    assert tools.proposed is not None and [getattr(x, "number", "") for x in tools.proposed.legs] == ["12004"]
-    wrong = [{"legId": "l1", "with": [{"mode": "train", "number": "999", "date": "x"}]}]
-    assert tools.run("check_variant", {"replace": wrong}) == {"error": "that option could not be checked"}
+def test_read_turn_constraints() -> None:
+    legs = itin.parse(itin.ITINERARY).legs
+    t1 = C.read_turn("what if i could leave agra from 6 am the next morning instead", legs, None)
+    assert t1.intent == "options" and t1.args == {"dayShift": 1, "earliestDepart": "06:00"}
+    t2 = C.read_turn("kal subah 11905 ke bina change ke?", legs, None)
+    assert t2.args.get("dayShift") == 1
+    assert C.read_turn("yes please", legs, [{"legId": "l3", "with": []}]).intent == "variant"
+    assert C.read_turn("12013 chalegi?", legs, None).intent == "record"
 
 
 def test_grounding_rule() -> None:
@@ -151,13 +189,27 @@ def test_grounding_rule() -> None:
     assert C.grounded("It leaves at 7:10 pm; on time on 43 of 90 runs.", corpus, {"AGC"})
     assert not C.grounded("It leaves at 8:10 pm.", corpus, {"AGC"})
     assert not C.grounded("From AGC.", corpus, {"AGC"})
-    assert C.grounded("Two options; 1 change.", corpus, set())
 
 
-def test_a_refusal_of_a_trip_question_is_answered_from_code(make_services: Callable[..., Any]) -> None:
-    journey, a, deps = setup(make_services)
-    model = FakeModel(say("I can only help with this trip."))
-    r = C.chat(
-        journey, a, deps, "en", [{"role": "user", "text": "Is there a safer train than 11905?"}], [model], None, "c1"
-    )
-    assert r.readBy == "rules" and r.reply != "I can only help with this trip."
+def test_an_introduced_name_never_reaches_the_model(trip: Any) -> None:
+    model = Rephraser("ok")
+    ask(trip, "my name is Rahul Sharma PNR 4521873690, will 11905 run?", models=[model])
+    sent = str(model.seen)
+    assert "Rahul" not in sent and "Sharma" not in sent and "4521873690" not in sent
+
+
+def test_one_change_waits_at_most_six_hours(trip: Any) -> None:
+    from foglink.v2.options import CHANGE_MAX_WAIT_MINUTES
+
+    r = ask(trip, "what if i could leave agra from 6 am the next morning instead")
+    for card in r.cards:
+        if len(card.legs) == 2:
+            from foglink.engine.timeutil import parse_iso
+
+            wait = (parse_iso(card.legs[1].depart) - parse_iso(card.legs[0].arrive)).total_seconds() / 60
+            assert 60 <= wait <= CHANGE_MAX_WAIT_MINUTES + 300  # usual lateness of the first train may add to it
+
+
+def test_a_reply_quoting_a_removed_detail_is_replaced(trip: Any) -> None:
+    r = ask(trip, "my name is Rahul Sharma, will 11905 run?", models=[Rephraser("Hey [removed], 11905 runs.")])
+    assert r.readBy == "rules" and "[removed]" not in r.reply

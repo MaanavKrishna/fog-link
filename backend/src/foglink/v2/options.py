@@ -43,6 +43,7 @@ MAX_EXTRA_CALLS = 4  # between-stations and overlay reads per trip (cached, coun
 ON_TIME_MARGIN = 0.10  # a steadier train is on time on at least this larger share of its recorded runs ...
 LATE_MARGIN_MINUTES = 15  # ... or at least this much less late on average at the traveller's station
 CHANGE_MIN_MINUTES = 60  # a one-change route needs at least this long at the hub (same station)
+CHANGE_MAX_WAIT_MINUTES = 360  # ... and the second train leaves within this long of the traveller being ready
 HUB_DETOUR = 1.3  # a hub counts when origin-hub-destination is at most this times the direct distance
 FOG_LIFT_HOUR = 11  # a later flight is offered only from this hour (IST)
 FLIGHT_SAFE_EXTRA_MINUTES = 15  # a changed flight must leave this much over the needed minutes (the tight margin)
@@ -374,7 +375,8 @@ def _train_options(
             (
                 (x, h)
                 for x in seconds
-                if x.depart and parse_iso(x.depart.likely) >= ready
+                if x.depart
+                and ready <= parse_iso(x.depart.likely) <= ready + timedelta(minutes=CHANGE_MAX_WAIT_MINUTES)
                 for h in [record(x.number, hub, leg.to)]
                 if h is not None and h.reliability is not None and h.arrival is not None
             ),
@@ -502,11 +504,24 @@ def flight_change_options(
                 "earlier-flight",
                 t(lang, "opt.title.flight", number=f.flightNo, time=dep.strftime("%H:%M")),
                 [_flight_leg(f, day_a, dep, arr)],
-                t(lang, "opt.why.change", place=name(a.to, lang, "flight"), spare=duration(lang, spare)),
                 t(
                     lang,
-                    "opt.trade.leave_home_earlier" if first_leg else "opt.trade.leaves_earlier",
-                    d=duration(lang, max(0, -(_minutes(to_ist_iso(dep), a.scheduledDep) or 0))),
+                    "opt.why.change_from",
+                    place=name(a.to, lang, "flight"),
+                    spare=duration(lang, spare),
+                    old=duration(lang, max(0, _minutes(b_dep, a_arr) or 0)),
+                ),
+                " ".join(
+                    x
+                    for x in (
+                        t(
+                            lang,
+                            "opt.trade.leave_home_earlier" if first_leg else "opt.trade.leaves_earlier",
+                            d=duration(lang, max(0, -(_minutes(to_ist_iso(dep), a.scheduledDep) or 0))),
+                        ),
+                        t(lang, "opt.trade.other_airline") if f.airline != airline else "",
+                    )
+                    if x
                 ),
                 "schedule",
                 t(lang, "opt.note"),

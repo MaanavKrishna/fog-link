@@ -311,8 +311,11 @@ def register_v2(
         """Talk about the trip: the model talks and chooses tools; code produces every fact (v2/chat.py)."""
         s = services()
         body = await _body(request)
-        if set(body) - {"journey", "tripIndex", "lang", "messages", "prefs"}:
-            raise BadRequest("Body must be { journey, messages, lang?, tripIndex?, prefs? }")
+        if set(body) - {"journey", "tripIndex", "lang", "messages", "prefs", "offer"}:
+            raise BadRequest("Body must be { journey, messages, lang?, tripIndex?, prefs?, offer? }")
+        offer = body.get("offer")
+        if offer is not None and (not isinstance(offer, list) or len(offer) > 4):
+            raise BadRequest("offer must be the list a previous reply returned")
         lang = body.get("lang", "en")
         if lang not in ("en", "hi"):
             raise BadRequest("lang must be en or hi")
@@ -332,17 +335,36 @@ def register_v2(
         journey = v2.journey_from_body({"journey": body.get("journey")}, today, s.data.station_aliases)
         journey.lang = lang
         trip_index = body.get("tripIndex")
-        if trip_index is not None:
-            from foglink.v2 import trips as trips_mod
+        from foglink.v2 import trips as trips_mod
 
-            split = trips_mod.split_trips(journey.legs)
-            if not isinstance(trip_index, int) or isinstance(trip_index, bool) or not 0 <= trip_index < len(split):
-                raise BadRequest("tripIndex must name one of the journey's trips (0-based)")
+        split = trips_mod.split_trips(journey.legs)
+        if trip_index is not None and (
+            not isinstance(trip_index, int) or isinstance(trip_index, bool) or not 0 <= trip_index < len(split)
+        ):
+            raise BadRequest("tripIndex must name one of the journey's trips (0-based)")
+        # Any leg of the journey is on topic: a question naming a leg of another trip is answered on that trip.
+        last = next((str(m["text"]) for m in reversed(messages) if m.get("role") == "user"), "")
+        flat = last.upper().replace(" ", "").replace("-", "")
+        named = next(
+            (x for x in journey.legs if getattr(x, "number", "") and getattr(x, "number", "").replace(" ", "") in flat),
+            None,
+        )
+        if named is not None:
+            trip_index = next((i for i, trip in enumerate(split) if any(x.id == named.id for x in trip)), trip_index)
+        if trip_index is not None and len(split) > 1:
             journey.legs = split[trip_index]
         deps = deps_for(s, _client(request), API_SECONDS)
         assessment = v2.run_assessment(journey, deps)
         answer = chat_mod.chat(
-            journey, assessment, deps, lang, messages, chat_models(), chat_mod.chat_budget(s.store), _client(request)
+            journey,
+            assessment,
+            deps,
+            lang,
+            messages,
+            chat_models(),
+            chat_mod.chat_budget(s.store),
+            _client(request),
+            offer,
         )
         return JSONResponse(to_json(answer))
 
