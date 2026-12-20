@@ -9,7 +9,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: en.appName,
     short_name: en.appName,
-    description: "When to leave home on a fog night, for your whole trip by train and plane.",
+    description: "A check of your whole trip by train and plane on a fog night: will it run, how late, will your changes hold, when to leave.",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -3,16 +3,16 @@ import type { View } from "../ClientApp";
 import { useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { Sheet } from "./Sheet";
-import { clockText } from "../v2/ui";
+import { dayText } from "../v2/ui";
 
 /** The saved trip's leave time, written by the answer page; shown beside "Your trip" on every other page. */
-function useLeaveChip(lang: "en" | "hi"): string | null {
-  const [v, setV] = useState<string | null>(null);
+function useLeaveChip(lang: "en" | "hi"): { day: string; level: string } | null {
+  const [v, setV] = useState<{ day: string; level: string } | null>(null);
   useEffect(() => {
     const read = () => {
       try {
-        const x = JSON.parse(localStorage.getItem("foglink.v3.leave") ?? "null") as { at?: string } | null;
-        setV(x?.at && Date.parse(x.at) > Date.now() - 6 * 3600_000 ? clockText(x.at, lang) : null);
+        const x = JSON.parse(localStorage.getItem("foglink.v3.leave") ?? "null") as { at?: string; day?: string; level?: string } | null;
+        setV(x?.at && Date.parse(x.at) > Date.now() - 6 * 3600_000 ? { day: dayText(x.day ?? x.at, lang), level: x.level ?? "low" } : null);
       } catch {
         setV(null);
       }
@@ -40,7 +40,11 @@ export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
   const leave = useLeaveChip(lang);
   const chip = (k: StringKey) =>
     k === "navTrip" && leave ? (
-      <span className="nav-chip">{lang === "hi" ? `${leave} तक निकलें` : `Leave by ${leave}`}</span>
+      <span className={`nav-chip lm-${leave.level}`}>
+        {leave.day}
+        <span className="lm-shape" aria-hidden="true" />
+        <span className="sr-only">{lang === "hi" ? { low: "कम", medium: "मध्यम", high: "ज़्यादा" }[leave.level] : { low: "Low", medium: "Medium", high: "High" }[leave.level]}</span>
+      </span>
     ) : null;
   const label = (k: StringKey) => (k === "navTrip" && !hasTrip ? t("navCheck") : t(k));
   return (

@@ -1,7 +1,7 @@
 # Fog Link web app
 
 Next.js 16 (App Router), React, TypeScript. The whole-trip fog companion: give the trip any way (ticket photo or
-PDF, pasted message, voice, typed), get the time to leave home with its range, the one best move, the door-to-door
+PDF, pasted message, voice, typed), get a check of the whole trip: will each leg run, how late, will each change hold, when you arrive and when to leave, the one best move, the door-to-door
 line and fog along the route, keep watching through the night, and send a self-updating link to whoever meets you.
 English and Hindi. Design system: `DESIGN.md`.
 

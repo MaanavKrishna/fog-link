@@ -8,14 +8,15 @@ import { Lamps } from "../components/Lamps";
 import { ShareIcon, WatchIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
 import type { JourneyAssessment, JourneyLeg, Lang, LegEstimate, TripSummary } from "../v2/types";
-import { answeredLegs, headlineAndMove, isPoint } from "../v2/journey";
+import { answeredLegs, headlineAndMove } from "../v2/journey";
 import { risksOf, splitRisks } from "../v2/risk";
-import { AIRPORT_CITY, Credits, boardName, clock, clockText, dayText, otherDay, placeLabel, placeName, rangeText } from "../v2/ui";
+import { AIRPORT_CITY, Credits, boardName, clockText, dayText, placeLabel, placeName } from "../v2/ui";
 import { Speak, handoverTitle, moveTitle } from "../v2/Answer";
 import { RouteFog } from "../v2/RouteFog";
 import { anythingSerious, caveatOf, changeFigures, changeLevel, legFact, legLevel, type LegFactKey } from "./model";
 import { Announcement, BoardRow, ChangeRow, DataLabel, LevelMark, PointRow, RiskRow, useT } from "./parts";
 import { LegSheet } from "./LegSheet";
+import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
 
 const TEMP_MAX_AGE = 3 * 3600_000;
 type T = ReturnType<typeof useT>;
@@ -57,7 +58,10 @@ export function AnswerV3({
   const vis = firstStop?.live?.visibilityM ?? firstStop?.forecast?.visibilityM ?? null;
   const lh = a.leaveHome;
 
-  const risks = later ? risksOf(later) : risksOf(a);
+  const allTripRisks = later ? risksOf(later) : risksOf(a);
+  const named = verdictRisk(allTripRisks);
+  // The verdict names the biggest risk; the list below holds the rest.
+  const risks = allTripRisks.filter((r) => r !== named);
   const summary = later ? (later as TripSummary & { riskSummary?: string }).riskSummary : a.riskSummary;
 
   return (
@@ -71,7 +75,7 @@ export function AnswerV3({
       <div className="v3-cols">
         <div className="v3-left">
           {later ? (
-            <LaterVerdict trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
+            <LaterVerdict a={a} trip={later} total={a.trips!.length} t={t} lang={lang} now={now} onWatchTrip={onWatchTrip} onBack={() => setShown(null)} />
           ) : (
             <Verdict a={a} t={t} lang={lang} now={now} audioUrl={audioUrl} recorded={recorded} sample={sample} onEdit={onEdit} nowTrip={nowTrip} legs={legs} />
           )}
@@ -86,6 +90,10 @@ export function AnswerV3({
               {t("shareShort")}
             </button>
           </div>
+          {/* Wide screens: the scene sits in the flow at the foot of this column, always beneath the words. */}
+          <div className="stage-wrap v3-stage-low" aria-hidden="true">
+            <Lamps visibilityM={vis} variant={scene} board={board} at={lh ? Date.parse(lh.range.likely) : undefined} className="stage" />
+          </div>
         </div>
 
         <div className="v3-right">
@@ -96,7 +104,7 @@ export function AnswerV3({
             {!anythingSerious(risks) ? (
               <p className="v3-calm">
                 <LevelMark level="low" />{" "}
-                <span lang={summary ? apiLang : undefined}>{summary ?? t("v3Calm")}</span>
+                <span lang={summary && !named ? apiLang : undefined}>{named ? t("vd_nothingElse") : (summary ?? t("v3Calm"))}</span>
               </p>
             ) : (
               <RiskList risks={risks} apiLang={apiLang} all={allRisks} onAll={() => setAllRisks(true)} t={t} />
@@ -221,15 +229,9 @@ function Verdict({
   nowTrip?: TripSummary;
   legs: JourneyLeg[];
 }) {
-  const { headline } = headlineAndMove(a);
-  const lh = a.leaveHome;
-  const point = !!lh && isPoint(lh.range);
-  const leaveAt = headline.state === "wait" || headline.state === "planned" ? headline.at : null;
-  const big = leaveAt ? clock(leaveAt, lang) : headline.state === "by" ? clock(headline.at, lang) : null;
-  const word = headline.state === "by" || point ? t("v3LeaveBy") : t("v3LeaveAt");
   const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
   return (
-    <section className="v3-verdict" aria-labelledby="answer-title">
+    <div className="v3-verdict">
       {(recorded || sample) && (
         <p className="sample-banner">
           <span>{recorded ? t("recordedBanner", { day: dayText(a.generatedAt, lang), time: clockText(a.generatedAt, lang) }) : t("sampleBanner")}</span>
@@ -238,68 +240,28 @@ function Verdict({
           </button>
         </p>
       )}
-      <p className="v3-kicker">
-        {nowTrip && a.trips
-          ? nowTrip.start
-            ? t("tripOf", { n: nowTrip.index, total: a.trips.length, day: dayText(nowTrip.start, lang) })
-            : t("tripOf", { n: nowTrip.index, total: a.trips.length, day: "" }).replace(/,\s*$/, "")
-          : first
-            ? `${first.kind === "train" ? t("stepTrain", { number: first.number }) : t("stepFlight", { number: first.number })}, ${t("fromTo", { from: placeName(first, "from", lang), to: placeName(first, "to", lang) })}`
-            : ""}
-      </p>
-      <div className="v3-time-row">
-        <h1 id="answer-title" className="v3-time v3-in" tabIndex={-1}>
-          {leaveAt && otherDay(leaveAt, now) && !nowTrip && <span className="v3-day">{dayText(leaveAt, lang)}</span>}
-          {headline.state === "unknown" ? (
-            <span className="v3-word">{t("noLeave")}</span>
-          ) : headline.state === "now" ? (
-            <span className="v3-big">{t("leaveNow")}</span>
-          ) : headline.state === "wait" ? (
-            <>
-              <span className="v3-word">{t("notYet")}</span>
-              {big && (
-                <span className="v3-big">
-                  {big.time}
-                  <span className="v3-part">{big.part}</span>
-                </span>
-              )}
-            </>
-          ) : big ? (
-            lang === "hi" ? (
-              <>
-                <span className="v3-big">
-                  <span className="v3-part v3-part-pre">{big.part}</span>
-                  {big.time}
-                </span>
-                <span className="v3-word">{word}</span>
-              </>
-            ) : (
-              <>
-                <span className="v3-word">{word}</span>
-                <span className="v3-big">
-                  {big.time}
-                  <span className="v3-part">{big.part}</span>
-                </span>
-              </>
-            )
-          ) : (
-            <span className="v3-big v3-big-text">{t("mk_leave-as-planned")}</span>
-          )}
-        </h1>
-        <div className="v3-hear">
-          <Speak url={audioUrl} lang={lang} />
-        </div>
-      </div>
+      <VerdictBlock
+        v={tripVerdict(a, t, lang, legs)}
+        apiLang={a.journey.lang}
+        hear={<Speak url={audioUrl} lang={lang} />}
+        kicker={
+          nowTrip && a.trips
+            ? nowTrip.start
+              ? t("tripOf", { n: nowTrip.index, total: a.trips.length, day: dayText(nowTrip.start, lang) })
+              : t("tripOf", { n: nowTrip.index, total: a.trips.length, day: "" }).replace(/,\s*$/, "")
+            : first
+              ? `${first.kind === "train" ? t("stepTrain", { number: first.number }) : t("stepFlight", { number: first.number })}, ${t("fromTo", { from: placeName(first, "from", lang), to: placeName(first, "to", lang) })}`
+              : ""
+        }
+      />
       <p className="v3-range">
-        {lh && !point && <>{t("rangeLine", rangeText(lh.range, lang))} </>}
-        {lh && <DataLabel label={lh.range.label} />}
         {a.temperature && Math.abs(now - Date.parse(a.temperature.observedAt)) <= TEMP_MAX_AGE && (
           <span className="v3-temp">
             {t("outside", { c: Math.round(a.temperature.celsius) })} {t("outsideAt", { place: place(AIRPORT_CITY[a.temperature.airportIata] ?? a.temperature.airportIata, lang) })} <DataLabel label={a.temperature.label} />
           </span>
         )}
       </p>
-    </section>
+    </div>
   );
 }
 
@@ -489,14 +451,16 @@ function LaterBoard({ a, trip, t, lang }: { a: JourneyAssessment; trip: TripSumm
   );
 }
 
-function LaterVerdict({ trip, total, t, lang, now, onWatchTrip, onBack }: { trip: TripSummary; total: number; t: T; lang: Lang; now: number; onWatchTrip?: (t: TripSummary) => void; onBack: () => void }) {
+function LaterVerdict({ a, trip, total, t, lang, now, onWatchTrip, onBack }: { a: JourneyAssessment; trip: TripSummary; total: number; t: T; lang: Lang; now: number; onWatchTrip?: (t: TripSummary) => void; onBack: () => void }) {
   const open = !!trip.watchFrom && Date.parse(trip.watchFrom) <= now;
+  const legs = a.journey.legs.filter((l) => trip.legIds.includes(l.id));
   return (
-    <section className="v3-verdict" aria-labelledby="answer-title">
-      <p className="v3-kicker">{trip.start ? t("tripOf", { n: trip.index, total, day: dayText(trip.start, lang) }) : t("tripOf", { n: trip.index, total, day: "" })}</p>
-      <h1 id="answer-title" className="v3-later-h" tabIndex={-1}>
-        {trip.state === "done" ? t("tripDone") : trip.watchFrom ? t("laterNoLeave", { day: dayText(trip.watchFrom, lang) }) : t("tripLater")}
-      </h1>
+    <>
+      <VerdictBlock
+        v={tripVerdict(a, t, lang, legs, trip)}
+        apiLang={a.journey.lang}
+        kicker={trip.start ? t("tripOf", { n: trip.index, total, day: dayText(trip.start, lang) }) : t("tripOf", { n: trip.index, total, day: "" })}
+      />
       {trip.state === "later" && open && onWatchTrip && (
         <button type="button" className="textbtn" onClick={() => onWatchTrip(trip)}>
           {t("tripWatch")}
@@ -505,7 +469,7 @@ function LaterVerdict({ trip, total, t, lang, now, onWatchTrip, onBack }: { trip
       <button type="button" className="textbtn v3-back" onClick={onBack}>
         {t("backToTrip")}
       </button>
-    </section>
+    </>
   );
 }
 

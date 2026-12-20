@@ -17,12 +17,12 @@ const site = process.env.FOGLINK_SITE_URL ?? "http://localhost:5173";
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: en.appName, template: `%s | ${en.appName}` },
-  description: "On a fog night, the real time to leave home for your train or flight, what will slip along the way, and the one best move.",
+  description: "A check of your whole trip on a fog night: will each train and flight run, how late, will your changes hold, when you arrive, when to leave, and what to do if it goes wrong.",
   icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: en.appName, statusBarStyle: "black-translucent" },
   openGraph: {
     title: en.appName,
-    description: "On a fog night: when to leave home, and the one best move.",
+    description: "Will your trip go to plan? Every leg checked: will it run, how late, will your changes hold, and what to do.",
     images: [{ url: "/share.png", width: 1200, height: 630, alt: en.appName }],
     type: "website",
   },

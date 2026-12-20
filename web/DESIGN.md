@@ -3,7 +3,7 @@
 Fog is visibility, so the interface shows it literally: a foggy Indian railway platform at night (or a runway, when
 you arrive by air), its sodium lamps receding into the distance and the fog swallowing them from the far end. The
 scene fills the screen; the words sit on it. Everything else stays quiet so that one image is remembered. The product
-is one moment: 10 pm at home on a fog night, and the time to leave.
+is a check of the whole trip on a fog night: will each leg run, how late, will each change hold, and when to leave.
 
 Tokens live in `src/styles/tokens.css`; components and layout in `src/styles/app.css`.
 
@@ -150,11 +150,17 @@ its own label.
 
 ## Version 3: the plan as a departure board
 
+The product is a check of the whole trip, not one leave time: will each leg run, how late, will each change hold,
+when you arrive, when to leave, and what to do if it goes wrong. The hero of the answer is the trip verdict (its level
+and one sentence naming the biggest risk, with the count drawn under it), then "the answers" to those questions, one
+line each, with the leave time among them in Sodium. The receiver page keeps the leave time as its hero, because that
+person's one question is when to leave.
+
 The product answers a whole plan, not one train. Its structure is the station departure board: one row per leg in
 travel order, each with time, number, places and a status. Risk is the status column. The station announcement is
 the advice. The fog platform scene stays the one picture; the board is the one structure.
 
-The Answer page (`src/v3/AnswerV3.tsx`), phone order: plan rail, verdict (the time is the largest type), the
+The Answer page (`src/v3/AnswerV3.tsx`, verdict in `src/v3/Verdict.tsx`), phone order: plan rail, the trip verdict and the answers, the
 announcement, what could go wrong (at most three risks; more open in place; an all-low trip is one calm line), your
 journey (the board, with change rows between legs and a "weakest link" tag in place of a separate card), three quiet
 links that open sheets, one sources line, and the fixed action bar. Target: two phone screens for one train, three for

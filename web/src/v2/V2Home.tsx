@@ -26,8 +26,11 @@ function rememberLeave(a: JourneyAssessment) {
   const lh = a.leaveHome;
   const move = a.recommendedMove;
   const at = move.kind === "wait-at-home" && move.until ? move.until : lh ? lh.range.latest : null;
+  const risks = a.risks ?? [];
+  const level = (a as JourneyAssessment & { verdict?: { level?: string } }).verdict?.level ?? (risks.some((r) => r.level === "high") ? "high" : risks.some((r) => r.level === "medium") ? "medium" : "low");
+  const day = a.trips?.find((x) => x.state === "now")?.start ?? at;
   try {
-    if (at) localStorage.setItem(LEAVE_KEY, JSON.stringify({ at }));
+    if (at) localStorage.setItem(LEAVE_KEY, JSON.stringify({ at, level, day }));
     else localStorage.removeItem(LEAVE_KEY);
     window.dispatchEvent(new Event("foglink-leave"));
   } catch {

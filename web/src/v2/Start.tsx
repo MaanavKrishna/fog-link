@@ -22,7 +22,8 @@ const TRY = [
   { key: "tryExam", text: "Train 12230 Moradabad to Lucknow tonight, exam in Lucknow by 10 am" },
   {
     key: "tryPlan",
-    text: "Sat 9 Jan: IndiGo 6E 6815 Chennai MAA to Bengaluru BLR 08:55-10:05, then 6E 941 Bengaluru BLR to Agra AGR 11:05-13:45; train 11905 Agra Cantt AGC to Chandigarh CDG 19:10 (9 Jan) - 03:13 (10 Jan)\nFri 15 Jan: train 12013 Ambala Cantt UMB to Amritsar ASR 18:53-23:05\nSun 17 Jan: IndiGo 6E 584 Amritsar ATQ to New Delhi DEL 08:50-10:05, then 6E 6115 New Delhi DEL to Chennai MAA 13:00-15:50",
+    // The nine-day itinerary exactly as a traveller pasted it.
+    text: "NORTH INDIA TRAVEL SCHEDULE (JAN 9 – JAN 17, 2027)\n\nSat, Jan 9 | Chennai → Agra (Flight)\n• 08:55 AM – 10:05 AM: IndiGo 6E 6815 (Chennai MAA → Bengaluru BLR)\n• 11:05 AM – 01:45 PM: IndiGo 6E 941 (Bengaluru BLR → Agra AGR)\n\nSat, Jan 9 – Sun, Jan 10 | Agra → Chandigarh (Train)\n• 07:10 PM (Jan 9) – 03:13 AM (Jan 10): Train 11905 Agra Cantt–Hoshiarpur Express (Agra Cantt AGC → Chandigarh CDG) (departs CDG at 03:30 AM)\n\nFri, Jan 15 | Ambala → Amritsar (Train)\n• 06:53 PM – 11:05 PM: Train 12013 Amritsar Shatabdi Express (Ambala Cantt UMB → Amritsar ASR)\n\nSun, Jan 17 | Amritsar → Chennai (Flight)\n• 08:50 AM – 10:05 AM: IndiGo 6E 584 (Amritsar ATQ → New Delhi DEL)\n• 01:00 PM – 03:50 PM: IndiGo 6E 6115 (New Delhi DEL → Chennai MAA)",
   },
 ] as const;
 
@@ -199,7 +200,7 @@ export function Start({
         />
         {worst && (
           <p className="caption">
-            <span className="cap-place">{t("capNow", { place: place(worst.airport.city, lang) })}</span>
+            <span className="cap-place">{labelOf(worst) === "live" ? t("capNow", { place: place(worst.airport.city, lang) }) : t("capNext", { place: place(worst.airport.city, lang) })}</span>
             <span className="cap-vis time">{vis(worst.visibilityM!, lang)}</span>
             <span className="cap-meta">
               <Tag label={labelOf(worst)} />
@@ -218,11 +219,6 @@ export function Start({
       {last && onOpenLast && !r && (
         <button type="button" className="last-trip" onClick={onOpenLast}>
           <span className="last-k">{t("lastTrip")}</span> <span className="last-v">{last}</span>
-        </button>
-      )}
-      {r && (
-        <button type="button" className="textbtn read-again" onClick={() => setStatus({ s: "idle" })}>
-          {t("readAgain")}
         </button>
       )}
       <form
@@ -357,6 +353,9 @@ export function Start({
           {(r.legs.length === 0 || missing.length > 0 || lowConfidence) && (
             <p className="understood-sub">{r.legs.length === 0 ? t("noneSub") : missing.length > 0 ? t("partialSub") : t("understoodCheck")}</p>
           )}
+          <button type="button" className="textbtn read-again" onClick={() => setStatus({ s: "idle" })}>
+            {t("readAgain")}
+          </button>
           {r.recognisedText && (
             <figure className="heard">
               <figcaption>{t("heard")}</figcaption>
