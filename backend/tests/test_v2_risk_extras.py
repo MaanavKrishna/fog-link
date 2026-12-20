@@ -74,9 +74,18 @@ def test_high_cancellation_offers_three_later_trains(
     calls: list[tuple[Any, ...]] = []
 
     def fake(
-        rail: Any, origin: str, dest: str, day: Any, after: datetime, need: Any, leg_id: Any, client: Any
+        rail: Any,
+        origin: str,
+        dest: str,
+        day: Any,
+        after: datetime,
+        need: Any,
+        leg_id: Any,
+        client: Any,
+        use_live: bool = True,
+        reasons: Any = None,
     ) -> Alternatives:
-        calls.append((origin, dest, after))
+        calls.append((origin, dest, after, use_live))
         tr = TimeRange(
             "2027-01-09T21:00:00+05:30", "2027-01-09T21:00:00+05:30", "2027-01-09T21:10:00+05:30", "schedule"
         )
@@ -180,3 +189,78 @@ def test_train_label_is_number_then_name() -> None:
     work = SimpleNamespace(name="Hoshiarpur Express")
     label = _label(leg, "en", lambda c, lg, m=None: c, {"l3": work})  # type: ignore[dict-item]
     assert label == "11905 Hoshiarpur Express (AGC to CDG)"
+
+
+def test_far_date_uses_the_timetable_and_says_so(
+    make_services: Callable[..., Services], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import foglink.v2.service as service
+
+    seen: list[bool] = []
+
+    def fake(
+        rail: Any,
+        origin: str,
+        dest: str,
+        day: Any,
+        after: datetime,
+        need: Any,
+        leg_id: Any,
+        client: Any,
+        use_live: bool = True,
+        reasons: Any = None,
+    ) -> Alternatives:
+        seen.append(use_live)
+        at = "2027-01-09T22:30:00+05:30"
+        tr = TimeRange(at, at, at, "schedule")
+        return Alternatives(
+            leg_id, [TrainAlternative("12497", origin, dest, tr, tr, None, None, "l3", "schedule", None)], [], []
+        )
+
+    monkeypatch.setattr(service, "alternatives", fake)
+    services = make_services(now=datetime(2026, 12, 20, 13, 0, tzinfo=IST), train_key="test-key")
+    legs = [leg for leg in itin.parse(itin.ITINERARY).legs if isinstance(leg, TrainLegInput) and leg.number == "11905"]
+    a = assess(Journey(list(legs), 30, "en"), deps_for(services, None))
+    assert seen and seen[0] is False  # 9 Jan is three weeks ahead: no live run yet
+    assert a.alternatives is not None and a.alternatives.note is not None
+    assert a.alternatives.note.startswith("Later trains from the timetable for 9 Jan (no live data that far ahead)")
+    check = a.recommendedMove.check
+    assert check is not None and check.legId == "l3" and check.ruleId == "train-cancelled"
+    assert check.text.startswith("Before you set out, check that 11905")
+    assert "if it is cancelled, take 12497 at 22:30" in check.text
+    assert "If it is cancelled: Full refund, processed automatically for e-tickets." in check.text
+
+
+def test_empty_alternatives_are_logged(
+    make_services: Callable[..., Services], monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    import foglink.v2.service as service
+
+    def empty(*args: Any, **kwargs: Any) -> Alternatives:
+        if kwargs.get("reasons") is not None or len(args) > 9:
+            reasons = kwargs.get("reasons", args[9] if len(args) > 9 else {})
+            reasons["not-that-weekday"] = 4
+        return Alternatives(None, [], [], [])
+
+    monkeypatch.setattr(service, "alternatives", empty)
+    services = make_services(now=datetime(2026, 12, 20, 13, 0, tzinfo=IST), train_key="test-key")
+    legs = [leg for leg in itin.parse(itin.ITINERARY).legs if isinstance(leg, TrainLegInput) and leg.number == "11905"]
+    with caplog.at_level("WARNING", logger="foglink.v2.assess"):
+        a = assess(Journey(list(legs), 30, "en"), deps_for(services, None))
+    assert a.alternatives is None
+    assert any("risk-alternatives empty" in r.message and "not-that-weekday" in r.message for r in caplog.records)
+    check = a.recommendedMove.check
+    assert check is not None and "ask for the next train to CDG" in check.text  # stand-in data: no CDG name
+
+
+def test_zero_fog_fact_never_says_zero(real: DataSet) -> None:
+    from foglink.v2.model import RouteFogStop
+
+    leg = FlightLegInput("l1", "6E 6815", "MAA", "BLR", "2027-01-09")
+    stop = RouteFogStop.__new__(RouteFogStop)
+    object.__setattr__(stop, "legId", "l1")
+    object.__setattr__(stop, "code", "MAA")
+    object.__setattr__(stop, "fogProbability", _fp(0.01))
+    texts = [f.text for f in flight_facts(leg, real, [stop], "en")]
+    assert "Fog is rare at Chennai at this hour in past winters." in texts
+    assert not any("0 mornings" in t for t in texts)

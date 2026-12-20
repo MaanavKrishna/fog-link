@@ -256,3 +256,13 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Train labels read "<number> <name>" ("11905 Hoshiarpur Express (Agra Cantonment to Chandigarh ...)"); station
   names come from the station list first, so one list names a place the same way.
 - A flight's absorbText adds "We have no run history for flights."
+
+## v2.23 (20 Dec 2026)
+- Later trains for a high-risk leg: a date beyond tomorrow (no live run yet) asks RailRadar without the live flag and
+  keeps trains whose timetable runs on that weekday, labelled schedule, with `Alternatives.note` saying so; when the
+  same day gives fewer than three, the next day's trains are added (and the note says so). An empty answer is logged
+  with the reasons trains were left out.
+- `Move.check?`: when a train leg is high risk for cancellation, the move keeps its text and adds one line: check it
+  runs before setting out, take the first later train (or ask for the next train), and the train-cancelled rule.
+- A flight fog fact of 0 in 10 is never printed: past winters say "Fog is rare at <City> at this hour"; a model 0 is
+  left out.

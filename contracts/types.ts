@@ -791,6 +791,9 @@ export interface Move {
   deadline?: string | null; // cancel-and-refund: claim before this (the train's actual departure: estimated)
   ruleId?: string; // from GET /rules
   alternative?: TrainAlternative;
+  /** v2.23: a second line when a later train leg is high risk for cancellation: check it runs before setting out,
+   *  what to do if not (first later train, or ask for the next one), and the cancelled-train rule's text. */
+  check?: { text: string; legId: string; ruleId?: string };
 }
 
 export interface LeaveHome {
@@ -948,6 +951,8 @@ export interface Alternatives {
   trains: TrainAlternative[];
   flights: PlanOption[];
   sources: SourceRef[];
+  /** v2.23: e.g. "Later trains from the timetable for 9 Jan (no live data that far ahead); check they run that day." */
+  note?: string;
 }
 
 export interface TrackRecordEntry {

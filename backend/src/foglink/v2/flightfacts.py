@@ -30,8 +30,14 @@ def flight_facts(leg: FlightLegInput, data: DataSet, route_fog: list[RouteFogSto
         stop = next((s for s in route_fog if s.legId == leg.id and s.code == code), None)
         fp = stop.fogProbability if stop is not None else None
         if fp is not None and fp.supersededBy is None:
-            text, _ = _fog_text(fp, city, lang)
-            out.append(LegFact("fog-odds", text, fp.label, fp.source, airport=code))
+            text, n = _fog_text(fp, city, lang)
+            if n == 0:  # never "0 mornings in 10": past winters say it is rare; a model figure of 0 is left out
+                if fp.method == "climatology":
+                    out.append(
+                        LegFact("fog-odds", t(lang, "fact.fog_rare", city=city), fp.label, fp.source, airport=code)
+                    )
+            else:
+                out.append(LegFact("fog-odds", text, fp.label, fp.source, airport=code))
         if end == "arr":
             key = "fact.cat3" if airport.cat3 else "fact.not_cat3"
             out.append(LegFact("landing", t(lang, key, city=city), "history", airport.capabilitySource, airport=code))

@@ -241,17 +241,21 @@ class RailRadarData:
         _train(number)
         return self._cached("rr-delay", number, DELAY_SECONDS, lambda: self._get(f"/trains/{number}/delay", {}, client))
 
-    def between(self, origin: str, destination: str, date: str, client: str | None = None) -> tuple[Any, str]:
-        """Trains from `origin` to `destination` on `date`, each with live status at `origin`."""
+    def between(
+        self, origin: str, destination: str, date: str, client: str | None = None, live: bool = True
+    ) -> tuple[Any, str]:
+        """Trains from `origin` to `destination` on `date`, each with live status at `origin` when `live` (a date
+        beyond tomorrow has no live run yet: ask without it and judge running days from the timetable)."""
         _station(origin)
         _station(destination)
         if not DATE_RE.fullmatch(date):
             raise ValueError("date must be YYYY-MM-DD")
+        flag = "true" if live else "false"
         return self._cached(
-            "rr-between",
+            "rr-between" if live else "rr-between-tt",
             f"{origin}:{destination}:{date}",
-            BETWEEN_LIVE_SECONDS,
-            lambda: self._get(f"/trains/between/{origin}/{destination}", {"date": date, "live": "true"}, client),
+            BETWEEN_LIVE_SECONDS if live else STATIC_SECONDS,
+            lambda: self._get(f"/trains/between/{origin}/{destination}", {"date": date, "live": flag}, client),
         )
 
     # ---------- stations ----------

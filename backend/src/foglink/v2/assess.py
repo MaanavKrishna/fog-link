@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import time
 from collections.abc import Callable, Sequence
@@ -48,6 +49,7 @@ from foglink.v2.model import (
     LegProblem,
     MinutesRange,
     Move,
+    MoveCheck,
     ReasonCode,
     ReceiverSummary,
     Risk,
@@ -57,6 +59,7 @@ from foglink.v2.model import (
     Temperature,
     TemperatureNote,
     TimeRange,
+    TrainAlternative,
     TrainLegInput,
     TrainRoute,
     TripSummary,
@@ -80,6 +83,7 @@ from foglink.v2.search import remember_trains
 from foglink.v2.stations import nearby_on_route
 from foglink.v2.text import duration, t
 
+_LOG = logging.getLogger("foglink.v2.assess")
 STATION_SOURCE_IDS = ("osm", "datameet-railways")
 TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
 TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the worst case is tight
@@ -593,6 +597,39 @@ def _later_risks(
 MAX_RISK_ALTERNATIVES = 3
 
 
+def _cancel_check(
+    move: Move,
+    ranked: list[Risk],
+    by_leg: dict[str, JourneyLeg],
+    alternatives: Alternatives | None,
+    deps: Deps,
+    names: Namer,
+    trains: dict[str, TrainWork],
+    lang: Lang,
+) -> MoveCheck | None:
+    """Keep the move (the traveller still has to leave) but add one line when a train leg is high risk for
+    cancellation: check it runs before setting out, what to do if not, and the cancelled-train rule's own text."""
+    if move.kind in ("cancel-and-refund", "fix-handover"):
+        return None  # those moves already speak to the trouble
+    high = next((r for r in ranked if r.kind == "cancellation" and r.level == "high" and r.legId), None)
+    leg = by_leg.get(high.legId or "") if high else None
+    if high is None or not isinstance(leg, TrainLegInput):
+        return None
+    first = alternatives.trains[0] if alternatives and alternatives.trains else None
+    if first is not None and first.depart is not None:
+        title = f"{first.number} {first.name}" if first.name else first.number
+        plan = t(lang, "check.plan.alt", train=title, time=first.depart.likely[11:16])
+    else:
+        plan = t(lang, "check.plan.ask", place=names(leg.to, lang, "train"))
+    rule = next((r for r in deps.data.rules if r.trigger == "train-cancelled"), None)
+    rule_text = ""
+    if rule is not None:
+        entitlement = rule.hi.entitlement if lang == "hi" and rule.hi is not None else rule.entitlement
+        rule_text = t(lang, "check.rule", entitlement=entitlement)
+    text = t(lang, "check.cancel", leg=_label(leg, lang, names, trains), plan=plan, rule=rule_text).strip()
+    return MoveCheck(text, leg.id, rule.id if rule else None)
+
+
 def _top_risk_said(
     ranked: list[Risk],
     by_leg: dict[str, JourneyLeg],
@@ -665,15 +702,48 @@ def _risk_alternatives(
         return None
     from foglink.v2.service import alternatives as find_alternatives  # late import: service imports this module
 
-    try:
-        found = find_alternatives(
-            deps.rail, target.from_, target.to, date.fromisoformat(target.date), after, None, target.id, deps.client
+    day = date.fromisoformat(target.date)
+    today = deps.clock().astimezone(IST).date()
+    use_live = LIVE_WINDOW_DAYS[0] <= (day - today).days <= LIVE_WINDOW_DAYS[1]  # no live run beyond tomorrow
+    reasons: dict[str, int] = {}
+    notes: list[str] = []
+    trains: list[TrainAlternative] = []
+    found: Alternatives | None = None
+    for offset in (0, 1):  # the same day after the leg, then the next day when that gives fewer than three
+        when = day + timedelta(days=offset)
+        start = after if offset == 0 else datetime.combine(when, datetime.min.time(), IST)
+        try:
+            got = find_alternatives(
+                deps.rail, target.from_, target.to, when, start, None, target.id, deps.client, use_live, reasons
+            )
+        except Exception as e:  # alternatives are extra; they never break the answer
+            reasons[f"error:{type(e).__name__}"] = reasons.get(f"error:{type(e).__name__}", 0) + 1
+            continue
+        found = found or got
+        new = [a for a in got.trains if a.number != target.number and a.number not in {x.number for x in trains}]
+        if offset == 1 and new:
+            notes.append(t(lang, "alt.next_day", day=f"{when.day} {_MONTHS[lang][when.month - 1]}"))
+        trains += new
+        if len(trains) >= MAX_RISK_ALTERNATIVES or not deps.time_left():
+            break
+    trains = trains[:MAX_RISK_ALTERNATIVES]
+    if not trains or found is None:
+        _LOG.warning(
+            "risk-alternatives empty %s",
+            json.dumps(
+                {
+                    "train": target.number,
+                    "from": target.from_,
+                    "to": target.to,
+                    "date": target.date,
+                    "live": use_live,
+                    "reasons": reasons,
+                }
+            ),
         )
-    except Exception:  # alternatives are extra; they never break the answer
         return None
-    trains = [a for a in found.trains if a.number != target.number][:MAX_RISK_ALTERNATIVES]
-    if not trains:
-        return None
+    if not use_live:
+        notes.insert(0, t(lang, "alt.timetable", day=f"{day.day} {_MONTHS[lang][day.month - 1]}"))
     pairs = [p for a in trains for p in ((a.number, target.from_), (a.number, target.to))]
     try:
         delays, rel, fetched = deps.rail.overlay(pairs, [target.date], deps.client, fetch=deps.time_left())
@@ -684,7 +754,7 @@ def _risk_alternatives(
         a.history = risks_mod.leg_history(
             stand_in, delays, rel, _history_source(({}, {}, fetched)), lambda c, lg: names(c, lg, "train"), lang
         )
-    return replace(found, trains=trains)
+    return replace(found, trains=trains, note=" ".join(notes) or None)
 
 
 def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
@@ -1035,6 +1105,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         leave, wait = (leave if leave is not None and blocked.leg.id != (first.id if first else None) else None), None
 
     alternatives = _risk_alternatives(journey, deps, estimates, handovers, recommended, ranked_risks, names, lang)
+    recommended.check = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, lang)
 
     receiver = None
     if final is not None:

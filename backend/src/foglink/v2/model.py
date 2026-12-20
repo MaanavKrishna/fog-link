@@ -466,6 +466,15 @@ class TrainAlternative:
 
 
 @dataclass
+class MoveCheck:
+    """v2.23: a second line under the move: check a high-risk later leg before setting out."""
+
+    text: str
+    legId: str
+    ruleId: str | None = opt()
+
+
+@dataclass
 class Move:
     kind: MoveKind
     rank: int
@@ -476,6 +485,7 @@ class Move:
     deadline: str | None = opt()
     ruleId: str | None = opt()
     alternative: TrainAlternative | None = opt()
+    check: MoveCheck | None = opt()
 
 
 @dataclass
@@ -676,6 +686,7 @@ class Alternatives:
     trains: list[TrainAlternative]
     flights: list[PlanOption]
     sources: list[SourceRef]
+    note: str | None = opt()  # v2.23: e.g. trains from the timetable because the date has no live data yet
 
 
 @dataclass

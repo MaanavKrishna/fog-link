@@ -163,6 +163,22 @@ _T: dict[str, dict[Lang, str]] = {
         "इस हवाई अड्डे पर एयरलाइन के, इस उड़ान के नहीं)।",
     },
     "fact.rule": {"en": "If it happens: {situation}: {entitlement}", "hi": "अगर ऐसा हो: {situation}: {entitlement}"},
+    "alt.timetable": {
+        "en": "Later trains from the timetable for {day} (no live data that far ahead); check they run that day.",
+        "hi": "{day} के लिए समय-सारणी से बाद की ट्रेनें (इतने आगे का लाइव डेटा नहीं); देख लें कि उस दिन चलती हैं।",
+    },
+    "alt.next_day": {"en": "Includes trains on the next day, {day}.", "hi": "अगले दिन, {day}, की ट्रेनें भी शामिल हैं।"},
+    "check.cancel": {
+        "en": "Before you set out, check that {leg} is running; if it is cancelled, {plan}. {rule}",
+        "hi": "निकलने से पहले देख लें कि {leg} चल रही है; अगर रद्द हो, तो {plan}। {rule}",
+    },
+    "check.plan.alt": {"en": "take {train} at {time}", "hi": "{time} पर {train} लें"},
+    "check.plan.ask": {"en": "ask for the next train to {place}", "hi": "{place} की अगली ट्रेन के बारे में पूछें"},
+    "check.rule": {"en": "If it is cancelled: {entitlement}", "hi": "रद्द होने पर: {entitlement}"},
+    "fact.fog_rare": {
+        "en": "Fog is rare at {city} at this hour in past winters.",
+        "hi": "पिछली सर्दियों में इस समय {city} पर कोहरा कम ही होता था।",
+    },
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {

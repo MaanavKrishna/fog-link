@@ -248,14 +248,21 @@ def alternatives(
     need_by: datetime | None,
     leg_id: str | None,
     client: str | None,
+    use_live: bool = True,
+    reasons: dict[str, int] | None = None,
 ) -> Alternatives:
+    """Trains between two stations after `after`. With `use_live`, today's live status rules out trains not running or
+    cancelled; without it (a date beyond tomorrow) the timetable's running days do, and every train is labelled
+    schedule. `reasons` counts why trains were left out, for the log when nothing comes back."""
+    skipped = reasons if reasons is not None else {}
     if after.tzinfo is None or (need_by is not None and need_by.tzinfo is None):
         raise BadRequest("after and needBy must carry a UTC offset, e.g. +05:30")
     origin, destination = origin.strip().upper(), destination.strip().upper()
     for code in (origin, destination):
         if not STATION_RE.fullmatch(code):
             raise BadRequest("station codes are 1-6 capital letters")
-    data, _ = rail.between(origin, destination, day.isoformat(), client)
+    data, _ = rail.between(origin, destination, day.isoformat(), client, live=use_live)
+    weekday = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[day.weekday()]
     out: list[TrainAlternative] = []
     for item in (data or {}).get("trains") or []:
         tr, frm, to, live = (
@@ -264,13 +271,22 @@ def alternatives(
             item.get("to") or {},
             item.get("live") or {},
         )
-        if live.get("type") in ("not-running", "cancelled") or not frm.get("departure") or not to.get("arrival"):
+        if not frm.get("departure") or not to.get("arrival"):
+            skipped["no-times"] = skipped.get("no-times", 0) + 1
+            continue
+        if use_live and live.get("type") in ("not-running", "cancelled"):
+            skipped[str(live.get("type"))] = skipped.get(str(live.get("type")), 0) + 1
+            continue
+        run_days = tr.get("runDays")
+        if not use_live and isinstance(run_days, list) and run_days and weekday not in run_days:
+            skipped["not-that-weekday"] = skipped.get("not-that-weekday", 0) + 1
             continue
         dep = _clock(day, frm["departure"], 1)
         arr = _clock(day, to["arrival"], 1 + int(to.get("day", 1)) - int(frm.get("day", 1)))
-        delay = live.get("delayMinutes") if isinstance(live.get("delayMinutes"), int) else None
-        exp_dep = parse_iso(live["expectedDepartureTime"]) if live.get("expectedDepartureTime") else dep
+        delay = live.get("delayMinutes") if use_live and isinstance(live.get("delayMinutes"), int) else None
+        exp_dep = parse_iso(live["expectedDepartureTime"]) if use_live and live.get("expectedDepartureTime") else dep
         if exp_dep < after:
+            skipped["before-after"] = skipped.get("before-after", 0) + 1
             continue
         exp_arr = arr + timedelta(minutes=delay or 0)
         label: Label = "live" if delay is not None else "schedule"
