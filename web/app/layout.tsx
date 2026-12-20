@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: en.appName, template: `%s | ${en.appName}` },
   description: "A check of your whole trip on a fog night: will each train and flight run, how late, will your changes hold, when you arrive, when to leave, and what to do if it goes wrong.",
-  icons: { icon: "/favicon.svg", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }, { url: "/favicon-32.png", sizes: "32x32", type: "image/png" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: en.appName, statusBarStyle: "black-translucent" },
   openGraph: {
     title: en.appName,

@@ -4,23 +4,23 @@ import type { Verdict } from "../api/types";
 const base = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
 
 /** The mark: three lamps receding into fog, nearest brightest. */
+/** The Fog Link mark: a signal lamp seen through fog. A lamp disc cut by two bands of fog, with two streaks of mist
+ *  leaving it. Lamp in deeper apricot, edge and streaks in ink. The same drawing as public/brand/mark.svg. */
 export function LampMark() {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className="lampmark">
+    <svg viewBox="0 0 64 64" aria-hidden="true" className="lampmark">
       <defs>
-        <radialGradient id="lm-halo">
-          <stop offset="0" stopColor="#F0A21A" stopOpacity="0.75" />
-          <stop offset="0.45" stopColor="#F0A21A" stopOpacity="0.22" />
-          <stop offset="1" stopColor="#F0A21A" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="lm-post" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#12171C" />
-          <stop offset="1" stopColor="#12171C" stopOpacity="0" />
-        </linearGradient>
+        <mask id="fl-mark-fog">
+          <rect width="64" height="64" fill="#fff" />
+          <rect y="35" width="64" height="4.5" rx="2.25" fill="#000" />
+          <rect y="44" width="64" height="4" rx="2" fill="#000" />
+        </mask>
       </defs>
-      <circle cx="16" cy="12" r="12" fill="url(#lm-halo)" />
-      <rect x="15.25" y="15" width="1.5" height="15" fill="url(#lm-post)" />
-      <circle cx="16" cy="12" r="3.6" fill="#F0A21A" stroke="#12171C" strokeWidth="1" />
+      <g mask="url(#fl-mark-fog)">
+        <circle cx="30" cy="32" r="19" fill="var(--signal-wait-mark)" />
+        <circle cx="30" cy="32" r="19" fill="none" stroke="var(--color-ink)" strokeWidth="2.6" />
+      </g>
+      <path className="fl-streak" d="M50 37.25h8M53 46h5" stroke="var(--color-ink)" strokeWidth="2.6" strokeLinecap="round" opacity=".5" />
     </svg>
   );
 }

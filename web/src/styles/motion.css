@@ -502,3 +502,14 @@ dialog.sheet .sheet-body > .cx { flex: 1 1 auto; min-height: 0; height: auto; }
 .fz-chat > .cx { flex: 1 1 auto; min-height: 0; }
 dialog.sheet .sheet-body > .chat-sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 dialog.sheet .chat-sheet > .cx { flex: 1 1 auto; min-height: 0; height: auto; }
+
+/* The header mark: the lamp at a readable size; on hover the fog streaks drift once. */
+.wordmark { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark .lampmark { width: 30px; height: 30px; flex: none; }
+.wordmark span { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.025em; }
+:lang(hi) .wordmark span { font-family: var(--font-hindi); letter-spacing: 0; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .wordmark:hover .fl-streak { animation: streak-drift 900ms var(--m-ease) 1; }
+}
+@keyframes streak-drift { 0% { transform: none; opacity: 0.5; } 45% { transform: translateX(4px); opacity: 0.2; } 100% { transform: none; opacity: 0.5; } }
+.wordmark .lampmark { width: 30px !important; height: 30px !important; }
