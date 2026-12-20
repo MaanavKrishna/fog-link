@@ -230,21 +230,52 @@ def test_without_changing_trains_is_direct_only(trip: Any) -> None:
     )
 
 
-def test_fog_question_uses_the_hourly_record(trip: Any) -> None:
+def test_fog_question_reuses_the_assessment_statement(trip: Any) -> None:
     journey, a, deps = trip("2027-01-17")
-    r = C.chat(
-        journey,
-        a,
-        deps,
-        "en",
-        [{"role": "user", "text": "how foggy is amritsar usually on the 17th morning"}],
-        [],
-        None,
-        "c1",
-    )
-    assert "at Amritsar around 8 am in past winters" in r.reply
-    assert "6E 584 leaves there at 8:50 am." in r.reply
-    assert "CAT III" in r.reply
+    q = [{"role": "user", "text": "how foggy is amritsar usually on the 17th morning"}]
+    r = C.chat(journey, a, deps, "en", q, [], None, "c1")
+    page = next(x.text for x in a.risks or [] if x.legId == "l5" and x.kind == "flight-fog")
+    assert r.reply.startswith(page)  # the same words as the answer page, not a second figure
+    assert "6E 584 leaves there at 8:50 am." in r.reply and "CAT III" in r.reply
+
+
+def test_fog_about_a_place_no_leg_touches_names_no_leg(trip: Any) -> None:
+    r = ask(trip, "how foggy is amritsar usually on the 17th morning")  # trip 1 never goes to Amritsar
+    assert "11905" not in r.reply and "Amritsar" in r.reply
+
+
+def test_every_closing_question_is_answerable_by_yes(trip: Any) -> None:
+    first = ask(trip, "what if i could leave agra from 6 am the next morning instead")
+    assert first.offer == {"kind": "question", "action": "cancel", "legId": "l3", "args": {}}
+    yes = ask(trip, "yes", offer=first.offer)
+    assert yes.reply.startswith("If it is cancelled: Full refund, processed automatically for e-tickets.")
+    check = ask(trip, "is my trip ok?")
+    assert check.offer is not None and check.offer["action"] == "options"
+
+
+def test_handover_and_compare_intents(trip: Any) -> None:
+    r = ask(trip, "how much time do i have in agra between the flight and the train")
+    # The recordings hold no 11905 timetable, so this change is unknown here; live it reads
+    # "4 h 20 min at Agra between 6E 941 and 11905; the change is safe. That includes 45 min to get to ...".
+    assert r.reply.startswith("The time at Agra between 6E 941 and 11905 cannot be worked out yet")
+    from foglink.v2.model import Handover, MinutesRange
+
+    journey, a, deps = trip()
+    a.handovers = [Handover("l2", "l3", "safe", MinutesRange(200, 215, 260), 30, "handover-safe", "", 45)]
+    tools = C.Tools(journey, a, deps, "en")
+    tools.last_user = "how much time in agra"
+    assert C.handover_answer(tools, "en") == [
+        "4 h 20 min at Agra between 6E 941 and 11905; the change is safe.",
+        "That includes 45 min to get to Agra Cantonment.",
+    ]
+    journey, a, deps = trip()
+    full_trips = [  # stand-in summaries shaped like the assessment's
+        type("T", (), {"index": 1, "verdict": type("V", (), {"headline": "One serious risk.", "level": "high"})()})(),
+        type("T", (), {"index": 2, "verdict": type("V", (), {"headline": "Looks steady.", "level": "low"})()})(),
+    ]
+    q = [{"role": "user", "text": "which is riskier, my first day or my last day?"}]
+    c = C.chat(journey, a, deps, "en", q, [], None, "c1", None, full_trips)
+    assert c.reply == "Trip 1: One serious risk. Trip 2: Looks steady. The riskiest is trip 1."
 
 
 def test_open_questions_go_to_the_model_with_tools(trip: Any) -> None:
@@ -278,3 +309,11 @@ def test_open_questions_go_to_the_model_with_tools(trip: Any) -> None:
 def test_hindi_times_read_naturally(trip: Any) -> None:
     r = ask(trip, "क्या 11905 से बेहतर ट्रेन है?", lang="hi")
     assert "दोपहर 3:10 के बाद" in r.reply and " at " not in r.reply
+
+
+def test_english_model_opener_keeps_the_code_sentences_verbatim(trip: Any) -> None:
+    code = ask(trip, "is there a safer train than 11905?")
+    r = ask(trip, "is there a safer train than 11905?", models=[Rephraser("Here is what the timetable shows.")])
+    assert r.readBy == "text-model" and r.reply == "Here is what the timetable shows. " + code.reply
+    bad = ask(trip, "is there a safer train than 11905?", models=[Rephraser("Good news, 12715 is safe!")])
+    assert bad.readBy == "rules" and bad.reply == code.reply

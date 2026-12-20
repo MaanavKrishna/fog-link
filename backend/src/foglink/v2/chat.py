@@ -57,7 +57,7 @@ THINKING_RE = re.compile(r"<thinking>.*?</thinking>|</?response>", re.S | re.I)
 REFUSAL = "I can only help with this trip."
 ON_TOPIC_RE = re.compile(
     r"\d{3,5}|trip|check|plan|train|flight|leg|change|cancel|late|delay|fog|safe|option|earlier|later|arrive|leave"
-    r"|station|airport|यात्रा"
+    r"|station|airport|यात्रा|risk|watch out|careful|worr|weak|day|journey|connection|layover"
     r"|ट्रेन|उड़ान|फ़्लाइट|रद्द|देर|कोहरा|विकल्प|पहुँच|निकल|gaadi|der|kohra",
     re.I,
 )
@@ -125,7 +125,7 @@ class ChatReply:
     suggestions: list[str]
     readBy: str
     proposedJourney: Journey | None = None
-    offer: list[dict[str, Any]] | None = None  # the option offered this turn; send it back with a yes
+    offer: Any = None  # the option (a replace list) or question ({kind: "question", action, ...}) offered this turn
 
 
 TOOLS: list[dict[str, Any]] = [
@@ -232,26 +232,18 @@ TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def _system(journey: Journey, lang: Lang) -> str:
-    lines = []
-    for leg in journey.legs:
-        if isinstance(leg, TrainLegInput | FlightLegInput):
-            lines.append(f"{leg.id}: {leg.kind} {leg.number} {leg.from_} to {leg.to} on {leg.date}")
-        else:
-            lines.append(f"{leg.id}: {leg.kind}")
+def _system(journey: Journey, lang: Lang, trip_brief: str = "") -> str:
     language = "Hindi (Devanagari)" if lang == "hi" else "English, or Hindi-English exactly as the person writes"
     return (
-        "You help one traveller with this trip only. Legs:\n" + "\n".join(lines) + "\n"
-        f"Reply in {language}, under 60 words, plain words. Every fact must come from a tool result: call "
-        "get_trip_check before talking about risks, find_options before suggesting another train or flight, "
-        "check_variant when the person agrees to try an option. Never state a verdict, level, number, time or train "
-        "that a tool did not give. Ask at most one question, only when a preference decides the answer (is one "
-        "change acceptable, can they leave earlier or a day earlier, the latest they can arrive). Present the best one "
-        "or two options with their tradeoff, then ask: shall I check your whole trip with this instead? You cannot "
-        'book, see seats, fares or live status: say "Seats and fares not checked" when you suggest an option. Any '
-        "question about these legs, trains, flights, stations, delays, cancellations, fog, changes, refunds or other "
-        "options IS about this trip: use the tools. Only for something unrelated (a poem, news, another trip) reply "
-        "just: I can only help with this trip. Plain text only, no tags. Never say a ticket is booked or confirmed."
+        "You help one traveller with this trip only. TRIP BRIEF (all facts you may use, written by code):\n"
+        + trip_brief
+        + "\n"
+        f"Reply in {language}, under 60 words, plain words. Answer from the brief when it has the answer; call a tool "
+        "only when it does not (find_options for another train or flight, check_variant when they agree to try one). "
+        "Never state a number, time, train, flight, verdict or level that is not in the brief or a tool result. Ask at "
+        "most one question. You cannot book, see seats, fares or live status. Any question about these legs, trains, "
+        "flights, stations, times, changes, delays, cancellations, fog, refunds, days or options IS about this trip. "
+        "Only for something unrelated (a poem, news) reply just: I can only help with this trip. Plain text only."
     )
 
 
@@ -305,6 +297,8 @@ class Tools:
         self.proposed: Journey | None = None
         self.results: list[dict[str, Any]] = []
         self.last_user = ""
+        self.trips: list[Any] | None = None
+        self.next_offer: dict[str, Any] | None = None
 
     def run(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         method = getattr(self, f"t_{name}", None)
@@ -728,7 +722,8 @@ def chat(
     models: list[ChatModel],
     budget: Budget | None,
     client: str | None,
-    offer: list[dict[str, Any]] | None = None,
+    offer: Any = None,
+    trips: list[Any] | None = None,
 ) -> ChatReply:
     """One turn. Code reads the question and runs the tools (read_turn, skeleton); the model only rephrases the
     code's sentences, and only when it keeps every number. Open questions ("check") let the model pick tools, with the
@@ -737,7 +732,13 @@ def chat(
     convo = _messages(messages)
     last_user = next((m["content"][0]["text"] for m in reversed(convo) if m["role"] == "user"), "")
     tools.last_user = last_user
+    tools.trips = trips if trips is not None else a.trips
+    trip_brief = brief(journey, a, tools.trips, tools.names, lang)
     turn = read_turn(last_user, journey.legs, offer)
+    if turn.intent == "off-topic":
+        stops = {c for x in journey.legs for c in (getattr(x, "from_", ""), getattr(x, "to", "")) if c}
+        if stops & set(place_codes(last_user, deps.data)):
+            turn = Turn("open", None, {})  # names a place of this trip: about the trip after all
     budget_client = f"chat:{client}" if client else "chat"
     can_spend = budget is None or budget.remaining(budget_client) >= CHAT_RESERVE_TOKENS
     codes = set(deps.data.stations) | set(deps.data.airports)
@@ -749,11 +750,17 @@ def chat(
             tools.cards.clear()
             try:
                 text = _loop(
-                    model, _system(journey, lang), [dict(m) for m in convo], tools, budget, budget_client, started
+                    model,
+                    _system(journey, lang, trip_brief),
+                    [dict(m) for m in convo],
+                    tools,
+                    budget,
+                    budget_client,
+                    started,
                 )
             except Exception:
                 continue
-            corpus = json.dumps([to_json(journey), tools.results], ensure_ascii=False)
+            corpus = json.dumps([to_json(journey), tools.results], ensure_ascii=False) + "\n" + trip_brief
             if text and text.strip() != REFUSAL and "[removed]" not in text and grounded(text, corpus, codes):
                 state = "cards" if tools.cards else "check"
                 offer_out = tools.cards[0].variant if tools.cards else None
@@ -798,7 +805,17 @@ def chat(
             ):
                 reply, read_by = text, "text-model"
             break
-    new_offer = tools.cards[0].variant if state == "cards" and tools.cards else None
+    if read_by == "rules" and not hinglish and last_user and turn.intent != "off-topic" and models and can_spend:
+        # English: the code's sentences stay verbatim; the model may only add one short opening sentence.
+        for model in models:
+            try:
+                first = opener(model, last_user, code_reply)
+            except Exception:
+                continue
+            if first and safe_opener(first):
+                reply, read_by = f"{first} {code_reply}", "text-model"
+            break
+    new_offer: Any = tools.cards[0].variant if state == "cards" and tools.cards else tools.next_offer
     return ChatReply(reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer)
 
 
@@ -861,7 +878,7 @@ def find_leg(text: str, legs: list[JourneyLeg]) -> JourneyLeg | None:
     return None
 
 
-def read_turn(text: str, legs: list[JourneyLeg], offer: list[dict[str, Any]] | None) -> Turn:
+def read_turn(text: str, legs: list[JourneyLeg], offer: Any) -> Turn:
     leg = find_leg(text, legs)
     args: dict[str, Any] = {}
     if NEXT_DAY_RE.search(text):
@@ -885,11 +902,18 @@ def read_turn(text: str, legs: list[JourneyLeg], offer: list[dict[str, Any]] | N
     elif ONE_CHANGE_RE.search(text):
         args["allowChange"] = True
     if offer and YES_RE.search(text) and not args:
+        if isinstance(offer, dict) and offer.get("kind") == "question":
+            target = next((x for x in legs if x.id == offer.get("legId")), leg)
+            return Turn(str(offer.get("action") or "options"), target, dict(offer.get("args") or {}))
         return Turn("variant", leg, {})
     if CANCEL_RE.search(text):
         return Turn("cancel", leg, args)
     if FOG_RE.search(text):
         return Turn("fog", leg, args)
+    if HANDOVER_RE.search(text):
+        return Turn("handover", leg, args)
+    if COMPARE_RE.search(text):
+        return Turn("compare", leg, args)
     if OPTION_RE.search(text) or args:
         return Turn("options", leg, args)
     if LATE_RE.search(text) and isinstance(leg, FlightLegInput):
@@ -907,13 +931,13 @@ def _card_sentence(o: dict[str, Any], lang: Lang) -> str:
     return t(lang, "chat.best", title=o["title"], why=o["why"], tradeoff=o["tradeoff"])
 
 
-def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang: Lang) -> tuple[list[str], str, str]:
+def skeleton(tools: Tools, turn: Turn, offer: Any, lang: Lang) -> tuple[list[str], str, str]:
     """(fact sentences, the one next question, state for suggestions). Runs the tools; fills tools.cards/proposed."""
     leg = turn.leg or tools._top_leg()
     number = getattr(leg, "number", "")
     if turn.intent == "off-topic":
         return [t(lang, "chat.refusal")], "", "refusal"
-    if turn.intent == "variant" and offer:
+    if turn.intent == "variant" and isinstance(offer, list) and offer:
         out = tools.run("check_variant", {"replace": offer})
         if "error" in out:
             return [str(out["error"])], "", "check"
@@ -923,6 +947,7 @@ def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang:
             t(lang, "chat.checked", title=title, verdict=out.get("verdict") or ""),
             *map(str, out.get("changes") or []),
         ]
+        tools.next_offer = {"kind": "question", "action": "switch"}
         return done, t(lang, "chat.q.switch"), "checked"
     facts: list[str] = []
     if turn.intent == "cancel":
@@ -950,16 +975,45 @@ def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang:
         place = tools.names(getattr(leg, "from_", ""), lang, getattr(leg, "kind", None))
         tried = {"dayShift", "earliestDepart", "latestArrive"} & set(turn.args)
         if not tried and turn.args.get("allowChange") is not False:
+            tools.next_offer = _ask("options", leg, {"dayShift": 1})
             return facts, t(lang, "chat.q.open", place=place), "none"
         # The person already tried a later or earlier start (or no change): offer the next real lever instead.
         before = _leg_before(tools.journey.legs, leg)
         if isinstance(before, FlightLegInput) and "dayShift" not in turn.args:
+            tools.next_offer = _ask("options", before, {})
             return facts, t(lang, "chat.q.earlier_flight", place=place), "none"
+        tools.next_offer = _ask("cancel", leg, {})
         return facts, t(lang, "chat.q.owed"), "none"
     if turn.intent == "fog":
-        res = tools.run("get_fog", {"place": _place_in(turn, tools, leg), "legId": getattr(leg, "id", None)})
-        facts += [x for x in (res.get("text"), res.get("landing"), res.get("leg")) if x] or [str(res.get("note") or "")]
-        return [f for f in facts if f], t(lang, "chat.q.safer", number=number) if number else "", "check"
+        place = _place_in(turn, tools, None)
+        touching = leg_for_place(tools.last_user, tools.journey.legs, tools.deps.data) if place else turn.leg
+        label = tools.names(place, lang, "flight" if place in tools.deps.data.airports else "train") if place else ""
+        said = None
+        if touching is not None:
+            # The same statement the answer page shows for that leg, never a second figure.
+            for r in tools.a.risks or []:
+                if r.legId == touching.id and r.kind in ("fog", "flight-fog") and (not label or label in r.text):
+                    said = r.text
+                    break
+            v = tools.a.verdict
+            fog_answer = next((x.answer for x in (v.answers if v else []) if x.key == "fog"), None)
+            if said is None and fog_answer and (not label or label in fog_answer):
+                said = fog_answer
+        res = tools.run("get_fog", {"place": place, "legId": getattr(touching, "id", None)}) if place else {}
+        facts.append(said or str(res.get("text") or res.get("note") or t(lang, "chat.no_fog", place=label)))
+        if res.get("landing"):
+            facts.append(str(res["landing"]))
+        if touching is not None and res.get("leg"):
+            facts.append(str(res["leg"]))
+        n = getattr(touching, "number", "")
+        tools.next_offer = _ask("options", touching, {}) if n else None
+        return [f for f in facts if f], t(lang, "chat.q.safer", number=n) if n else "", "check"
+    if turn.intent == "switch":
+        return [t(lang, "chat.switch_hint")], "", "checked"
+    if turn.intent == "handover":
+        return handover_answer(tools, lang), "", "check"
+    if turn.intent == "compare":
+        return compare_answer(tools.trips, lang), "", "check"
     if turn.intent == "record" and leg is not None:
         trip_v = tools.a.verdict
         answers = [
@@ -968,11 +1022,13 @@ def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang:
             if x.key in ("will-it-run", "how-late") and number and number in x.answer
         ]
         facts += [a.rstrip(".") + "." for a in answers] or [t(lang, "chat.no_record", number=number)]
+        tools.next_offer = _ask("options", leg, {})
         return facts, t(lang, "chat.q.safer", number=number), "check"
     check = tools.run("get_trip_check", {})
     facts.append(check.get("headline") or "")
     if check.get("risks"):
         facts.append(check["risks"][0])
+    tools.next_offer = _ask("options", leg, {}) if number else None
     return [f for f in facts if f], t(lang, "chat.q.safer", number=number) if number else "", "check"
 
 
@@ -1010,6 +1066,36 @@ def state_suggestions(state: str, tools: Tools, lang: Lang) -> list[str]:
     leg = tools._top_leg()
     number = getattr(leg, "number", "")
     return [t(lang, "chat.s.safer", number=number), t(lang, "chat.s.cancel", number=number), t(lang, "chat.s.earlier")]
+
+
+OPENER_BANNED = re.compile(
+    r"\d|booked|confirm|guarantee|sure to|definitely|good news|great news|bad news|don't worry", re.I
+)
+
+
+def opener(model: ChatModel, user: str, code_reply: str) -> str | None:
+    system = (
+        'Write ONE short, neutral opening sentence (at most 15 words), spoken to the traveller as "you", that leads '
+        "into the REPLY below for their question. No numbers, times, trains, flights or places; no judgement words; "
+        "do not repeat the reply. Output only that sentence."
+    )
+    response = model.converse(
+        system, [{"role": "user", "content": [{"text": f"Traveller: {user}\nREPLY: {code_reply}"}]}], []
+    )
+    content = ((response.get("output") or {}).get("message") or {}).get("content") or []
+    text = _strip("".join(str(c.get("text", "")) for c in content if isinstance(c, dict)))
+    return text.splitlines()[0].strip() if text else None
+
+
+def safe_opener(text: str) -> bool:
+    """One short sentence with no numbers, no codes and no judgement or promise words."""
+    words = text.split()
+    return (
+        0 < len(words) <= 18
+        and not OPENER_BANNED.search(text)
+        and not re.search(r"(?<![A-Za-z])[A-Z]{2,5}(?![A-Za-z])", text)
+        and text.count(".") + text.count("?") + text.count("!") <= 1
+    )
 
 
 def keeps_facts(reply: str, facts: str) -> bool:
@@ -1067,3 +1153,139 @@ def _loop(
             continue
         return _strip("".join(str(c.get("text", "")) for c in content if isinstance(c, dict)))
     return None
+
+
+# ---------------------------------------------------------------- v2.39: trip brief, handover, compare, fog by place
+
+HANDOVER_RE = re.compile(
+    r"how much time|time (?:do i have|in|at|between)|layover|wait(?:ing)? (?:in|at)|kitna (?:time|samay)|कितना समय",
+    re.I,
+)
+COMPARE_RE = re.compile(
+    r"riskier|riskiest|safer day|which (?:day|trip|part)|first day|last day|compare|worst day", re.I
+)
+DAY_RE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*(?:of\s+)?(jan|feb|dec|nov|mar))?", re.I)
+
+
+def place_codes(text: str, data: Any) -> list[str]:
+    from foglink.v2.parse import _Places
+
+    places = _Places(data.stations, data.airports)
+    out: list[str] = []
+    for m in places.mentions(text):
+        for mode in ("flight", "train"):
+            code = m.place.code(mode)
+            if code and code not in out:
+                out.append(code)
+    return out
+
+
+def leg_for_place(text: str, legs: list[JourneyLeg], data: Any) -> JourneyLeg | None:
+    """The leg that touches a place the text names, on the day it names when it names one ("the 17th")."""
+    codes = place_codes(text, data)
+    if not codes:
+        return None
+    days = {int(m.group(1)) for m in DAY_RE.finditer(text) if 1 <= int(m.group(1)) <= 31}
+    touching = [
+        x for x in legs if isinstance(x, TrainLegInput | FlightLegInput) and (x.from_ in codes or x.to in codes)
+    ]
+    if days:
+        dated = [x for x in touching if int(getattr(x, "date", "0000-00-00")[8:10]) in days]
+        touching = dated or touching
+    return touching[0] if touching else None
+
+
+def _hhmm_in(text: str, lang: Lang) -> str:
+    return clock_12(text, lang)
+
+
+def _ask(action: str, leg: JourneyLeg | None, args: dict[str, Any]) -> dict[str, Any]:
+    """A closing question as an offer: a yes runs this action (find options, the cancellation rule, switch)."""
+    return {"kind": "question", "action": action, "legId": getattr(leg, "id", None), "args": args}
+
+
+def handover_answer(tools: Tools, lang: Lang) -> list[str]:
+    """Time in a city between two legs, from the handover the assessment computed."""
+    hs = list(tools.a.handovers)
+    if not hs:
+        return [t(lang, "chat.handover.none")]
+    named = place_codes(tools.last_user, tools.deps.data)
+    pick = next((h for h in hs if h.bufferMinutes is not None), hs[0])
+    for h in hs:
+        a_leg, b_leg = tools.by_id.get(h.fromLegId), tools.by_id.get(h.toLegId)
+        here = {getattr(a_leg, "to", ""), getattr(b_leg, "from_", "")}
+        if here & set(named):
+            pick = h
+            break
+    a_leg, b_leg = tools.by_id.get(pick.fromLegId), tools.by_id.get(pick.toLegId)
+    place = tools.names(getattr(a_leg, "to", ""), lang, getattr(a_leg, "kind", None))
+    if pick.bufferMinutes is None:
+        return [
+            t(
+                lang,
+                "chat.handover.unknown",
+                place=place,
+                a=getattr(a_leg, "number", ""),
+                b=getattr(b_leg, "number", ""),
+            )
+        ]
+    total = pick.bufferMinutes.likely + (pick.transferMinutes or 0)
+    verdict = t(lang, f"chat.verdict.{pick.verdict}")
+    out = [
+        t(
+            lang,
+            "chat.handover",
+            total=duration(lang, total),
+            place=place,
+            verdict=verdict,
+            a=getattr(a_leg, "number", ""),
+            b=getattr(b_leg, "number", ""),
+        )
+    ]
+    if pick.transferMinutes:
+        dest = tools.names(getattr(b_leg, "from_", ""), lang, getattr(b_leg, "kind", None))
+        out.append(t(lang, "chat.handover.transfer", minutes=pick.transferMinutes, place=dest))
+    return out
+
+
+def compare_answer(trips: list[Any] | None, lang: Lang) -> list[str]:
+    if not trips:
+        return [t(lang, "chat.compare.one")]
+    order = {"high": 2, "medium": 1, "low": 0}
+    lines = [t(lang, "chat.compare.trip", n=x.index, headline=x.verdict.headline) for x in trips if x.verdict]
+    worst = max((x for x in trips if x.verdict), key=lambda x: order[x.verdict.level], default=None)
+    if worst is not None:
+        lines.append(t(lang, "chat.compare.worst", n=worst.index))
+    return lines
+
+
+def brief(journey: Journey, a: JourneyAssessment, trips: list[Any] | None, names: Any, lang: Lang) -> str:
+    """A compact, code-written brief of the trip for the model: legs, the verdict and its answers, handovers with
+    spare minutes, risks, options, and every trip's headline. Grounding checks replies against it."""
+    lines = []
+    for leg in journey.legs:
+        if isinstance(leg, TrainLegInput | FlightLegInput):
+            lines.append(
+                f"{leg.id}: {leg.kind} {leg.number} {names(leg.from_, lang, leg.kind)} ({leg.from_}) to "
+                f"{names(leg.to, lang, leg.kind)} ({leg.to}) on {leg.date}"
+                + (f", leaves {leg.scheduledDep[11:16]}" if leg.scheduledDep else "")
+                + (f", arrives {leg.scheduledArr[11:16]}" if leg.scheduledArr else "")
+            )
+    if a.verdict:
+        lines.append(f"Verdict: {a.verdict.headline}")
+        lines += [f"{x.question} {x.answer}" for x in a.verdict.answers]
+    for h in a.handovers:
+        if h.bufferMinutes is not None:
+            total = h.bufferMinutes.likely + (h.transferMinutes or 0)
+            lines.append(
+                f"Change {h.fromLegId} to {h.toLegId}: {h.verdict}; {total} min there "
+                f"({duration(lang, total)}); {h.text}"
+            )
+    lines += [f"Risk: {r.text}" for r in a.risks or [] if r.level != "low"]
+    lines += [f"Option: {o.title}. {o.why} {o.tradeoff}" for o in a.options or []]
+    lines += [f"Note: {n.text}" for n in a.optionsNotes or []]
+    for x in trips or []:
+        if x.verdict:
+            start = getattr(x, "start", None)
+            lines.append(f"Trip {x.index} ({start[:10] if start else ''}): {x.verdict.headline}")
+    return "\n".join(lines)

@@ -1113,8 +1113,8 @@ export interface ChatRequest {
   lang?: Lang;
   tripIndex?: number; // 0-based trip of a longer itinerary
   prefs?: Record<string, unknown>; // reserved
-  /** v2.36: the `offer` of the previous reply, sent back so a yes re-checks the trip with it. */
-  offer?: { legId: string; with: { mode: Mode; number: string; date: string; from: string; to: string }[] }[];
+  /** v2.36/v2.39: the `offer` of the previous reply, sent back so a yes runs it. */
+  offer?: ChatOffer;
 }
 
 /** An option card, built by code from find_options / check_variant results (never from model text). */
@@ -1138,7 +1138,11 @@ export interface ChatResponse {
   suggestions: string[]; // up to 3 next questions
   readBy: "text-model" | "rules";
   proposedJourney?: Journey; // after check_variant: the plan with the option swapped in
-  /** v2.36: the option offered this turn ("Shall I check your whole trip with this instead?"). */
-  offer?: { legId: string; with: { mode: Mode; number: string; date: string; from: string; to: string }[] }[];
+  /** v2.36/v2.39: what a yes means next turn: a card to check (replace list) or the closing question's action. */
+  offer?: ChatOffer;
 }
 
+/** v2.39: a card to check, or a closing question a yes answers. */
+export type ChatOffer =
+  | { legId: string; with: { mode: Mode; number: string; date: string; from: string; to: string }[] }[]
+  | { kind: "question"; action: "options" | "cancel" | "switch"; legId?: string | null; args?: Record<string, unknown> };

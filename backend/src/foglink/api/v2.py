@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime
 from functools import lru_cache
 from typing import Annotated, Any
@@ -314,8 +315,11 @@ def register_v2(
         if set(body) - {"journey", "tripIndex", "lang", "messages", "prefs", "offer"}:
             raise BadRequest("Body must be { journey, messages, lang?, tripIndex?, prefs?, offer? }")
         offer = body.get("offer")
-        if offer is not None and (not isinstance(offer, list) or len(offer) > 4):
-            raise BadRequest("offer must be the list a previous reply returned")
+        if offer is not None and not (
+            (isinstance(offer, list) and len(offer) <= 4)
+            or (isinstance(offer, dict) and offer.get("kind") == "question")
+        ):
+            raise BadRequest("offer must be what a previous reply returned")
         lang = body.get("lang", "en")
         if lang not in ("en", "hi"):
             raise BadRequest("lang must be en or hi")
@@ -349,11 +353,14 @@ def register_v2(
             (x for x in journey.legs if getattr(x, "number", "") and getattr(x, "number", "").replace(" ", "") in flat),
             None,
         )
+        if named is None:
+            named = chat_mod.leg_for_place(last, journey.legs, s.data)  # "fog at Amritsar on the 17th"
         if named is not None:
             trip_index = next((i for i, trip in enumerate(split) if any(x.id == named.id for x in trip)), trip_index)
-        if trip_index is not None and len(split) > 1:
-            journey.legs = split[trip_index]
         deps = deps_for(s, _client(request), API_SECONDS)
+        all_trips = v2.run_assessment(journey, deps).trips if len(split) > 1 else None  # every trip's verdict
+        if trip_index is not None and len(split) > 1:
+            journey = replace(journey, legs=split[trip_index])
         assessment = v2.run_assessment(journey, deps)
         answer = chat_mod.chat(
             journey,
@@ -365,6 +372,7 @@ def register_v2(
             chat_mod.chat_budget(s.store),
             _client(request),
             offer,
+            all_trips,
         )
         return JSONResponse(to_json(answer))
 

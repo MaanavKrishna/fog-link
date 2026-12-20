@@ -396,3 +396,14 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   same grounding), and only then to the trip check. Replies write times in 12-hour form ("3:10 pm", "दोपहर 3:10");
   Hindi option notes list trains as "18237 (शाम 4:20)". English replies are the code's sentences; the model rewrites
   only Hindi or Hindi-English turns, and only when every number survives.
+
+## v2.39 (20 Dec 2026)
+- Conversation: every closing question is answerable by yes: the response `offer` is either a replace list (check a
+  card) or `{kind: "question", action: "options" | "cancel" | "switch", legId?, args?}`; sending it back with a yes
+  runs that action. Fog questions use the leg that touches the named place on the named day (the API switches to that
+  leg's trip) and repeat the assessment's own statement for it; a place no leg touches gets the place's figure and no
+  leg sentence. New intents: time at a place between two legs (from the handover, with the transfer), and which trip
+  is riskier (each trip's headline). The model gets a code-written trip brief (legs, verdict, answers, handovers with
+  minutes, risks, options, every trip's headline), answers open questions from it (tools only when needed) and is
+  grounded against it. English replies keep the code's sentences verbatim; the model may add one short opening
+  sentence without numbers, places or judgement words. A question naming a place of the trip is on topic.
