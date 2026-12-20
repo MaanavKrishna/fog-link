@@ -87,7 +87,9 @@ def test_2_next_morning_from_6_am_is_searched_with_those_constraints(trip: Any) 
         "No better option found. The trains from Agra Cantonment toward Chandigarh Railway Station after 6 am are "
     )
     assert "4:20 pm" in r.reply  # the trains of the next day, after 6 am
-    assert r.reply.endswith("Can you?")
+    # The person already offered the next morning: the question moves on to the next real lever.
+    assert "earlier or the next morning" not in r.reply
+    assert r.reply.endswith("Shall I tell you what you are owed if it is cancelled?")
 
 
 def test_2b_cards_carry_both_sides_and_an_offer(trip: Any) -> None:
@@ -145,16 +147,19 @@ def test_6_off_topic_is_one_fixed_sentence(trip: Any) -> None:
 
 
 def test_rephrase_must_keep_every_number(trip: Any) -> None:
-    lost = ask(
-        trip, "is there a safer train than 11905?", models=[Rephraser("Sadly nothing better. Can you leave earlier?")]
-    )
+    """The model rewrites only Hindi or Hindi-English turns, and only when every number survives."""
+    question = "11905 se behtar train hai kya?"
+    vague = Rephraser("Koi behtar train nahi mili. Kya aap pehle nikal sakte hain?")
+    lost = ask(trip, question, models=[vague])
     assert lost.readBy == "rules"
     kept_text = (
-        "No steadier option: after 3:10 pm the trains are 18237 at 4:20 pm, 11077 at 5:25 pm, 11905 at 7:10 pm and "
-        "11057 at 11:50 pm. Could you leave Agra Cantonment earlier or the next morning?"
+        "Koi behtar option nahi: 3:10 pm ke baad trains 18237 (4:20 pm), 11077 (5:25 pm), 11905 (7:10 pm) aur "
+        "11057 (11:50 pm) hain. Kya aap Agra Cantonment se pehle ya agli subah nikal sakte hain?"
     )
-    kept = ask(trip, "is there a safer train than 11905?", models=[Rephraser(kept_text)])
+    kept = ask(trip, question, models=[Rephraser(kept_text)])
     assert kept.readBy == "text-model" and kept.reply == kept_text
+    english = ask(trip, "is there a safer train than 11905?", models=[Rephraser(kept_text)])
+    assert english.readBy == "rules"  # English turns keep the code's own sentences
 
 
 def test_personal_details_never_reach_the_model(trip: Any) -> None:
@@ -213,3 +218,63 @@ def test_one_change_waits_at_most_six_hours(trip: Any) -> None:
 def test_a_reply_quoting_a_removed_detail_is_replaced(trip: Any) -> None:
     r = ask(trip, "my name is Rahul Sharma, will 11905 run?", models=[Rephraser("Hey [removed], 11905 runs.")])
     assert r.readBy == "rules" and "[removed]" not in r.reply
+
+
+def test_without_changing_trains_is_direct_only(trip: Any) -> None:
+    turn = C.read_turn("ok and without changing trains?", itin.parse(itin.ITINERARY).legs, None)
+    assert turn.intent == "options" and turn.args == {"allowChange": False}
+    r = ask(trip, "ok and without changing trains?")
+    assert (
+        r.reply.startswith("11905 is the only direct train from Agra Cantonment to Chandigarh Railway Station that day")
+        and "one change" not in r.reply
+    )
+
+
+def test_fog_question_uses_the_hourly_record(trip: Any) -> None:
+    journey, a, deps = trip("2027-01-17")
+    r = C.chat(
+        journey,
+        a,
+        deps,
+        "en",
+        [{"role": "user", "text": "how foggy is amritsar usually on the 17th morning"}],
+        [],
+        None,
+        "c1",
+    )
+    assert "at Amritsar around 8 am in past winters" in r.reply
+    assert "6E 584 leaves there at 8:50 am." in r.reply
+    assert "CAT III" in r.reply
+
+
+def test_open_questions_go_to_the_model_with_tools(trip: Any) -> None:
+    class ToolModel:
+        def __init__(self) -> None:
+            self.calls = 0
+
+        def converse(self, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
+            self.calls += 1
+            if self.calls == 1:
+                return {
+                    "stopReason": "tool_use",
+                    "output": {
+                        "message": {"content": [{"toolUse": {"toolUseId": "a", "name": "get_trip_check", "input": {}}}]}
+                    },
+                }
+            return {
+                "stopReason": "end_turn",
+                "output": {
+                    "message": {
+                        "content": [{"text": "The weak point is 11905: cancelled on 3 of its last 14 recorded runs."}]
+                    }
+                },
+            }
+
+    m = ToolModel()
+    r = ask(trip, "which station change should I plan around?", models=[m])
+    assert m.calls == 2 and r.readBy == "text-model" and "3 of its last 14" in r.reply
+
+
+def test_hindi_times_read_naturally(trip: Any) -> None:
+    r = ask(trip, "क्या 11905 से बेहतर ट्रेन है?", lang="hi")
+    assert "दोपहर 3:10 के बाद" in r.reply and " at " not in r.reply

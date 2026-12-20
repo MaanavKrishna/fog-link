@@ -350,6 +350,10 @@ _T: dict[str, dict[Lang, str]] = {
     },
     "opt.trade.change": {"en": "One extra change.", "hi": "एक बदलाव ज़्यादा।"},
     "opt.trade.leaves_earlier": {"en": "Leaves {d} earlier.", "hi": "{d} पहले निकलती है।"},
+    "opt.none.only_direct": {
+        "en": "{leg} is the only direct train from {a} to {b} that day in the timetable we read.",
+        "hi": "हमारी पढ़ी समय-सारणी में उस दिन {a} से {b} की सीधी ट्रेन केवल {leg} है।",
+    },
     "opt.none.train": {
         "en": "{leg} is the only direct train from {a} to {b} we found with a steadier record",
         "hi": "{a} से {b} के लिए बेहतर रिकॉर्ड वाली सीधी ट्रेन {leg} के अलावा नहीं मिली",
@@ -421,6 +425,20 @@ _T: dict[str, dict[Lang, str]] = {
     "chat.s.check_with": {"en": "Check my trip with {title}", "hi": "{title} के साथ मेरी यात्रा जाँचें"},
     "chat.s.why": {"en": "Why is that steadier?", "hi": "वह ज़्यादा भरोसेमंद क्यों है?"},
     "chat.s.direct": {"en": "Anything without a change?", "hi": "बिना बदलाव वाला कुछ?"},
+    "chat.q.earlier_flight": {
+        "en": "An earlier flight into {place} would open more trains. Shall I look at earlier flights?",
+        "hi": "{place} के लिए पहले वाली उड़ान से ज़्यादा ट्रेनें मिल सकती हैं। क्या मैं पहले की उड़ानें देखूँ?",
+    },
+    "chat.q.owed": {
+        "en": "Shall I tell you what you are owed if it is cancelled?",
+        "hi": "क्या मैं बताऊँ कि रद्द होने पर आपको क्या मिलेगा?",
+    },
+    "chat.fog.hour": {
+        "en": "Fog below 550 m in about {n} reports in 10 at {place} around {hour} in past winters ({window}).",
+        "hi": "पिछली सर्दियों में ({window}) {place} पर {hour} के आसपास 10 में से लगभग {n} रिपोर्ट में कोहरा (550 मी से कम)।",
+    },
+    "chat.fog.leaves": {"en": "{number} leaves there at {time}.", "hi": "{number} वहाँ से {time} पर निकलती है।"},
+    "chat.fog.arrives": {"en": "{number} arrives there at {time}.", "hi": "{number} वहाँ {time} पर पहुँचती है।"},
     "chat.s.safer": {"en": "Is there a safer option than {number}?", "hi": "क्या {number} से सुरक्षित विकल्प है?"},
     "chat.s.cancel": {"en": "What if {number} is cancelled?", "hi": "अगर {number} रद्द हो तो?"},
     "chat.s.earlier": {"en": "What if I leave a day earlier?", "hi": "अगर मैं एक दिन पहले निकलूँ तो?"},
@@ -779,7 +797,7 @@ def both(key: str, **values: Any) -> dict[Lang, str]:
     return {"en": t("en", key, **values), "hi": t("hi", key, **values)}
 
 
-_HHMM = re.compile(r"\b([01]\d|2[0-3]):([0-5]\d)\b")
+_HHMM = re.compile(r"(?<![\d:])([01]\d|2[0-3]):([0-5]\d)\b(?!\s?(?:am|pm|बजे))(?<!दोपहर )")
 
 
 def clock_12(text: str, lang: Lang) -> str:

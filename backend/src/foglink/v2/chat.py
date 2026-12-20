@@ -12,6 +12,7 @@ import importlib
 import json
 import os
 import re
+import time as clock
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
@@ -33,11 +34,11 @@ from foglink.v2.model import (
 )
 from foglink.v2.parse import scrub
 from foglink.v2.risks import leg_history
-from foglink.v2.text import duration, t
+from foglink.v2.text import clock_12, duration, t
 
 CHAT_MAX_TURNS = 12
 CHAT_MAX_CHARS = 600
-CHAT_TOOL_ROUNDS = 4
+CHAT_TOOL_ROUNDS = 3
 CHAT_BUDGET_SECONDS = 8.0
 CHAT_MAX_TOKENS = 500
 CHAT_TIMEOUT_SECONDS = 5
@@ -125,6 +126,133 @@ class ChatReply:
     readBy: str
     proposedJourney: Journey | None = None
     offer: list[dict[str, Any]] | None = None  # the option offered this turn; send it back with a yes
+
+
+TOOLS: list[dict[str, Any]] = [
+    {
+        "toolSpec": {
+            "name": "get_trip_check",
+            "description": "The current verdict, answers and risks for this trip.",
+            "inputSchema": {"json": {"type": "object", "properties": {}}},
+        }
+    },
+    {
+        "toolSpec": {
+            "name": "find_options",
+            "description": "Steadier trains or flights for one leg (legId) or for the change into a leg (handoverTo).",
+            "inputSchema": {
+                "json": {
+                    "type": "object",
+                    "properties": {
+                        "legId": {"type": "string"},
+                        "handoverTo": {"type": "string"},
+                        "allowChange": {"type": "boolean"},
+                        "earliestDepart": {"type": "string", "description": "HH:MM"},
+                        "latestArrive": {"type": "string", "description": "HH:MM"},
+                        "dayShift": {"type": "integer", "enum": [-1, 0, 1]},
+                    },
+                }
+            },
+        }
+    },
+    {
+        "toolSpec": {
+            "name": "check_variant",
+            "description": "Assess the trip again with one leg replaced: the new verdict and what changes.",
+            "inputSchema": {
+                "json": {
+                    "type": "object",
+                    "properties": {
+                        "replace": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "legId": {"type": "string"},
+                                    "with": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "mode": {"type": "string"},
+                                                "number": {"type": "string"},
+                                                "date": {"type": "string"},
+                                                "from": {"type": "string"},
+                                                "to": {"type": "string"},
+                                            },
+                                        },
+                                    },
+                                },
+                            },
+                        }
+                    },
+                    "required": ["replace"],
+                }
+            },
+        }
+    },
+    {
+        "toolSpec": {
+            "name": "get_leg_record",
+            "description": "Recorded runs of a train at a station.",
+            "inputSchema": {
+                "json": {
+                    "type": "object",
+                    "properties": {
+                        "legId": {"type": "string"},
+                        "number": {"type": "string"},
+                        "station": {"type": "string"},
+                    },
+                }
+            },
+        }
+    },
+    {
+        "toolSpec": {
+            "name": "get_rule",
+            "description": "The official refund or passenger-rights rule for a situation.",
+            "inputSchema": {
+                "json": {"type": "object", "properties": {"situation": {"type": "string"}}, "required": ["situation"]}
+            },
+        }
+    },
+    {
+        "toolSpec": {
+            "name": "get_fog",
+            "description": "Fog record or odds for a station or airport code on a date.",
+            "inputSchema": {
+                "json": {
+                    "type": "object",
+                    "properties": {"place": {"type": "string"}, "date": {"type": "string"}},
+                    "required": ["place"],
+                }
+            },
+        }
+    },
+]
+
+
+def _system(journey: Journey, lang: Lang) -> str:
+    lines = []
+    for leg in journey.legs:
+        if isinstance(leg, TrainLegInput | FlightLegInput):
+            lines.append(f"{leg.id}: {leg.kind} {leg.number} {leg.from_} to {leg.to} on {leg.date}")
+        else:
+            lines.append(f"{leg.id}: {leg.kind}")
+    language = "Hindi (Devanagari)" if lang == "hi" else "English, or Hindi-English exactly as the person writes"
+    return (
+        "You help one traveller with this trip only. Legs:\n" + "\n".join(lines) + "\n"
+        f"Reply in {language}, under 60 words, plain words. Every fact must come from a tool result: call "
+        "get_trip_check before talking about risks, find_options before suggesting another train or flight, "
+        "check_variant when the person agrees to try an option. Never state a verdict, level, number, time or train "
+        "that a tool did not give. Ask at most one question, only when a preference decides the answer (is one "
+        "change acceptable, can they leave earlier or a day earlier, the latest they can arrive). Present the best one "
+        "or two options with their tradeoff, then ask: shall I check your whole trip with this instead? You cannot "
+        'book, see seats, fares or live status: say "Seats and fares not checked" when you suggest an option. Any '
+        "question about these legs, trains, flights, stations, delays, cancellations, fog, changes, refunds or other "
+        "options IS about this trip: use the tools. Only for something unrelated (a poem, news, another trip) reply "
+        "just: I can only help with this trip. Plain text only, no tags. Never say a ticket is booked or confirmed."
+    )
 
 
 def _strip(text: str) -> str:
@@ -452,20 +580,41 @@ class Tools:
             "source": best.source.label,
         }
 
-    def t_get_fog(self, place: str = "", date: str = "", **_: Any) -> dict[str, Any]:
+    def t_get_fog(self, place: str = "", date: str = "", legId: str | None = None, **_: Any) -> dict[str, Any]:
+        """The airport's winter fog record at the hour the leg passes that place (past winters), its low-visibility
+        landing status from the airport table, and the leg's time there."""
         code = place.strip().upper()
         data = self.deps.data
-        icao, label = None, code
+        leg = self.by_id.get(legId or "")
+        if leg is None or code not in (getattr(leg, "from_", ""), getattr(leg, "to", "")):
+            leg = next((x for x in self.journey.legs if code in (getattr(x, "from_", ""), getattr(x, "to", ""))), leg)
+        icao, label, airport = None, code, None
         if code in data.airports:
-            icao, label = data.airports[code].icao, self.names(code, self.lang, "flight")
+            airport = data.airports[code]
+            icao, label = airport.icao, self.names(code, self.lang, "flight")
         elif code in data.stations and data.stations[code].fogAirport is not None:
             ref = data.stations[code].fogAirport
             icao, label = ref.icao, self.names(code, self.lang, "train")
+            airport = data.airports.get(ref.iata)
         clim = data.climatology.get(icao or "")
         if clim is None:
             return {"note": t(self.lang, "chat.no_fog", place=label)}
-        return {
-            "text": t(
+        when = None
+        if isinstance(leg, TrainLegInput | FlightLegInput):
+            e = self.estimates.get(leg.id)
+            when = (
+                ((e.scheduledDep if e else None) or leg.scheduledDep)
+                if code == leg.from_
+                else ((e.scheduledArr if e else None) or leg.scheduledArr)
+            )
+        out: dict[str, Any] = {}
+        hour = parse_iso(when).astimezone(IST).hour if when else None
+        row = next((h for h in clim.byHour if h.hourIST == hour), None) if hour is not None else None
+        if row is not None and hour is not None:
+            n = max(0, min(10, round(row.pctBelow550 / 10)))
+            out["text"] = t(self.lang, "chat.fog.hour", n=n, place=label, hour=f"{hour:02d}:00", window=clim.window)
+        else:
+            out["text"] = t(
                 self.lang,
                 "fact.fog_days",
                 n=clim.days.anyBelow550,
@@ -475,7 +624,12 @@ class Tools:
                 first=clim.winters[0] if clim.winters else "",
                 last=clim.winters[-1] if clim.winters else "",
             )
-        }
+        if airport is not None and code in data.airports:
+            out["landing"] = t(self.lang, "fact.cat3" if airport.cat3 else "fact.not_cat3", city=label)
+        if when and isinstance(leg, TrainLegInput | FlightLegInput):
+            key = "chat.fog.leaves" if code == leg.from_ else "chat.fog.arrives"
+            out["leg"] = t(self.lang, key, number=leg.number, time=when[11:16])
+        return out
 
 
 def replace_journey(journey: Journey, legs: list[JourneyLeg]) -> Journey:
@@ -584,13 +738,47 @@ def chat(
     last_user = next((m["content"][0]["text"] for m in reversed(convo) if m["role"] == "user"), "")
     tools.last_user = last_user
     turn = read_turn(last_user, journey.legs, offer)
-    facts, question, state = skeleton(tools, turn, offer, lang)
-    code_reply = " ".join(x for x in [*facts, question] if x).strip()
-    reply, read_by = code_reply, "rules"
     budget_client = f"chat:{client}" if client else "chat"
     can_spend = budget is None or budget.remaining(budget_client) >= CHAT_RESERVE_TOKENS
     codes = set(deps.data.stations) | set(deps.data.airports)
-    if last_user and turn.intent != "off-topic" and models and can_spend:
+    if turn.intent == "open" and models and can_spend:
+        # The long tail: the model picks tools (at most 3 rounds), with the same grounding rule.
+        started = clock.monotonic()
+        for model in models:
+            tools.results.clear()
+            tools.cards.clear()
+            try:
+                text = _loop(
+                    model, _system(journey, lang), [dict(m) for m in convo], tools, budget, budget_client, started
+                )
+            except Exception:
+                continue
+            corpus = json.dumps([to_json(journey), tools.results], ensure_ascii=False)
+            if text and text.strip() != REFUSAL and "[removed]" not in text and grounded(text, corpus, codes):
+                state = "cards" if tools.cards else "check"
+                offer_out = tools.cards[0].variant if tools.cards else None
+                return ChatReply(
+                    text,
+                    tools.cards[:3],
+                    state_suggestions(state, tools, lang),
+                    "text-model",
+                    tools.proposed,
+                    offer_out,
+                )
+            break
+        tools.results.clear()
+        tools.cards.clear()
+    if turn.intent == "open":
+        turn = Turn("check", turn.leg, turn.args)
+    facts, question, state = skeleton(tools, turn, offer, lang)
+    code_reply = clock_12(" ".join(x for x in [*facts, question] if x).strip(), lang)  # "3:10 pm", "दोपहर 3:10"
+    reply, read_by = code_reply, "rules"
+    # English replies are the code's own sentences (a rephrase once turned "no longer a risk" into a risk). The model
+    # only rewrites for Hindi or Hindi-English messages, where the code's sentences read stiffly.
+    hinglish = lang == "hi" or bool(
+        re.search(r"[\u0900-\u097F]|\b(?:kya|hai|ho|karu|kaise|kab|gayi|nahi|agar)\b", last_user, re.I)
+    )
+    if last_user and turn.intent != "off-topic" and models and can_spend and hinglish:
         corpus = json.dumps([to_json(journey), tools.results], ensure_ascii=False) + " " + code_reply
         for model in models:
             try:
@@ -604,6 +792,7 @@ def chat(
                 text
                 and text.strip() != REFUSAL
                 and "[removed]" not in text  # never greet or quote a removed detail
+                and not re.search(r"\b(?:FACTS|QUESTION)\b", text)
                 and keeps_facts(text, " ".join(facts))
                 and grounded(text, corpus, codes)
             ):
@@ -628,7 +817,15 @@ NEXT_DAY_RE = re.compile(r"next (?:morning|day)|tomorrow|agle din|kal subah|अ�
 DAY_BEFORE_RE = re.compile(r"day (?:earlier|before)|ek din pehle|एक दिन पहले", re.I)
 FROM_RE = re.compile(r"(?:from|after|se|से)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे)?", re.I)
 BY_RE = re.compile(r"(?:before|by|tak|तक)\s*(noon|\d{1,2})(?::(\d{2}))?\s*(am|pm)?", re.I)
-NO_CHANGE_RE = re.compile(r"no change|without (?:a )?change|direct(?: only)?|don'?t want to change|not change", re.I)
+NO_CHANGE_RE = re.compile(
+    r"no change|without (?:a )?chang(?:e|ing)|direct(?: only)?|don'?t want to change|not chang(?:e|ing)|bina badle"
+    r"|बिना बदले",
+    re.I,
+)
+FOG_RE = re.compile(r"fog|foggy|kohra|कोहरा|visibility|mist", re.I)
+GENERIC_CHECK_RE = re.compile(
+    r"how (?:is|does|'s)|is my (?:trip|plan)|check my (?:trip|plan)|look(?:s|ing)? ok|worr", re.I
+)
 ONE_CHANGE_RE = re.compile(r"one change|a change is (?:fine|ok)|change is (?:fine|ok)", re.I)
 CANCEL_RE = re.compile(r"cancel|रद्द|radd", re.I)
 OPTION_RE = re.compile(
@@ -691,14 +888,18 @@ def read_turn(text: str, legs: list[JourneyLeg], offer: list[dict[str, Any]] | N
         return Turn("variant", leg, {})
     if CANCEL_RE.search(text):
         return Turn("cancel", leg, args)
+    if FOG_RE.search(text):
+        return Turn("fog", leg, args)
     if OPTION_RE.search(text) or args:
         return Turn("options", leg, args)
     if LATE_RE.search(text) and isinstance(leg, FlightLegInput):
         return Turn("flight-late", leg, args)
     if RUN_RE.search(text) or (LATE_RE.search(text) and leg is not None):
         return Turn("record", leg, args)
-    if leg is not None or ON_TOPIC_RE.search(text):
+    if GENERIC_CHECK_RE.search(text):
         return Turn("check", leg, args)
+    if leg is not None or ON_TOPIC_RE.search(text):
+        return Turn("open", leg, args)  # the long tail: the model picks tools
     return Turn("off-topic", None, {})
 
 
@@ -747,7 +948,18 @@ def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang:
             return facts, t(lang, "chat.q.check"), "cards"
         facts.append(res.get("note") or t(lang, "opt.none.generic"))
         place = tools.names(getattr(leg, "from_", ""), lang, getattr(leg, "kind", None))
-        return facts, t(lang, "chat.q.open", place=place), "none"
+        tried = {"dayShift", "earliestDepart", "latestArrive"} & set(turn.args)
+        if not tried and turn.args.get("allowChange") is not False:
+            return facts, t(lang, "chat.q.open", place=place), "none"
+        # The person already tried a later or earlier start (or no change): offer the next real lever instead.
+        before = _leg_before(tools.journey.legs, leg)
+        if isinstance(before, FlightLegInput) and "dayShift" not in turn.args:
+            return facts, t(lang, "chat.q.earlier_flight", place=place), "none"
+        return facts, t(lang, "chat.q.owed"), "none"
+    if turn.intent == "fog":
+        res = tools.run("get_fog", {"place": _place_in(turn, tools, leg), "legId": getattr(leg, "id", None)})
+        facts += [x for x in (res.get("text"), res.get("landing"), res.get("leg")) if x] or [str(res.get("note") or "")]
+        return [f for f in facts if f], t(lang, "chat.q.safer", number=number) if number else "", "check"
     if turn.intent == "record" and leg is not None:
         trip_v = tools.a.verdict
         answers = [
@@ -755,13 +967,33 @@ def skeleton(tools: Tools, turn: Turn, offer: list[dict[str, Any]] | None, lang:
             for x in (trip_v.answers if trip_v else [])
             if x.key in ("will-it-run", "how-late") and number and number in x.answer
         ]
-        facts += answers or [t(lang, "chat.no_record", number=number)]
+        facts += [a.rstrip(".") + "." for a in answers] or [t(lang, "chat.no_record", number=number)]
         return facts, t(lang, "chat.q.safer", number=number), "check"
     check = tools.run("get_trip_check", {})
     facts.append(check.get("headline") or "")
     if check.get("risks"):
         facts.append(check["risks"][0])
     return [f for f in facts if f], t(lang, "chat.q.safer", number=number) if number else "", "check"
+
+
+def _leg_before(legs: list[JourneyLeg], leg: JourneyLeg | None) -> JourneyLeg | None:
+    timed = [x for x in legs if isinstance(x, TrainLegInput | FlightLegInput)]
+    if leg is None or leg not in timed:
+        return None
+    i = timed.index(leg)
+    return timed[i - 1] if i > 0 else None
+
+
+def _place_in(turn: Turn, tools: Tools, leg: JourneyLeg | None) -> str:
+    """The station or airport a fog question names (an airport first), else the leg's own departure."""
+    from foglink.v2.parse import _Places
+
+    places = _Places(tools.deps.data.stations, tools.deps.data.airports)
+    for m in places.mentions(tools.last_user):
+        code = m.place.code("flight") or m.place.code("train")
+        if code:
+            return code
+    return str(getattr(leg, "from_", "") or "")
 
 
 def state_suggestions(state: str, tools: Tools, lang: Lang) -> list[str]:
@@ -788,7 +1020,8 @@ def keeps_facts(reply: str, facts: str) -> bool:
 
 def rephrase(model: ChatModel, text: str, question: str, user: str, lang: Lang) -> str | None:
     system = (
-        "Rewrite FACTS as one short, friendly reply to the traveller, then ask QUESTION. Keep every number, time, "
+        "Rewrite FACTS as one short, friendly reply to the traveller (under 60 words unless listing trains), then ask "
+        "QUESTION. Keep every number, time, "
         "train and flight number and place exactly as written. Add nothing: no other advice, modes, places or "
         "numbers. "
         + (
@@ -802,3 +1035,35 @@ def rephrase(model: ChatModel, text: str, question: str, user: str, lang: Lang) 
     response = model.converse(system, [{"role": "user", "content": [{"text": prompt}]}], [])
     content = ((response.get("output") or {}).get("message") or {}).get("content") or []
     return _strip("".join(str(c.get("text", "")) for c in content if isinstance(c, dict))) or None
+
+
+def _loop(
+    model: ChatModel,
+    system: str,
+    history: list[dict[str, Any]],
+    tools: Tools,
+    budget: Budget | None,
+    budget_client: str,
+    started: float,
+) -> str | None:
+    for _round in range(CHAT_TOOL_ROUNDS + 1):
+        if clock.monotonic() - started > CHAT_BUDGET_SECONDS:
+            return None
+        response = model.converse(system, history, TOOLS)
+        used = int((response.get("usage") or {}).get("totalTokens") or 0)
+        if budget is not None and used:
+            with contextlib.suppress(BudgetExhausted):
+                budget.spend(used, budget_client)
+        message = (response.get("output") or {}).get("message") or {}
+        content = message.get("content") or []
+        calls = [c["toolUse"] for c in content if isinstance(c, dict) and "toolUse" in c]
+        if response.get("stopReason") == "tool_use" and calls and _round < CHAT_TOOL_ROUNDS:
+            history.append({"role": "assistant", "content": content})
+            results = []
+            for call in calls:
+                out = tools.run(str(call.get("name")), call.get("input") or {})
+                results.append({"toolResult": {"toolUseId": call.get("toolUseId"), "content": [{"json": out}]}})
+            history.append({"role": "user", "content": results})
+            continue
+        return _strip("".join(str(c.get("text", "")) for c in content if isinstance(c, dict)))
+    return None

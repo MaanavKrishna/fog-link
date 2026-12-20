@@ -238,8 +238,16 @@ def train_options(
         compare(o, current, leg.number, old_arrival, lang)
     if opts:
         return _rank(opts), None
+    if not allow_change and all(n == leg.number for n, _ in seen):
+        return [], t(
+            lang,
+            "opt.none.only_direct",
+            leg=leg.number,
+            a=name(leg.from_, lang, "train"),
+            b=name(leg.to, lang, "train"),
+        )
     if seen:
-        listing = ", ".join(f"{n} at {d}" for n, d in seen[:6])
+        listing = ", ".join((f"{n} ({d})" if lang == "hi" else f"{n} at {d}") for n, d in seen[:6])
         after = earliest.astimezone(IST).strftime("%H:%M") if earliest else None
         key = "opt.none.facts_after" if after else "opt.none.facts"
         text = t(

@@ -386,3 +386,13 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   notes write times in 12-hour form like the rest of the app.
 - `better`/`worse` are set on every option. New `OptionSide` values for flights: "change-time", "leave-earlier",
   "fog", "airline". The earlier 6E 6081 reads better ["change-time"], worse ["leave-earlier"].
+
+## v2.38 (20 Dec 2026)
+- Conversation: after a later or earlier start (or no change) was tried, the closing question offers the next lever
+  (an earlier flight into the station, or what is owed on cancellation) instead of repeating it. "Without changing
+  trains / direct only / no change" asks for direct trains only ("11905 is the only direct train from ... that day in
+  the timetable we read."). Fog questions answer from the airport's hourly winter record at the hour the leg passes,
+  its CAT III status and the leg's time. Questions no intent matches go to the model with tools (at most 3 rounds,
+  same grounding), and only then to the trip check. Replies write times in 12-hour form ("3:10 pm", "दोपहर 3:10");
+  Hindi option notes list trains as "18237 (शाम 4:20)". English replies are the code's sentences; the model rewrites
+  only Hindi or Hindi-English turns, and only when every number survives.
