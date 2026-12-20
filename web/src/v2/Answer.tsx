@@ -189,7 +189,7 @@ export function AnswerScreen({
       </section>
 
       {/* What could go wrong on this trip: the API's ranked risks, after the move and before the detail. */}
-      <RiskBlock risks={risksOf(a)} present={Array.isArray((a as unknown as { risks?: unknown }).risks)} apiLang={a.journey.lang} />
+      <RiskBlock risks={risksOf(a)} present={Array.isArray(a.risks)} apiLang={a.journey.lang} />
 
       {/* The rest of a longer plan comes straight after the move, before the detail of this trip. */}
       {a.trips && a.trips.length > 1 && <LaterTrips a={a} now={now} t={t} lang={lang} onWatchTrip={onWatchTrip} />}
@@ -421,7 +421,7 @@ function HandoverRow({ h, legs, weak, t, lang, sample, apiLang }: { h: Handover;
             {h.text}
           </p>
         )}
-        <ChangeAbsorb h={h} legs={legs} apiLang={apiLang} lang={lang} />
+        <ChangeAbsorb h={h} apiLang={apiLang} lang={lang} />
       </div>
     </li>
   );
@@ -468,13 +468,13 @@ function StepRow({ l, est, t, lang, legs, apiLang, a }: { l: JourneyLeg; est?: L
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))}
-            {!isPoint(est.depart) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.depart.likely, lang) })}</span>} <Tag label={est.depart.label} />
+            {likelyInside(est.depart) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.depart.likely, lang) })}</span>} <Tag label={est.depart.label} />
           </p>
         )}
         {est?.arrive && (
           <p className="ln-time time">
             {isPoint(est.arrive) ? t("arrAt", { time: clockText(est.arrive.likely, lang) }) : t("arrRange", rangeText(est.arrive, lang))}
-            {!isPoint(est.arrive) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.arrive.likely, lang) })}</span>} <Tag label={est.arrive.label} />
+            {likelyInside(est.arrive) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.arrive.likely, lang) })}</span>} <Tag label={est.arrive.label} />
           </p>
         )}
         {a && <LegRecord l={l} est={est} a={a} lang={lang} />}
@@ -556,7 +556,7 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
               </ul>
               {trip.state === "later" && (
                 <>
-                  {risksOf(trip).length > 0 && <RiskList risks={risksOf(trip)} apiLang={a.journey.lang} max={2} compact />}
+                  {risksOf(trip).length > 0 && <RiskList risks={risksOf(trip)} apiLang={a.journey.lang} max={topLevel(risksOf(trip)) === "low" ? 1 : 2} compact />}
                   <p className="later-sub">{t("tripLater")}</p>
                   {open && onWatchTrip ? (
                     <button type="button" className="textbtn later-watch" onClick={() => onWatchTrip(trip)}>
@@ -581,3 +581,9 @@ const AlertIcon = () => (
     <path d="M12 10v4.5M12 17.2v.3" />
   </svg>
 );
+
+/** A likely time worth saying beside its range: strictly between the two ends. */
+function likelyInside(r: TimeRange): boolean {
+  const l = Date.parse(r.likely);
+  return l > Date.parse(r.earliest) && l < Date.parse(r.latest);
+}

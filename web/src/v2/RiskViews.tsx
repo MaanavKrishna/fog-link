@@ -1,13 +1,13 @@
-// The views of what could go wrong: a level word with its colour and shape, a count that names what is counted (ten
-// dots for "N in 10", words for run counts, never a percent), the ranked list for a trip, a leg's delay record and
-// what a change can absorb. Every level and count comes from the API.
+// The views of what could go wrong: a level word with its colour and shape, the API's sentence (which names what is
+// counted), ten dots when the count is "N in 10", the ranked list for a trip with low items folded, a leg's delay
+// record and what a change can absorb. Every level, count and sentence comes from the API.
 import type { ReactNode } from "react";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { place } from "../i18n/i18n";
 import { vis } from "../lib/fogwords";
-import type { Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate } from "./types";
-import { absorbMinutes, absorbText, countView, laterTrains, legHistory, type Risk, type RiskCount, type RiskLevel } from "./risk";
+import type { Handover, JourneyAssessment, JourneyLeg, Label, Lang, LegEstimate } from "./types";
+import { countUnit, dotsFor, laterTrains, legHistory, splitRisks, type Risk, type RiskLevel } from "./risk";
 import { Tag, clockText } from "./ui";
 
 type T = ReturnType<typeof usePageT<typeof v2Strings.en>>;
@@ -22,51 +22,59 @@ export function LevelWord({ level, t }: { level: RiskLevel; t: T }) {
   );
 }
 
-const unitKey = (u: string | undefined) => (u === "runs" || u === "mornings" || u === "days" ? u : "any");
-
-/** Ten dots with N filled, or "3 of 14 recorded runs" in words. The words are always there for screen readers. */
-export function CountMark({ c, t }: { c: RiskCount; t: T }) {
-  const v = countView(c);
-  if (v.kind === "dots") {
-    const label = t(`dots_${unitKey(c.unit)}` as Key, { n: v.n });
-    return (
-      <span className="count-dots" role="img" aria-label={label}>
-        <span className="dots" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => (
-            <span key={i} className={i < v.n ? "dot on" : "dot"} />
-          ))}
-        </span>
-        <span className="count-words" aria-hidden="true">
-          {label}
-        </span>
-      </span>
-    );
-  }
-  return <span className="count-words">{t(`cnt_${unitKey(c.unit)}` as Key, { n: v.n, of: v.of })}</span>;
+/** Ten dots with N filled, read out as "3 in 10 mornings like this". */
+function Dots({ n, unit, t }: { n: number; unit: "mornings" | "runs"; t: T }) {
+  return (
+    <span className="dots" role="img" aria-label={t(`dots_${unit}` as Key, { n })}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <span key={i} className={i < n ? "dot on" : "dot"} aria-hidden="true" />
+      ))}
+    </span>
+  );
 }
 
-/** The top risks of a trip, each one line: level, the API's reason, the count. */
+function RiskItem({ r, apiLang, compact, t }: { r: Risk; apiLang: Lang; compact?: boolean; t: T }) {
+  const dots = dotsFor(r);
+  return (
+    <li className={`risk risk-${r.level}`}>
+      <p className="risk-line">
+        {compact ? <span className="sr-only">{t(`lvl_${r.level}` as Key)}: </span> : <LevelWord level={r.level} t={t} />}{" "}
+        <span className="risk-text" lang={apiLang}>
+          {r.text}
+        </span>
+      </p>
+      {(dots !== null || !compact) && (
+        <p className="risk-meta">
+          {dots !== null && <Dots n={dots} unit={countUnit(r)} t={t} />}
+          {!compact && <Tag label={r.label} />}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** The top risks of a trip, each one line: level, the API's reason, dots for N in 10; low ones fold away. */
 export function RiskList({ risks, apiLang, max = 3, compact }: { risks: Risk[]; apiLang: Lang; max?: number; compact?: boolean }) {
   const t = usePageT(v2Strings);
+  const { shown, folded } = splitRisks(risks, max);
   return (
-    <ul className={`risks${compact ? " risks-compact" : ""}`}>
-      {risks.slice(0, max).map((r, i) => (
-        <li key={`${r.kind}-${i}`} className={`risk risk-${r.level}`}>
-          <p className="risk-line">
-            {compact ? <span className="sr-only">{t(`lvl_${r.level}` as Key)}: </span> : <LevelWord level={r.level} t={t} />}{" "}
-            <span className="risk-text" lang={apiLang}>
-              {r.text}
-            </span>
-          </p>
-          {(r.count || (r.label && !compact)) && (
-            <p className="risk-meta">
-              {r.count && <CountMark c={r.count} t={t} />}
-              {r.label && !compact && <Tag label={r.label} />}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={`risks${compact ? " risks-compact" : ""}`}>
+        {shown.map((r, i) => (
+          <RiskItem key={`${r.kind}-${i}`} r={r} apiLang={apiLang} compact={compact} t={t} />
+        ))}
+      </ul>
+      {folded.length > 0 && !compact && (
+        <details className="risk-more">
+          <summary>{t("riskMore", { n: folded.length })}</summary>
+          <ul className="risks">
+            {folded.map((r, i) => (
+              <RiskItem key={`${r.kind}-f${i}`} r={r} apiLang={apiLang} t={t} />
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 
@@ -88,35 +96,40 @@ export function RiskBlock({ risks, present, apiLang }: { risks: Risk[]; present:
 export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate | undefined; a: JourneyAssessment; lang: Lang }) {
   const t = usePageT(v2Strings);
   if (!est || (l.kind !== "train" && l.kind !== "flight")) return null;
+  const apiLang = a.journey.lang;
   const h = legHistory(est);
   const late = est.inputs.find((i) => i.kind === "live-delay" && i.label === "live" && typeof i.minutes === "number");
   const usual = est.inputs.filter((i) => i.reasonCode === "usual-further-loss");
   const fog = thickestFog(a, l.id);
-  const special = est.state === "cancelled" || est.state === "diverted" || (est.state as string) === "partly-cancelled";
+  const special = est.state === "cancelled" || est.state === "diverted";
+  const said = (text: string, label: Label) => (
+    <>
+      <span lang={apiLang}>{text}</span> <Tag label={label} />
+    </>
+  );
   const rows: { key: string; node: ReactNode }[] = [];
   if (special) rows.push({ key: "st", node: <strong className="rec-alert">{t(`st_${est.state}` as Key)}</strong> });
   if (late && typeof late.minutes === "number")
+    rows.push({ key: "late", node: <>{late.minutes > 0 ? t("rLateNow", { min: late.minutes }) : t("rOnTimeNow")} <Tag label="live" /></> });
+  usual.forEach((u, i) => rows.push({ key: `u${i}`, node: said(u.text, u.label) }));
+  if (h?.departure) rows.push({ key: "dep", node: said(h.departure.text, "history") });
+  if (h?.arrival) rows.push({ key: "arr", node: said(h.arrival.text, "history") });
+  if (h?.reliability) rows.push({ key: "rel", node: said(h.reliability.text, "history") });
+  (h?.notes ?? []).forEach((n, i) => rows.push({ key: `n${i}`, node: <span lang={apiLang}>{n}</span> }));
+  if (fog) rows.push({ key: "fog", node: <>{t("rFog", { place: fog.place, vis: vis(fog.vis, lang), time: clockText(fog.at, lang) })} <Tag label={fog.label} /></> });
+  if (est.platform) rows.push({ key: "pf", node: <>{t("rPlatform", { p: est.platform })} <Tag label="live" /></> });
+  if (est.currentStop)
     rows.push({
-      key: "late",
+      key: "now",
       node: (
         <>
-          {late.minutes > 0 ? t("rLateNow", { min: late.minutes }) : t("rOnTimeNow")} <Tag label="live" />
+          {t("rNowAt", { place: place(est.currentStop.name ?? est.currentStop.code, lang) })}
+          {est.currentStop.at ? `, ${clockText(est.currentStop.at, lang)}` : ""} <Tag label={est.currentStop.label} />
         </>
       ),
     });
-  usual.forEach((u, i) => rows.push({ key: `u${i}`, node: <><span lang={a.journey.lang}>{u.text}</span> <Tag label={u.label} /></> }));
-  if (h) {
-    const tag = <Tag label={h.label ?? "history"} />;
-    if (h.onTimeRuns != null) rows.push({ key: "ot", node: <>{t("rOnTimeRuns", { n: h.onTimeRuns, of: h.runs })} {tag}</> });
-    if (h.averageLateMinutes != null && h.averageLateMinutes > 0) rows.push({ key: "avg", node: <>{t("rAvgLate", { min: Math.round(h.averageLateMinutes) })} {tag}</> });
-    if (h.worstLateMinutes != null && h.worstLateMinutes > 0) rows.push({ key: "worst", node: <>{t("rWorst", { min: Math.round(h.worstLateMinutes) })} {tag}</> });
-    if (h.cancelledRuns != null && h.cancelledRuns > 0) rows.push({ key: "can", node: <>{t("rCancelled", { n: h.cancelledRuns, of: h.cancelledOf ?? h.runs })} {tag}</> });
-  }
-  if (fog) rows.push({ key: "fog", node: <>{t("rFog", { place: fog.place, vis: vis(fog.vis, lang), time: clockText(fog.at, lang) })} <Tag label={fog.label} /></> });
-  if (est.platform) rows.push({ key: "pf", node: <>{t("rPlatform", { p: est.platform })} <Tag label="live" /></> });
-  if (est.currentStop) rows.push({ key: "now", node: <>{t("rNowAt", { place: place(est.currentStop.name ?? est.currentStop.code, lang) })} {est.currentStop.at ? clockText(est.currentStop.at, lang) : ""} <Tag label={est.currentStop.label} /></> });
   if (rows.length === 0) return null;
-  const src = h?.source?.label ?? est.source?.label;
+  const src = h?.source?.label;
   return (
     <details className="rec" open={special}>
       <summary>{t("legRecord")}</summary>
@@ -125,11 +138,6 @@ export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate
           <li key={r.key}>{r.node}</li>
         ))}
       </ul>
-      {h?.text && (
-        <p className="rec-src" lang={a.journey.lang}>
-          {h.text}
-        </p>
-      )}
       {src && (
         <p className="rec-src" lang="en">
           {src}
@@ -151,23 +159,17 @@ function thickestFog(a: JourneyAssessment, legId: string): { place: string; vis:
   return best;
 }
 
-/** What a change can absorb, and the later trains that still make it when it breaks. */
-export function ChangeAbsorb({ h, legs, apiLang, lang }: { h: Handover; legs: JourneyLeg[]; apiLang: Lang; lang: Lang }) {
+/** What a change can absorb (the API's sentence), and the later trains that still make it when it breaks. */
+export function ChangeAbsorb({ h, apiLang, lang }: { h: Handover; apiLang: Lang; lang: Lang }) {
   const t = usePageT(v2Strings);
-  const min = absorbMinutes(h);
-  const text = absorbText(h);
-  const from = legs.find((l) => l.id === h.fromLegId);
-  const what = from?.kind === "train" ? t("stepTrain", { number: from.number }) : from?.kind === "flight" ? t("stepFlight", { number: from.number }) : "";
   const later = laterTrains(h);
   return (
     <>
-      {text ? (
+      {h.absorbText && (
         <p className="ln-absorb" lang={apiLang}>
-          {text}
+          {h.absorbText}
         </p>
-      ) : min != null && what ? (
-        <p className="ln-absorb">{min > 0 ? t("rAbsorb", { what, min }) : t("rAbsorbNone")}</p>
-      ) : null}
+      )}
       {later.length > 0 && (h.verdict === "tight" || h.verdict === "miss") && (
         <div className="later-trains">
           <p className="later-trains-h">{t("rLater")}</p>

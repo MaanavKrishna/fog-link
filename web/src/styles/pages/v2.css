@@ -1336,8 +1336,6 @@ h2[tabindex="-1"]:focus {
 .risks-compact .risk-text { font-size: var(--t-15); }
 .risks-compact .lvl { font-size: var(--t-13); }
 .risk-none { font-size: var(--t-15); color: var(--ink-2); }
-.count-words { font-size: var(--t-15); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.count-dots { display: inline-flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .dots { display: inline-flex; gap: 3px; }
 .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--rule-strong); }
 .dot.on { background: var(--ink); border-color: var(--ink); }
@@ -1368,3 +1366,16 @@ h2[tabindex="-1"]:focus {
 @media (min-width: 1024px) {
   .risk-block { order: 2; max-width: 1320px; padding-inline: 0; border-top: 0; }
 }
+.risk-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  cursor: pointer;
+  font-size: var(--t-15);
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rule-strong);
+}
+.risk-more[open] summary { margin-bottom: var(--s-2); }
