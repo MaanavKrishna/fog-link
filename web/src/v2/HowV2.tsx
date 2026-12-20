@@ -1,6 +1,7 @@
-// How it works: the four steps of a trip check (reads, looks up, decides, tells) as one line, the AWS services and
-// what each does here, what it cannot do, then the details (leave time, labels, fog numbers, the fog model, privacy).
-import { useEffect, useState } from "react";
+// How it works: the six steps of a trip check (reads, looks up, decides, suggests, talks, tells) as one drawn line, each
+// with one sentence and a folded "more"; then how it stays honest and what a text model does and does not do; then the
+// AWS services, what it cannot do, and the details (leave time, labels, fog numbers, the fog model, privacy).
+import { useEffect, useState, type ReactNode } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -21,7 +22,7 @@ const AWS = [
   ["sfn", "AWS Step Functions"],
   ["s3", "Amazon S3"],
   ["textract", "Amazon Textract"],
-  ["bedrock", "Amazon Bedrock (Nova Lite)"],
+  ["bedrock", "Amazon Bedrock (Amazon Nova Lite, Amazon Ergo, Amazon Nova Pro)"],
   ["transcribe", "Amazon Transcribe"],
   ["polly", "Amazon Polly"],
   ["ssm", "AWS Systems Manager Parameter Store"],
@@ -29,16 +30,21 @@ const AWS = [
   ["iam", "AWS IAM"],
 ] as const;
 
+/** The six stops of the line: heading, one sentence, the folded detail, and whether the stop is new. Start shows only
+ * s1H..s4H, so those four keys keep their words. */
 const STEPS = [
-  ["s1H", "s1"],
-  ["s2H", "s2"],
-  ["s3H", "s3"],
-  ["s4H", "s4"],
+  { h: "s1H", body: "s1", more: ["s1m1", "s1m2", "s1m3", "s1m4"], isNew: false },
+  { h: "s2H", body: "s2", more: ["s2m1", "s2m2", "s2m3"], isNew: false },
+  { h: "s3H", body: "s3", more: ["s3m1", "s3m2", "s3m3"], isNew: false },
+  { h: "sSugH", body: "sSug", more: ["sSugM1", "sSugM2", "sSugM3"], isNew: true },
+  { h: "sTalkH", body: "sTalk", more: ["sTalkM1", "sTalkM2", "sTalkM3"], isNew: true },
+  { h: "s4H", body: "s4", more: ["s4m1", "s4m2", "s4m3"], isNew: false },
 ] as const;
 
-/** Each limit is backed by the code or the API: flight caveat text, live-data fallback, train-data allowance,
- * the 120 km / 3 hour fog rule, no booking routes, PII stripping on parse, and WATCH_MAX_DAYS_AHEAD. */
-const LIMITS = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim6", "lim7"] as const;
+/** Each limit is backed by the code or the API: live flight boards at three airports, live-data fallback, train-data
+ * allowance, the 120 km / 3 hour fog rule, no booking routes and no seat or fare check, and WATCH_MAX_DAYS_AHEAD.
+ * lim6 (no PNR status) stays in the strings but is left off to keep the page short; privacy covers it. */
+const LIMITS = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim7"] as const;
 
 const ICAO_CITY: Record<string, string> = {
   VIDP: "Delhi",
@@ -47,6 +53,26 @@ const ICAO_CITY: Record<string, string> = {
   VEPT: "Patna",
   VEGY: "Gaya",
 };
+
+/** A small folded "more" under a step: the detail as short lines, closed by default. */
+function More({ label, items, children }: { label: string; items: string[]; children?: ReactNode }) {
+  return (
+    <details className="h3-more">
+      <summary>
+        <span>{label}</span>
+        <span className="r3-chev" aria-hidden="true" />
+      </summary>
+      <div className="h3-more-acc">
+        <ul className="h3-more-list">
+          {items.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        {children}
+      </div>
+    </details>
+  );
+}
 
 export function HowV2() {
   const t = usePageT(v3RightsStrings);
@@ -77,17 +103,51 @@ export function HowV2() {
           {t("hStepsH")}
         </h2>
         <ol ref={steps.ref} className={`h3-line ${steps.cls}`}>
-          {STEPS.map(([h, body], i) => (
-            <li key={h} className="h3-step" style={nth(i)}>
+          {STEPS.map((st, i) => (
+            <li key={st.h} className="h3-step" style={nth(i)}>
               <span className="h3-dot" aria-hidden="true">
                 {i + 1}
               </span>
-              <h3 className="h3-sh">{t(h)}</h3>
-              <p className="h3-sp">{t(body)}</p>
+              <h3 className="h3-sh">
+                {t(st.h)}
+                {st.isNew && <span className="h3-new">{t("hNew")}</span>}
+              </h3>
+              <p className="h3-sp">{t(st.body)}</p>
+              <More label={t("hMore")} items={st.more.map((k) => t(k))} />
             </li>
           ))}
         </ol>
       </section>
+
+      <div className="h3-after">
+        <section className="h3-honest" aria-labelledby="h3-honest">
+          <h2 id="h3-honest" className="r3-h">
+            {t("hHonestH")}
+          </h2>
+          <p className="h3-sp">{t("hHonest")}</p>
+          <More label={t("hMore")} items={[t("hHonestM1"), t("hHonestM2")]}>
+            <a className="textbtn r3-link" href="/record/">
+              {t("hHonestLink")}
+            </a>
+          </More>
+        </section>
+        <section className="h3-model" aria-labelledby="h3-model">
+          <h2 id="h3-model" className="r3-h">
+            {t("hModelH")}
+          </h2>
+          <dl className="h3-model-dl">
+            <div>
+              <dt>{t("hModelDoesK")}</dt>
+              <dd>{t("hModelDoes")}</dd>
+            </div>
+            <div className="h3-model-never">
+              <dt>{t("hModelNotK")}</dt>
+              <dd>{t("hModelNot")}</dd>
+            </div>
+          </dl>
+          <p className="h3-privline">{t("hPrivacyLine")}</p>
+        </section>
+      </div>
 
       <div className="h3-cols">
         <section className="h3-awsbox" aria-labelledby="h3-aws">
@@ -103,7 +163,7 @@ export function HowV2() {
             {AWS.map(([k, name], i) => (
               <div key={k} className="h3-aws-row" style={nth(i)}>
                 <dt lang="en">{name}</dt>
-                <dd>{t2(`aws_${k}`)}</dd>
+                <dd>{k === "bedrock" ? t("hAwsBedrock") : t2(`aws_${k}`)}</dd>
               </div>
             ))}
           </dl>
@@ -220,7 +280,7 @@ export function HowV2() {
                 </summary>
                 <div className="r3-acc">
                   <div className="r3-body">
-                    <p>{t2("hwPrivacy")}</p>
+                    <p>{t("hPrivacy")}</p>
                   </div>
                 </div>
               </details>

@@ -653,7 +653,7 @@ const PencilIcon = () => (
 /** How a trip is checked, drawn as a route running away into the fog: the near step sharp, the far one faint. */
 function RouteIntoFog() {
   const tr = usePageT(v3RightsStrings);
-  const steps = [tr("s1H"), tr("s2H"), tr("s3H"), tr("s4H")];
+  const steps = [tr("s1H"), tr("s2H"), tr("s3H"), tr("sSugH"), tr("sTalkH"), tr("s4H")];
   return (
     <ol className="fz-route" aria-label={tr("hStepsH")}>
       {steps.map((s, i) => (

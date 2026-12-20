@@ -513,3 +513,4 @@ dialog.sheet .chat-sheet > .cx { flex: 1 1 auto; min-height: 0; height: auto; }
 }
 @keyframes streak-drift { 0% { transform: none; opacity: 0.5; } 45% { transform: translateX(4px); opacity: 0.2; } 100% { transform: none; opacity: 0.5; } }
 .wordmark .lampmark { width: 30px !important; height: 30px !important; }
+.fz-route li::before, .fz-route-stop { opacity: calc(1 - var(--i) * 0.13); }
