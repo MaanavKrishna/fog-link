@@ -3,6 +3,7 @@
 // AWS services, what it cannot do, and the details (leave time, labels, fog numbers, the fog model, privacy).
 import { useEffect, useId, useRef, useState } from "react";
 import { useSlider } from "../fx/motion";
+import { useMedia } from "../fx/env";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -83,77 +84,178 @@ function Points({ t, keys }: { t: TT; keys: readonly string[] }) {
   );
 }
 
+/** One step's detail: name and summary on the left, the points on the right. */
+function StepDetail({ t, i }: { t: TT; i: number }) {
+  const st = STEPS[i];
+  return (
+    <div className="h4-panel-in">
+      <div className="h4-panel-head">
+        <h3>
+          {t(st.h)}
+          {st.isNew && <span className="h3-new">{t("hNew")}</span>}
+        </h3>
+        <p>{t(st.body)}</p>
+      </div>
+      <Points t={t} keys={st.more} />
+    </div>
+  );
+}
+
+const HEADER_PX = 72;
+
 /**
- * The six stops as a selector. Wide screens: a tablist on the drawn line and ONE shared detail panel below it (the
- * first stop open by default; arrow keys move between stops). Phones: the stops down a vertical line, each opening its
- * detail underneath as an accordion, one at a time.
+ * The six stops. Wide screens with room: a pinned scroll scene. The section is tall; a sticky stage holds the line
+ * and one shared detail panel, and scroll progress picks the step (the line's ink fills towards the current stop; a
+ * step changes only once progress has settled in it, so a fast scroll does not flicker). Clicking a stop or the arrow
+ * keys scroll to that step, so scroll and selection always agree. Short screens: the same selector without pinning.
+ * Reduced motion: every step's detail, stacked. Phones: an accordion down the line that opens as you scroll.
  */
 function StepTabs({ t }: { t: TT }) {
+  const wide = useMedia("(min-width: 900px)");
+  const tall = useMedia("(min-height: 620px)");
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const pinned = wide && tall && !reduced;
   const [sel, setSel] = useState(0);
   const [open, setOpen] = useState(0);
   const box = useRef<HTMLDivElement>(null);
-  const bar = useSlider(box, '.h4-tab[aria-selected="true"]', [sel]);
+  const scene = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
+  const narrow = useRef<HTMLOListElement>(null);
+  const bar = useSlider(box, '.h4-tab[aria-selected="true"]', [sel, pinned]);
   const ids = useId();
-  const go = (i: number) => {
+
+  // Scroll progress through the scene: continuous for the line fill, settled (about 80 ms) for the step.
+  useEffect(() => {
+    if (!pinned) return;
+    let raf = 0;
+    let settle = 0;
+    let cur = 0;
+    const read = () => {
+      raf = 0;
+      const w = scene.current;
+      const g = stage.current;
+      if (!w || !g) return;
+      const r = w.getBoundingClientRect();
+      const span = Math.max(1, w.offsetHeight - g.offsetHeight);
+      const p = Math.min(1, Math.max(0, (HEADER_PX - r.top) / span));
+      const f = Math.min(1, Math.max(0, (p * STEPS.length - 0.5) / (STEPS.length - 1)));
+      if (fill.current) fill.current.style.transform = `scaleX(${f})`;
+      const raw = Math.min(STEPS.length - 1, Math.floor(p * STEPS.length));
+      // Hysteresis: leave the current step only once progress is clearly inside another.
+      const pos = p * STEPS.length;
+      const next = raw !== cur && (pos > cur + 1.06 || pos < cur - 0.06) ? raw : cur;
+      if (next !== cur) {
+        clearTimeout(settle);
+        settle = window.setTimeout(() => {
+          cur = next;
+          setSel(next);
+        }, 80);
+      }
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+      cancelAnimationFrame(raf);
+      clearTimeout(settle);
+    };
+  }, [pinned]);
+
+  // Phones: the stop crossing the middle of the screen opens; a tap opens one until the next stop is scrolled past.
+  useEffect(() => {
+    if (wide || !narrow.current) return;
+    const items = [...narrow.current.querySelectorAll<HTMLElement>(".h4-acc")];
+    const io = new IntersectionObserver(
+      (es) => {
+        for (const e of es) if (e.isIntersecting) setOpen(items.indexOf(e.target as HTMLElement));
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    items.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, [wide]);
+
+  const choose = (i: number) => {
     const n = (i + STEPS.length) % STEPS.length;
     setSel(n);
-    box.current?.querySelectorAll<HTMLButtonElement>(".h4-tab")[n]?.focus();
+    box.current?.querySelectorAll<HTMLButtonElement>(".h4-tab")[n]?.focus({ preventScroll: true });
+    const w = scene.current;
+    const g = stage.current;
+    if (pinned && w && g) {
+      const span = w.offsetHeight - g.offsetHeight;
+      const top = w.getBoundingClientRect().top + window.scrollY - HEADER_PX + ((n + 0.5) / STEPS.length) * span;
+      window.scrollTo({ top, behavior: "smooth" });
+    }
   };
-  const st = STEPS[sel];
+
+  if (wide && reduced)
+    return (
+      <ol className="h4-stack">
+        {STEPS.map((x, i) => (
+          <li key={x.h} className="h4-panel">
+            <StepDetail t={t} i={i} />
+          </li>
+        ))}
+      </ol>
+    );
+
   return (
     <>
-      <div className="h4-wide">
-        <div
-          ref={box}
-          className="h4-tabs slider-box"
-          role="tablist"
-          aria-label={t("hStepsH")}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowRight") go(sel + 1);
-            else if (e.key === "ArrowLeft") go(sel - 1);
-            else if (e.key === "Home") go(0);
-            else if (e.key === "End") go(STEPS.length - 1);
-            else return;
-            e.preventDefault();
-          }}
-        >
-          <span aria-hidden="true" className="slider" style={bar} />
-          {STEPS.map((x, i) => (
-            <button
-              key={x.h}
-              type="button"
-              role="tab"
-              id={`${ids}-t${i}`}
-              aria-selected={i === sel}
-              aria-controls={`${ids}-p`}
-              tabIndex={i === sel ? 0 : -1}
-              className="h4-tab"
-              onClick={() => setSel(i)}
-            >
-              <span className="h4-dot" aria-hidden="true" />
-              <span className="h4-name">
-                {t(x.h)}
-                {x.isNew && <span className="h3-new">{t("hNew")}</span>}
-              </span>
-              <span className="h4-one">{t(x.body)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="h4-panel" role="tabpanel" id={`${ids}-p`} aria-labelledby={`${ids}-t${sel}`}>
-          <div key={sel} className="h4-panel-in">
-            <div className="h4-panel-head">
-              <h3>
-                {t(st.h)}
-                {st.isNew && <span className="h3-new">{t("hNew")}</span>}
-              </h3>
-              <p>{t(st.body)}</p>
+      <div ref={scene} className={`h4-wide${pinned ? " h4-scene" : ""}`} style={pinned ? { height: `calc(${STEPS.length} * 70vh)` } : undefined}>
+        <div ref={stage} className="h4-stage">
+          <div
+            ref={box}
+            className="h4-tabs slider-box"
+            role="tablist"
+            aria-label={t("hStepsH")}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") choose(sel + 1);
+              else if (e.key === "ArrowLeft") choose(sel - 1);
+              else if (e.key === "Home") choose(0);
+              else if (e.key === "End") choose(STEPS.length - 1);
+              else return;
+              e.preventDefault();
+            }}
+          >
+            {pinned && <span ref={fill} className="h4-fill" aria-hidden="true" />}
+            <span aria-hidden="true" className="slider" style={bar} />
+            {STEPS.map((x, i) => (
+              <button
+                key={x.h}
+                type="button"
+                role="tab"
+                id={`${ids}-t${i}`}
+                aria-selected={i === sel}
+                aria-controls={`${ids}-p`}
+                tabIndex={i === sel ? 0 : -1}
+                className={`h4-tab${pinned && i < sel ? " is-past" : ""}`}
+                onClick={() => choose(i)}
+              >
+                <span className="h4-dot" aria-hidden="true" />
+                <span className="h4-name">
+                  {t(x.h)}
+                  {x.isNew && <span className="h3-new">{t("hNew")}</span>}
+                </span>
+                <span className="h4-one">{t(x.body)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="h4-panel" role="tabpanel" id={`${ids}-p`} aria-labelledby={`${ids}-t${sel}`}>
+            <div key={sel}>
+              <StepDetail t={t} i={sel} />
             </div>
-            <Points t={t} keys={st.more} />
           </div>
         </div>
       </div>
 
-      <ol className="h4-narrow">
+      <ol ref={narrow} className="h4-narrow" style={{ ["--open" as string]: open < 0 ? 0 : (open + 0.5) / STEPS.length }}>
+        <span className="h4-nfill" aria-hidden="true" />
         {STEPS.map((x, i) => (
           <li key={x.h} className={`h4-acc${open === i ? " is-open" : ""}`}>
             <button type="button" className="h4-acc-btn" aria-expanded={open === i} aria-controls={`${ids}-a${i}`} onClick={() => setOpen(open === i ? -1 : i)}>
@@ -165,8 +267,10 @@ function StepTabs({ t }: { t: TT }) {
               <span className="h4-one">{t(x.body)}</span>
               <span className="r3-chev" aria-hidden="true" />
             </button>
-            <div className="h4-acc-body" id={`${ids}-a${i}`} hidden={open !== i}>
-              <Points t={t} keys={x.more} />
+            <div className="h4-acc-wrap">
+              <div className="h4-acc-body" id={`${ids}-a${i}`} inert={open !== i}>
+                <Points t={t} keys={x.more} />
+              </div>
             </div>
           </li>
         ))}

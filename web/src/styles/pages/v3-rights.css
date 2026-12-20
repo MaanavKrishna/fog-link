@@ -311,3 +311,41 @@ html[lang="hi"] .r3 .page-title, html[lang="hi"] .h3 .page-title { letter-spacin
 }
 @media (prefers-reduced-motion: reduce) { .h4-panel-in, .h4-acc-body { animation: none; } }
 @media (max-width: 899px) { .h4-acc.is-open .r3-chev { transform: rotate(-135deg) translateY(-1px); } }
+
+/* ---------- the pinned scroll scene (wide screens with room, motion allowed) ---------- */
+.h4-scene { position: relative; }
+.h4-scene .h4-stage { position: sticky; top: 72px; padding-top: 4px; }
+.h4-scene .h4-tabs::before { background: var(--color-rule); opacity: 1; }
+.h4-fill { position: absolute; left: 7px; right: 7px; top: 25px; height: 2px; background: var(--color-ink); transform: scaleX(0); transform-origin: left center; z-index: 0; pointer-events: none; }
+.h4-scene .h4-tab .h4-dot { background: var(--color-ink); }
+.h4-scene .h4-tab:not(.is-past):not([aria-selected="true"]) .h4-dot { background: var(--color-paper); box-shadow: 0 0 0 2px var(--color-ink), 0 0 0 5px var(--color-paper); }
+.h4-scene .h4-tab[aria-selected="true"] .h4-dot { background: var(--signal-wait-mark); }
+/* Tighter in the stage, so the tallest step fits at 1280 x 720 without anything under the fold. */
+.h4-scene .h4-one { font-size: 0.875rem; line-height: 1.4; }
+.h4-scene .h4-name { margin-top: 8px; font-size: 1.125rem; }
+.h4-scene .h4-panel { margin-top: 18px; max-height: calc(100vh - 72px - 230px); overflow: auto; }
+.h4-scene .h4-panel-in { padding: 24px 28px; gap: 32px; }
+.h4-scene .h4-panel-head h3 { font-size: 1.625rem; }
+.h4-scene .h4-points { gap: 10px; }
+.h4-panel > div { animation: h4-cross 200ms var(--m-ease) both; }
+.h4-panel-in { animation: none; }
+@media (max-height: 760px) {
+  .h4-scene .h4-one { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .h4-scene .h4-panel-head p { font-size: 0.9375rem; }
+  .h4-scene .h4-points span { font-size: 0.875rem; line-height: 1.45; }
+}
+/* Reduced motion on wide screens: every step stacked, nothing pinned. */
+.h4-stack { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.h4-stack > .h4-panel { margin-top: 0; }
+
+/* ---------- phones: the line fills down to the open stop; panels open and close by grid rows ---------- */
+@media (max-width: 899px) {
+  .h4-narrow::before { background: var(--color-rule); opacity: 1; }
+  .h4-nfill { position: absolute; left: 7px; top: 12px; bottom: 12px; width: 2px; background: var(--color-ink); transform: scaleY(var(--open, 0)); transform-origin: top center; transition: transform var(--m-clear) var(--m-ease); z-index: 0; }
+  .h4-acc-btn .h4-dot { position: relative; z-index: 1; }
+  .h4-acc-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--m-slow) var(--m-ease); }
+  .h4-acc.is-open .h4-acc-wrap { grid-template-rows: 1fr; }
+  .h4-acc-wrap > .h4-acc-body { min-height: 0; overflow: hidden; padding: 0 0 0 30px; animation: none; }
+  .h4-acc.is-open .h4-acc-wrap > .h4-acc-body { padding-bottom: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .h4-acc-wrap, .h4-nfill { transition: none; } .h4-panel > div { animation: none; } }
