@@ -424,3 +424,29 @@ textarea.chat-in:placeholder-shown { white-space: nowrap; overflow: hidden; text
 .rail li:nth-child(2) .chip-trip:not(.on) .ct-mark { opacity: 0.7; }
 .rail li:nth-child(n + 3) .chip-trip:not(.on) .ct-mark { opacity: 0.45; }
 .vd-text, .start-title, .understood-title { text-wrap: balance; }
+
+/* ---------- final fixes ---------- */
+/* The verdict sits in two balanced lines at 1440: a wider measure, a touch smaller. */
+@media (min-width: 1100px) {
+  .fz-top .vd-text { max-width: 34ch; }
+  .fz-top .vd-h { font-size: clamp(2.6rem, 1.1rem + 2vw, 3.5rem); }
+}
+/* Medium marks: a deeper apricot fill with the ink edge, so the three levels read at a glance by shape and fill. */
+.lm-medium .lm-shape, .ct-mark.lm-medium .lm-shape, .weak-tag::before { background: var(--signal-wait-mark) !important; }
+.tally-medium .tm.on, .tally-medium .tb-on { background: var(--signal-wait-mark); border-color: var(--signal-wait-mark); }
+.tally-high .tm.on, .tally-high .tb-on { background: var(--signal-stop); }
+/* The lamp: a fainter mid-layer and a wider, fainter bloom. */
+.fx-lamp { --to: 0.2; }
+@media (prefers-reduced-motion: reduce) { .fx-lamp { opacity: 0.2; } }
+.fl-bloom { width: 1000px; height: 1000px; background: radial-gradient(circle, rgba(var(--lc), 0.12) 0, rgba(var(--lc), 0.05) 28%, rgba(var(--lc), 0.015) 50%, rgba(var(--lc), 0) 70%); }
+/* Phone: the halo fades out above the lamp so it never sits on the trip rail's text. */
+@media (max-width: 1099px) {
+  .halo { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 34%, #000 52%); mask-image: linear-gradient(to bottom, transparent 0, transparent 34%, #000 52%); }
+}
+/* Disabled primary button: Ink at 35% with white text, not a dead grey. */
+.board:disabled { opacity: 1 !important; background: color-mix(in oklch, var(--color-ink) 35%, transparent) !important; color: #fff !important; }
+.board:not(:disabled) { color: var(--color-paper-2); }
+.rail li:nth-child(n + 3) .chip-trip:not(.on) .ct-mark { opacity: 0.75; }
+.rail li:nth-child(2) .chip-trip:not(.on) .ct-mark { opacity: 0.9; }
+.v3-bar .board .label, .actionbar .board .label { white-space: nowrap; font-size: 15px; letter-spacing: -0.005em; }
+.composer .read-btn.board:disabled, .board.chat-send:disabled { opacity: 1 !important; background: color-mix(in oklch, var(--color-ink) 35%, transparent) !important; color: #fff !important; }

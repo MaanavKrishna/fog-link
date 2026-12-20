@@ -15,6 +15,7 @@
   --signal-calm-glow: oklch(77% 0.09 274); /* periwinkle as fill or glow */
   --signal-wait: oklch(83% 0.095 62); /* apricot: medium, warmth; fill or glow only */
   --signal-stop: oklch(58% 0.21 28); /* coral red: High only */
+  --signal-wait-mark: oklch(72% 0.15 58); /* deeper apricot, for level marks only (always with an ink edge and ink words) */
   /* The same as RGB triplets for layered light (lamp halos), from the oklch values above. */
   --lc-calm: 110, 126, 212;
   --lc-wait: 244, 186, 135;
