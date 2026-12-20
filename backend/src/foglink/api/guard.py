@@ -48,7 +48,7 @@ ASSESS_PATHS = {"/api/trip/assess", "/api/v2/assess", "/api/v2/alternatives"}
 # v2 reads that can reach RailRadar (cached and budgeted) count with assessments.
 ASSESS_PREFIXES = ("/api/v2/stations/", "/api/v2/search/", "/api/v2/share")
 MEDIA_PREFIXES = ("/api/v2/speak/",)  # GET /api/v2/parse/voice/<job> (polling) is a read
-TEXT_PATHS = {"/api/ticket/parse", "/api/explain"}
+TEXT_PATHS = {"/api/ticket/parse", "/api/explain", "/api/v2/chat"}
 
 
 def route_group(path: str) -> str:

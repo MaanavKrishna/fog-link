@@ -345,6 +345,26 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "जो समय-सारणी और दर्ज यात्राएँ हम पढ़ सकते हैं, उनमें बेहतर विकल्प नहीं मिला।",
     },
     "say.option": {"en": "A steadier option exists: {title}.", "hi": "एक ज़्यादा भरोसेमंद विकल्प है: {title}।"},
+    # trip conversation (v2.34)
+    "chat.hello": {"en": "Ask me about this trip.", "hi": "इस यात्रा के बारे में पूछें।"},
+    "chat.option": {"en": "Option: {title}. {why} {tradeoff}", "hi": "विकल्प: {title}। {why} {tradeoff}"},
+    "chat.rule": {"en": "If it is cancelled: {text}", "hi": "रद्द होने पर: {text}"},
+    "chat.flight.why": {
+        "en": "Another flight on {route} that day (DGCA schedule).",
+        "hi": "उस दिन {route} पर दूसरी उड़ान (DGCA समय-सारणी)।",
+    },
+    "chat.no_record": {"en": "No recorded runs for {number} there.", "hi": "वहाँ {number} की दर्ज यात्राएँ नहीं।"},
+    "chat.no_rule": {"en": "No rule found for that.", "hi": "उसके लिए कोई नियम नहीं मिला।"},
+    "chat.no_fog": {"en": "No fog record for {place}.", "hi": "{place} का कोहरे का रिकॉर्ड नहीं।"},
+    "chat.diff.arrive_later": {"en": "Arrives {d} later ({time}).", "hi": "{d} देर से पहुँचेंगे ({time})।"},
+    "chat.diff.arrive_earlier": {"en": "Arrives {d} earlier ({time}).", "hi": "{d} पहले पहुँचेंगे ({time})।"},
+    "chat.diff.leave": {"en": "Leave home by {time}.", "hi": "घर से {time} तक निकलें।"},
+    "chat.diff.gone": {"en": "No longer a risk: {text}", "hi": "अब जोखिम नहीं: {text}"},
+    "chat.diff.new": {"en": "New risk: {text}", "hi": "नया जोखिम: {text}"},
+    "chat.diff.none": {"en": "Nothing changes in the risks.", "hi": "जोखिमों में कोई बदलाव नहीं।"},
+    "chat.s.safer": {"en": "Is there a safer option than {number}?", "hi": "क्या {number} से सुरक्षित विकल्प है?"},
+    "chat.s.cancel": {"en": "What if {number} is cancelled?", "hi": "अगर {number} रद्द हो तो?"},
+    "chat.s.earlier": {"en": "What if I leave a day earlier?", "hi": "अगर मैं एक दिन पहले निकलूँ तो?"},
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {

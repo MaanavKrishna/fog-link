@@ -347,3 +347,12 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   reaches the hub, need the change to hold when the first train is as late as it usually is, and are kept only with
   a record on both trains and no much worse punctuality than the planned train. The v1 ticket reader and explanation
   wording use a text model only with `FOGLINK_V1_TEXT_MODEL=1` (off by default and in the deployed stack).
+
+## v2.34 (20 Dec 2026)
+- `POST /api/v2/chat` (`ChatRequest` -> `ChatResponse`): a conversation about the trip. A text model (Amazon Nova Pro on
+  Amazon Bedrock, falling back to Nova Lite, then to answers built by code) talks and chooses tools; code runs every
+  tool (get_trip_check, find_options, check_variant, get_leg_record, get_rule, get_fog) and builds every card. Every
+  number, time, train or flight number and station code in the reply must appear in this turn's tool results or the
+  journey, else the reply is built from the tool results ("rules"). Personal details are removed from every user
+  message first; message text is never logged. Rate group "text" (20 a minute); tokens share the text-model daily cap
+  with their own per-visitor share (40,000).

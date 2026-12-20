@@ -30,6 +30,7 @@ from foglink.engine.contract import Lang, Leg, LegStatus, to_json
 from foglink.engine.lookup import lookup_flight
 from foglink.engine.timeutil import IST, parse_iso
 from foglink.service import NotFound, Services
+from foglink.v2 import chat as chat_mod
 from foglink.v2 import fogprob, search, textread, track
 from foglink.v2 import service as v2
 from foglink.v2.assess import Deps
@@ -145,6 +146,7 @@ def register_v2(
     media_factory: Callable[[], Media] = media_from_env,
     nightwatch_factory: Callable[[], NightWatch] = _default_nightwatch,
     reader_factory: Callable[[], textread.Reader | None] = textread.reader_from_env,
+    chat_factory: Callable[[], list[chat_mod.ChatModel]] = chat_mod.chat_models_from_env,
     vapid_key: Callable[[], str | None] = vapid_public_key,
 ) -> None:
     media = lru_cache(maxsize=1)(media_factory)
@@ -171,6 +173,7 @@ def register_v2(
 
     nightwatch = lru_cache(maxsize=1)(nightwatch_factory)
     text_reader = lru_cache(maxsize=1)(reader_factory)
+    chat_models = lru_cache(maxsize=1)(chat_factory)
 
     @app.exception_handler(WatchError)
     async def watch_error(_: Request, e: WatchError) -> JSONResponse:
@@ -302,6 +305,46 @@ def register_v2(
         elif kind == "voice":
             result.sources = [TRANSCRIBE_SOURCE]
         return result
+
+    @app.post("/api/v2/chat")
+    async def chat(request: Request) -> JSONResponse:
+        """Talk about the trip: the model talks and chooses tools; code produces every fact (v2/chat.py)."""
+        s = services()
+        body = await _body(request)
+        if set(body) - {"journey", "tripIndex", "lang", "messages", "prefs"}:
+            raise BadRequest("Body must be { journey, messages, lang?, tripIndex?, prefs? }")
+        lang = body.get("lang", "en")
+        if lang not in ("en", "hi"):
+            raise BadRequest("lang must be en or hi")
+        messages = body.get("messages")
+        if not isinstance(messages, list) or not messages or len(messages) > chat_mod.CHAT_MAX_TURNS:
+            raise BadRequest(f"messages must be a list of 1 to {chat_mod.CHAT_MAX_TURNS} turns")
+        for m in messages:
+            if (
+                not isinstance(m, dict)
+                or m.get("role") not in ("user", "assistant")
+                or not isinstance(m.get("text"), str)
+            ):
+                raise BadRequest("each message is { role: user|assistant, text }")
+            if len(m["text"]) > chat_mod.CHAT_MAX_CHARS:
+                raise BadRequest(f"each message is at most {chat_mod.CHAT_MAX_CHARS} characters")
+        today = s.clock().astimezone(IST).date()
+        journey = v2.journey_from_body({"journey": body.get("journey")}, today, s.data.station_aliases)
+        journey.lang = lang
+        trip_index = body.get("tripIndex")
+        if trip_index is not None:
+            from foglink.v2 import trips as trips_mod
+
+            split = trips_mod.split_trips(journey.legs)
+            if not isinstance(trip_index, int) or isinstance(trip_index, bool) or not 0 <= trip_index < len(split):
+                raise BadRequest("tripIndex must name one of the journey's trips (0-based)")
+            journey.legs = split[trip_index]
+        deps = deps_for(s, _client(request), API_SECONDS)
+        assessment = v2.run_assessment(journey, deps)
+        answer = chat_mod.chat(
+            journey, assessment, deps, lang, messages, chat_models(), chat_mod.chat_budget(s.store), _client(request)
+        )
+        return JSONResponse(to_json(answer))
 
     @app.post("/api/v2/parse")
     async def parse(request: Request) -> JSONResponse:

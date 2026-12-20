@@ -250,6 +250,12 @@ removed, at most 4,000 characters) to the model and validates every field of its
 token allowance (200,000 a day, 20,000 per visitor, counted like the RailRadar allowance) gives the rule parser's
 reading. `readBy` says which reader answered. Input text is never logged.
 
+**Trip conversation.** `POST /api/v2/chat` (`v2/chat.py`) with `BEDROCK_CHAT_MODEL_ID` (Nova Pro), falling back to
+`BEDROCK_MODEL_ID` (Nova Lite), then to replies built by code. The model talks and chooses tools; code produces every
+fact and card, and a reply whose numbers, times, train or flight numbers or station codes are not in the tool results
+is replaced by a code-built one (`readBy: "rules"`). Constants: 12 turns of 600 characters, 4 tool rounds, 8 s a turn,
+40,000 tokens per visitor per day inside the shared 200,000 daily cap.
+
 **Text model (v1).** Off unless both `FOGLINK_V1_TEXT_MODEL=1` and `BEDROCK_MODEL_ID` are set; the deployed stack does
 not set the switch, so `/api/ticket/parse` and `/api/explain` answer from rules only. Pasted text is data. Only lines with journey facts (times,
 dates, train or flight numbers, routes) are sent, with booking references, phone numbers, emails and names replaced

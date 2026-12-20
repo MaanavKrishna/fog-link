@@ -1091,3 +1091,36 @@ export interface NightWatchView {
 //   GET  /v2/watch/:id       header X-Watch-Token -> NightWatchView
 //   DELETE /v2/watch/:id     header X-Watch-Token -> 204
 //   Errors as v1: { error, detail? } with 400 / 404 / 413 / 429 / 502.
+
+// ---------- v2.34: trip conversation ----------
+
+/** POST /api/v2/chat body. The client keeps the transcript (at most 12 turns, 600 characters each). */
+export interface ChatRequest {
+  journey: Journey; // the understood legs
+  messages: { role: "user" | "assistant"; text: string }[];
+  lang?: Lang;
+  tripIndex?: number; // 0-based trip of a longer itinerary
+  prefs?: Record<string, unknown>; // reserved
+}
+
+/** An option card, built by code from find_options / check_variant results (never from model text). */
+export interface ChatCard {
+  title: string;
+  legs: { mode: Mode; number: string; from: string; to: string; date: string; depart?: string; arrive?: string; name?: string }[];
+  why: string;
+  tradeoff: string;
+  label: Label;
+  note: string; // "Seats and fares not checked."
+  /** The replace spec for "Check this instead": POST it as a new journey after swapping the legs. */
+  variant: { legId: string; with: { mode: Mode; number: string; date: string; from: string; to: string }[] }[];
+  evidence?: { onTimeRuns?: number; runs?: number; cancelledRuns?: number; runsChecked?: number; meanLateMinutes?: number };
+}
+
+export interface ChatResponse {
+  reply: string; // grounded model text, or code templates when not grounded ("rules")
+  cards: ChatCard[];
+  suggestions: string[]; // up to 3 next questions
+  readBy: "text-model" | "rules";
+  proposedJourney?: Journey; // after check_variant: the plan with the option swapped in
+}
+

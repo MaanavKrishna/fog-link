@@ -52,6 +52,13 @@ flowchart LR
   used-up token allowance (200,000 a day, 20,000 per visitor) gives the rule parser's reading instead. The rule parser
   also runs; when both readings disagree, the one whose numbers check against the schedule data wins, with a note.
   The answer says which reader was used (`readBy`). Input text is never logged.
+- **Talking about the trip** (`POST /api/v2/chat`): a text model (Amazon Nova Pro on Amazon Bedrock, falling back to
+  Nova Lite, then to answers built by code) talks and chooses tools; code runs every tool: the trip check, steadier
+  options (other trains, one change through the hub on the way, earlier or later flights from the DGCA schedule), a
+  re-check of the whole trip with an option swapped in, recorded runs, rules and the fog record. Option cards are built
+  by code. Every number, time, train or flight number and station code in the model's reply must appear in this turn's
+  tool results or the journey; otherwise the reply is built from the tool results. Personal details are removed from
+  every message first; at most 4 tool rounds and 8 seconds a turn; message text is never logged.
 
 ## Scheduled path
 
