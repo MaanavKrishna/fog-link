@@ -7,6 +7,7 @@ import type { JourneyAssessment, Lang, RouteFogStop, TimeRange } from "../v2/typ
 import { hasNews } from "../v2/RouteFog";
 import { laterTrainsFor, legHistory, splitCaveat } from "../v2/risk";
 import { clockText, dayText, placeName } from "../v2/ui";
+import { vis } from "../lib/fogwords";
 import { DataLabel, RunTally, TenDots, useT } from "./parts";
 import type { Level } from "./model";
 
@@ -252,7 +253,7 @@ function FogAlong({ stops, t, lang }: { stops: RouteFogStop[]; t: T; lang: Lang 
           {news.map((s) => (
             <li key={s.code}>
               {place(s.name ?? s.code, lang)}
-              {s.passAt ? `, ${clockText(s.passAt.likely, lang)}` : ""}: {odds(s) > 0 ? (odds(s) === 1 ? t("dots_word1") : t("dots_words", { n: odds(s) })) : t("fogRare")}
+              {s.passAt ? `, ${clockText(s.passAt.likely, lang)}` : ""}: {stopWords(s, odds(s), t, lang)}
             </li>
           ))}
           {quiet > 0 && <li className="ls-quiet">{t("routeQuiet", { n: quiet })}</li>}
@@ -260,4 +261,12 @@ function FogAlong({ stops, t, lang }: { stops: RouteFogStop[]; t: T; lang: Lang 
       )}
     </section>
   );
+}
+
+/** What a stop with something to report says: a reading below 1 km, else its odds, else that fog is rare. */
+function stopWords(s: RouteFogStop, n: number, t: T, lang: Lang): string {
+  const v = s.method === "live" ? s.live?.visibilityM : s.method === "forecast" ? s.forecast?.visibilityM : null;
+  if (v != null && v < 1000) return vis(v, lang);
+  if (n > 0) return n === 1 ? t("dots_word1") : t("dots_words", { n });
+  return t("fogRare");
 }

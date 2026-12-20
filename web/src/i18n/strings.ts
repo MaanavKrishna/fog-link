@@ -16,7 +16,7 @@ export const en = {
   navStation: "Station tonight",
   navRecord: "Track record",
   navFog: "Fog tonight",
-  navRights: "What you can do",
+  navRights: "If it goes wrong",
   navHow: "How it works",
   home: "Fog Link, start again",
 
@@ -98,7 +98,7 @@ export const hi: Record<StringKey, string> = {
   navStation: "आज रात स्टेशन",
   navRecord: "हमारा रिकॉर्ड",
   navFog: "आज रात का कोहरा",
-  navRights: "आप क्या कर सकते हैं",
+  navRights: "गड़बड़ हो तो",
   navHow: "यह कैसे काम करता है",
   home: "फ़ॉग लिंक, फिर से शुरू करें",
 

@@ -1,7 +1,8 @@
 // The home route: Start until there is a trip, then the Answer. The trip stays on this device only.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useI18n } from "../i18n/i18n";
-import { usePageT } from "../i18n/page";
+import { pageT, usePageT } from "../i18n/page";
+import { clockText, dayText } from "./ui";
 import { v2Strings } from "../i18n/pages/v2";
 import { Start, type StartInput } from "./Start";
 import { AnswerV3 as AnswerScreen } from "../v3/AnswerV3";
@@ -18,6 +19,33 @@ import recordedHi from "./recorded/assess_hi.json";
 import { ShareSheet, WatchSheet } from "./Keep";
 
 const KEY = "foglink.v2.trip";
+/** The saved trip's leave time, for "Your last trip" on Start and the chip beside "Your trip" in the menu. */
+export const LEAVE_KEY = "foglink.v3.leave";
+
+function rememberLeave(a: JourneyAssessment) {
+  const lh = a.leaveHome;
+  const move = a.recommendedMove;
+  const at = move.kind === "wait-at-home" && move.until ? move.until : lh ? lh.range.latest : null;
+  try {
+    if (at) localStorage.setItem(LEAVE_KEY, JSON.stringify({ at }));
+    else localStorage.removeItem(LEAVE_KEY);
+    window.dispatchEvent(new Event("foglink-leave"));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** "Leave by 6:55 am, Sat 9 Jan" from the saved leave time, or null. */
+export function lastLine(lang: "en" | "hi"): string | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(LEAVE_KEY) ?? "null") as { at?: string } | null;
+    if (!v?.at) return null;
+    const time = clockText(v.at, lang);
+    return `${pageT(v2Strings, lang)("leaveChip", { time })}, ${dayText(v.at, lang)}`;
+  } catch {
+    return null;
+  }
+}
 
 type Saved = StartInput & { at: number };
 
@@ -88,7 +116,9 @@ export function V2Home({ now }: { now: number }) {
       if (tr.sample) return setAnswer({ s: "ok", a: sampleAnswer(tr.at, tr.homeMinutes) });
       setAnswer((cur) => (cur.s === "ok" ? cur : { s: "loading" }));
       try {
-        setAnswer({ s: "ok", a: await v2api.assess(toJourney(tr, lang)) });
+        const got = await v2api.assess(toJourney(tr, lang));
+        setAnswer({ s: "ok", a: got });
+        rememberLeave(got);
       } catch {
         setAnswer({ s: "error" });
       }
@@ -153,6 +183,8 @@ export function V2Home({ now }: { now: number }) {
         }
         onSample={() => sampleParse(now)}
         cities={cities}
+        last={trip && editing ? lastLine(lang) : null}
+        onOpenLast={() => setEditing(false)}
         onGo={(input) => {
           setEditing(false);
           setTrip({ ...input, at: Date.now() });
@@ -218,9 +250,18 @@ export function V2Home({ now }: { now: number }) {
           </div>
         </div>
       ) : (
-        <p className="v2-state" role="status">
-          {t("working")}
-        </p>
+        <div className="v3-skel" role="status">
+          <p className="v3-skel-words">{t("working")}</p>
+          <span className="sk sk-time" aria-hidden="true" />
+          <span className="sk sk-line" aria-hidden="true" />
+          <ol className="board-list" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <li key={i} className="br-li">
+                <span className="sk sk-row" />
+              </li>
+            ))}
+          </ol>
+        </div>
       )}
     </main>
   );

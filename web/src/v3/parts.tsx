@@ -134,7 +134,9 @@ export function BoardRow({
   onOpen,
   openLabel,
   style,
+  dashed,
 }: {
+  dashed?: boolean;
   time: string;
   day?: string;
   number: string;
@@ -171,7 +173,7 @@ export function BoardRow({
     </>
   );
   return (
-    <li className="br-li" style={style}>
+    <li className={`br-li${dashed ? " br-dashed" : ""}`} style={style}>
       {onOpen ? (
         <button type="button" className="br" onClick={onOpen} aria-label={openLabel}>
           {body}

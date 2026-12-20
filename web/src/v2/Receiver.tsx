@@ -3,19 +3,23 @@
 import { useEffect, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
+import { LevelMark } from "../v3/parts";
 import { v2Strings } from "../i18n/pages/v2";
+import { v3bStrings } from "../i18n/pages/v3b";
+import { DataLabel } from "../v3/parts";
 import { Lamps } from "../components/Lamps";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
 import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
 import type { ReceiverView } from "./types";
-import { AIRPORT_CITY, Credits, Tag, boardName, clock, clockText, dayText, otherDay, rangeText, Loading } from "./ui";
+import { AIRPORT_CITY, Credits, boardName, clock, clockText, dayText, otherDay, rangeText, Loading } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
 
 export function Receiver({ code, now }: { code: string; now: number }) {
   const t = usePageT(v2Strings);
+  const tb = usePageT(v3bStrings);
   const { lang } = useI18n();
   const [mins, setMins] = useState<number>(() => Number(localStorage.getItem(KEY)) || 30);
   const [view, setView] = useState<{ s: "loading" } | { s: "ok"; v: ReceiverView } | { s: "gone" } | { s: "error" }>({ s: "loading" });
@@ -52,7 +56,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
 
   if (view.s !== "ok")
     return (
-      <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
+      <main id="main" className="v2-answer v2-wait v3b-state" tabIndex={-1}>
         <div className="v2-state" role={view.s === "loading" ? "status" : "alert"}>
           {view.s === "loading" ? <Loading text={t("loadReceiver")} rows={2} /> : <h1>{view.s === "gone" ? t("rxGone") : t("answerFailed")}</h1>}
           {view.s !== "loading" && <p>{view.s === "gone" ? t("rxGoneSub") : t("answerFailedSub")}</p>}
@@ -64,78 +68,97 @@ export function Receiver({ code, now }: { code: string; now: number }) {
   const isAir = v.place.length === 3 && !!AIRPORT_CITY[v.place];
   const leave = v.leaveAt ? clock(v.leaveAt.likely, lang) : null;
   return (
-    <main id="main" className="v2-answer rx" tabIndex={-1}>
-      <div className="stage-wrap answer-stage">
+    <main id="main" className="v3-answer v3b v3b-rx" tabIndex={-1}>
+      <div className="stage-wrap answer-stage v3-stage">
         <Lamps visibilityM={null} variant={isAir ? "airport" : "station"} board={v.place ? { en: boardName(v.placeName ?? v.place), hi: boardName(place(v.placeName ?? v.place, "hi")) } : undefined} className="stage" />
       </div>
-      <section className="leave" aria-labelledby="answer-title">
-        {sample && (
-          <p className="sample-banner">
-            <span>{t("sampleData")}</span>
-          </p>
-        )}
-        {recorded && (
-          <p className="sample-banner">
-            <span>{t("recordedBanner", { day: dayText(v.updatedAt, lang), time: clockText(v.updatedAt, lang) })}</span>
-          </p>
-        )}
-        <p className="kicker">{t("rxFor", { place: where })}</p>
-        <h1 id="answer-title" className="leave-title" tabIndex={-1}>
-          {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="leave-day">{dayText(v.leaveAt.likely, lang)}</span>}
-          {leave ? (
-            lang === "hi" ? (
-              <span className="leave-big">
-                <span className="leave-part">{leave.part}</span> <span className="leave-time time">{leave.time}</span> <span className="leave-word">पर निकलिए</span>
-              </span>
-            ) : (
-              <span className="leave-big">
-                <span className="leave-word">Leave at</span> <span className="leave-time time">{leave.time}</span>
-                <span className="leave-part">{leave.part}</span>
-              </span>
-            )
-          ) : (
-            <span className="leave-not">{t("rxNoTime")}</span>
-          )}
-        </h1>
-        {v.arrival && v.leaveAt && (
-          <p className="leave-range">
-            {t("rxForLikely", { time: clockText(v.arrival.likely, lang) })} <Tag label={v.arrival.label} />
-          </p>
-        )}
-        {v.arrival && v.leaveAt && !isPoint(v.arrival) && v.leaveAt.earliest !== v.leaveAt.likely && (
-          <p className="rx-early">{t("rxEarly", { arr: clockText(v.arrival.earliest, lang), leave: clockText(v.leaveAt.earliest, lang) })}</p>
-        )}
-        {v.arrival && (
-          <p className="leave-range">
-            {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))}{" "}
-            {!v.leaveAt && <Tag label={v.arrival.label} />}
-          </p>
-        )}
-        <div className="home-min rx-min">
-          <span id="rx-m">{t("rxMinutes", { place: where })}</span>
-          <div className="stepper" role="group" aria-labelledby="rx-m">
-            <button type="button" aria-label={t("less")} onClick={() => setMins((m) => Math.max(5, m - 5))}>
-              −
-            </button>
-            <output aria-live="polite" className="time">
-              {t("minutes", { n: mins })}
-            </output>
-            <button type="button" aria-label={t("more")} onClick={() => setMins((m) => Math.min(240, m + 5))}>
-              +
-            </button>
+      <div className="v3-cols">
+        <div className="v3-left">
+          <section className="v3-verdict" aria-labelledby="answer-title">
+            {sample && (
+              <p className="sample-banner">
+                <span>{t("sampleData")}</span>
+              </p>
+            )}
+            {recorded && (
+              <p className="sample-banner">
+                <span>{t("recordedBanner", { day: dayText(v.updatedAt, lang), time: clockText(v.updatedAt, lang) })}</span>
+              </p>
+            )}
+            <p className="v3-kicker">{tb("rxGoing", { place: where })}</p>
+            <h1 id="answer-title" className="v3-time v3-in" tabIndex={-1}>
+              {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="v3-day">{dayText(v.leaveAt.likely, lang)}</span>}
+              {leave ? (
+                lang === "hi" ? (
+                  <>
+                    <span className="v3-big">
+                      <span className="v3-part v3-part-pre">{leave.part}</span>
+                      {leave.time}
+                    </span>
+                    <span className="v3-word">{t("v3LeaveAt")}</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="v3-word">{t("v3LeaveAt")}</span>
+                    <span className="v3-big">
+                      {leave.time}
+                      <span className="v3-part">{leave.part}</span>
+                    </span>
+                  </>
+                )
+              ) : (
+                <span className="v3-word">{t("rxNoTime")}</span>
+              )}
+            </h1>
+            {v.arrival && v.leaveAt && (
+              <p className="v3-range">
+                {t("rxForLikely", { time: clockText(v.arrival.likely, lang) })} <DataLabel label={v.arrival.label} />
+              </p>
+            )}
+            {v.arrival && (
+              <p className="v3-range v3b-arrive">
+                {isPoint(v.arrival) ? t("rxArrivesAt", { time: clockText(v.arrival.likely, lang) }) : t("rxArrives", rangeText(v.arrival, lang))} <DataLabel label={v.arrival.label} />
+              </p>
+            )}
+            {v.arrival && v.leaveAt && !isPoint(v.arrival) && v.leaveAt.earliest !== v.leaveAt.likely && (
+              <p className="rx-early">{t("rxEarly", { arr: clockText(v.arrival.earliest, lang), leave: clockText(v.leaveAt.earliest, lang) })}</p>
+            )}
+          </section>
+          <div className="home-min v3b-min">
+            <span id="rx-m">{t("rxMinutes", { place: where })}</span>
+            <div className="stepper" role="group" aria-labelledby="rx-m">
+              <button type="button" aria-label={t("less")} onClick={() => setMins((m) => Math.max(5, m - 5))}>
+                −
+              </button>
+              <output aria-live="polite" className="time">
+                {t("minutes", { n: mins })}
+              </output>
+              <button type="button" aria-label={t("more")} onClick={() => setMins((m) => Math.min(240, m + 5))}>
+                +
+              </button>
+            </div>
           </div>
+          <p className="checked v3b-checked">
+            {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
+            {!sample && !recorded && (
+              <button type="button" className="v3b-second" onClick={() => setAsked((n) => n + 1)}>
+                {t("rxCheckAgain")}
+              </button>
+            )}
+          </p>
+          {/* The top medium or high risk of the trip, when the API sends it (optional field). */}
+          {(() => {
+            const r = (v as typeof v & { risk?: { level?: string; text?: string } }).risk;
+            return r && (r.level === "medium" || r.level === "high") && r.text ? (
+              <p className="rx-risk">
+                <LevelMark level={r.level} /> <span lang={v.lang}>{r.text}</span>
+              </p>
+            ) : null;
+          })()}
+          <p className="privacy-line">{t("rxPrivate")}</p>
+          <Credits sources={v.sources} />
         </div>
-        <p className="checked">
-          {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
-          {!sample && !recorded && (
-            <button type="button" className="textbtn" onClick={() => setAsked((n) => n + 1)}>
-              {t("rxCheckAgain")}
-            </button>
-          )}
-        </p>
-        <p className="privacy-line">{t("rxPrivate")}</p>
-        <Credits sources={v.sources} />
-      </section>
+      </div>
     </main>
   );
 }
@@ -144,7 +167,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
 export function BadLink() {
   const t = usePageT(v2Strings);
   return (
-    <main id="main" className="v2-answer v2-wait" tabIndex={-1}>
+    <main id="main" className="v2-answer v2-wait v3b-state" tabIndex={-1}>
       <div className="v2-state" role="alert">
         <h1>{t("rxBadLink")}</h1>
         <p>{t("rxBadLinkSub")}</p>

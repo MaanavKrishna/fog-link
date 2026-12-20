@@ -1,8 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { View } from "../ClientApp";
 import { useI18n } from "../i18n/i18n";
 import type { StringKey } from "../i18n/strings";
 import { Sheet } from "./Sheet";
+import { clockText } from "../v2/ui";
+
+/** The saved trip's leave time, written by the answer page; shown beside "Your trip" on every other page. */
+function useLeaveChip(lang: "en" | "hi"): string | null {
+  const [v, setV] = useState<string | null>(null);
+  useEffect(() => {
+    const read = () => {
+      try {
+        const x = JSON.parse(localStorage.getItem("foglink.v3.leave") ?? "null") as { at?: string } | null;
+        setV(x?.at && Date.parse(x.at) > Date.now() - 6 * 3600_000 ? clockText(x.at, lang) : null);
+      } catch {
+        setV(null);
+      }
+    };
+    read();
+    window.addEventListener("foglink-leave", read);
+    return () => window.removeEventListener("foglink-leave", read);
+  }, [lang]);
+  return v;
+}
 
 const LINKS: { view: View; href: string; key: StringKey }[] = [
   { view: "home", href: "/", key: "navTrip" },
@@ -15,8 +35,13 @@ const LINKS: { view: View; href: string; key: StringKey }[] = [
 
 /** Wide screens: the pages as quiet links in the top bar. Phones: one Menu button that opens them in a sheet. */
 export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
+  const leave = useLeaveChip(lang);
+  const chip = (k: StringKey) =>
+    k === "navTrip" && leave ? (
+      <span className="nav-chip">{lang === "hi" ? `${leave} तक निकलें` : `Leave by ${leave}`}</span>
+    ) : null;
   const label = (k: StringKey) => (k === "navTrip" && !hasTrip ? t("navCheck") : t(k));
   return (
     <>
@@ -24,6 +49,7 @@ export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
         {LINKS.filter((l) => l.view !== "home" || view !== "home").map((l) => (
           <a key={l.view} href={l.href} className="quiet" aria-current={l.view === view ? "page" : undefined}>
             {label(l.key)}
+            {view !== "home" && chip(l.key)}
           </a>
         ))}
       </nav>
@@ -37,6 +63,7 @@ export function Nav({ view, hasTrip }: { view: View; hasTrip: boolean }) {
               <li key={l.view}>
                 <a href={l.href} className="menu-item" aria-current={l.view === view ? "page" : undefined}>
                   {label(l.key)}
+                  {view !== "home" && chip(l.key)}
                 </a>
               </li>
             ))}

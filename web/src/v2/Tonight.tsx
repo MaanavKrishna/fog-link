@@ -19,10 +19,11 @@ export function worstFirst(list: AirportFog[]): AirportFog[] {
   return list.filter((f) => f.visibilityM !== null).sort((a, b) => (a.visibilityM ?? 1e9) - (b.visibilityM ?? 1e9));
 }
 
-export function TonightStrip({ list }: { list: AirportFog[] }) {
+export function TonightStrip({ list, max }: { list: AirportFog[]; max?: number }) {
   const t = usePageT(v2Strings);
   const { lang } = useI18n();
-  const rows = worstFirst(list);
+  const all = worstFirst(list);
+  const rows = max ? all.slice(0, max) : all;
   if (rows.length === 0) return null;
   const at = rows.map((r) => r.observedAt).filter((x): x is string => !!x).sort().pop();
   return (
@@ -42,6 +43,11 @@ export function TonightStrip({ list }: { list: AirportFog[] }) {
           </li>
         ))}
       </ol>
+      {max && all.length > max && (
+        <a className="textbtn tonight-more" href="/fog/">
+          {t("tonightAll", { n: all.length })}
+        </a>
+      )}
       <p className="tonight-meta">
         <Tag label={labelOf(rows[0])} /> {at && t("tonightAt", { time: clockText(at, lang) })} {t("tonightSource")}
       </p>

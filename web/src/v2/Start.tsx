@@ -4,7 +4,6 @@ import { useId, useRef, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
-import { PlaneIcon, TrainIcon } from "../components/Icons";
 import type { JourneyLeg, ParseResult } from "./types";
 import type { AirportFog } from "../api/types";
 import { Lamps } from "../components/Lamps";
@@ -12,8 +11,20 @@ import { vis } from "../lib/fogwords";
 import { TonightStrip, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
 import { StationField, TrainField } from "./Search";
+import { Sheet } from "../components/Sheet";
+import { BoardRow } from "../v3/parts";
 import { splitTrips, tripStartIso } from "./journey";
 import { boardName, clockText, dayText, placeLabel, placeName } from "./ui";
+
+/** Three plans to try, typed into the box as a person would; read by the live reader like any other text. */
+const TRY = [
+  { key: "tryTrain", text: "Train 12230 Moradabad to Lucknow tonight" },
+  { key: "tryExam", text: "Train 12230 Moradabad to Lucknow tonight, exam in Lucknow by 10 am" },
+  {
+    key: "tryPlan",
+    text: "Sat 9 Jan: IndiGo 6E 6815 Chennai MAA to Bengaluru BLR 08:55-10:05, then 6E 941 Bengaluru BLR to Agra AGR 11:05-13:45; train 11905 Agra Cantt AGC to Chandigarh CDG 19:10 (9 Jan) - 03:13 (10 Jan)\nFri 15 Jan: train 12013 Ambala Cantt UMB to Amritsar ASR 18:53-23:05\nSun 17 Jan: IndiGo 6E 584 Amritsar ATQ to New Delhi DEL 08:50-10:05, then 6E 6115 New Delhi DEL to Chennai MAA 13:00-15:50",
+  },
+] as const;
 
 export interface StartInput {
   legs: JourneyLeg[];
@@ -34,9 +45,13 @@ export function Start({
   reader,
   initial,
   onGo,
-  onSample,
   cities,
+  last,
+  onOpenLast,
 }: {
+  /** The saved trip's answer in a few words ("Leave by 6:55 am, Sat 9 Jan"), opening it again. */
+  last?: string | null;
+  onOpenLast?: () => void;
   cities: AirportFog[] | null;
   reader: Reader;
   initial?: { r: ParseResult; sample: boolean; homeMinutes?: number; mustBe?: StartInput["mustBe"] };
@@ -51,14 +66,15 @@ export function Start({
   const [homeMin, setHomeMin] = useState(initial?.homeMinutes ?? 30);
   const [mustPlace, setMustPlace] = useState(initial?.mustBe?.place ?? "");
   const [mustBy, setMustBy] = useState(initial?.mustBe?.by ?? "");
-  const [editing, setEditing] = useState<string | null>(initial?.r.missing[0]?.legId ?? null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [find, setFind] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const ids = useId();
 
   const take = (r: ParseResult, sample = false) => {
     setStatus({ s: "done", r, sample });
     setSteps(r.legs);
-    setEditing(r.missing[0]?.legId ?? null);
+    setEditing(null);
     setTimeout(() => document.getElementById("understood")?.focus({ preventScroll: false }), 50);
   };
   const run = async (via: "text" | "file" | "voice", p: Promise<ParseResult>) => {
@@ -131,93 +147,49 @@ export function Start({
   const update = (id: string, patch: Partial<JourneyLeg>) => setSteps((all) => all.map((s) => (s.id === id ? ({ ...s, ...patch } as JourneyLeg) : s)));
 
   const trips = splitTrips(steps);
-  const chip = (s: JourneyLeg, compact: boolean) => {
-    const miss = missing.find((m) => m.legId === s.id);
-    const open = editing === s.id;
-    const timed = (s.kind === "train" || s.kind === "flight") && !!s.scheduledDep;
-    const sub = (s.kind === "train" || s.kind === "flight") && (
-      <span className="chip-sub">
-        {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
-        {!s.scheduledDep && s.date && (
-          <>
-            <br />
-            {dayText(`${s.date}T12:00:00+05:30`, lang)}
-          </>
-        )}
-        {s.scheduledDep && (
-          <>
-            <br />
-            {dayText(s.scheduledDep, lang)}
-            {", "}
-            {s.scheduledArr
-              ? t("depArr", { dep: clockText(s.scheduledDep, lang), arr: clockText(s.scheduledArr, lang) })
-              : t("depOnly", { dep: clockText(s.scheduledDep, lang) })}
-          </>
-        )}
+  const editLeg = steps.find((x) => x.id === editing) ?? null;
+  const readRow = (x: JourneyLeg, withDay: boolean) => {
+    const miss = missing.find((m) => m.legId === x.id);
+    const missLine = miss && (
+      <span className="br-miss">
+        {t("missing")}:{" "}
+        {miss.fields
+          .filter((f) => !filled(x, f))
+          .map((f) => t(FIELD_KEY[f] ?? "fieldNumber"))
+          .join(", ")}
       </span>
     );
+    if (x.kind === "train" || x.kind === "flight") {
+      const note = notesFor(x)[0];
+      return (
+        <BoardRow
+          key={x.id}
+          dashed={!!miss}
+          time={x.scheduledDep ? clockText(x.scheduledDep, lang) : "–"}
+          day={!withDay ? undefined : x.scheduledDep ? dayText(x.scheduledDep, lang) : x.date ? dayText(`${x.date}T12:00:00+05:30`, lang) : undefined}
+          number={x.number || "?"}
+          kind={x.kind}
+          route={t("fromTo", { from: boardName(placeName(x, "from", lang)) || t("unknownPlace"), to: boardName(placeName(x, "to", lang)) || t("unknownPlace") })}
+          level={null}
+          fact={missLine ?? (note ? <span>{note}</span> : x.scheduledDep && x.scheduledArr ? t("depArr", { dep: clockText(x.scheduledDep, lang), arr: clockText(x.scheduledArr, lang) }) : null)}
+          onOpen={() => setEditing(x.id)}
+          openLabel={`${t("edit")}: ${stepTitle(x, t, lang, steps)}`}
+        />
+      );
+    }
     return (
-      <li key={s.id} className={`chip chip-${s.kind}${miss ? " chip-missing" : ""}${compact ? " chip-line" : ""}${open ? " chip-open" : ""}`}>
-        <div className="chip-main">
-          <span className="chip-icon" aria-hidden="true">
-            {s.kind === "train" ? <TrainIcon /> : s.kind === "flight" ? <PlaneIcon /> : <RoadIcon />}
-          </span>
-          {compact ? (
-            // One line per leg: number, route, departure. Everything else opens with Change.
-            <button
-              type="button"
-              className="chip-row"
-              aria-expanded={open}
-              aria-label={`${stepTitle(s, t, lang, steps)}${s.kind === "train" || s.kind === "flight" ? `, ${t("fromTo", { from: placeName(s, "from", lang), to: placeName(s, "to", lang) })}` : ""}${timed ? `, ${clockText((s as { scheduledDep: string }).scheduledDep, lang)}` : ""}`}
-              onClick={() => setEditing(open ? null : s.id)}>
-              <span className="chip-title">{s.kind === "train" || s.kind === "flight" ? s.number || "?" : stepTitle(s, t, lang, steps)}</span>
-              {(s.kind === "train" || s.kind === "flight") && (
-                <span className="chip-route">
-                  {t("fromTo", { from: boardName(placeName(s, "from", lang)) || t("unknownPlace"), to: boardName(placeName(s, "to", lang)) || t("unknownPlace") })}
-                </span>
-              )}
-              {timed && <span className="chip-time time">{clockText((s as { scheduledDep: string }).scheduledDep, lang)}</span>}
-              <ChevronIcon open={open} />
-            </button>
-          ) : (
-            <div className="chip-text">
-              <span className="chip-title">{stepTitle(s, t, lang, steps)}</span>
-              {sub}
-            </div>
-          )}
-          {!compact && (
-            <button
-              type="button"
-              className="chip-edit"
-              aria-label={`${open ? t("editDone") : t("edit")}: ${stepTitle(s, t, lang, steps)}`}
-              aria-expanded={open}
-              onClick={() => setEditing(open ? null : s.id)}>
-              {open ? t("editDone") : t("edit")}
-            </button>
-          )}
-        </div>
-        {compact && open && sub && <p className="chip-detail">{sub}</p>}
-        {notesFor(s).map((n, i) => (
-          <p key={i} className="chip-note">
-            {n}
-          </p>
-        ))}
-        {miss && (
-          <p className="chip-miss">
-            {t("missing")}:{" "}
-            {miss.fields
-              .filter((f) => !filled(s, f))
-              .map((f) => t(FIELD_KEY[f] ?? "fieldNumber"))
-              .join(", ")}
-          </p>
-        )}
-        {open && <StepEditor step={s} onChange={(p) => update(s.id, p)} onRemove={() => setSteps((all) => all.filter((x) => x.id !== s.id))} />}
+      <li key={x.id} className="br-li br-point">
+        <button type="button" className="br" onClick={() => setEditing(x.id)}>
+          <span className="br-time time">{x.kind === "appointment" ? clockText(x.by, lang) : ""}</span>
+          <span className="br-title">{stepTitle(x, t, lang, steps)}</span>
+          {missLine && <span className="br-fact">{missLine}</span>}
+        </button>
       </li>
     );
   };
-
   return (
     <main id="main" className="v2-start" tabIndex={-1}>
+      {!r && (
       <div className="stage-wrap start-stage">
         <Lamps
           visibilityM={worst?.visibilityM ?? null}
@@ -235,12 +207,26 @@ export function Start({
           </p>
         )}
       </div>
+      )}
+      {!r && (
       <header className="start-head">
         <h1 className="start-title">{t("startTitle")}</h1>
         <p className="start-sub">{t("startSub")}</p>
       </header>
+      )}
 
+      {last && onOpenLast && !r && (
+        <button type="button" className="last-trip" onClick={onOpenLast}>
+          <span className="last-k">{t("lastTrip")}</span> <span className="last-v">{last}</span>
+        </button>
+      )}
+      {r && (
+        <button type="button" className="textbtn read-again" onClick={() => setStatus({ s: "idle" })}>
+          {t("readAgain")}
+        </button>
+      )}
       <form
+        hidden={!!r}
         className="composer"
         onSubmit={(e) => {
           e.preventDefault();
@@ -304,7 +290,11 @@ export function Start({
             <MicIcon />
             <span>{listening ? t("speaking") : t("speak")}</span>
           </button>
-          <button type="submit" className="read-btn" disabled={!text.trim() || status.s === "reading"}>
+          <button type="button" className="tool-pill" onClick={() => setFind(true)}>
+            <SearchIcon />
+            <span>{t("findTrain")}</span>
+          </button>
+          <button type="submit" className="read-btn board" disabled={!text.trim() || status.s === "reading"}>
             {status.s === "reading" && status.via === "text" ? t("reading") : t("read")}
           </button>
         </div>
@@ -314,18 +304,31 @@ export function Start({
             {t("reading")}
           </p>
         )}
-        {status.s === "idle" && (
-          <button
-            type="button"
-            className="textbtn sample-link"
-            onClick={() => {
-              take(onSample(), true);
-            }}
-          >
-            {t("sampleBtn")}
-          </button>
-        )}
       </form>
+
+      {!r && status.s !== "reading" && (
+        <section className="try" aria-labelledby={`${ids}-try`}>
+          <h2 id={`${ids}-try`} className="v3-h">
+            {t("tryOne")}
+          </h2>
+          <ul className="try-list">
+            {TRY.map((x) => (
+              <li key={x.key}>
+                <button
+                  type="button"
+                  className="try-row"
+                  onClick={() => {
+                    setText(x.text);
+                    document.getElementById(`${ids}-in`)?.focus();
+                  }}
+                >
+                  <span>{t(x.key)}</span> <Tag label="sample" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {status.s === "failed" && (
         <section className="read-fail" role="alert">
@@ -335,45 +338,45 @@ export function Start({
       )}
 
       {r && (
-        <section className="understood" aria-labelledby="understood" >
-          {r.legs.length === 0 || missing.length > 0 ? (
-            <div className="read-partial">
-              <h2 id="understood" tabIndex={-1}>
-                {r.legs.length === 0 ? t("noneTitle") : t("partialTitle")}
-              </h2>
-              <p>{r.legs.length === 0 ? t("noneSub") : t("partialSub")}</p>
-              {r.recognisedText && (
-                <figure className="heard">
-                  <figcaption>{t("heard")}</figcaption>
-                  <blockquote lang={/[\u0900-\u097F]/.test(r.recognisedText) ? "hi" : undefined}>{r.recognisedText}</blockquote>
-                </figure>
-              )}
-            </div>
-          ) : (
-            <h2 id="understood" tabIndex={-1} className="understood-title">
-              {sample ? t("understoodSample") : lowConfidence ? t("understoodCheck") : t("understood")}
-            </h2>
+        <section className="understood v3-understood" aria-labelledby="understood">
+          <h2 id="understood" tabIndex={-1} className="understood-title">
+            {r.legs.length === 0
+              ? t("noneTitle")
+              : trips.length > 1
+                ? t("understoodTrips", { trips: trips.length, legs: travel.length })
+                : travel.length === 1
+                  ? t("understoodOneLeg")
+                  : t("understoodLegs", { legs: travel.length })}
+            {sample && (
+              <>
+                {" "}
+                <Tag label="sample" />
+              </>
+            )}
+          </h2>
+          {(r.legs.length === 0 || missing.length > 0 || lowConfidence) && (
+            <p className="understood-sub">{r.legs.length === 0 ? t("noneSub") : missing.length > 0 ? t("partialSub") : t("understoodCheck")}</p>
           )}
-
-          {trips.length > 1 && (
-            <p className="plan-sub">{t("planSub", { trips: trips.length, legs: travel.length })}</p>
+          {r.recognisedText && (
+            <figure className="heard">
+              <figcaption>{t("heard")}</figcaption>
+              <blockquote lang={/[\u0900-\u097F]/.test(r.recognisedText) ? "hi" : undefined}>{r.recognisedText}</blockquote>
+            </figure>
           )}
-          {trips.length > 1 ? (
-            trips.map((trip, i) => {
-              const at = tripStartIso(trip);
-              return (
-                <section key={trip[0].id} className="plan-trip" aria-labelledby={`${ids}-trip${i}`}>
+          {trips.map((trip, i) => {
+            const at = tripStartIso(trip);
+            const missFirst = [...trip.filter((x) => missing.some((m) => m.legId === x.id)), ...trip.filter((x) => !missing.some((m) => m.legId === x.id))];
+            return (
+              <section key={trip[0].id} className="plan-trip" aria-labelledby={trips.length > 1 ? `${ids}-trip${i}` : undefined}>
+                {trips.length > 1 && (
                   <h3 id={`${ids}-trip${i}`} className="plan-trip-h">
                     {at ? t("tripHead", { n: i + 1, day: dayText(at, lang) }) : t("tripHead", { n: i + 1, day: "" }).replace(/,\s*$/, "")}
                   </h3>
-                  <ol className="chips chips-compact">{trip.map((s) => chip(s, true))}</ol>
-                </section>
-              );
-            })
-          ) : (
-            <ol className="chips">{steps.map((s) => chip(s, false))}</ol>
-          )}
-
+                )}
+                <ol className="board-list">{missFirst.map((x, j) => readRow(x, j === 0 || trips.length === 1))}</ol>
+              </section>
+            );
+          })}
           {looseNotes.length > 0 && (
             <ul className="read-notes">
               {looseNotes.map((n, i) => (
@@ -381,26 +384,22 @@ export function Start({
               ))}
             </ul>
           )}
-          <p className="discarded">
-            <ShieldIcon />
-            {discardedCount > 0 ? t("discarded") : t("discardedNone")}
-          </p>
         </section>
       )}
 
       {r && travel.length > 0 && (
-        <section className="start-extra">
+        <section className="start-extra v3-extra">
           {!hasAppointment && (
-          <div className="must-be">
-            <label htmlFor={`${ids}-place`}>{t("mustBe")}</label>
-            <div className="must-row">
-              <input id={`${ids}-place`} className="field-in" value={mustPlace} placeholder={t("mustBePlace")} onChange={(e) => setMustPlace(e.target.value)} />
-              <label htmlFor={`${ids}-by`} className="must-by">
-                {t("by")}
-              </label>
-              <input id={`${ids}-by`} className="field-in time" type="time" value={mustBy} onChange={(e) => setMustBy(e.target.value)} />
+            <div className="must-be">
+              <label htmlFor={`${ids}-place`}>{t("mustBe")}</label>
+              <div className="must-row">
+                <input id={`${ids}-place`} className="field-in" value={mustPlace} placeholder={t("mustBePlace")} onChange={(e) => setMustPlace(e.target.value)} />
+                <label htmlFor={`${ids}-by`} className="must-by">
+                  {t("by")}
+                </label>
+                <input id={`${ids}-by`} className="field-in time" type="time" value={mustBy} onChange={(e) => setMustBy(e.target.value)} />
+              </div>
             </div>
-          </div>
           )}
           <div className="home-min">
             <span id={`${ids}-hm`}>{t("homeMinutes")}</span>
@@ -418,9 +417,15 @@ export function Start({
           </div>
         </section>
       )}
+      {r && (
+        <p className="discarded">
+          <ShieldIcon />
+          {discardedCount > 0 ? t("discardedN", { n: discardedCount }) : t("discardedNone")}
+        </p>
+      )}
 
       {r && (
-        <div className="start-go">
+        <div className="actionbar start-bar">
           <button
             type="button"
             className="board"
@@ -429,9 +434,39 @@ export function Start({
           >
             <span className="label">{ready ? t("go") : t("goMissing")}</span>
           </button>
+          {steps.length > 0 && (
+            <button type="button" className="tool" onClick={() => setEditing(missing[0]?.legId ?? steps[0].id)}>
+              <PencilIcon />
+              {t("edit")}
+            </button>
+          )}
         </div>
       )}
-      {!r && cities && <TonightStrip list={cities} />}
+
+      <Sheet open={!!editLeg} title={editLeg ? stepTitle(editLeg, t, lang, steps) : ""} onClose={() => setEditing(null)}>
+        {editLeg && (
+          <StepEditor
+            step={editLeg}
+            onChange={(p) => update(editLeg.id, p)}
+            onRemove={() => {
+              setSteps((all) => all.filter((x) => x.id !== editLeg.id));
+              setEditing(null);
+            }}
+          />
+        )}
+      </Sheet>
+      <Sheet open={find} title={t("findTrain")} onClose={() => setFind(false)}>
+        <TrainField
+          label={t("fixNumber")}
+          number=""
+          onPick={(x) => {
+            setText((cur) => `${cur.trim() ? `${cur.trim()}\n` : ""}Train ${x.number} `);
+            setFind(false);
+            setTimeout(() => document.getElementById(`${ids}-in`)?.focus(), 60);
+          }}
+        />
+      </Sheet>
+      {!r && cities && <TonightStrip list={cities} max={3} />}
       <p className="privacy-line">{t("privacyLine")}</p>
     </main>
   );
@@ -545,19 +580,20 @@ const MicIcon = () => (
     <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
   </svg>
 );
-const RoadIcon = () => (
-  <svg {...ic}>
-    <path d="M8 3 5 21M16 3l3 18M12 4v3M12 10.5v3M12 17v3" />
-  </svg>
-);
 const ShieldIcon = () => (
   <svg {...ic} className="ico-inline">
     <path d="M12 3 5 6v6c0 4.2 3 7.3 7 9 4-1.7 7-4.8 7-9V6z" />
     <path d="m9 12 2 2 4-4" />
   </svg>
 );
-const ChevronIcon = ({ open }: { open: boolean }) => (
-  <svg {...ic} className={`chip-chev${open ? " up" : ""}`}>
-    <path d="m6 9 6 6 6-6" />
+const SearchIcon = () => (
+  <svg {...ic}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="m16 16 4.5 4.5" />
+  </svg>
+);
+const PencilIcon = () => (
+  <svg {...ic}>
+    <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-4-4L4 16z" />
   </svg>
 );
