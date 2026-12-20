@@ -8,11 +8,11 @@ import { AnswerScreen } from "./Answer";
 import { CannotAssess, withStation } from "./CannotAssess";
 import { makeReader, v2api } from "./api";
 import { sampleAnswer, sampleParse, samplePartial } from "./sample";
-import type { Journey, JourneyAssessment, JourneyLeg } from "./types";
+import type { Journey, JourneyAssessment, JourneyLeg, TripSummary } from "./types";
 import type { AirportFog } from "../api/types";
 import { api } from "../api/client";
 import { STRIP_AIRPORTS } from "./Tonight";
-import { appointmentTime } from "./journey";
+import { appointmentTime, watchOpensAt } from "./journey";
 import recordedEn from "./recorded/assess_en.json";
 import recordedHi from "./recorded/assess_hi.json";
 import { ShareSheet, WatchSheet } from "./Keep";
@@ -53,6 +53,8 @@ export function V2Home({ now }: { now: number }) {
   const [editing, setEditing] = useState(false);
   const [answer, setAnswer] = useState<State>({ s: "idle" });
   const [sheet, setSheet] = useState<"watch" | "share" | null>(null);
+  /** The trip of a longer plan the watch sheet is for; null is the trip being answered. */
+  const [watchTrip, setWatchTrip] = useState<TripSummary | null>(null);
   const [cities, setCities] = useState<AirportFog[] | null>(null);
   const showStart = !trip || editing;
   // One journey object per trip, so sheets that depend on it do not refire on every clock tick.
@@ -93,6 +95,22 @@ export function V2Home({ now }: { now: number }) {
     },
     [lang],
   );
+
+  // A plan of several trips: watching and sharing cover one trip, sent as only its legs. Memoised: the sheets
+  // reset when their journey object changes.
+  const assessed = answer.s === "ok" ? answer.a : null;
+  const { watchJourney, shareJourney, opensAt } = useMemo(() => {
+    const trips = assessed?.trips;
+    const tripJourney = (tr: TripSummary | undefined): Journey | null =>
+      tr && journey && assessed ? { ...journey, legs: assessed.journey.legs.filter((l) => tr.legIds.includes(l.id)) } : journey;
+    const nowTrip = trips?.find((x) => x.state === "now");
+    const watchFor = watchTrip ?? nowTrip;
+    return {
+      watchJourney: tripJourney(watchFor),
+      shareJourney: tripJourney(nowTrip),
+      opensAt: watchFor ? (watchFor.watchFrom ?? watchOpensAt(watchFor.start)) : null,
+    };
+  }, [assessed, journey, watchTrip]);
 
   useEffect(() => {
     if (trip) assess(trip);
@@ -162,14 +180,21 @@ export function V2Home({ now }: { now: number }) {
               history.replaceState(null, "", "/");
             } else setEditing(true);
           }}
-          onWatch={() => setSheet("watch")}
+          onWatch={() => {
+            setWatchTrip(null);
+            setSheet("watch");
+          }}
+          onWatchTrip={(tr) => {
+            setWatchTrip(tr);
+            setSheet("watch");
+          }}
           onShare={() => setSheet("share")}
         />
-        <WatchSheet open={sheet === "watch"} onClose={() => setSheet(null)} journey={journey} sample={trip.sample} />
+        <WatchSheet open={sheet === "watch"} onClose={() => setSheet(null)} journey={watchJourney} sample={trip.sample} opensAt={opensAt} />
         <ShareSheet
           open={sheet === "share"}
           onClose={() => setSheet(null)}
-          journey={journey}
+          journey={shareJourney}
           fixedCode={trip.sample ? "sample" : undefined}
           arrivalPlace={answer.a.receiver?.place ?? ""}
         />

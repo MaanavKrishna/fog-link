@@ -33,6 +33,7 @@ export type {
   TrackRecordEntry,
   TrainAlternative,
   TrainHit,
+  TripSummary,
   VoiceJob,
   WeakestLink,
   FogModelCard,

@@ -8,9 +8,9 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { Lamps } from "../components/Lamps";
 import { PlaneIcon, ShareIcon, TrainIcon, WatchIcon } from "../components/Icons";
-import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move } from "./types";
+import type { TimeRange, Handover, JourneyAssessment, JourneyLeg, Lang, LegEstimate, Move, TripSummary } from "./types";
 import { RouteFog } from "./RouteFog";
-import { handoverKind, headlineAndMove, isPoint, timetableCause } from "./journey";
+import { answeredLegs, handoverKind, headlineAndMove, isPoint, timetableCause } from "./journey";
 import { AIRPORT_CITY, Credits, Tag, boardName, placeLabel, clock, clockText, dayText, otherDay, minutesText, placeName, rangeText } from "./ui";
 
 /** A temperature older than this is not "outside now", so it is not shown. */
@@ -25,6 +25,7 @@ export function AnswerScreen({
   onWatch,
   onShare,
   onRoute,
+  onWatchTrip,
   recorded,
 }: {
   /** A recorded answer: shown with its time, never as live, and judged against the time it was made. */
@@ -36,11 +37,15 @@ export function AnswerScreen({
   onWatch: () => void;
   onShare: () => void;
   onRoute?: () => void;
+  /** A later trip of a longer plan: watch its legs (only offered once the API says a watch can start). */
+  onWatchTrip?: (trip: TripSummary) => void;
 }) {
   const t = usePageT(v2Strings);
   const { lang } = useI18n();
   const sample = a.sources.some((s) => s.freshness === "sample");
-  const legs = a.journey.legs;
+  // A plan of several trips is answered one trip at a time: the timeline shows only the trip being answered.
+  const legs = answeredLegs(a);
+  const nowTrip = a.trips?.find((x) => x.state === "now");
   const first = legs.find((l): l is Extract<JourneyLeg, { kind: "train" | "flight" }> => l.kind === "train" || l.kind === "flight");
   const scene = first?.kind === "flight" ? "airport" : "station";
   const board = first ? { en: boardName(placeName(first, "from", "en")), hi: boardName(placeName(first, "from", "hi")) } : undefined;
@@ -82,6 +87,11 @@ export function AnswerScreen({
             <button type="button" className="textbtn" onClick={onEdit}>
               {t("sampleUse")}
             </button>
+          </p>
+        )}
+        {nowTrip && a.trips && (
+          <p className="trip-of">
+            {nowTrip.start ? t("tripOf", { n: nowTrip.index, total: a.trips.length, day: dayText(nowTrip.start, lang) }) : t("tripOf", { n: nowTrip.index, total: a.trips.length, day: "" }).replace(/,\s*$/, "")}
           </p>
         )}
         {!sample && !recorded && first && (
@@ -175,6 +185,9 @@ export function AnswerScreen({
         )}
       </section>
 
+      {/* The rest of a longer plan comes straight after the move, before the detail of this trip. */}
+      {a.trips && a.trips.length > 1 && <LaterTrips a={a} now={now} t={t} lang={lang} onWatchTrip={onWatchTrip} />}
+
       {/* On wide screens the door-to-door line and fog along the route sit side by side. */}
       <div className="answer-more">
       <section className="door" aria-labelledby="door-h">
@@ -213,7 +226,7 @@ export function AnswerScreen({
                   <HandoverRow key={`${h.fromLegId}-${h.toLegId}`} h={h} legs={legs} weak={h === weakH} t={t} lang={lang} sample={sample} />
                 ))}
                 {/* A fixed time reached through a handover is already named by it ("Reach X by T"). */}
-                {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} />}
+                {!(l.kind === "appointment" && hs.length > 0) && <StepRow l={l} est={est} t={t} lang={lang} legs={legs} apiLang={a.journey.lang} />}
               </Fragment>
             );
           })}
@@ -260,6 +273,10 @@ export function AnswerScreen({
 function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): string {
   const k = handoverKind(h, legs);
   if (k.kind === "reach") return t("reachBy", { place: placeLabel(k.place, legs, lang), time: clockText(k.by, lang) });
+  const from = legs.find((l) => l.id === h.fromLegId);
+  const to = legs.find((l) => l.id === h.toLegId);
+  // Flight to flight at the same airport: "Change at Bengaluru airport".
+  if (from?.kind === "flight" && to?.kind === "flight" && from.to === to.from) return t("handoverAirport", { place: placeName(to, "from", lang) });
   return t("handover", { place: handoverPlace(h, legs, lang) });
 }
 
@@ -384,7 +401,7 @@ function HandoverRow({ h, legs, weak, t, lang, sample }: { h: Handover; legs: Jo
   );
 }
 
-function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang; legs: JourneyLeg[] }) {
+function StepRow({ l, est, t, lang, legs, apiLang }: { l: JourneyLeg; est?: LegEstimate; t: T; lang: Lang; legs: JourneyLeg[]; apiLang?: Lang }) {
   if (l.kind === "ground")
     return (
       <li className="ln ln-ground">
@@ -421,6 +438,7 @@ function StepRow({ l, est, t, lang, legs }: { l: JourneyLeg; est?: LegEstimate; 
           <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
         )}
         <TimetableLine est={est} t={t} />
+        {l.kind === "flight" && <FlightSource est={est} t={t} apiLang={apiLang} />}
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))} <Tag label={est.depart.label} />
@@ -453,3 +471,76 @@ const SpeakerIcon = () => (
     <path d="M15.5 9a4 4 0 0 1 0 6" />
   </svg>
 );
+
+/** A flight timed from the seasonal schedule says so, and why there is no live status (the API's sentence). */
+function FlightSource({ est, t, apiLang }: { est?: LegEstimate; t: T; apiLang?: Lang }) {
+  if (!est) return null;
+  const fromSchedule = est.inputs.some((i) => i.source?.id === "dgca-schedule");
+  const noLive = est.inputs.find((i) => i.kind === "live-delay" && i.label !== "live" && i.reasonCode === "no-live-data");
+  if (!fromSchedule && !noLive) return null;
+  return (
+    <>
+      {fromSchedule && <p className="ln-src">{t("flightSched")}</p>}
+      {noLive && (
+        <p className="ln-src" lang={apiLang}>
+          {noLive.text}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The other trips of a longer plan: done ones quietly, later ones with when watching can start. */
+function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; now: number; t: T; lang: Lang; onWatchTrip?: (trip: TripSummary) => void }) {
+  const others = (a.trips ?? []).filter((x) => x.state !== "now");
+  if (others.length === 0) return null;
+  const all = a.journey.legs;
+  return (
+    <section className="later" aria-labelledby="later-h">
+      <h2 id="later-h" className="kicker">
+        {t("laterTitle")}
+      </h2>
+      <ol className="later-list">
+        {others.map((trip) => {
+          const legs = all.filter((l) => trip.legIds.includes(l.id));
+          const head = trip.start ? t("tripHead", { n: trip.index, day: dayText(trip.start, lang) }) : t("tripHead", { n: trip.index, day: "" }).replace(/,\s*$/, "");
+          const open = !!trip.watchFrom && Date.parse(trip.watchFrom) <= now;
+          return (
+            <li key={trip.index} className={`later-trip later-${trip.state}`}>
+              <p className="later-h">
+                {head}
+                {trip.state === "done" && <span className="later-badge">, {t("tripDone")}</span>}
+              </p>
+              <ul className="later-legs">
+                {legs.map((l) =>
+                  l.kind === "train" || l.kind === "flight" ? (
+                    <li key={l.id}>
+                      <span className="later-icon" aria-hidden="true">
+                        {l.kind === "train" ? <TrainIcon /> : <PlaneIcon />}
+                      </span>
+                      <span className="later-num">{l.number}</span> <span className="later-route">{t("fromTo", { from: boardName(placeName(l, "from", lang)), to: boardName(placeName(l, "to", lang)) })}</span>
+                      {l.scheduledDep && <span className="later-time time">{clockText(l.scheduledDep, lang)}</span>}
+                    </li>
+                  ) : null,
+                )}
+              </ul>
+              {trip.state === "later" && (
+                <>
+                  <p className="later-sub">{t("tripLater")}</p>
+                  {open && onWatchTrip ? (
+                    <button type="button" className="textbtn later-watch" onClick={() => onWatchTrip(trip)}>
+                      <WatchIcon />
+                      {t("tripWatch")}
+                    </button>
+                  ) : trip.watchFrom ? (
+                    <p className="later-opens">{t("tripWatchOpens", { day: dayText(trip.watchFrom, lang) })}</p>
+                  ) : null}
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}

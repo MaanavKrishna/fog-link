@@ -1089,7 +1089,7 @@ h2[tabindex="-1"]:focus {
 .fogrec-counts { color: var(--ink-2); }
 /* The composer is a surface of its own: the scene never shows through what someone is typing. */
 .composer { background: var(--bg-raised); }
-.trip-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--t-15); color: var(--ink-2); }
+.trip-line { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--t-15); color: var(--ink-2); }
 .trip-line .textbtn { min-height: 40px; }
 .temp-note { flex-basis: 100%; font-size: var(--t-15); color: var(--ink-2); }
 .read-notes { list-style: none; display: grid; gap: var(--s-1); padding-left: var(--s-3); border-left: 3px solid var(--tight); font-size: var(--t-15); }
@@ -1204,7 +1204,7 @@ h2[tabindex="-1"]:focus {
     position: relative;
     z-index: 1;
   }
-  .answer-more > .door { grid-column: 1; grid-row: 1 / span 2; margin-top: 0; padding-top: 0; border-top: 0; }
+  .answer-more > .door { grid-column: 1; grid-row: 1 / span 2; margin-top: 0; padding-top: 0; border-top: 0; align-content: start; }
   .answer-more > .route { grid-column: 2; margin-top: 0; padding-top: 0; border-top: 0; }
   .answer-more > .route + .route { grid-row: 2; }
 }
@@ -1212,7 +1212,88 @@ h2[tabindex="-1"]:focus {
   /* The actions follow the best move; nothing sticks over the panel below. */
   .v2-answer .actionbar { position: static; order: 1; padding: var(--s-4) 0 0; background: none; }
   .v2-answer .actionbar::before { display: none; }
-  .answer-more { order: 2; }
+  .answer-more { order: 3; }
   .answer-more .route-link { display: none; }
 }
 .combo-hint { display: block; font-size: var(--t-13); font-weight: 500; color: var(--tight-text); }
+
+/* ---------- a plan of several trips ---------- */
+.plan-sub { font-size: var(--t-15); color: var(--ink-2); margin-top: calc(-1 * var(--s-2)); }
+.plan-trip { display: grid; gap: var(--s-2); }
+.plan-trip + .plan-trip { margin-top: var(--s-2); }
+.plan-trip-h {
+  font-size: var(--t-15);
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chips-compact { gap: 0; border: 1px solid var(--rule); border-radius: var(--r-field); background: var(--chip-bg); overflow: hidden; }
+.chips-compact .chip { border: 0; border-radius: 0; background: none; padding: 0 var(--s-3); gap: 0; }
+.chips-compact .chip + .chip { border-top: 1px solid var(--rule); }
+.chips-compact .chip-missing { box-shadow: inset 3px 0 0 var(--tight); }
+.chips-compact .chip-main { grid-template-columns: 22px minmax(0, 1fr); gap: var(--s-2); }
+.chips-compact .chip-icon svg { width: 20px; height: 20px; }
+.chip-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  align-self: stretch;
+  align-items: center;
+}
+.chip-row .chip-title { flex: none; font-size: var(--t-15); font-weight: 650; }
+.chip-route { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-15); color: var(--ink-2); }
+.chip-time { flex: none; font-size: var(--t-15); font-variant-numeric: tabular-nums; }
+.chip-chev { flex: none; width: 18px; height: 18px; color: var(--ink-2); transition: transform var(--d-quick) var(--ease-out); align-self: center; }
+.chip-chev.up { transform: rotate(180deg); }
+.chip-row .chip-title { font-variant-numeric: tabular-nums; }
+.chip-detail { padding: 0 0 var(--s-2) calc(22px + var(--s-2)); }
+.chips-compact .chip-note,
+.chips-compact .chip-miss { padding: 0 0 var(--s-2) calc(22px + var(--s-2)); }
+.chips-compact .step-edit { padding: 0 0 var(--s-3) calc(22px + var(--s-2)); }
+.chip-open { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+@media (hover: hover) { .chip-row:hover .chip-title { text-decoration: underline; text-underline-offset: 3px; } }
+
+.trip-of { font-size: var(--t-15); font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ln-src { font-size: var(--t-13); color: var(--ink-2); max-width: 34rem; }
+
+.later {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-5);
+  padding: var(--s-5) var(--gutter) var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+.later-list { display: grid; gap: var(--s-4); list-style: none; }
+.later-trip { display: grid; gap: var(--s-2); align-content: start; }
+.later-h { font-size: var(--t-17); font-weight: 650; font-variant-numeric: tabular-nums; }
+.later-legs { display: grid; gap: 2px; list-style: none; max-width: 26rem; }
+.later-legs li { display: flex; align-items: center; gap: var(--s-2); min-width: 0; font-size: var(--t-15); }
+.later-icon svg { width: 18px; height: 18px; color: var(--ink-2); display: block; }
+.later-num { flex: none; font-weight: 600; }
+.later-route { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.later-time { flex: none; font-variant-numeric: tabular-nums; }
+.later-sub,
+.later-opens { font-size: var(--t-15); color: var(--ink-2); }
+.later-watch { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; }
+.later-watch svg { width: 18px; height: 18px; }
+/* A trip already travelled stays in the list, quietly. */
+.later-done { opacity: 0.62; }
+.later-badge { font-weight: 500; color: var(--ink-2); }
+@media (min-width: 1024px) {
+  .later {
+    order: 2;
+    max-width: 1320px;
+    padding-inline: 0;
+    border-top: 0;
+  }
+  .later-list { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--s-4) var(--s-8); }
+}

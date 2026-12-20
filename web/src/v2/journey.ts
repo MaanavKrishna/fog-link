@@ -86,3 +86,99 @@ export function receiverCodeFrom(loc: { pathname: string; search: string; hash: 
   }
   return RECEIVER_CODE.test(code) ? code : null;
 }
+
+// ---------- trips of a longer plan ----------
+
+/** A handover this long or longer separates two trips (the API's rule, so the list matches what it assesses). */
+export const TRIP_GAP_HOURS = 12;
+/** Without times, legs this many days apart or more are separate trips. */
+export const DATE_ONLY_GAP_DAYS = 2;
+/** A night watch starts at most this many days before a trip's first departure. */
+export const WATCH_MAX_DAYS_AHEAD = 7;
+
+type Mark = { at: number | null; day: string | null };
+const istDay = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().slice(0, 10);
+const ms = (iso?: string) => {
+  if (!iso) return null;
+  const v = Date.parse(iso);
+  return Number.isNaN(v) ? null : v;
+};
+const dayGap = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 86_400_000);
+
+function legStart(l: JourneyLeg): Mark {
+  if (l.kind === "train" || l.kind === "flight") return { at: ms(l.scheduledDep), day: l.date || null };
+  if (l.kind === "appointment") {
+    const at = ms(l.by);
+    return { at, day: at === null ? null : istDay(at) };
+  }
+  return { at: null, day: null };
+}
+
+function legEnd(l: JourneyLeg): Mark {
+  if (l.kind === "train" || l.kind === "flight") {
+    // Without an arrival time only the day is known: a departure is not the end of an overnight run.
+    const at = ms(l.scheduledArr);
+    const dep = ms(l.scheduledDep);
+    return { at, day: at !== null ? istDay(at) : dep !== null ? istDay(dep) : l.date || null };
+  }
+  return legStart(l);
+}
+
+function longGap(end: Mark, start: Mark): boolean {
+  if (end.at !== null && start.at !== null) return start.at - end.at >= TRIP_GAP_HOURS * 3600_000;
+  if (end.at !== null && start.day !== null) return dayGap(istDay(end.at), start.day) >= DATE_ONLY_GAP_DAYS;
+  if (end.day !== null && start.day !== null) return dayGap(end.day, start.day) >= DATE_ONLY_GAP_DAYS;
+  return false;
+}
+
+/**
+ * The legs cut into trips where the gap between one leg's end and the next leg's start is long (a hotel night, days
+ * in a city). A ground leg stays with the leg after it. Same rule as the API's, so the plan reads the same before
+ * and after it is checked.
+ */
+export function splitTrips(legs: JourneyLeg[]): JourneyLeg[][] {
+  const trips: JourneyLeg[][] = [];
+  let current: JourneyLeg[] = [];
+  let lastEnd: Mark = { at: null, day: null };
+  for (const l of legs) {
+    if (l.kind === "ground") {
+      current.push(l);
+      continue;
+    }
+    if (current.length && longGap(lastEnd, legStart(l))) {
+      const tail: JourneyLeg[] = [];
+      while (current.length && current[current.length - 1].kind === "ground") tail.unshift(current.pop()!);
+      if (current.length) trips.push(current);
+      current = tail;
+    }
+    current.push(l);
+    const e = legEnd(l);
+    if (e.at !== null || e.day !== null) lastEnd = e;
+  }
+  if (current.length) trips.push(current);
+  return trips;
+}
+
+/** When a trip starts, for its heading: the first known departure, or noon of its first date. */
+export function tripStartIso(trip: JourneyLeg[]): string | null {
+  for (const l of trip) {
+    const s = legStart(l);
+    if (s.at !== null) return new Date(s.at).toISOString();
+    if (s.day) return `${s.day}T12:00:00+05:30`;
+  }
+  return null;
+}
+
+/** The legs of the trip the API answered: every leg when the plan is one trip. */
+export function answeredLegs(a: JourneyAssessment): JourneyLeg[] {
+  const now = a.trips?.find((x) => x.state === "now");
+  if (!now) return a.journey.legs;
+  const ids = new Set(now.legIds);
+  return a.journey.legs.filter((l) => ids.has(l.id));
+}
+
+/** The earliest a night watch can start for a trip that starts at `start`; null when unknown. */
+export function watchOpensAt(start: string | null | undefined): string | null {
+  const s = ms(start ?? undefined);
+  return s === null ? null : new Date(s - WATCH_MAX_DAYS_AHEAD * 86_400_000).toISOString();
+}

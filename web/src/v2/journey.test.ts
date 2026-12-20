@@ -139,7 +139,7 @@ describe("handover wording", () => {
   it("between a train and a flight is a change", () => expect(handoverKind(h("f"), legs)).toEqual({ kind: "change" }));
 });
 
-import { receiverCodeFrom } from "./journey";
+import { receiverCodeFrom, splitTrips, watchOpensAt } from "./journey";
 describe("receiver code from the address", () => {
   const loc = (pathname: string, search = "", hash = "") => ({ pathname, search, hash });
   it("reads /t/<code> with or without the trailing slash", () => {
@@ -155,5 +155,41 @@ describe("receiver code from the address", () => {
     expect(receiverCodeFrom(loc("/t/%3Cscript%3E/"))).toBeNull();
     expect(receiverCodeFrom(loc("/t/" + "a".repeat(40)))).toBeNull();
     expect(receiverCodeFrom(loc("/t/ab"))).toBeNull();
+  });
+});
+
+// The six legs the live reader returns for a pasted nine-day North India itinerary (two flights, a night train, a
+// train six days later, two flights two days after that).
+const NORTH: JourneyLeg[] = [
+  { id: "l1", kind: "flight", number: "6E 6815", from: "MAA", to: "BLR", date: "2027-01-09", scheduledDep: "2027-01-09T08:55:00+05:30", scheduledArr: "2027-01-09T10:05:00+05:30" },
+  { id: "l2", kind: "flight", number: "6E 941", from: "BLR", to: "AGR", date: "2027-01-09", scheduledDep: "2027-01-09T11:05:00+05:30", scheduledArr: "2027-01-09T13:45:00+05:30" },
+  { id: "l3", kind: "train", number: "11905", from: "AGC", to: "CDG", date: "2027-01-09", scheduledDep: "2027-01-09T19:10:00+05:30", scheduledArr: "2027-01-10T03:13:00+05:30" },
+  { id: "l4", kind: "train", number: "12013", from: "UMB", to: "ASR", date: "2027-01-15", scheduledDep: "2027-01-15T18:53:00+05:30", scheduledArr: "2027-01-15T23:05:00+05:30" },
+  { id: "l5", kind: "flight", number: "6E 584", from: "ATQ", to: "DEL", date: "2027-01-17", scheduledDep: "2027-01-17T08:50:00+05:30", scheduledArr: "2027-01-17T10:05:00+05:30" },
+  { id: "l6", kind: "flight", number: "6E 6115", from: "DEL", to: "MAA", date: "2027-01-17", scheduledDep: "2027-01-17T13:00:00+05:30", scheduledArr: "2027-01-17T15:50:00+05:30" },
+];
+
+describe("splitTrips", () => {
+  it("cuts the nine-day plan into the same three trips the API assesses", () => {
+    expect(splitTrips(NORTH).map((t) => t.map((l) => l.id))).toEqual([["l1", "l2", "l3"], ["l4"], ["l5", "l6"]]);
+  });
+  it("keeps a handover under 12 hours in one trip and cuts at 12 hours", () => {
+    const a = NORTH[0];
+    const b = (dep: string): JourneyLeg => ({ ...(NORTH[1] as Extract<JourneyLeg, { kind: "flight" }>), scheduledDep: dep, scheduledArr: undefined });
+    expect(splitTrips([a, b("2027-01-09T22:04:00+05:30")])).toHaveLength(1);
+    expect(splitTrips([a, b("2027-01-09T22:05:00+05:30")])).toHaveLength(2);
+  });
+  it("without times, cuts only at two days or more", () => {
+    const d = (id: string, date: string): JourneyLeg => ({ id, kind: "train", number: "12013", from: "UMB", to: "ASR", date });
+    expect(splitTrips([d("a", "2027-01-09"), d("b", "2027-01-10")])).toHaveLength(1);
+    expect(splitTrips([d("a", "2027-01-09"), d("b", "2027-01-11")])).toHaveLength(2);
+  });
+  it("a ground leg goes with the leg after it", () => {
+    const g: JourneyLeg = { id: "g", kind: "ground", minutes: 40 };
+    expect(splitTrips([NORTH[2], g, NORTH[3]]).map((t) => t.map((l) => l.id))).toEqual([["l3"], ["g", "l4"]]);
+  });
+  it("a night watch opens seven days before a trip starts", () => {
+    expect(watchOpensAt("2027-01-15T18:53:00+05:30")).toBe(new Date(Date.parse("2027-01-08T18:53:00+05:30")).toISOString());
+    expect(watchOpensAt(null)).toBeNull();
   });
 });

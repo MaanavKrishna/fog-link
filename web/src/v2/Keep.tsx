@@ -7,7 +7,7 @@ import { v2Strings } from "../i18n/pages/v2";
 import { ApiError, apiHttp } from "../api/client";
 import { v2api } from "./api";
 import type { Journey, NightWatchCreated } from "./types";
-import { AIRPORT_CITY } from "./ui";
+import { AIRPORT_CITY, dayText } from "./ui";
 
 /** One watch per trip: the key carries the journey's legs. */
 function watchKey(j: Journey | null): string {
@@ -33,9 +33,22 @@ export function needsHomeScreen(): boolean {
 
 type WState = "idle" | "working" | "done" | "stopped" | "stopFailed" | "denied" | "nopush" | "ios" | "failed" | "off";
 
-export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; onClose: () => void; journey: Journey | null; sample: boolean }) {
+export function WatchSheet({
+  open,
+  onClose,
+  journey,
+  sample,
+  opensAt,
+}: {
+  open: boolean;
+  onClose: () => void;
+  journey: Journey | null;
+  sample: boolean;
+  /** The earliest a watch can start for this trip (seven days before it); before then no watch is offered. */
+  opensAt?: string | null;
+}) {
   const t = usePageT(v2Strings);
-  const { t: tg } = useI18n();
+  const { t: tg, lang } = useI18n();
   const [st, setSt] = useState<WState>("idle");
   const [saved, setSaved] = useState<{ id: string; token: string } | null>(null);
   useEffect(() => {
@@ -88,6 +101,7 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
     setSt("stopped");
   };
 
+  const early = !saved && !!opensAt && Date.parse(opensAt) > Date.now();
   const msg: Partial<Record<WState, string>> = {
     done: t("wDone"),
     stopped: t("wStopped"),
@@ -102,12 +116,17 @@ export function WatchSheet({ open, onClose, journey, sample }: { open: boolean; 
     <Sheet open={open} title={t("wTitle")} onClose={onClose}>
       <div className="keep">
         <p>{sample ? t("wSample") : t("wLead")}</p>
+        {early && (
+          <p className="keep-msg keep-early" role="status">
+            {t("wOpens", { day: dayText(opensAt!, lang) })}
+          </p>
+        )}
         {msg[st] && (
           <p className={`keep-msg keep-${st}`} role={st === "done" || st === "stopped" ? "status" : "alert"}>
             {msg[st]}
           </p>
         )}
-        {!sample && st !== "done" && st !== "stopFailed" && (
+        {!sample && !early && st !== "done" && st !== "stopFailed" && (
           <button type="button" className="board" disabled={st === "working"} onClick={turnOn}>
             <span className="label">{st === "working" ? t("wWorking") : t("wOn")}</span>
           </button>

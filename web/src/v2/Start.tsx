@@ -12,7 +12,8 @@ import { vis } from "../lib/fogwords";
 import { TonightStrip, labelOf, worstFirst } from "./Tonight";
 import { Tag } from "./ui";
 import { StationField, TrainField } from "./Search";
-import { clockText, dayText, placeLabel, placeName } from "./ui";
+import { splitTrips, tripStartIso } from "./journey";
+import { boardName, clockText, dayText, placeLabel, placeName } from "./ui";
 
 export interface StartInput {
   legs: JourneyLeg[];
@@ -128,6 +129,92 @@ export function Start({
 
   const worst = cities ? worstFirst(cities)[0] : undefined;
   const update = (id: string, patch: Partial<JourneyLeg>) => setSteps((all) => all.map((s) => (s.id === id ? ({ ...s, ...patch } as JourneyLeg) : s)));
+
+  const trips = splitTrips(steps);
+  const chip = (s: JourneyLeg, compact: boolean) => {
+    const miss = missing.find((m) => m.legId === s.id);
+    const open = editing === s.id;
+    const timed = (s.kind === "train" || s.kind === "flight") && !!s.scheduledDep;
+    const sub = (s.kind === "train" || s.kind === "flight") && (
+      <span className="chip-sub">
+        {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
+        {!s.scheduledDep && s.date && (
+          <>
+            <br />
+            {dayText(`${s.date}T12:00:00+05:30`, lang)}
+          </>
+        )}
+        {s.scheduledDep && (
+          <>
+            <br />
+            {dayText(s.scheduledDep, lang)}
+            {", "}
+            {s.scheduledArr
+              ? t("depArr", { dep: clockText(s.scheduledDep, lang), arr: clockText(s.scheduledArr, lang) })
+              : t("depOnly", { dep: clockText(s.scheduledDep, lang) })}
+          </>
+        )}
+      </span>
+    );
+    return (
+      <li key={s.id} className={`chip chip-${s.kind}${miss ? " chip-missing" : ""}${compact ? " chip-line" : ""}${open ? " chip-open" : ""}`}>
+        <div className="chip-main">
+          <span className="chip-icon" aria-hidden="true">
+            {s.kind === "train" ? <TrainIcon /> : s.kind === "flight" ? <PlaneIcon /> : <RoadIcon />}
+          </span>
+          {compact ? (
+            // One line per leg: number, route, departure. Everything else opens with Change.
+            <button
+              type="button"
+              className="chip-row"
+              aria-expanded={open}
+              aria-label={`${stepTitle(s, t, lang, steps)}${s.kind === "train" || s.kind === "flight" ? `, ${t("fromTo", { from: placeName(s, "from", lang), to: placeName(s, "to", lang) })}` : ""}${timed ? `, ${clockText((s as { scheduledDep: string }).scheduledDep, lang)}` : ""}`}
+              onClick={() => setEditing(open ? null : s.id)}>
+              <span className="chip-title">{s.kind === "train" || s.kind === "flight" ? s.number || "?" : stepTitle(s, t, lang, steps)}</span>
+              {(s.kind === "train" || s.kind === "flight") && (
+                <span className="chip-route">
+                  {t("fromTo", { from: boardName(placeName(s, "from", lang)) || t("unknownPlace"), to: boardName(placeName(s, "to", lang)) || t("unknownPlace") })}
+                </span>
+              )}
+              {timed && <span className="chip-time time">{clockText((s as { scheduledDep: string }).scheduledDep, lang)}</span>}
+              <ChevronIcon open={open} />
+            </button>
+          ) : (
+            <div className="chip-text">
+              <span className="chip-title">{stepTitle(s, t, lang, steps)}</span>
+              {sub}
+            </div>
+          )}
+          {!compact && (
+            <button
+              type="button"
+              className="chip-edit"
+              aria-label={`${open ? t("editDone") : t("edit")}: ${stepTitle(s, t, lang, steps)}`}
+              aria-expanded={open}
+              onClick={() => setEditing(open ? null : s.id)}>
+              {open ? t("editDone") : t("edit")}
+            </button>
+          )}
+        </div>
+        {compact && open && sub && <p className="chip-detail">{sub}</p>}
+        {notesFor(s).map((n, i) => (
+          <p key={i} className="chip-note">
+            {n}
+          </p>
+        ))}
+        {miss && (
+          <p className="chip-miss">
+            {t("missing")}:{" "}
+            {miss.fields
+              .filter((f) => !filled(s, f))
+              .map((f) => t(FIELD_KEY[f] ?? "fieldNumber"))
+              .join(", ")}
+          </p>
+        )}
+        {open && <StepEditor step={s} onChange={(p) => update(s.id, p)} onRemove={() => setSteps((all) => all.filter((x) => x.id !== s.id))} />}
+      </li>
+    );
+  };
 
   return (
     <main id="main" className="v2-start" tabIndex={-1}>
@@ -268,67 +355,24 @@ export function Start({
             </h2>
           )}
 
-          <ol className="chips">
-            {steps.map((s) => {
-              const miss = missing.find((m) => m.legId === s.id);
+          {trips.length > 1 && (
+            <p className="plan-sub">{t("planSub", { trips: trips.length, legs: travel.length })}</p>
+          )}
+          {trips.length > 1 ? (
+            trips.map((trip, i) => {
+              const at = tripStartIso(trip);
               return (
-                <li key={s.id} className={`chip chip-${s.kind}${miss ? " chip-missing" : ""}`}>
-                  <div className="chip-main">
-                    <span className="chip-icon" aria-hidden="true">
-                      {s.kind === "train" ? <TrainIcon /> : s.kind === "flight" ? <PlaneIcon /> : <RoadIcon />}
-                    </span>
-                    <div className="chip-text">
-                      <span className="chip-title">{stepTitle(s, t, lang, steps)}</span>
-                      {(s.kind === "train" || s.kind === "flight") && (
-                        <span className="chip-sub">
-                          {t("fromTo", { from: placeName(s, "from", lang) || t("unknownPlace"), to: placeName(s, "to", lang) || t("unknownPlace") })}
-                          {(s.kind === "train" || s.kind === "flight") && !s.scheduledDep && s.date && (
-                            <>
-                              <br />
-                              {dayText(`${s.date}T12:00:00+05:30`, lang)}
-                            </>
-                          )}
-                          {(s.kind === "train" || s.kind === "flight") && s.scheduledDep && (
-                            <>
-                              <br />
-                              {dayText(s.scheduledDep, lang)}
-                              {", "}
-                              {s.scheduledArr
-                                ? t("depArr", { dep: clockText(s.scheduledDep, lang), arr: clockText(s.scheduledArr, lang) })
-                                : t("depOnly", { dep: clockText(s.scheduledDep, lang) })}
-                            </>
-                          )}
-                        </span>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="chip-edit"
-                      aria-label={`${editing === s.id ? t("editDone") : t("edit")}: ${stepTitle(s, t, lang, steps)}`}
-                      aria-expanded={editing === s.id}
-                      onClick={() => setEditing(editing === s.id ? null : s.id)}>
-                      {editing === s.id ? t("editDone") : t("edit")}
-                    </button>
-                  </div>
-                  {notesFor(s).map((n, i) => (
-                    <p key={i} className="chip-note">
-                      {n}
-                    </p>
-                  ))}
-                  {miss && (
-                    <p className="chip-miss">
-                      {t("missing")}:{" "}
-                      {miss.fields
-                        .filter((f) => !filled(s, f))
-                        .map((f) => t(FIELD_KEY[f] ?? "fieldNumber"))
-                        .join(", ")}
-                    </p>
-                  )}
-                  {editing === s.id && <StepEditor step={s} onChange={(p) => update(s.id, p)} onRemove={() => setSteps((all) => all.filter((x) => x.id !== s.id))} />}
-                </li>
+                <section key={trip[0].id} className="plan-trip" aria-labelledby={`${ids}-trip${i}`}>
+                  <h3 id={`${ids}-trip${i}`} className="plan-trip-h">
+                    {at ? t("tripHead", { n: i + 1, day: dayText(at, lang) }) : t("tripHead", { n: i + 1, day: "" }).replace(/,\s*$/, "")}
+                  </h3>
+                  <ol className="chips chips-compact">{trip.map((s) => chip(s, true))}</ol>
+                </section>
               );
-            })}
-          </ol>
+            })
+          ) : (
+            <ol className="chips">{steps.map((s) => chip(s, false))}</ol>
+          )}
 
           {looseNotes.length > 0 && (
             <ul className="read-notes">
@@ -510,5 +554,10 @@ const ShieldIcon = () => (
   <svg {...ic} className="ico-inline">
     <path d="M12 3 5 6v6c0 4.2 3 7.3 7 9 4-1.7 7-4.8 7-9V6z" />
     <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+const ChevronIcon = ({ open }: { open: boolean }) => (
+  <svg {...ic} className={`chip-chev${open ? " up" : ""}`}>
+    <path d="m6 9 6 6 6-6" />
   </svg>
 );
