@@ -11,7 +11,7 @@ const LEVEL: Record<string, string[]> = {
   far: ["#FFFFFF", "#E6F2EA", "#FFFFFF"],
 };
 
-export function LampGlow({ level, size = 520, className }: { level: string; size?: number; className?: string }) {
+export function LampGlow({ level, size = 420, className }: { level: string; size?: number; className?: string }) {
   const [ok, setOk] = useState(false);
   const reduced = useReducedMotion();
   const visible = useTabVisible();
@@ -23,11 +23,11 @@ export function LampGlow({ level, size = 520, className }: { level: string; size
       <SmokeRing
         colors={LEVEL[level] ?? LEVEL.far}
         colorBack="#00000000"
-        thickness={0.65}
-        radius={0.08}
-        innerShape={1.2}
-        noiseScale={1.4}
-        noiseIterations={6}
+        thickness={0.85}
+        radius={0.18}
+        innerShape={0.6}
+        noiseScale={3.2}
+        noiseIterations={8}
         speed={reduced || !visible ? 0 : 0.35}
         minPixelRatio={1}
         maxPixelCount={360_000}

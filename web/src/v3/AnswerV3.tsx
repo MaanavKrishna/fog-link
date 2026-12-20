@@ -62,7 +62,7 @@ export function AnswerV3({
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [allRisks, setAllRisks] = useState(false);
   const t4 = usePageT(v4Strings);
-  const chat = useChatThread(a.journey.legs.map((l) => ("number" in l ? `${l.number}@${(l as { date?: string }).date ?? ""}` : l.id)).join("|"));
+  const chat = useChatThread();
   const [askOpen, setAskOpen] = useState(false);
   // On a wide screen the conversation is always open beside the answer; on a phone it opens as a sheet.
   const openAsk = () => {
@@ -212,7 +212,7 @@ export function AnswerV3({
           </div>
           {!later && (
             <div className="fz-chat">
-              <ChatPanel thread={chat} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={onUseJourney} />
+              <ChatPanel thread={chat} onBackToPlan={onBackToPlan} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={onUseJourney} />
             </div>
           )}
         </aside>
@@ -238,7 +238,7 @@ export function AnswerV3({
       <LegSheet a={a} legId={sheet?.k === "leg" ? sheet.id : null} onClose={() => setSheet(null)} />
       <Sheet open={askOpen} title={t4("askTitle")} onClose={() => setAskOpen(false)}>
         <div className="chat-sheet">
-          <ChatPanel thread={chat} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={(j) => {
+          <ChatPanel thread={chat} onBackToPlan={onBackToPlan} a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={(j) => {
             setAskOpen(false);
             onUseJourney?.(j);
           }} autoFocus />
@@ -466,7 +466,7 @@ function Board({ a, legs, t, lang, now, risks, onOpen, attach = [], prevLegs }: 
           key={`h-${h.fromLegId}-${h.toLegId}`}
           level={changeLevel(h)}
           title={handoverTitle(h, legs, t, lang)}
-          weak={weak}
+          weak={weak && changeLevel(h) !== "low"}
           style={delay(i++)}
           line={
             <>
@@ -495,7 +495,7 @@ function Board({ a, legs, t, lang, now, risks, onOpen, attach = [], prevLegs }: 
           route={t("fromTo", { from: boardName(placeName(l, "from", lang)), to: boardName(placeName(l, "to", lang)) })}
           level={legLevel(risks, l.id)}
           fact={factLine(legFact(risks, l, est), est, t)}
-          weak={a.weakestLink?.legId === l.id && !a.weakestLink.handover}
+          weak={a.weakestLink?.legId === l.id && !a.weakestLink.handover && legLevel(risks, l.id) !== "low"}
           onOpen={() => onOpen(l.id)}
           openLabel={t("openLeg", { name })}
           style={delay(i++)}

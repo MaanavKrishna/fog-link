@@ -330,6 +330,17 @@ export function Start({
       </div>
       {!r && (
       <div className="fz-start-right">
+      {/* Platform lamps receding into thicker fog: drawing only. */}
+      <div className="hero-lamps" aria-hidden="true">
+        {[0, 1, 2, 3].map((k) => (
+          <span key={k} className="hl" style={{ ["--k" as string]: k }}>
+            <span className="hl-glow" />
+            <span className="hl-disc" />
+            <span className="hl-post" />
+          </span>
+        ))}
+        <span className="hl-fog" />
+      </div>
       {status.s !== "reading" && (
         <section className="try" aria-labelledby={`${ids}-try`}>
           <h2 id={`${ids}-try`} className="v3-h">

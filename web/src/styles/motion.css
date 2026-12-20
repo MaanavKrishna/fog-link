@@ -301,3 +301,71 @@ textarea.chat-in { width: 100%; min-width: 0; }
     transition-duration: var(--m-quick);
   }
 }
+
+/* ======================================================================================================
+   The lamp as light in fog: white-hot at the lamp, a fast fall-off in the level colour, wisps crossing the light
+   (the shader, faint), and a very wide, very faint tint.
+   ====================================================================================================== */
+.fz-lamp:has(.fx-lamp) .fl-bloom, .fz-lamp:has(.fx-lamp) .fl-glow { display: block; }
+.fl-bloom { width: 760px; height: 760px; background: radial-gradient(circle, rgba(var(--lc), 0.16) 0, rgba(var(--lc), 0.07) 30%, rgba(var(--lc), 0.02) 52%, rgba(var(--lc), 0) 70%); }
+.fl-glow { width: 200px; height: 200px; background: radial-gradient(circle, rgba(var(--lc), 0.55) 0, rgba(var(--lc), 0.22) 30%, rgba(var(--lc), 0.06) 55%, rgba(var(--lc), 0) 72%); }
+.fl-core { width: 64px; height: 64px; background: radial-gradient(circle, #fff 0, #fff 22%, rgba(255, 255, 255, 0.85) 34%, rgba(var(--lc), 0.75) 52%, rgba(var(--lc), 0) 78%); z-index: 2; }
+.fl-disc { z-index: 3; }
+.fx-lamp { --to: 0.34; z-index: 1; -webkit-mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 42%, transparent 66%); mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.5) 42%, transparent 66%); }
+@media (prefers-reduced-motion: reduce) { .fx-lamp { opacity: 0.34; } }
+/* The ground shader shows its wisps; a slow brighter patch near the top like sky glow. */
+.fx-ground { --to: 0.92; }
+.fx-ground::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60vw 30vh at 40% -4vh, rgba(255, 255, 255, 0.75), transparent 70%); animation: sky-drift 40s ease-in-out infinite alternate; }
+@keyframes sky-drift { from { transform: translateX(-6vw); } to { transform: translateX(8vw); } }
+@media (prefers-reduced-motion: reduce) { .fx-ground { opacity: 0.92; } .fx-ground::after { animation: none; } }
+/* Board rows: the route has its own line under the number, so a place name never wraps beside the level mark. */
+.board-list > li.br-li:not(.br-point) > .br { grid-template-areas: "time num num level" "time route route route" "time fact fact fact"; }
+.board-list > li.br-li .br-route { white-space: normal; }
+
+/* Starter questions and suggestions: rows, each with a highlight that slides in from the left on hover. */
+.chat-starters { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--rail-c); }
+.chat-starters li { border-bottom: 1px solid var(--rail-c); }
+.chat-starters .textbtn { position: relative; display: block; width: 100%; padding: 12px 10px 12px 12px; text-align: left; text-decoration: none !important; color: var(--ink-c); font-weight: 600; line-height: 1.35; isolation: isolate; border-radius: 6px; }
+.chat-starters .textbtn::before { content: ""; position: absolute; inset: 2px 0; z-index: -1; border-radius: 6px; background: rgba(255, 255, 255, 0.85); box-shadow: inset 2px 0 0 var(--ink-c); transform: scaleX(0); transform-origin: left; transition: transform var(--m-slow) var(--m-ease); }
+@media (hover: hover) { .chat-starters .textbtn:hover::before { transform: none; transition-duration: var(--m-base); } }
+.chat-starters .textbtn:focus-visible::before { transform: none; }
+.chat-starters .textbtn:disabled { opacity: 0.45; }
+.chat-done { font-size: var(--t-15); color: var(--ink-c); font-weight: 600; display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; animation: card-in var(--m-slow) var(--m-ease) both; }
+.chat-done::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); align-self: center; }
+.vd-a .roll { display: inline-grid; max-width: 100%; }
+
+/* ======================================================================================================
+   Start hero: platform lamps receding to the right into thicker fog. Each is smaller, dimmer and softer.
+   ====================================================================================================== */
+.hero-lamps { display: none; }
+@media (min-width: 1100px) {
+  .fz-start-right::before { content: none !important; }
+  .fz-start-right { padding-top: 0; }
+  .hero-lamps { display: block; position: relative; height: 230px; margin: -40px 0 var(--s-4); pointer-events: none; }
+  .hl {
+    --s: calc(1 - var(--k) * 0.22);
+    position: absolute;
+    bottom: 0;
+    left: calc(6% + var(--k) * 26%);
+    width: calc(22px * var(--s));
+    height: calc(210px * var(--s));
+    opacity: calc(1 - var(--k) * 0.2);
+    filter: blur(calc(var(--k) * 0.8px));
+    animation: lamp-warm 900ms var(--m-ease) both;
+    animation-delay: calc(300ms + var(--k) * 160ms);
+  }
+  .hl-post { position: absolute; left: 50%; top: calc(22px * var(--s)); bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, var(--ink-c), rgba(18, 23, 28, 0.15)); }
+  .hl-disc { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #fff 0 30%, #ffe2a6 46%, var(--sodium) 72%); box-shadow: 0 0 0 1px rgba(18, 23, 28, 0.7); }
+  .hl-glow { position: absolute; left: 50%; top: calc(11px * var(--s)); width: calc(240px * var(--s)); height: calc(240px * var(--s)); transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 225, 0.95) 0, rgba(240, 162, 26, 0.28) 18%, rgba(240, 162, 26, 0.08) 42%, rgba(240, 162, 26, 0) 68%); animation: glow-breathe 5s ease-in-out infinite; animation-delay: calc(var(--k) * -1.2s); }
+  .hl-fog { position: absolute; inset: -30px -60px -10px 30%; background: linear-gradient(to right, rgba(240, 243, 245, 0), rgba(240, 243, 245, 0.55) 55%, rgba(244, 246, 248, 0.85)); }
+}
+@keyframes lamp-warm { 0% { opacity: 0; } 30% { opacity: calc(0.8 - var(--k) * 0.2); } 45% { opacity: calc(0.3 - var(--k) * 0.05); } 100% { opacity: calc(1 - var(--k) * 0.2); } }
+@keyframes glow-breathe { 0%, 100% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.96); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); } }
+/* Composer: a soft inner light on focus; tools are proper targets. */
+.composer:focus-within { box-shadow: 0 0 0 2px var(--ink-c), 0 0 0 5px var(--mist), inset 0 0 40px rgba(255, 255, 255, 0.9); }
+.tool-pill { border-radius: 8px; padding: 8px 12px; transition: background-color var(--m-slow) var(--m-ease), transform var(--m-slow) var(--m-ease); }
+@media (hover: hover) { .tool-pill:hover { background: rgba(255, 255, 255, 0.85); transition-duration: var(--m-quick); } }
+.tool-pill:active { transform: scale(0.96); }
+@media (min-width: 1100px) {
+  .hl-fog { inset: -60px -80px -50px 25%; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 65%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 65%, transparent); }
+}

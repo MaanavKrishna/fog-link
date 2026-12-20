@@ -11,7 +11,7 @@ import { handoverTitle } from "../v2/Answer";
 import { changeFigures, type Level } from "./model";
 import { DataLabel, LevelMark, RiskCount, useT } from "./parts";
 import { RangeBand } from "./RangeBand";
-import { StreamText } from "../fx/motion";
+import { Roll, StreamText } from "../fx/motion";
 import { spareAfterAllowance } from "../v2/journey";
 import { pageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
@@ -120,7 +120,7 @@ function answersFor(a: JourneyAssessment, legs: JourneyLeg[], t: T, lang: Lang):
       q: t("vq_arrive"),
       a: (
         <>
-          {t("vd_arrive", { time: clockText(arr.likely, lang), day: dayText(arr.likely, lang), place: placeName(last, "to", lang) })} <DataLabel label={arr.label} />
+          <Roll value={t("vd_arrive", { time: clockText(arr.likely, lang), day: dayText(arr.likely, lang), place: placeName(last, "to", lang) })} /> <DataLabel label={arr.label} />
         </>
       ),
     });
@@ -141,7 +141,7 @@ function answersFor(a: JourneyAssessment, legs: JourneyLeg[], t: T, lang: Lang):
       lead: true,
       a: (
         <>
-          {leave} {lh && <DataLabel label={lh.range.label} />}
+          <Roll value={leave} /> {lh && <DataLabel label={lh.range.label} />}
         </>
       ),
     });
@@ -198,7 +198,7 @@ function VerdictAnswers({ v, apiLang }: { v: Verdict; apiLang: Lang }) {
           <dt>{x.q}</dt>
           <dd>
             {x.level && <LevelMark level={x.level} />}
-            {x.seeAbove ? <span>{t("vd_seeAbove")}</span> : <span lang={v.fromApi ? apiLang : undefined}>{x.a}</span>}
+            {x.seeAbove ? <span>{t("vd_seeAbove")}</span> : <span lang={v.fromApi ? apiLang : undefined}>{typeof x.a === "string" ? <Roll value={x.a} /> : x.a}</span>}
             {x.label && !x.seeAbove && <DataLabel label={x.label} />}
             {x.band && <span className="vd-band">{x.band}</span>}
           </dd>

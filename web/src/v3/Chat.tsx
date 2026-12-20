@@ -9,7 +9,7 @@ import { risksOf } from "../v2/risk";
 import { StreamText } from "../fx/motion";
 import { OptionBlock, journeyOf, type OptionCard } from "./Options";
 
-type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean; took?: number; at?: number };
+type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean; capped?: boolean; took?: number; at?: number; switched?: boolean };
 type Offer = unknown;
 type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown; offer?: Offer; capReached?: string | null };
 
@@ -71,7 +71,7 @@ export function useChatThread(resetKey?: string) {
 }
 export type ChatThread = ReturnType<typeof useChatThread>;
 
-export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread }: { a: JourneyAssessment; lang: Lang; tripIndex: number | null; onUseJourney?: (j: Journey) => void; autoFocus?: boolean; thread?: ChatThread }) {
+export function ChatPanel({ a, lang, tripIndex, onUseJourney, onBackToPlan, autoFocus, thread }: { a: JourneyAssessment; lang: Lang; tripIndex: number | null; onUseJourney?: (j: Journey) => void; onBackToPlan?: () => void; autoFocus?: boolean; thread?: ChatThread }) {
   const t = usePageT(v4Strings);
   const own = useChatThread();
   const { msgs, setMsgs, state, setState, suggest, setSuggest, offer, setOffer, capText, setCapText } = thread ?? own;
@@ -176,9 +176,27 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus, thread 
                   </div>
                 );
               })}
-              {m.proposed && onUseJourney && !m.kept && (
+              {m.switched && (
+                <p className="chat-done">
+                  {t("optSwitched")}{" "}
+                  {onBackToPlan && (
+                    <button type="button" className="textbtn" onClick={onBackToPlan}>
+                      {t("optBack")}
+                    </button>
+                  )}
+                </p>
+              )}
+              {m.proposed && onUseJourney && !m.kept && !m.switched && (
                 <div className="chat-switch" style={{ animationDelay: `${Math.min(1400, m.text.split(/\s+/).length * 28) + 200}ms` }}>
-                  <button type="button" className="board" onClick={() => onUseJourney(m.proposed!)}>
+                  <button
+                    type="button"
+                    className="board"
+                    onClick={() => {
+                      setMsgs((xs) => xs.map((x, n) => (n === i ? { ...x, switched: true } : x)));
+                      setOffer(null);
+                      onUseJourney(m.proposed!);
+                    }}
+                  >
                     <span className="label">{t("optSwitch")}</span>
                   </button>
                   <button type="button" className="textbtn" onClick={() => setMsgs((xs) => xs.map((x, n) => (n === i ? { ...x, kept: true } : x)))}>

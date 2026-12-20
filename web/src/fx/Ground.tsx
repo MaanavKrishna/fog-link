@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { MeshGradient } from "@paper-design/shaders-react";
 import { hasWebGL, usePhone, useReducedMotion, useTabVisible } from "./env";
 
-const MIST = ["#F6F8F9", "#E8ECEF", "#DDE3E8", "#EEF1F3", "#D3DAE0"];
+const MIST = ["#FFFFFF", "#E4E9ED", "#CFD7DE", "#F3F6F8", "#D8DFE5", "#FAFBFC"];
 
 export function Ground() {
   const [ok, setOk] = useState(false);
@@ -18,12 +18,12 @@ export function Ground() {
     <div className="fx-ground" aria-hidden="true">
       <MeshGradient
         colors={MIST}
-        distortion={0.55}
-        swirl={0.18}
+        distortion={0.85}
+        swirl={0.4}
         grainMixer={0}
         grainOverlay={0.06}
-        speed={reduced || !visible ? 0 : 0.12}
-        scale={phone ? 1.4 : 1.1}
+        speed={reduced || !visible ? 0 : 0.22}
+        scale={phone ? 1.2 : 0.8}
         minPixelRatio={1}
         maxPixelCount={phone ? 400_000 : 1_000_000}
         width="100%"
