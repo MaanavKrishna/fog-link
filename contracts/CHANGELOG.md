@@ -444,3 +444,8 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Flight options that change a connection say it in the answer page's terms first: "The change at Bengaluru becomes
   safe: 2 h 10 min to spare (2 h 55 min between flights), from 15 min to spare." (Hindi the same). The verdict word
   follows the handover rule (safe from 15 min to spare); used by option cards, the page and the conversation.
+
+## v2.46 (20 Dec 2026)
+- Conversation text: the refund sentence reads "If it is cancelled: full refund, … (IRCTC, Refund Rules and TDR
+  Filing, file dated 19 Jan 2026)." (no nested brackets; Hindi the same); every code sentence in a reply ends with a
+  full stop before the next; a Hindi time already read out ("रात 11:50") is never read again ("रात सुबह 11:50").

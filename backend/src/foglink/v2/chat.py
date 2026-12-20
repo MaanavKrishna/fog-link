@@ -598,7 +598,7 @@ def chat(
     codes = set(deps.data.stations) | set(deps.data.airports)
     code_turn = Turn("check", turn.leg, turn.args) if turn.intent == "open" else turn
     facts, question, state = skeleton(tools, code_turn, offer, lang)
-    code_reply = clock_12(" ".join(x for x in [*facts, question] if x).strip(), lang)  # "3:10 pm", "दोपहर 3:10"
+    code_reply = clock_12(join_sentences([*facts, question], lang), lang)  # "3:10 pm", "दोपहर 3:10"
     reply, read_by = code_reply, "rules"
     new_facts = [] if turn.intent in ("open", "check") else facts  # a trip check is already in the brief
     must = new_facts[:-1] if state == "none" else new_facts  # a long train list may be summarised
@@ -639,6 +639,25 @@ def chat(
     return ChatReply(
         reply, tools.cards[:3], state_suggestions(state, tools, lang), read_by, tools.proposed, new_offer, cap
     )
+
+
+def rule_sentence(entitlement: str, source: str, lang: Lang) -> str:
+    """ "If it is cancelled: full refund, … (IRCTC, Refund Rules and TDR Filing, file dated 19 Jan 2026)." """
+    text = entitlement.strip().rstrip(".।")
+    if lang == "en" and text[:1].isupper() and not text[:2].isupper():
+        text = text[0].lower() + text[1:]  # after a colon
+    label = re.sub(r"^(?:Train|Flight) rules:\s*", "", source.strip())
+    label = re.sub(r"\s*\((file dated [^)]*)\)", r", \1", label)  # no brackets inside brackets
+    return t(lang, "chat.rule_src", text=text, source=label)
+
+
+def join_sentences(parts: list[str], lang: Lang) -> str:
+    """Code sentences joined with one space, each ending in a full stop (or a question or exclamation mark)."""
+    stop = "।" if lang == "hi" else "."
+    out = []
+    for part in (x.strip() for x in parts if x and x.strip()):
+        out.append(part if part[-1] in ".?!।" else part + stop)
+    return " ".join(out)
 
 
 CARRY_INTENTS = ("open", "check", "off-topic", "fog", "handover", "compare", "record")
@@ -835,7 +854,7 @@ def skeleton(tools: Tools, turn: Turn, offer: Any, lang: Lang) -> tuple[list[str
             {"situation": "train cancelled refund" if isinstance(leg, TrainLegInput) else "flight cancelled refund"},
         )
         if rule.get("entitlement"):
-            facts.append(t(lang, "chat.rule_src", text=rule["entitlement"], source=rule.get("source", "")))
+            facts.append(rule_sentence(rule["entitlement"], rule.get("source", ""), lang))
     if turn.intent in ("cancel", "options", "flight-late"):
         args = dict(turn.args)
         if turn.intent == "flight-late" and leg is not None:

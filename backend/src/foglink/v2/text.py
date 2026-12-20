@@ -395,7 +395,7 @@ _T: dict[str, dict[Lang, str]] = {
     "chat.refusal": {"en": "I can only help with this trip.", "hi": "मैं केवल इस यात्रा में मदद कर सकता हूँ।"},
     "chat.best": {"en": "Best option: {title}. {why} {tradeoff}", "hi": "सबसे अच्छा विकल्प: {title}। {why} {tradeoff}"},
     "chat.also": {"en": "Also: {title}.", "hi": "और: {title}।"},
-    "chat.rule_src": {"en": "If it is cancelled: {text} ({source})", "hi": "रद्द होने पर: {text} ({source})"},
+    "chat.rule_src": {"en": "If it is cancelled: {text} ({source}).", "hi": "रद्द होने पर: {text} ({source})।"},
     "chat.checked": {
         "en": "Checked your trip with {title}: {verdict}",
         "hi": "{title} के साथ आपकी यात्रा जाँची: {verdict}",
@@ -819,7 +819,8 @@ def both(key: str, **values: Any) -> dict[Lang, str]:
     return {"en": t("en", key, **values), "hi": t("hi", key, **values)}
 
 
-_HHMM = re.compile(r"(?<![\d:])([01]\d|2[0-3]):([0-5]\d)\b(?!\s?(?:am|pm|बजे))(?<!दोपहर )")
+# Not a time already read out: "4:20 pm", "दोपहर 3:10", "रात 11:50" (a second pass would turn it into "सुबह").
+_HHMM = re.compile(r"(?<![\d:])(?<!रात )(?<!सुबह )(?<!दोपहर )(?<!शाम )([01]\d|2[0-3]):([0-5]\d)\b(?!\s?(?:am|pm|बजे))")
 
 
 def clock_12(text: str, lang: Lang) -> str:

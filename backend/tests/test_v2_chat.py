@@ -145,7 +145,7 @@ def test_4_a_leg_of_another_trip_is_answered_from_that_trip(make_services: Calla
 
 def test_5_hindi_cancellation_rule_first_no_other_modes(trip: Any) -> None:
     r = ask(trip, "11905 cancel ho gayi to kya karu?", lang="hi")
-    assert r.reply.startswith("रद्द होने पर: पूरा रिफ़ंड, ई-टिकट के लिए अपने आप प्रोसेस होता है।")
+    assert r.reply.startswith("रद्द होने पर: पूरा रिफ़ंड, ई-टिकट के लिए अपने आप प्रोसेस होता है (IRCTC")
     assert "बस" not in r.reply and "टैक्सी" not in r.reply
 
 
@@ -242,7 +242,7 @@ def test_every_closing_question_is_answerable_by_yes(trip: Any) -> None:
     first = ask(trip, "what if i could leave agra from 6 am the next morning instead")
     assert first.offer == {"kind": "question", "action": "cancel", "legId": "l3", "args": {}}
     yes = ask(trip, "yes", offer=first.offer)
-    assert yes.reply.startswith("If it is cancelled: Full refund, processed automatically for e-tickets.")
+    assert yes.reply.startswith("If it is cancelled: full refund, processed automatically for e-tickets (IRCTC")
     check = ask(trip, "is my trip ok?")
     assert check.offer is not None and check.offer["action"] == "options"
 
@@ -441,3 +441,27 @@ def test_offer_survives_an_open_turn_and_is_rebuilt_when_lost(trip: Any) -> None
     ]
     lost = C.chat(journey, a, deps, "en", history, [], None, "c1", None)
     assert lost.reply.startswith("Checked your trip with 6E 6081")
+
+
+def test_rule_sentence_and_joins_read_cleanly(trip: Any) -> None:
+    r = ask(trip, "what if 11905 is cancelled?")
+    assert r.reply.startswith(
+        "If it is cancelled: full refund, processed automatically for e-tickets (IRCTC, Refund Rules and TDR Filing, "
+        "file dated 19 Jan 2026). "
+    )
+    assert "))" not in r.reply and "2026) No" not in r.reply
+    hi = ask(trip, "अगर 11905 रद्द हो जाए तो?", lang="hi")
+    assert "))" not in hi.reply and "2026)।" in hi.reply
+    assert C.join_sentences(["Tight", "Is it?", "Done."], "en") == "Tight. Is it? Done."
+    for q in ("how foggy is agra on the 9th", "what if my first flight is late?", "how much time do i have in agra"):
+        text = ask(trip, q).reply
+        assert not re.search(r"[a-z0-9)]\s+(?:No|Best|Shall|The change|Fog|Amritsar|Leave)\b", text), (q, text)
+
+
+def test_clock_12_never_reads_a_time_twice() -> None:
+    from foglink.v2.text import clock_12
+
+    once = clock_12("11057 (23:50), 18237 (16:20), 6E 6081 (07:10)", "hi")
+    assert once == "11057 (रात 11:50), 18237 (शाम 4:20), 6E 6081 (सुबह 7:10)"
+    assert clock_12(once, "hi") == once
+    assert clock_12(clock_12("at 23:50", "en"), "en") == "at 11:50 pm"
