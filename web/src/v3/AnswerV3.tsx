@@ -18,7 +18,7 @@ import { LegSheet } from "./LegSheet";
 import { VerdictBlock, tripVerdict, verdictRisk } from "./Verdict";
 import { ChatPanel } from "./Chat";
 import { OptionBlock, optionsOf, swapJourney } from "./Options";
-import { usePageT } from "../i18n/page";
+import { pageT, usePageT } from "../i18n/page";
 import { v4Strings } from "../i18n/pages/v4";
 import type { Journey } from "../v2/types";
 
@@ -205,7 +205,7 @@ export function AnswerV3({
           </div>
           {!later && (
             <div className="fz-chat">
-              <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={onUseJourney} />
+              <ChatPanel a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={onUseJourney} />
             </div>
           )}
         </aside>
@@ -231,7 +231,7 @@ export function AnswerV3({
       <LegSheet a={a} legId={sheet?.k === "leg" ? sheet.id : null} onClose={() => setSheet(null)} />
       <Sheet open={askOpen} title={t4("askTitle")} onClose={() => setAskOpen(false)}>
         <div className="chat-sheet">
-          <ChatPanel a={a} lang={lang} tripIndex={nowTrip?.index ?? null} onUseJourney={(j) => {
+          <ChatPanel a={a} lang={lang} tripIndex={nowTrip ? nowTrip.index - 1 : null} onUseJourney={(j) => {
             setAskOpen(false);
             onUseJourney?.(j);
           }} autoFocus />
@@ -432,6 +432,9 @@ export function factWords(f: LegFactKey | null, t: T): string | null {
 const delay = (i: number): CSSProperties => ({ ["--i" as string]: i }) as CSSProperties;
 
 function Board({ a, legs, t, lang, now, risks, onOpen, attach = [] }: { a: JourneyAssessment; legs: JourneyLeg[]; t: T; lang: Lang; now: number; risks: ReturnType<typeof risksOf>; onOpen: (id: string) => void; attach?: ReturnType<typeof risksOf> }) {
+  // Per risky leg with no steadier option: which other trains were checked, folded under that leg.
+  const holder = a as JourneyAssessment & { optionsNotes?: { forLegId: string; text: string }[]; trips?: (TripSummary & { optionsNotes?: { forLegId: string; text: string }[] })[] };
+  const notes = [...(holder.optionsNotes ?? []), ...(holder.trips ?? []).flatMap((tr) => tr.optionsNotes ?? [])].filter((n, k, xs) => n && typeof n.text === "string" && xs.findIndex((y) => y.forLegId === n.forLegId) === k);
   const lh = a.leaveHome;
   const weakH = a.weakestLink?.handover;
   let prevDay = lh ? dayOf(lh.range.likely) : dayOf(new Date(now).toISOString());
@@ -488,6 +491,17 @@ function Board({ a, legs, t, lang, now, risks, onOpen, attach = [] }: { a: Journ
         />,
       );
       for (const r of attach.filter((x) => x.legId === l.id)) rows.push(<RiskNote key={`n-${r.kind}-${l.id}`} r={r} apiLang={a.journey.lang} style={delay(i++)} />);
+      for (const n of notes.filter((x) => x.forLegId === l.id))
+        rows.push(
+          <li key={`on-${l.id}`} className="rk-note opt-leg-note" style={delay(i++)}>
+            <details>
+              <summary className="textbtn">{pageT(v4Strings, lang)("optOthers")}</summary>
+              <p className="rk-line" lang={a.journey.lang}>
+                {n.text}
+              </p>
+            </details>
+          </li>,
+        );
     } else if (l.kind === "appointment") {
       if (!a.handovers.some((h) => h.toLegId === l.id))
         rows.push(<PointRow key={l.id} time={clockText(l.by, lang)} title={t("stepAppointment", { place: placeLabel(l.place, legs, lang), time: clockText(l.by, lang) })} style={delay(i++)} />);

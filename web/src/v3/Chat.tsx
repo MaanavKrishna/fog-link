@@ -8,8 +8,15 @@ import type { Journey, JourneyAssessment, Lang } from "../v2/types";
 import { risksOf } from "../v2/risk";
 import { OptionBlock, journeyOf, type OptionCard } from "./Options";
 
-type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null };
-type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown };
+type Msg = { role: "user" | "assistant"; text: string; cards?: OptionCard[]; readBy?: string; proposed?: Journey | null; kept?: boolean };
+type Offer = unknown[];
+type ChatResponse = { reply?: string; cards?: OptionCard[]; suggestions?: string[]; readBy?: string; proposedJourney?: unknown; offer?: Offer };
+
+/** The plan the checker proposes: a whole journey, or its legs list on the trip on screen. */
+function proposedOf(x: unknown, base: Journey): Journey | null {
+  if (Array.isArray(x)) return x.length > 0 ? { ...base, legs: x as Journey["legs"] } : null;
+  return journeyOf(x);
+}
 
 /** Starter questions from the trip itself: the train at risk, and a day earlier. */
 function starters(a: JourneyAssessment, t: ReturnType<typeof usePageT<typeof v4Strings.en>>): string[] {
@@ -46,6 +53,8 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
   const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "thinking" | "error" | "cap">("idle");
   const [suggest, setSuggest] = useState<string[]>([]);
+  // The last reply's offer goes back with the next message, so a yes re-checks the trip with it.
+  const [offer, setOffer] = useState<Offer | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const apiLang = a.journey.lang;
@@ -65,9 +74,10 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
     setState("thinking");
     try {
       const useFixture = process.env.NODE_ENV === "development" && new URLSearchParams(location.search).has("chatfixture");
-      const body = { journey: a.journey, tripIndex, lang, messages: next.map((m) => ({ role: m.role, text: m.text })) };
+      const body = { journey: a.journey, tripIndex, lang, messages: next.slice(-12).map((m) => ({ role: m.role, text: m.text.slice(0, 600) })), ...(offer ? { offer } : {}) };
       const res = useFixture ? await fixture(question, a) : await apiHttp<ChatResponse>("POST", "/v2/chat", body);
-      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: journeyOf(res.proposedJourney) }]);
+      setMsgs([...next, { role: "assistant", text: res.reply ?? "", cards: res.cards ?? [], readBy: res.readBy, proposed: proposedOf(res.proposedJourney, a.journey) }]);
+      setOffer(Array.isArray(res.offer) && res.offer.length > 0 ? res.offer : null);
       setSuggest(Array.isArray(res.suggestions) ? res.suggestions.slice(0, 3) : []);
       setState("idle");
     } catch (e) {
@@ -94,9 +104,19 @@ export function ChatPanel({ a, lang, tripIndex, onUseJourney, autoFocus }: { a: 
               <p lang={apiLang}>{m.text}</p>
               {m.readBy === "rules" && <p className="chat-rules">{t("askRules")}</p>}
               {(m.cards ?? []).map((c, k) => {
-                const j = journeyOf(c.variant) ?? (k === 0 ? m.proposed ?? null : null);
-                return <OptionBlock key={k} o={c} apiLang={apiLang} lang={lang} onCheck={j && onUseJourney ? () => onUseJourney(j) : undefined} />;
+                const j = journeyOf(c.variant);
+                return <OptionBlock key={k} o={c} apiLang={apiLang} lang={lang} onCheck={j && onUseJourney && !m.proposed ? () => onUseJourney(j) : undefined} />;
               })}
+              {m.proposed && onUseJourney && !m.kept && (
+                <div className="chat-switch">
+                  <button type="button" className="board" onClick={() => onUseJourney(m.proposed!)}>
+                    <span className="label">{t("optSwitch")}</span>
+                  </button>
+                  <button type="button" className="textbtn" onClick={() => setMsgs((xs) => xs.map((x, n) => (n === i ? { ...x, kept: true } : x)))}>
+                    {t("optKeep")}
+                  </button>
+                </div>
+              )}
             </div>
           ),
         )}

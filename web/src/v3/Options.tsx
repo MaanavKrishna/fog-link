@@ -19,6 +19,9 @@ export type OptionCard = {
   label?: Label;
   variant?: Journey | unknown;
   forLegId?: string;
+  better?: string[];
+  worse?: string[];
+  note?: string;
   forHandover?: { fromLegId: string; toLegId: string };
 };
 
@@ -71,6 +74,10 @@ export function journeyOf(x: unknown): Journey | null {
 export function OptionBlock({ o, apiLang, lang, onCheck }: { o: OptionCard; apiLang: Lang; lang: Lang; onCheck?: () => void }) {
   const t = usePageT(v4Strings);
   const ev = o.evidence ?? {};
+  const side = (x: string) => {
+    const k = `side_${x}` as keyof typeof v4Strings.en;
+    return k in v4Strings.en ? t(k) : x;
+  };
   return (
     <article className="opt">
       <h3 className="opt-title" lang={apiLang}>
@@ -115,6 +122,22 @@ export function OptionBlock({ o, apiLang, lang, onCheck }: { o: OptionCard; apiL
           {o.tradeoff}
         </p>
       )}
+      {(o.better?.length || o.worse?.length) ? (
+        <dl className="opt-sides">
+          {o.better && o.better.length > 0 && (
+            <div>
+              <dt>{t("optBetter")}</dt>
+              <dd>{o.better.map((x) => side(x)).join(", ")}</dd>
+            </div>
+          )}
+          {o.worse && o.worse.length > 0 && (
+            <div>
+              <dt>{t("optWorse")}</dt>
+              <dd>{o.worse.map((x) => side(x)).join(", ")}</dd>
+            </div>
+          )}
+        </dl>
+      ) : null}
       <p className="opt-seats">
         {t("optSeats")} {o.label && <DataLabel label={o.label} />}
       </p>
