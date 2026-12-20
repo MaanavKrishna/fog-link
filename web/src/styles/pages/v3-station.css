@@ -118,3 +118,34 @@ html[lang="hi"] .v3st-title { line-height: 1.2; letter-spacing: 0; }
   .v3st-worst { font-size: clamp(2.2rem, 1.2rem + 1.4vw, 2.8rem); }
   .v3st-heads, .v3st-row, .v3st-skrow { grid-template-columns: 7rem minmax(0, 1fr) 12rem 7.5rem; }
 }
+
+/* ---------- motion and touch ---------- */
+/* The station field: a frosted plane with a hairline edge; focus sharpens the edge to Ink and lifts the plane to
+   solid Mist (the ring itself comes from the global focus style). A search that finds nothing shakes it once. */
+.v3st-search .field-in {
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--slate);
+  border-radius: var(--r-sign);
+  background: rgba(246, 248, 249, 0.78);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--ink-c);
+  font-size: var(--t-17);
+  font-weight: 560;
+  transition: background-color var(--m-slow) var(--m-ease), border-color var(--m-slow) var(--m-ease);
+}
+.v3st-search .field-in::placeholder { color: var(--slate); opacity: 1; }
+@media (hover: hover) { .v3st-search .field-in:hover { border-color: var(--ink-c); transition-duration: var(--m-quick); } }
+.v3st-search .field-in:focus { border-color: var(--ink-c); background: var(--mist); }
+.v3st-search .combo-note { color: var(--ink-c); }
+
+/* Rows flip in like a board's flaps: from a tilt at the top edge, top first (delays set per row, capped). */
+.v3st-row { isolation: isolate; transform-origin: 50% 0; animation: v3st-flip 320ms var(--m-ease) both; }
+@keyframes v3st-flip { from { opacity: 0; transform: perspective(700px) rotateX(-70deg); } }
+
+/* Rolling values clip to their line; room above and below so Devanagari matras and descenders are not cut. */
+.v3st-ltext .roll, .v3st-worst .roll { padding-block: 0.18em; margin-block: -0.18em; }
+
+/* Loading: the shimmer is drawn by the text's own gradient. */
+.v3st-skel-words.shimmer { color: transparent; }

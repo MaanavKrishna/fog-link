@@ -28,6 +28,7 @@ const en = {
   staleTitle: "No report in the last three hours ({n})",
   lastReport: "last report {time}",
   rank: "Number {n}",
+  lampTip: "You can see about {vis} here: {step}",
 };
 
 const hi: { [K in keyof typeof en]: string } = {
@@ -59,6 +60,7 @@ const hi: { [K in keyof typeof en]: string } = {
   staleTitle: "पिछले तीन घंटे में कोई रिपोर्ट नहीं ({n})",
   lastReport: "आख़िरी रिपोर्ट {time}",
   rank: "नंबर {n}",
+  lampTip: "यहाँ लगभग {vis} तक दिखता है: {step}",
 };
 
 export const v3FogStrings = { en, hi };

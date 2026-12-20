@@ -12,6 +12,7 @@ import { sampleBoard } from "./sample";
 import recordedBoard from "./recorded/board.json";
 import type { Lang, StationBoard } from "./types";
 import { Credits, Tag, clockText, dayText, minutesText } from "./ui";
+import { Roll } from "../fx/motion";
 
 type Train = StationBoard["trains"][number];
 type Shown = { s: "idle" } | { s: "loading" } | { s: "ok"; b: StationBoard } | { s: "error" };
@@ -53,6 +54,37 @@ export function StationTonight({ now }: { now: number }) {
   const [board, setBoard] = useState<Shown>({ s: "idle" });
   const [attempt, setAttempt] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
+  const noneText = t("searchNone");
+
+  // A search that finds nothing shakes the field once. The class is removed by a timer, not an animation event, so
+  // nothing depends on the animation running (it does not under reduced motion).
+  useEffect(() => {
+    const box = searchRef.current;
+    if (!box) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let wasNone = false;
+    const check = () => {
+      const note = box.querySelector(".combo-note");
+      const none = !!note && note.textContent === noneText;
+      if (none && !wasNone) {
+        const field = box.querySelector<HTMLElement>(".field-in");
+        if (field) {
+          field.classList.remove("shake");
+          void field.offsetWidth;
+          field.classList.add("shake");
+          clearTimeout(timer);
+          timer = setTimeout(() => field.classList.remove("shake"), 420);
+        }
+      }
+      wasNone = none;
+    };
+    const mo = new MutationObserver(check);
+    mo.observe(box, { childList: true, subtree: true, characterData: true });
+    return () => {
+      mo.disconnect();
+      clearTimeout(timer);
+    };
+  }, [noneText]);
 
   useEffect(() => {
     if (code !== "recorded") history.replaceState(null, "", `/station/?code=${encodeURIComponent(code)}`);
@@ -132,7 +164,7 @@ export function StationTonight({ now }: { now: number }) {
                 <p className="v3st-sum">
                   <span className="v3st-worst">
                     {b.worstDelayMinutes >= 15 && <span className={`v3st-shape lm-${b.worstDelayMinutes >= 60 ? "high" : "medium"}`} aria-hidden="true" />}
-                    {minutesText(b.worstDelayMinutes, lang)}
+                    <Roll value={minutesText(b.worstDelayMinutes, lang)} />
                   </span>{" "}
                   <span className="v3st-sumw">{t("stWorst")}</span>
                 </p>
@@ -187,14 +219,18 @@ function Board({ rows, checked, lang, s, label, quiet }: { rows: Train[]; checke
       <Heads s={s} />
       <ol className="v3st-rows" aria-label={label}>
         {rows.map((r, i) => (
-          <Row key={`${r.number}-${r.scheduledArr ?? r.scheduledDep ?? i}`} r={r} checked={checked} lang={lang} s={s} />
+          <Row key={`${r.number}-${r.scheduledArr ?? r.scheduledDep ?? i}`} r={r} i={i} checked={checked} lang={lang} s={s} />
         ))}
       </ol>
     </div>
   );
 }
 
-function Row({ r, checked, lang, s }: { r: Train; checked: number; lang: Lang; s: S }) {
+/** Rows flip in like a board's flaps, 35 ms apart; the delay stops growing after the eighth so the whole board lands
+ *  in about 600 ms. */
+const flip = (i: number) => ({ animationDelay: `${Math.min(i, 8) * 35}ms` });
+
+function Row({ r, i, checked, lang, s }: { r: Train; i: number; checked: number; lang: Lang; s: S }) {
   const due = dueAt(r, checked);
   const otherDay = due != null && istDate(due) !== istDate(checked);
   const cancelled = r.state === "cancelled";
@@ -211,7 +247,7 @@ function Row({ r, checked, lang, s }: { r: Train; checked: number; lang: Lang; s
   else lateText = s("onTime");
 
   return (
-    <li className={`v3st-row${cancelled ? " is-cancelled" : ""}${level ? ` lv-${level}` : ""}`}>
+    <li className={`v3st-row${cancelled ? " is-cancelled" : ""}${level ? ` lv-${level}` : ""}`} style={flip(i)}>
       <span className="v3st-due time">
         <span className="v3st-t">{due != null ? clockText(new Date(due).toISOString(), lang) : "–"}</span>
         {otherDay && due != null && <span className="v3st-day">{dayText(new Date(due).toISOString(), lang)}</span>}
@@ -227,7 +263,7 @@ function Row({ r, checked, lang, s }: { r: Train; checked: number; lang: Lang; s
       <span className="v3st-late">
         <span className="v3st-ltext">
           {level && <span className={`v3st-shape lm-${level}`} aria-hidden="true" />}
-          {lateText}
+          <Roll value={lateText} />
         </span>
         {level && exp != null && (
           <span className="v3st-exp">
@@ -244,7 +280,7 @@ function Row({ r, checked, lang, s }: { r: Train; checked: number; lang: Lang; s
 function BoardSkeleton({ words, heads }: { words: string; heads: S }) {
   return (
     <div className="v3st-skel" role="status" aria-live="polite">
-      <p className="v3st-skel-words">{words}</p>
+      <p className="v3st-skel-words shimmer">{words}</p>
       <div className="v3st-table" aria-hidden="true">
         <Heads s={heads} />
         {Array.from({ length: 6 }, (_, i) => (

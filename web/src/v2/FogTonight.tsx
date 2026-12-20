@@ -13,6 +13,7 @@ import type { FogModelCard } from "./types";
 import { Credits, clockText, dayText, otherDay } from "./ui";
 import { labelOf, lampLook } from "./Tonight";
 import { DataLabel, TenDots } from "../v3/parts";
+import { Roll } from "../fx/motion";
 
 /** The fog belt, in two requests (the API takes up to 10 airports at once). */
 const GROUPS = [
@@ -191,8 +192,9 @@ function City({ c, rank, now, model }: { c: AirportFog; rank: number; now: numbe
   const dim = (look.halo - 24) / 120;
   const lamp = { ["--halo" as string]: `${look.halo}px`, ["--blur" as string]: `${look.blur}px`, ["--core" as string]: `${look.core}px`, ["--glow" as string]: `${(1 - dim * 0.4).toFixed(2)}` };
   return (
-    <li className={`v3f-row v3f-r-${step}`}>
+    <li className={`v3f-row v3f-r-${step}`} style={{ animationDelay: `${Math.min(rank - 1, 10) * 40}ms` }}>
       <span className="v3f-lamp" aria-hidden="true" style={lamp} />
+      <span className="v3f-tip" aria-hidden="true" data-tip={t("lampTip", { vis: vis(c.visibilityM!, lang), step: t(`s_${step}`) })} />
       <div className="v3f-top">
         <h2 className="v3f-city">
           <span className="v3f-rank" aria-label={t("rank", { n: rank })}>
@@ -201,7 +203,7 @@ function City({ c, rank, now, model }: { c: AirportFog; rank: number; now: numbe
           {place(c.airport.city, lang)}
         </h2>
         <p className="v3f-now">
-          <span className="v3f-vis time">{vis(c.visibilityM!, lang)}</span>
+          <Roll className="v3f-vis time" value={vis(c.visibilityM!, lang)} />
           <DataLabel label={labelOf(c)} source={c.source.label} />
         </p>
         <p className="v3f-at">{t(labelOf(c) === "live" ? "reported" : "fromForecast", { time: when(c.observedAt!, now, lang) })}</p>

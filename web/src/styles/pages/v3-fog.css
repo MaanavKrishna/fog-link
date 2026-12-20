@@ -104,3 +104,49 @@ html[lang="hi"] .v3f-title { line-height: 1.2; letter-spacing: 0; }
   .v3f-lamp { left: 44px; top: 50%; }
   .v3f-skel-row { padding-left: 96px; }
 }
+
+/* ---------- motion and touch ---------- */
+/* Rows come out of the fog in order, thickest first (delays set per row, capped). */
+.v3f-row { animation: v3f-in 420ms var(--m-ease) both; }
+@keyframes v3f-in { from { opacity: 0; transform: translateY(8px); } }
+.v3f-row .v3f-lamp::before { animation: v3f-bloom 900ms var(--m-ease) both; animation-delay: inherit; }
+@keyframes v3f-bloom { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
+
+/* The rolling figure: room for Devanagari above and below inside its clip. */
+.v3f-now .roll.v3f-vis { padding-block: 0.12em; margin-block: -0.12em; }
+
+/* On hover the lamp's halo breathes, slowly, as light in moving fog. Clear air has no halo, so nothing moves. */
+@media (hover: hover) {
+  .v3f-row:hover .v3f-lamp::before { animation: v3f-breathe 2.6s ease-in-out infinite; animation-delay: 0ms; }
+}
+@keyframes v3f-breathe {
+  0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 0.78; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* The lamp's own detail: hover it to read the visibility in words. It opens below the lamp, clear of the city name. */
+.v3f-tip { position: absolute; left: 28px; top: calc(var(--s-5) + 18px); width: 36px; height: 36px; transform: translate(-50%, -50%); border-radius: 50%; cursor: help; z-index: 2; }
+.v3f-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  width: max-content;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink-c);
+  color: var(--mist);
+  font-size: var(--t-13);
+  font-weight: 500;
+  line-height: 1.35;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0ms, transform 0ms;
+}
+@media (hover: none) { .v3f-tip { display: none; } }
+@media (hover: hover) {
+  .v3f-tip:hover::after { opacity: 1; transform: none; transition: opacity var(--m-base) var(--m-ease) 250ms, transform var(--m-base) var(--m-ease) 250ms; }
+}
+@media (min-width: 1100px) { .v3f-tip { left: 44px; top: 50%; width: 44px; height: 44px; } }
