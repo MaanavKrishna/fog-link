@@ -809,6 +809,32 @@ def _later_verdict(
     return verdict_mod.verdict(risks, trip, [], answers, names, lang)
 
 
+def _widen_from_history(e: LegEstimate, lang: Lang) -> None:
+    """Latest departure and arrival gain a share of the gap between worst and mean recorded lateness at the
+    boarding and alighting stops (risks.history_widen); no history, no change. Live observed times stay as they are."""
+    hist = e.history
+    if hist is None:
+        return
+    for attr, stop in (("depart", hist.departure), ("arrive", hist.arrival)):
+        rng: TimeRange | None = getattr(e, attr)
+        minutes = risks_mod.history_widen(stop)
+        if rng is None or not minutes or stop is None or (rng.label == "live" and rng.earliest == rng.latest):
+            continue
+        setattr(e, attr, replace(rng, latest=to_ist_iso(parse_iso(rng.latest) + timedelta(minutes=minutes))))
+        if attr == "arrive":
+            e.inputs.append(
+                EstimateInput(
+                    "history-spread",
+                    minutes,
+                    "history-spread",
+                    t(lang, "in.history_spread", minutes=minutes, worst=stop.worstLateMinutes),
+                    "estimate",
+                    hist.source,
+                    widenMinutes=minutes,
+                )
+            )
+
+
 def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
     """Next departure (earliest) minus the arriving leg's scheduled arrival, minus ground and transfer minutes."""
     ids = [leg.id for leg in legs]
@@ -977,6 +1003,17 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
 
     timed = [leg for leg in journey.legs if not isinstance(leg, GroundLegInput)]
     names = namer(deps, trains)
+    # Recorded runs first: where this train's lateness has a long tail, the latest bounds widen before any
+    # handover is judged.
+    if overlay is None:
+        overlay = _overlay(journey, deps)
+    for leg in journey.legs:
+        if isinstance(leg, TrainLegInput) and leg.id in estimates:
+            e_h = estimates[leg.id]
+            e_h.history = risks_mod.leg_history(
+                leg, overlay[0], overlay[1], _history_source(overlay), lambda c, lg: names(c, lg, "train"), lang
+            )
+            _widen_from_history(e_h, lang)
     handovers = _handovers(journey.legs, estimates, lang, deps.data, names)
 
     # Leave home for the first timed leg.
@@ -1021,14 +1058,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
             first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
 
     # Recorded runs per train leg, how much delay each change absorbs, and the ranked risks.
-    if overlay is None:
-        overlay = _overlay(journey, deps)
     by_leg = {leg.id: leg for leg in journey.legs}
-    for leg in journey.legs:
-        if isinstance(leg, TrainLegInput) and leg.id in estimates:
-            estimates[leg.id].history = risks_mod.leg_history(
-                leg, overlay[0], overlay[1], _history_source(overlay), lambda c, lg: names(c, lg, "train"), lang
-            )
     for ho in handovers:
         a_leg = by_leg[ho.fromLegId]
         ea = estimates.get(a_leg.id)

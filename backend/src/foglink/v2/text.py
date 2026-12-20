@@ -288,6 +288,10 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Fog is unusual on this route at these hours",
         "hi": "इन घंटों में इस रास्ते पर कोहरा असामान्य है",
     },
+    "in.history_spread": {
+        "en": "Range widened by {minutes} min because this train's recorded runs vary widely here (worst {worst} min)",
+        "hi": "दायरा {minutes} मिनट बढ़ाया क्योंकि यहाँ इस ट्रेन की दर्ज यात्राओं में बहुत अंतर है (सबसे ज़्यादा {worst} मिनट)",
+    },
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {

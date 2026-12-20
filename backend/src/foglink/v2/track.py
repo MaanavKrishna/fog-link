@@ -81,7 +81,10 @@ def _minutes(a: datetime, b: datetime) -> int:
     return round((a - b).total_seconds() / 60)
 
 
-def _entries(item: dict[str, Any], key: str) -> list[TrackRecordEntry]:
+UNCHECKED_AFTER_HOURS = 24  # no observed arrival this long after the scheduled time: "could not be checked"
+
+
+def _entries(item: dict[str, Any], key: str, now: datetime | None = None) -> list[TrackRecordEntry]:
     said = list(item.get("said") or [])
     scheduled = str(item.get("scheduled") or "")
     picked = _acted_on(said, scheduled) if scheduled else None
@@ -102,6 +105,9 @@ def _entries(item: dict[str, Any], key: str) -> list[TrackRecordEntry]:
             outcome, outside = "late", _minutes(a, parse_iso(rng.latest))
         else:
             outcome, outside = "within", 0
+    elif now is not None and now - parse_iso(scheduled) > timedelta(hours=UNCHECKED_AFTER_HOURS):
+        # RailRadar's live run is gone by now and no request saw the arrival: say so rather than wait forever.
+        outcome = "unchecked"
     return [
         TrackRecordEntry(
             id=f"{key}-{i}",
@@ -122,9 +128,13 @@ def _entries(item: dict[str, Any], key: str) -> list[TrackRecordEntry]:
 NOTE: dict[str, str] = {
     "en": "Train arrival ranges we gave, compared with the arrival RailRadar later observed. One run is one check: "
     "we score the last range given at least 30 minutes before the scheduled arrival. A miss is an arrival outside "
-    "the range.",
+    "the range. A run with no observed arrival 24 hours after its scheduled time could not be checked. On 20 Dec "
+    "2026 the latest-arrival bound was widened using each train's recorded runs, after the first checked answer "
+    "missed by 31 min.",
     "hi": "हमारे दिए ट्रेन पहुँचने के दायरे, बाद में RailRadar पर दर्ज असल पहुँच से मिलाए गए। एक यात्रा एक जाँच है: "
-    "तय पहुँच से कम से कम 30 मिनट पहले दिया गया आख़िरी दायरा गिना जाता है। दायरे के बाहर पहुँचना चूक है।",
+    "तय पहुँच से कम से कम 30 मिनट पहले दिया गया आख़िरी दायरा गिना जाता है। दायरे के बाहर पहुँचना चूक है। "
+    "तय समय के 24 घंटे बाद तक असल पहुँच दर्ज न हो तो जाँच नहीं हो सकी। 20 दिसंबर 2026 को, पहले जाँचे गए "
+    "उत्तर के 31 मिनट से चूकने के बाद, हर ट्रेन की दर्ज यात्राओं से पहुँच की आख़िरी सीमा बढ़ाई गई।",
 }
 
 
@@ -136,8 +146,8 @@ def summary(store: Store, now: datetime, lang: str = "en") -> TrackRecord:
         for key in store.get(INDEX, day) or []:
             item = store.get(NAMESPACE, key)
             if item is not None:
-                entries.extend(_entries(item, key))
-    settled = [e for e in entries if e.outcome != "pending"]
+                entries.extend(_entries(item, key, now))
+    settled = [e for e in entries if e.outcome not in ("pending", "unchecked")]
     within = [e for e in settled if e.outcome == "within"]
     misses = [e for e in settled if e.outcome in ("early", "late")]
     errors = [abs(e.errorMinutes) for e in settled if e.errorMinutes is not None]

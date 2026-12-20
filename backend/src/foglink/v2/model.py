@@ -33,6 +33,7 @@ ReasonCode = Literal[
     "diverted",
     "partially-cancelled",
     "rescheduled",
+    "history-spread",
     "not-started-yet",
     "no-live-data",
     "fog-observed-on-route",
@@ -64,7 +65,9 @@ ReasonCode = Literal[
     "timetable-not-live",
     "sample-data",
 ]
-InputKind = Literal["schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel"]
+InputKind = Literal[
+    "schedule", "live-delay", "usual-further-loss", "route-fog", "platform-margin", "home-travel", "history-spread"
+]
 
 
 @dataclass
@@ -731,7 +734,7 @@ class TrackRecordEntry:
     saidAt: str
     said: TimeRange | Probability
     actual: str | None
-    outcome: Literal["within", "early", "late", "hit", "miss", "pending"]
+    outcome: Literal["within", "early", "late", "hit", "miss", "pending", "unchecked"]
     errorMinutes: int | None  # actual minus our likely time
     outsideMinutes: int | None = opt()  # v2.28: how far outside the range (after latest, or before earliest); 0 inside
     lateVsScheduleMinutes: int | None = opt()  # v2.28: actual minus the timetable

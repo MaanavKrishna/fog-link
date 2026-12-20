@@ -466,6 +466,7 @@ export type ReasonCode =
   | "diverted" // v2.20: live: diverted (state "diverted" when it will not reach the traveller's station)
   | "partially-cancelled" // v2.20: live: the run stops short of the traveller's station (state "cancelled")
   | "rescheduled" // v2.20: live: leaves later than its timetable
+  | "history-spread" // v2.29: latest bound widened from the train's recorded runs at that stop
   | "not-started-yet"
   | "no-live-data"
   | "fog-observed-on-route"
@@ -498,7 +499,7 @@ export type ReasonCode =
   | "sample-data";
 
 export interface EstimateInput {
-  kind: "schedule" | "live-delay" | "usual-further-loss" | "route-fog" | "platform-margin" | "home-travel";
+  kind: "schedule" | "live-delay" | "usual-further-loss" | "route-fog" | "platform-margin" | "home-travel" | "history-spread"; // v2.29
   minutes: number | null; // contribution to the likely time
   widenMinutes?: number; // added to `latest` by this input (fog widening)
   reasonCode: ReasonCode;
@@ -987,7 +988,7 @@ export interface TrackRecordEntry {
   saidAt: string;
   said: TimeRange | { probability: number };
   actual: string | null; // actual time, or "fog" / "no-fog"
-  outcome: "within" | "early" | "late" | "hit" | "miss" | "pending";
+  outcome: "within" | "early" | "late" | "hit" | "miss" | "pending" | "unchecked"; // v2.29: unchecked = no observed arrival 24 h after schedule
   errorMinutes: number | null;
   /** v2.28: minutes outside the range (after latest, or before earliest); 0 when inside. */
   outsideMinutes?: number;

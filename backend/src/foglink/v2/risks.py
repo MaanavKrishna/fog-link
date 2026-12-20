@@ -35,6 +35,9 @@ LATE_MEDIUM_MEAN_MINUTES = 20
 FOG_HIGH = 0.4  # fog odds at the worst stop of a leg: 4 mornings in 10 or more is high
 FOG_MEDIUM = 0.2
 MAX_RISKS = 5
+SPREAD_HISTORY_SHARE = 0.25  # the latest bound gains this share of (worst - mean) recorded lateness at the stop
+SPREAD_HISTORY_CAP_MINUTES = 60
+SPREAD_HISTORY_SINCE = "20 Dec 2026"  # widened after the first checked answer missed by 31 min
 
 CONSTANTS = [
     Constant("history-min-runs", MIN_RUNS, "minutes", "Fewest recorded runs for a history figure (count, not minutes)"),
@@ -44,6 +47,15 @@ CONSTANTS = [
     Constant("risk-late-medium", LATE_MEDIUM_MEAN_MINUTES, "minutes", "Mean lateness at your station: medium"),
     Constant("risk-fog-high", FOG_HIGH, "factor", "Fog odds at the worst stop of a leg: high"),
     Constant("risk-fog-medium", FOG_MEDIUM, "factor", "Fog odds at the worst stop of a leg: medium"),
+    Constant(
+        "spread-history-share",
+        SPREAD_HISTORY_SHARE,
+        "factor",
+        "Latest bound gains this share of (worst - mean) recorded lateness at the stop. On 20 Dec 2026 the "
+        "latest-arrival bound was widened using each train's recorded runs, after the first checked answer missed by "
+        "31 min.",
+    ),
+    Constant("spread-history-cap", SPREAD_HISTORY_CAP_MINUTES, "minutes", "Most the recorded runs can widen a bound"),
     Constant("risk-flight-fog-usual", USUAL_FOG_PCT / 100, "factor", "Fog odds at a flight's end counted as usual fog"),
 ]
 
@@ -113,6 +125,14 @@ def leg_history(
     if blocks == [None, None] and rel is None and not notes:
         return None
     return LegHistory("history", source, blocks[0], blocks[1], rel, notes)
+
+
+def history_widen(stop: HistoryStop | None) -> int:
+    """Minutes to add to the latest bound at a stop where this train's recorded lateness has a long tail."""
+    if stop is None or stop.runs < MIN_RUNS:
+        return 0
+    gap = stop.worstLateMinutes - max(stop.meanLateMinutes, 0)
+    return max(0, min(SPREAD_HISTORY_CAP_MINUTES, round(SPREAD_HISTORY_SHARE * gap)))
 
 
 def absorb(

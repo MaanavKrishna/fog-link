@@ -396,7 +396,14 @@ def test_12230_verdict_and_spoken_order(services_12230: Any) -> None:
     keys = [x.key for x in v.answers]
     assert keys == ["will-it-run", "how-late", "arrive", "leave"]
     assert v.answers[1].answer == "12230: running 47 min late now (live)" and v.answers[1].label == "live"
-    assert v.answers[2].answer == "Lucknow Charbagh between 7:27 am and 7:55 am, Sat 19 Dec"
+    # Latest widened by 44 min (0.25 x (204 - 30)) from 7:55: this train's recorded runs at LKO have a long tail.
+    assert v.answers[2].answer == "Lucknow Charbagh between 7:27 am and 8:39 am, Sat 19 Dec"
+    arrive = next(e for e in a.legs if e.kind == "train").arrive
+    assert arrive is not None and arrive.latest == "2026-12-19T08:39:00+05:30"
+    widen = [i for i in a.legs[0].inputs if i.kind == "history-spread"]
+    assert widen and widen[0].text == (
+        "Range widened by 44 min because this train's recorded runs vary widely here (worst 204 min)"
+    )
     en = a.spoken.en
     assert en.startswith(v.headline)
     assert en.index("reach Lucknow Charbagh") < en.index("Leave home by") < en.index("These are estimates")
@@ -454,3 +461,29 @@ def test_track_record_uses_the_first_estimate_when_none_was_early() -> None:
         track.log_estimate(store, "12230", "LKO", sched, rng, datetime.fromisoformat(at))
     rec = track.summary(store, datetime.fromisoformat("2026-12-19T12:00:00+05:30"))
     assert rec.total == 1 and rec.recent[0].saidAt == "2026-12-19T06:20:00+05:30"
+
+
+def test_history_widen_share_cap_and_minimum_runs() -> None:
+    from foglink.v2.model import HistoryStop
+    from foglink.v2.risks import history_widen
+
+    assert history_widen(HistoryStop("CDG", "arrival", 43, 90, 25, 256, "")) == 58  # 0.25 x 231
+    assert history_widen(HistoryStop("X", "arrival", 10, 90, 10, 600, "")) == 60  # capped
+    assert history_widen(HistoryStop("X", "arrival", 5, 9, 10, 300, "")) == 0  # fewer than 10 runs
+    assert history_widen(HistoryStop("ASR", "arrival", 80, 82, -15, 71, "")) == 18  # early on average: gap from 0
+    assert history_widen(None) == 0
+
+
+def test_track_record_marks_old_unsettled_runs_unchecked() -> None:
+    from foglink.store.local import SqliteStore
+    from foglink.v2 import track
+
+    store = SqliteStore(":memory:")
+    sched = "2026-12-19T07:00:00+05:30"
+    rng = TimeRange(sched, "2026-12-19T07:29:00+05:30", "2026-12-19T08:13:00+05:30", "estimate")
+    track.log_estimate(store, "12230", "LKO", sched, rng, datetime.fromisoformat("2026-12-19T00:57:00+05:30"))
+    soon = track.summary(store, datetime.fromisoformat("2026-12-19T20:00:00+05:30"))
+    assert soon.recent[0].outcome == "pending"
+    later = track.summary(store, datetime.fromisoformat("2026-12-20T08:00:00+05:30"))
+    assert later.recent[0].outcome == "unchecked" and later.settled == 0 and later.misses == 0
+    assert "widened using each train's recorded runs" in later.note

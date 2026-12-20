@@ -304,3 +304,11 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - `TrackRecordEntry.outsideMinutes`, `lateVsScheduleMinutes`, `estimatesGiven`; `TrackRecord.medianOutsideMinutes`.
   `errorMinutes` / `medianErrorMinutes` stay "against our likely time": a page saying "outside the range" must use
   `outsideMinutes`.
+
+## v2.29 (20 Dec 2026)
+- Train latest bounds widen by 0.25 x (worst - mean recorded lateness) at the stop, capped at 60 min, only with 10 or
+  more recorded runs (constants "spread-history-share", "spread-history-cap"): arrival at the alighting stop, departure
+  at the boarding stop. The arrival gets an input (kind and reasonCode "history-spread"): "Range widened by N min
+  because this train's recorded runs vary widely here (worst W min)". No history, no change.
+- Track record: an entry with no observed arrival 24 h after its scheduled time has outcome "unchecked" and is not
+  counted as settled. The note records the 20 Dec 2026 widening after the first checked answer missed by 31 min.
