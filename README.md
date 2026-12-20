@@ -46,6 +46,14 @@ trains lost punctuality and 2.7% were cancelled because of fog (Lok Sabha Starre
   fix a change that will not hold, claim a refund while it is still open, or rebook. It adds what to check
   before setting out and what you are owed if it fails. The rules come from the railway's refund rules and
   the aviation regulator's passenger charter, with the source printed beside each.
+- **Suggests better options, with both sides stated.** For a risky leg or a tight change it looks for a
+  steadier train, a route with one change, or an earlier or later flight, and says what is better and what
+  is worse ("The change at Bengaluru becomes 2 h 55 min, from 1 h. Leave home 1 h 45 min earlier."). When
+  nothing better exists it says so and lists what it checked. Seats and fares are not checked.
+- **Lets you talk it through.** "Ask about this trip" answers questions in English, Hindi or a mix of the
+  two: what if my first flight is late, is there a safer train, how long do I have in Agra, what am I owed
+  if it is cancelled. One tap re-checks the whole trip with a suggested option and can switch the plan to
+  it.
 - **Shows fog along the route**, stop by stop, from the nearest airport that has reported in the last three
   hours, with the distance stated. When no airport within 120 km is reporting, it says so.
 - **Keeps watching.** One tap starts a night watch that rechecks the trip and sends a browser notification
@@ -70,6 +78,17 @@ computed by ordinary code with named constants.
   data, and a time is kept only if the text itself writes it. If the model fails, is slow, returns
   something invalid or the daily allowance is used up, a rule-based reader answers instead. The confirm
   screen says which reader was used and always asks before checking.
+- **The conversation.** Common questions (options, a re-check, the refund rule, fog, time at a change,
+  which day is riskier) are answered by code at once. Open questions go to a text model (Amazon Ergo on
+  Amazon Bedrock, with Amazon Nova Pro as a fallback) that is given a brief of the trip written by code and
+  may use only the facts in it. Code then checks the reply: every number, time, train or flight number and
+  place must come from that brief, and required facts must survive unchanged; otherwise the code-written
+  answer is sent instead. Option cards, re-checks and plan switches are always code. Each reply says
+  whether the model or the checker wrote it.
+- **Better options** come from the timetable between the same stations, one-change routes through the
+  nearest big junction, each train's recorded runs, and the published flight schedule. A replacement must
+  fit the plan around it: it cannot leave before you can be at the station, and a change must hold through
+  the first train's usual lateness.
 
 - **Will it run, and how late** come from each train's recorded runs at your stop: how many were on time,
   the mean and worst lateness, and how many were cancelled or diverted. On the night, the train's live
@@ -127,7 +146,7 @@ Everything runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK 
 | Amazon DynamoDB | Caches, allowance counters, watches, share links, track record, weather history |
 | Amazon EventBridge Scheduler | Refreshes weather for 91 airports every five minutes; keeps the API warm |
 | AWS Step Functions | The night watch: one run per watched trip (check, wait, check again, stop) |
-| Amazon Bedrock (Amazon Nova Lite) | Reads pasted text, itineraries, voice transcripts and ticket text into trip legs; never decides anything |
+| Amazon Bedrock (Amazon Nova Lite, Amazon Ergo, Amazon Nova Pro) | Nova Lite reads pasted text, itineraries, voice transcripts and ticket text into trip legs. Ergo, with Nova Pro as fallback, words the answers to open questions in the trip conversation from a brief written by code. No model decides anything |
 | Amazon Textract | Reads uploaded ticket photos and PDFs |
 | Amazon Transcribe | Turns a short Hindi or English voice clip into text |
 | Amazon Polly | Speaks the answer in Hindi and Indian English (neural voice Kajal) |
@@ -136,11 +155,15 @@ Everything runs on AWS in Mumbai (ap-south-1), defined in code with the AWS CDK 
 | AWS IAM | One least-privilege role per function |
 
 Take any of Textract, Transcribe, Polly or Step Functions away and a feature stops working: ticket upload,
-voice input, the spoken answer, or the night watch. Take Bedrock away and casual or unusual text is read
-less well, by rules alone. Architecture diagrams are in
+voice input, the spoken answer, or the night watch. Take Bedrock away and casual text is read less well and
+the conversation answers only the questions code can answer on its own. Architecture diagrams are in
 [docs/architecture.md](docs/architecture.md).
 
 ## Privacy
+
+Text sent to a text model has names, PNR numbers, phone numbers and email addresses removed first. The
+conversation model runs on a global routing profile, so that text can be processed outside Asia-Pacific.
+Conversations are not stored: the page keeps the thread in memory and it is gone when the page closes.
 
 Names, PNR numbers, booking references, phone numbers and email addresses are removed from pasted text,
 tickets and voice clips before anything is kept, and are never returned, stored or logged. Uploaded files
@@ -161,7 +184,12 @@ are read and discarded. Voice clips are deleted after reading. There is no sign-
   visitors and capped per visitor and per day. When it runs out the app says so and falls back to the
   timetable and history, labelled.
 - The reader can misread unusual text, with the model or with rules. The app always shows what it
-  understood and asks before checking. The model has a daily token allowance; past it, rules read.
+  understood and asks before checking.
+- The conversation's open answers are worded by a model. The checks catch invented numbers and names, not
+  every poor choice of words, and a reply can take up to about seven seconds. Text models share an
+  allowance of 1,000,000 tokens a day, with a share per visitor; past it, code answers alone and says so.
+- Better options are timetable and recorded-run facts, not availability. For trips more than a few days
+  away, train options are looked up nearer the day.
 - Alerts are browser notifications. There are no SMS messages or phone calls.
 - Some refund points are not settled between official sources; the app marks them and says to confirm with
   the railway.
