@@ -201,3 +201,13 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - Parsing multi-day itineraries: a line with a date and no number above numbered legs is a section header (its date
   dates the legs under it, not a leg itself); a title with a date range sets nothing; "08:55 AM - 10:05 AM" before a
   number is departure-arrival, with "(Jan 10)" beside a time dating it; other times on the line are ignored.
+
+## v2.18 (20 Dec 2026)
+- Handovers: a flight to a flight at the same airport needs 45 min (constant "flight-connection", estimate), not the
+  90 min airport margin. A handover is "safe" only with 15 min or more to spare in the worst case (constant
+  "tight-margin"), otherwise "tight" while the likely case still makes it.
+- `Handover.transferMinutes?`: different places in one city (within 40 km, a station and an airport even under one
+  code) take 45 min (constant "city-transfer", estimate) off the spare time, said in the text. A ground leg replaces it.
+- `MoveKind` adds "fix-handover": a handover likely to be missed is the recommended move (above leave advice), so
+  "leave-as-planned" never appears with a missed handover. A tight or missed handover is said in the spoken summary.
+- Leave-home text says "Leave home by 06:25" when the earliest and latest times are the same.

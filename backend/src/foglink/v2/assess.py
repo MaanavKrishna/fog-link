@@ -65,6 +65,7 @@ from foglink.v2.routefog import (
     StopPoint,
     candidate_airports,
     describe,
+    km,
     stop_fog,
     supersede,
     worst,
@@ -74,13 +75,19 @@ from foglink.v2.stations import nearby_on_route
 from foglink.v2.text import duration, t
 
 STATION_SOURCE_IDS = ("osm", "datameet-railways")
+TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
+TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the worst case is tight
+FLIGHT_CONNECTION_MINUTES = 45  # flight to flight at the same airport, domestic (our assumption, label estimate)
+CITY_TRANSFER_MINUTES = 45  # between two different stations or airports in one city (our assumption, label estimate)
+CITY_TRANSFER_MAX_KM = 40.0  # an arrival and the next departure this close but at different places: same city
 ROUTE_FOG_CONSTANTS = [
     Constant("fog-near-km", NEAR_KM, "km", "An airport's report this close is used as the station's fog reading"),
     Constant("fog-far-limit-km", FAR_LIMIT_KM, "km", "Beyond this no airport's report or history is shown"),
     Constant("fog-recent-hours", RECENT_REPORT_HOURS, "hours", "The reading airport must have reported this recently"),
+    Constant("flight-connection", FLIGHT_CONNECTION_MINUTES, "minutes", "Changing flights at the same airport"),
+    Constant("city-transfer", CITY_TRANSFER_MINUTES, "minutes", "Getting between two places in one city"),
+    Constant("tight-margin", TIGHT_MARGIN_MINUTES, "minutes", "Less than this to spare in the worst case is tight"),
 ]
-TRAIN_CHANGE_MINUTES = 30  # train to train at the same station (as v1 TRANSFER_DEFAULTS)
-TIGHT_MARGIN_MINUTES = 15  # a handover with less than this to spare in the likely case is tight
 SPEAK_TTL_SECONDS = 2 * 24 * 3600
 LIVE_WINDOW_DAYS = (-2, 1)  # RailRadar has a live run from two days back to tomorrow
 
@@ -642,7 +649,8 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
             track.log_estimate(deps.store, leg.number, leg.to, e_log.scheduledArr, e_log.arrive, now)
 
     timed = [leg for leg in journey.legs if not isinstance(leg, GroundLegInput)]
-    handovers = _handovers(journey.legs, estimates, lang)
+    names = namer(deps, trains)
+    handovers = _handovers(journey.legs, estimates, lang, deps.data, names)
 
     # Leave home for the first timed leg.
     leave: LeaveHome | None = None
@@ -658,16 +666,18 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         sched_dep = parse_iso(estimates[first.id].scheduledDep or dep.earliest)
         advised = parse_iso(dep.earliest) - timedelta(minutes=margin + travel)
         by_schedule = sched_dep - timedelta(minutes=margin + travel)
+        same = ist_hhmm(by_schedule) == ist_hhmm(advised)  # "between 06:40 and 06:40" reads as "by 06:40"
         if isinstance(first, TrainLegInput):
             text = t(
                 lang,
-                "leave.text",
+                "leave.text.by" if same else "leave.text",
                 earliest=ist_hhmm(by_schedule),
                 latest=ist_hhmm(advised),
                 time=ist_hhmm(parse_iso(dep.earliest)),
             )
         else:
-            text = t(lang, "leave.flight", earliest=ist_hhmm(by_schedule), latest=ist_hhmm(advised), margin=margin)
+            key = "leave.flight.by" if same else "leave.flight"
+            text = t(lang, key, earliest=ist_hhmm(by_schedule), latest=ist_hhmm(advised), margin=margin)
         leave = LeaveHome(
             TimeRange(to_ist_iso(by_schedule), to_ist_iso(advised), to_ist_iso(advised), "estimate"),
             travel,
@@ -683,11 +693,26 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         if work is not None and work.run is not None and work.run.live and work.run.delay_now is not None:
             first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
 
-    names = namer(deps, trains)
     weakest = _weakest(handovers, estimates, journey.legs, lang, names, trains)
 
     # Moves.
     facts = Facts(lang=lang, now=now, handovers=handovers)
+    by_id = {leg.id: leg for leg in journey.legs}
+    missed = next((h for h in handovers if h.verdict == "miss"), None)
+    if missed is not None and missed.bufferMinutes is not None:
+        facts.missed_handover = (
+            missed.fromLegId,
+            missed.toLegId,
+            missed.bufferMinutes.likely,
+            missed.neededMinutes,
+            {
+                lg: (
+                    _label(by_id[missed.fromLegId], lg, names, trains),
+                    _label(by_id[missed.toLegId], lg, names, trains),
+                )
+                for lg in ("en", "hi")
+            },
+        )
     rule_ids = {r.trigger: r.id for r in deps.data.rules if r.trigger}
     facts.refund_rule_id = rule_ids.get("train-late-over-3h")
     facts.cancel_rule_id = rule_ids.get("train-cancelled")
@@ -732,7 +757,23 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         receiver = ReceiverSummary(final[0], final[2], None)
 
     temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang, fetched)
-    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps)
+    weak_say: dict[Lang, str] | None = None
+    weak_h = next(
+        (h for h in sorted(handovers, key=lambda h: h.verdict != "miss") if h.verdict in ("miss", "tight")), None
+    )
+    if weak_h is not None and weak_h.bufferMinutes is not None:
+        a_leg, b_leg = by_id[weak_h.fromLegId], by_id[weak_h.toLegId]
+        weak_say = {
+            lg: t(
+                lg,
+                f"say.handover.{weak_h.verdict}",
+                a=_label(a_leg, lg, names, trains),
+                b=_label(b_leg, lg, names, trains),
+                min=max(0, weak_h.bufferMinutes.min - weak_h.neededMinutes),
+            )
+            for lg in ("en", "hi")
+        }
+    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, weak_say)
 
     sources = _sources(estimates, route_fog, temperature, deps)
     return JourneyAssessment(
@@ -935,21 +976,80 @@ def _needed(a: JourneyLeg, b: JourneyLeg) -> int:
     if isinstance(b, AppointmentLegInput):
         return 0
     if isinstance(b, FlightLegInput):
+        if isinstance(a, FlightLegInput) and a.to == b.from_:
+            return FLIGHT_CONNECTION_MINUTES  # already airside or at the terminal: not the 90 min from outside
         return est.AIRPORT_MARGIN_MINUTES
     return TRAIN_CHANGE_MINUTES
 
 
-def _handovers(legs: list[JourneyLeg], estimates: dict[str, LegEstimate], lang: Lang) -> list[Handover]:
+def _point(data: DataSet, leg: TrainLegInput | FlightLegInput, code: str) -> tuple[float, float] | None:
+    if isinstance(leg, TrainLegInput):
+        st = data.stations.get(code)
+        return (st.lat, st.lon) if st is not None else None
+    ap = data.airports.get(code)
+    return (ap.lat, ap.lon) if ap is not None else None
+
+
+def _city_transfer(a: JourneyLeg, b: JourneyLeg, data: DataSet) -> tuple[str, str] | None:
+    """The arrival place and the next departure place when they differ but lie in one city (a flight into Agra
+    airport, the train from Agra Cantt): the traveller must get across. A station and an airport are different places
+    even under the same code (Lucknow station LKO, Lucknow airport LKO)."""
+    if not isinstance(a, TrainLegInput | FlightLegInput) or not isinstance(b, TrainLegInput | FlightLegInput):
+        return None
+    if a.to == b.from_ and type(a) is type(b):
+        return None
+    pa, pb = _point(data, a, a.to), _point(data, b, b.from_)
+    if pa is None or pb is None or km(pa[0], pa[1], pb[0], pb[1]) > CITY_TRANSFER_MAX_KM:
+        return None
+    return a.to, b.from_
+
+
+def _place_label(leg: JourneyLeg, code: str, lang: Lang, name: Namer, data: DataSet | None) -> str:
+    """ "Agra Cantonment (AGC)" for a station, "Agra airport (AGR)" for an airport."""
+    if isinstance(leg, FlightLegInput) and data is not None and code in data.airports:
+        city = airport_city(code, data.airports[code].city, lang)
+        return f"{t(lang, 'place.airport', city=city)} ({code})"
+    return f"{name(code, lang)} ({code})"
+
+
+def _handovers(
+    legs: list[JourneyLeg],
+    estimates: dict[str, LegEstimate],
+    lang: Lang,
+    data: DataSet | None = None,
+    names: Namer | None = None,
+) -> list[Handover]:
     out: list[Handover] = []
     prev: JourneyLeg | None = None
     ground = 0
+    given = False
     for leg in legs:
         if isinstance(leg, GroundLegInput):
             ground += leg.minutes
+            given = True
             continue
         if prev is not None:
-            out.append(_handover(prev, leg, ground, estimates, lang))
-        prev, ground = leg, 0
+            transfer = None if given or data is None else _city_transfer(prev, leg, data)
+            h = _handover(prev, leg, ground + (CITY_TRANSFER_MINUTES if transfer else 0), estimates, lang)
+            if transfer is not None:
+                place = names or (lambda code, _lang: code)
+                h.transferMinutes = CITY_TRANSFER_MINUTES
+                h.text = " ".join(
+                    [
+                        h.text,
+                        t(
+                            lang,
+                            "ho.transfer",
+                            a=_place_label(prev, transfer[0], lang, place, data),
+                            b=_place_label(leg, transfer[1], lang, place, data),
+                            minutes=CITY_TRANSFER_MINUTES,
+                        ),
+                    ]
+                )
+            elif h.neededMinutes == FLIGHT_CONNECTION_MINUTES and isinstance(leg, FlightLegInput):
+                h.text = " ".join([h.text, t(lang, "ho.flight_connection", airport=leg.from_, needed=h.neededMinutes)])
+            out.append(h)
+        prev, ground, given = leg, 0, False
     return out
 
 
@@ -972,9 +1072,9 @@ def _handover(a: JourneyLeg, b: JourneyLeg, ground: int, estimates: dict[str, Le
     likely = gap(arr.likely, nxt.likely)
     best = gap(arr.earliest, nxt.latest)
     rng = MinutesRange(min(worst_case, likely), likely, max(best, likely))
-    if rng.min >= needed:
+    if rng.min >= needed + TIGHT_MARGIN_MINUTES or (rng.min >= needed and isinstance(b, AppointmentLegInput)):
         verdict, reason, text = "safe", "handover-safe", t(lang, "ho.safe", min=rng.min - needed, max=rng.max - needed)
-    elif rng.likely >= needed + TIGHT_MARGIN_MINUTES or rng.likely >= needed:
+    elif rng.likely >= needed:
         verdict, reason, text = (
             "tight",
             "handover-tight",
@@ -1118,6 +1218,7 @@ def _spoken(
     route_fog: list[RouteFogStop],
     final: tuple[TimeRange, int, str] | None,
     deps: Deps,
+    weak_say: dict[Lang, str] | None = None,
 ) -> Spoken:
     out: dict[Lang, list[str]] = {"en": [], "hi": []}
     for lang in ("en", "hi"):
@@ -1143,6 +1244,8 @@ def _spoken(
         kinds = [k for k in ("observed", "forecast") if any(_ev(s) == k for s in route_fog)]
         if kinds:
             out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
+        if weak_say is not None and move[lang].kind != "fix-handover":  # the move already says it
+            out[lang].append(weak_say[lang])
         if move[lang].kind == "cannot-assess":
             out[lang].append(move[lang].text)  # no "Best move:" before "we could not read the train"
         else:

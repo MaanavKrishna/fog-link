@@ -22,6 +22,7 @@ MoveKind = Literal[
     "cancel-and-refund",
     "rebook-or-refund-flight",
     "tell-receiver",
+    "fix-handover",
 ]
 ReasonCode = Literal[
     "on-time-so-far",
@@ -218,6 +219,7 @@ class Handover:
     neededMinutes: int
     reasonCode: ReasonCode
     text: str
+    transferMinutes: int | None = opt()  # assumed minutes between two different places in one city (estimate)
 
 
 @dataclass

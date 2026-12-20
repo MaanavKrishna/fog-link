@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date, datetime
+from typing import Any
 
 import pytest
 
@@ -266,3 +267,61 @@ def test_appointment_days_later_is_its_own_trip() -> None:
     )
     appt = AppointmentLegInput("x", "Exam hall", "2027-01-12T10:00:00+05:30")
     assert [[leg.id for leg in trip] for trip in split_trips([a, appt])] == [["a"], ["x"]]
+
+
+# ---------------------------------------------------------------- the answer for trip 1
+
+
+def _trip1(make_services: Callable[..., Services], lang: str = "en") -> tuple[list[FlightLegInput], Any]:
+    services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST))
+    flights = [leg for leg in parse(ITINERARY).legs if isinstance(leg, FlightLegInput)][:2]
+    return flights, assess(Journey(list(flights), 60, lang), deps_for(services, None))  # type: ignore[arg-type]
+
+
+def test_same_airport_flight_connection_is_tight_not_missed(make_services: Callable[..., Services]) -> None:
+    _, a = _trip1(make_services)
+    (h,) = a.handovers
+    assert h.neededMinutes == 45 and h.verdict == "tight"  # 60 min at Bengaluru, not 90 from outside the airport
+    assert (
+        h.text
+        == "Tight: likely 15 min to spare, but as little as 5 min. Changing flights at BLR: 45 min allowed (estimate)."
+    )
+    assert any(c.id == "flight-connection" and c.value == 45 and c.label == "estimate" for c in a.constants)
+    assert a.weakestLink is not None and a.weakestLink.handover is not None
+    assert "is tight: as little as 5 minutes to spare" in a.spoken.en
+
+
+def test_leave_home_by_when_the_window_is_one_time(make_services: Callable[..., Services]) -> None:
+    _, a = _trip1(make_services)
+    assert a.leaveHome is not None
+    assert a.leaveHome.text == "Leave home by 06:25 to be at the airport 90 min before departure."  # 08:55 - 90 - 60
+    _, hi = _trip1(make_services, "hi")
+    assert hi.leaveHome is not None and " से 06:25 के बीच" not in hi.leaveHome.text
+
+
+def test_missed_handover_is_the_move_never_leave_as_planned(make_services: Callable[..., Services]) -> None:
+    services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST))
+    first = FlightLegInput(
+        "a",
+        "6E 6815",
+        "MAA",
+        "BLR",
+        "2027-01-09",
+        scheduledDep="2027-01-09T08:55:00+05:30",
+        scheduledArr="2027-01-09T10:05:00+05:30",
+    )
+    second = FlightLegInput(
+        "b",
+        "6E 941",
+        "BLR",
+        "AGR",
+        "2027-01-09",
+        scheduledDep="2027-01-09T10:35:00+05:30",
+        scheduledArr="2027-01-09T13:15:00+05:30",
+    )
+    a = assess(Journey([first, second], 60, "en"), deps_for(services, None))
+    assert a.handovers[0].verdict == "miss"
+    assert a.recommendedMove.kind == "fix-handover" and a.recommendedMove.legId == "b"
+    assert "likely to be missed" in a.recommendedMove.text
+    assert all(m.kind != "leave-as-planned" for m in [a.recommendedMove, *a.otherMoves])
+    assert "likely to be missed" in a.spoken.en

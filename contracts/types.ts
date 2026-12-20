@@ -535,9 +535,13 @@ export interface Handover {
   toLegId: string;
   verdict: "safe" | "tight" | "miss" | "unknown";
   bufferMinutes: MinutesRange | null; // next departure (or appointment) minus arrival (+ ground minutes)
-  neededMinutes: number;
+  neededMinutes: number; // v2.18: 45 for a flight to a flight at the same airport ("flight-connection")
   reasonCode: ReasonCode;
   text: string;
+  /** v2.18: the arrival and the next departure are different places in one city (Agra airport, Agra Cantt): this many
+   *  minutes (constant "city-transfer", an estimate) are taken off the spare time and the text says so. Not set when
+   *  the journey has a ground leg there; send one to change the minutes. */
+  transferMinutes?: number;
 }
 
 export interface WeakestLink {
@@ -716,7 +720,8 @@ export type MoveKind =
   | "take-alternative-train"
   | "cancel-and-refund"
   | "rebook-or-refund-flight"
-  | "tell-receiver";
+  | "tell-receiver"
+  | "fix-handover"; // v2.18: a handover is likely to be missed; `legId` is the leg after it. Ranks above leave advice.
 
 export interface Move {
   kind: MoveKind;

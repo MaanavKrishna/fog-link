@@ -66,6 +66,14 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Leave home between {earliest} and {latest} to be at the airport {margin} min before departure.",
         "hi": "रवानगी से {margin} मिनट पहले हवाई अड्डे पहुँचने के लिए घर से {earliest} से {latest} के बीच निकलें।",
     },
+    "leave.text.by": {
+        "en": "Leave home by {latest}. Do not leave later: the train could leave from {time} at the earliest.",
+        "hi": "घर से {latest} तक निकलें। इसके बाद न निकलें: ट्रेन सबसे जल्दी {time} पर जा सकती है।",
+    },
+    "leave.flight.by": {
+        "en": "Leave home by {latest} to be at the airport {margin} min before departure.",
+        "hi": "रवानगी से {margin} मिनट पहले हवाई अड्डे पहुँचने के लिए घर से {latest} तक निकलें।",
+    },
     "wait.text": {
         "en": "About {hours} of waiting on a cold platform avoided (estimate).",
         "hi": "ठंडे प्लेटफ़ॉर्म पर लगभग {hours} का इंतज़ार बचा (अनुमान)।",
@@ -80,6 +88,16 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Likely to miss: {likely} min to spare against {needed} needed.",
         "hi": "छूटने की संभावना: ज़रूरत {needed} मिनट, बचते {likely} मिनट।",
     },
+    "ho.flight_connection": {
+        "en": "Changing flights at {airport}: {needed} min allowed (estimate).",
+        "hi": "{airport} पर फ़्लाइट बदलना: {needed} मिनट माने गए (अनुमान)।",
+    },
+    "ho.transfer": {
+        "en": "{a} and {b} are different places: {minutes} min allowed to get across (estimate; add a ground leg to "
+        "change it).",
+        "hi": "{a} और {b} अलग जगहें हैं: बीच में जाने के {minutes} मिनट माने गए (अनुमान; बदलने के लिए सड़क का हिस्सा जोड़ें)।",
+    },
+    "place.airport": {"en": "{city} airport", "hi": "{city} हवाई अड्डा"},
     "ho.unknown": {"en": "Cannot time this handover yet.", "hi": "यह बदलाव अभी आँका नहीं जा सकता।"},
     "weak.handover": {
         "en": "Weakest link: the change from {a} to {b}.",
@@ -153,11 +171,25 @@ _T: dict[str, dict[Lang, str]] = {
         "hi": "फ़्लाइट {number}: 6 घंटे से ज़्यादा देर या रद्द हो तो एयरलाइन को दूसरी फ़्लाइट या पूरा रिफ़ंड देना "
         "होगा। कोहरे में भोजन, होटल या मुआवज़ा देय नहीं।",
     },
+    "move.fix-handover": {
+        "en": "The change from {a} to {b} is likely to be missed: about {likely} min against {needed} needed. Look for "
+        "a later connection now, before you set out.",
+        "hi": "{a} से {b} का बदलाव छूटने की संभावना है: ज़रूरत {needed} मिनट, बचते लगभग {likely} मिनट। निकलने से "
+        "पहले अभी कोई बाद का साधन देखें।",
+    },
     "move.tell-receiver": {
         "en": "Tell the person meeting you: likely arrival {likely} (between {earliest} and {latest}).",
         "hi": "आपको लेने आने वाले को बताएँ: संभावित पहुँच {likely} ({earliest} से {latest} के बीच)।",
     },
     # spoken
+    "say.handover.miss": {
+        "en": "The change from {a} to {b} is likely to be missed.",
+        "hi": "{a} से {b} का बदलाव छूटने की संभावना है।",
+    },
+    "say.handover.tight": {
+        "en": "The change from {a} to {b} is tight: as little as {min} minutes to spare.",
+        "hi": "{a} से {b} का बदलाव कम समय वाला है: केवल {min} मिनट तक बच सकते हैं।",
+    },
     "say.leave": {"en": "Leave home by {latest}.", "hi": "घर से {latest} तक निकलें।"},
     "say.train": {
         "en": "{name} is running {minutes} minutes late.",

@@ -34,6 +34,8 @@ class Facts:
     cancelled_train: tuple[str, str] | None = None  # (leg id, number)
     flight_trouble: tuple[str, str] | None = None  # (leg id, number): cancelled or likely over 6 h late
     handovers: list[Handover] = field(default_factory=list)
+    # The first handover likely to be missed: (from leg, to leg, likely spare, needed, {lang: (from label, to label)})
+    missed_handover: tuple[str, str, int, int, dict[str, tuple[str, str]]] | None = None
     final_arrival: TimeRange | None = None
     final_arrival_late_minutes: int | None = None
     refund_rule_id: str | None = None
@@ -94,6 +96,20 @@ def r_flight(f: Facts) -> Move | None:
     )
 
 
+def r_handover(f: Facts) -> Move | None:
+    """A change likely to be missed comes before any leave-home advice: leaving as planned would not fix it."""
+    if f.missed_handover is None:
+        return None
+    _, to_leg, likely, needed, labels = f.missed_handover
+    a, b = labels[f.lang]
+    return _move(
+        "fix-handover",
+        "handover-miss",
+        t(f.lang, "move.fix-handover", a=a, b=b, likely=likely, needed=needed),
+        legId=to_leg,
+    )
+
+
 def r_leave(f: Facts) -> Move | None:
     """One instruction about leaving home, from where `now` falls against the leave window [earliest, latest]:
     before it, stay home (until `earliest`, leaving by `latest`); inside it, leave by `latest`; after it, leave now.
@@ -150,6 +166,7 @@ TABLE: list[tuple[str, Rule]] = [
     ("cancelled", r_cancelled),
     ("refund-open", r_refund_open),
     ("flight", r_flight),
+    ("handover", r_handover),
     ("leave", r_leave),
     ("receiver", r_receiver),
 ]

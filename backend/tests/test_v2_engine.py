@@ -649,3 +649,24 @@ def test_refused_attempts_do_not_count_and_client_never_exceeds_day(services: Se
     total = int(store.get("budget", day) or 0)
     assert total == sum(sent.values()) <= 12 and all(c <= total for c in counts.values())
     assert int(store.get("budget", f"railradar:{datetime.now(UTC):%Y-%m}") or 0) == total
+
+
+def test_train_into_a_city_then_its_airport_allows_a_transfer(services: Services) -> None:
+    """Lucknow station and Lucknow airport share the code LKO but are different places: a transfer is allowed."""
+    from foglink.v2.model import FlightLegInput
+
+    flight = FlightLegInput(
+        "f1",
+        "IX 2173",
+        "LKO",
+        "DEL",
+        "2026-12-19",
+        scheduledDep="2026-12-19T13:00:00+05:30",
+        scheduledArr="2026-12-19T14:20:00+05:30",
+    )
+    a = assess(journey(MB_LKO, flight), deps_for(services, None))
+    (h,) = a.handovers
+    assert h.transferMinutes == 45
+    assert "Lucknow airport (LKO) are different places: 45 min allowed to get across" in h.text
+    with_ground = assess(journey(MB_LKO, GroundLegInput("g", 30), flight), deps_for(services, None))
+    assert with_ground.handovers[0].transferMinutes is None  # the traveller's own ground minutes replace it
