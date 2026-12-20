@@ -579,6 +579,13 @@ class ReceiverView:
     text: str
     sources: list[SourceRef]
     placeName: str | None = opt()
+    risk: ReceiverRisk | None = opt()  # v2.26: the top medium or high risk to the arrival being met
+
+
+@dataclass
+class ReceiverRisk:
+    level: Literal["medium", "high"]
+    text: str
 
 
 # ---------- ways in ----------

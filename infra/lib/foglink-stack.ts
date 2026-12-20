@@ -33,8 +33,6 @@ export interface FogLinkConfig {
   readonly ssmKmsKeyArn?: string;
   /** Text model or inference profile id. Unset: no text model, and no Bedrock permission. */
   readonly bedrockModelId?: string;
-  /** Bundle the optional `aws` extra (Strands Agents). Without it the plain Bedrock Converse client is used. */
-  readonly bundleStrands: boolean;
   /** Monthly budget in USD. */
   readonly budgetUsd: number;
   /** Address for the budget and error alarm emails. Unset: no budget and no alarm emails. */
@@ -75,7 +73,7 @@ export class FogLinkStack extends Stack {
     });
 
     // ---------- functions ----------
-    const code = backendCode({ withStrands: config.bundleStrands });
+    const code = backendCode({});
     const baseEnv: Record<string, string> = {
       FOGLINK_STORE: "dynamodb",
       FOGLINK_TABLE: table.tableName,

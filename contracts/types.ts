@@ -816,6 +816,9 @@ export interface ReceiverView {
   lang: Lang;
   text: string;
   sources: SourceRef[];
+  /** v2.26: the top medium or high risk to the arrival being met (cancellation, diversion or long delay on the last
+   *  leg, or a tight or missed change into it), in the receiver's language; absent when all are low. */
+  risk?: { level: "medium" | "high"; text: string };
 }
 
 export interface JourneyAssessment {

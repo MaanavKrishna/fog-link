@@ -335,3 +335,17 @@ def test_running_days_any_spelling(train: dict[str, Any], runs_saturday: bool) -
     from foglink.v2.service import _runs_on
 
     assert _runs_on(train, 5) is runs_saturday  # 9 Jan 2027 is a Saturday
+
+
+def test_receiver_sees_the_risk_to_the_arrival(make_services: Callable[..., Services]) -> None:
+    from foglink.v2.service import receiver_view
+
+    a = itin._risk_run(make_services)  # trip 1 ends with 11905, cancelled on 3 of 14 recorded runs
+    view = receiver_view("abc123", a, None, "en")
+    assert view.risk is not None and view.risk.level == "high"
+    assert "cancelled on 3 of its last 14 recorded runs" in view.risk.text
+
+    services = make_services(now=datetime(2027, 1, 14, 20, 0, tzinfo=IST), train_key="test-key")
+    legs = [leg for leg in itin.parse(itin.ITINERARY).legs if isinstance(leg, TrainLegInput) and leg.number == "12013"]
+    low = assess(Journey(list(legs), 30, "hi"), deps_for(services, None))
+    assert receiver_view("abc123", low, None, "hi").risk is None  # all low: nothing for the receiver

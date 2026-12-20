@@ -5,8 +5,8 @@ import * as iam from "aws-cdk-lib/aws-iam";
 const PROFILE_PREFIX = /^(us|eu|apac|jp|au|ca|global|us-gov)\./;
 
 /**
- * Converse is authorised as bedrock:InvokeModel and ConverseStream (used by Strands) as
- * bedrock:InvokeModelWithResponseStream. There is no separate IAM action for Converse.
+ * Converse is authorised as bedrock:InvokeModel and ConverseStream as bedrock:InvokeModelWithResponseStream.
+ * There is no separate IAM action for Converse.
  */
 const INVOKE_ACTIONS = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"];
 

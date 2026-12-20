@@ -61,7 +61,7 @@ on every resource.
 
 Resource `*` appears only where no narrower resource exists: Textract `DetectDocumentText`, Polly
 `SynthesizeSpeech`, the Step Functions log delivery actions, and the text-model policy for an inference profile. Converse is authorised as
-`bedrock:InvokeModel` and ConverseStream (used by Strands) as `bedrock:InvokeModelWithResponseStream`; there is no
+`bedrock:InvokeModel` and ConverseStream as `bedrock:InvokeModelWithResponseStream`; there is no
 separate Converse action. For a plain model id the policy allows the foundation model in the stack's region only.
 For a cross-region inference profile id (one starting with `apac.`, `us.`, `eu.`, `global.` and so on) it allows
 the profile in this account and region, plus the underlying foundation model in region `*`, because the profile
@@ -82,7 +82,6 @@ line, not in `cdk.json`.
 | `ssmPrefix` | `/foglink` | Prefix of the two SecureString parameters |
 | `ssmKmsKeyArn` | unset | Only if the parameters use a customer managed KMS key |
 | `bedrockModelId` | unset | Text model or inference profile id. Unset: no text model and no Bedrock permission |
-| `bundleStrands` | `false` | `true` bundles the backend's optional `aws` extra (Strands Agents and its own boto3). Bundle grows from about 15 MB to about 79 MB. With `false` and a model id set, the backend uses the plain Bedrock Converse client |
 | `weatherAirports` | `DEL,LKO,JAI,ATQ,VNS,PAT,IXC,CCU,BLR` | Airports the weather job refreshes |
 | `pulseAirports` | `DEL` | Airports the pulse job polls |
 | `watchEnabled` | `false` | `true` adds "Watch my trip" (see below). Unset: the stack has no watch resources |
@@ -161,7 +160,7 @@ npx cdk deploy \
 Optional text model (v1 only; the deployed v2 app does not use one): add `-c bedrockModelId=<model or inference profile id>`. In Mumbai, some text models run
 only through cross-region inference profiles, so use the profile id (the `apac.` form), and test one call early:
 whether cross-region inference works on a free-plan account is untested. A model may also need to be enabled once
-in the Bedrock console. Add `-c bundleStrands=true` to use Strands instead of the plain Converse client.
+in the Bedrock console.
 
 After the deploy, confirm the SNS subscription email (alarms) if `alertEmail` was set.
 
@@ -435,7 +434,7 @@ deleted with the group. Delete the two keys: `aws ssm delete-parameter --name /f
   overshoot by a call or two.
 - **No reserved concurrency.** Reserving it takes it away from the rest of the account; at demo traffic the jobs and
   the API fit in the account's default pool.
-- **Bundle**: about 15 MB unzipped, about 79 MB with Strands; the Lambda limit is 250 MB.
+- **Bundle**: about 15 MB unzipped; the Lambda limit is 250 MB.
 
 ## Cost (estimates, not checked against a bill)
 

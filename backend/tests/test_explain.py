@@ -13,7 +13,7 @@ from typing import Any, Literal
 import pytest
 
 from foglink.adapters.explain import explain, is_faithful, render_template
-from foglink.adapters.llm import BedrockTextModel, StrandsTextModel, text_model_from_env
+from foglink.adapters.llm import BedrockTextModel, text_model_from_env
 from foglink.engine.contract import (
     Action,
     Connection,
@@ -245,17 +245,10 @@ def test_no_model_without_model_id() -> None:
     assert text_model_from_env({"BEDROCK_MODEL_ID": "  "}) is None
 
 
-def test_bedrock_client_when_strands_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_bedrock_client_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
     model = text_model_from_env({"BEDROCK_MODEL_ID": "test-model"})
     assert model == BedrockTextModel("test-model", "ap-south-1")
-
-
-def test_strands_preferred_when_installed(monkeypatch: pytest.MonkeyPatch) -> None:
-    spec = importlib.util.find_spec("json")
-    monkeypatch.setattr(importlib.util, "find_spec", lambda name: spec if name == "strands" else None)
-    model = text_model_from_env({"BEDROCK_MODEL_ID": "test-model", "AWS_REGION": "us-east-1"})
-    assert model == StrandsTextModel("test-model", "us-east-1")
 
 
 def test_swapped_numbers_are_rejected() -> None:

@@ -280,3 +280,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - When the only train between the two stations is the risky train itself, `alternatives` comes back with no trains and
   a `note` ("11905 is the only direct train from Agra Cantonment to Chandigarh ... If it is cancelled you will need to
   change trains on the way; ask at the station"), and `Move.check` says the same. Logged as "same-train-only".
+
+## v2.26 (20 Dec 2026)
+- `ReceiverView.risk?` ({level, text}) in GET /v2/share/:code: the top medium or high risk to the arrival being met,
+  in the receiver's language; absent when all are low.
+- The optional Strands Agents SDK is removed from the backend (dependency, client, bundling option `bundleStrands`).
+  What remains of the v1 text model: the plain Bedrock Converse client, off unless `bedrockModelId` is set, not set
+  in the deployed stack.

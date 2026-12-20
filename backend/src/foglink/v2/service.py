@@ -27,6 +27,7 @@ from foglink.v2.model import (
     JourneyAssessment,
     Label,
     ParseResult,
+    ReceiverRisk,
     ReceiverView,
     StationBoard,
     TimeRange,
@@ -394,7 +395,27 @@ def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lan
         text=text,
         sources=a.sources,
         placeName=r.placeName if r else None,
+        risk=_receiver_risk(a),
     )
+
+
+RECEIVER_RISK_KINDS = ("diverted", "cancellation", "long-delay")
+
+
+def _receiver_risk(a: JourneyAssessment) -> ReceiverRisk | None:
+    """The top medium or high risk to the arrival the receiver is meeting: the last leg's cancellation, diversion or
+    long delay, or a tight or missed change into that leg. Already in the receiver's language (assessed in it)."""
+    last = next((leg for leg in reversed(a.legs) if leg.kind in ("train", "flight")), None)
+    if last is None or not a.risks:
+        return None
+    for risk in a.risks:  # ranked
+        if risk.level == "low":
+            continue
+        on_last = risk.legId == last.legId and risk.kind in RECEIVER_RISK_KINDS
+        into_last = risk.kind == "tight-change" and risk.handover is not None and risk.handover.toLegId == last.legId
+        if on_last or into_last:
+            return ReceiverRisk(risk.level, risk.text)
+    return None
 
 
 # ---------- parse results fitted to a train's real stops ----------

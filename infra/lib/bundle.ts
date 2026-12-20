@@ -15,16 +15,12 @@ export const DATA_DIR_IN_BUNDLE = "/var/task/data";
 const PYTHON_VERSION = "3.12";
 const PYTHON_PLATFORM = "aarch64-manylinux_2_34";
 
-export interface BundleOptions {
-  /** Add the optional `aws` extra (boto3 + Strands Agents). Only useful when a text model is configured. */
-  readonly withStrands: boolean;
-}
+export interface BundleOptions {}
 
-function exportArgs(options: BundleOptions, outFile: string): string[] {
+function exportArgs(_options: BundleOptions, outFile: string): string[] {
   return [
     "export", "--frozen", "--no-dev", "--no-editable", "--no-emit-project",
     "--format", "requirements-txt", "--output-file", outFile, "--quiet",
-    ...(options.withStrands ? ["--extra", "aws"] : []),
   ];
 }
 
@@ -47,7 +43,7 @@ function hasUv(): boolean {
 /**
  * One code asset shared by the three functions: locked dependencies from backend/uv.lock, the `foglink` package,
  * and data/out as `data/`. Bundled locally with uv when it is installed; otherwise in Docker.
- * boto3 is left out unless Strands is bundled: the Lambda Python runtime provides it.
+ * boto3 is left out: the Lambda Python runtime provides it.
  */
 export function backendCode(options: BundleOptions): lambda.Code {
   return lambda.Code.fromAsset(REPO_ROOT, {
@@ -67,8 +63,7 @@ export function backendCode(options: BundleOptions): lambda.Code {
       "*.pyc",
     ],
     assetHashType: AssetHashType.SOURCE,
-    // The bundling options (including the Docker command, which names `--extra aws` when Strands is bundled) are
-    // part of a SOURCE hash, so the two bundles get different hashes.
+    // The bundling options are part of a SOURCE hash.
     bundling: {
       image: DockerImage.fromRegistry("ghcr.io/astral-sh/uv:python3.12-bookworm-slim"),
       platform: "linux/arm64",

@@ -127,11 +127,8 @@ class Services:
 
     def sources(self) -> list[SourceRef]:
         """Credits for what this deployment can show: entries in sources.json for software or data it does not use
-        (the optional text-model SDK, callsign standing data) are left out; the text-model SDK is credited only when
-        a text model is configured."""
+        are left out."""
         unused = set(UNUSED_SOURCE_IDS)
-        if self.text_model is not None:
-            unused.discard("strands")
         return [s for s in self.data.sources if s.id not in unused]
 
     def health(self) -> dict[str, Any]:

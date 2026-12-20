@@ -307,5 +307,5 @@ station search. Still not checked:
 - Web Push delivered to a real browser, and a night watch running to its end.
 - AeroDataBox with a key: its adapter follows the published spec, and its recorded responses are written by hand
   to the spec's field names (the spec has no example).
-- The v1 text-model clients (Bedrock, Strands): never called; not deployed.
+- The v1 text-model client (Bedrock Converse): never called; not deployed.
 - Ticket layouts in the tests are realistic but invented; real tickets vary.

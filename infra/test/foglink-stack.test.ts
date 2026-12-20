@@ -13,7 +13,6 @@ const BASE: FogLinkConfig = {
   pulseAirports: "DEL",
   pulseEnabled: true,
   ssmPrefix: "/foglink",
-  bundleStrands: false,
   budgetUsd: 20,
 };
 

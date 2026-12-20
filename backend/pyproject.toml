@@ -18,10 +18,9 @@ dependencies = [
 foglink = "foglink.api.main:run"
 
 [project.optional-dependencies]
-# Only needed on AWS or when a text model is configured.
+# Only needed off AWS (the Lambda runtime provides boto3).
 aws = [
     "boto3>=1.35",
-    "strands-agents>=1.0",
 ]
 
 [dependency-groups]
@@ -56,5 +55,5 @@ files = ["src/foglink", "tests"]
 
 [[tool.mypy.overrides]]
 # Optional AWS extras, imported lazily.
-module = ["boto3", "boto3.*", "strands", "strands.*"]
+module = ["boto3", "boto3.*"]
 ignore_missing_imports = true
