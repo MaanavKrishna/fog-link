@@ -172,6 +172,16 @@ export function AnswerScreen({
           {t("doThis")}
         </h2>
         <MoveBlock m={move} t={t} lang={lang} big noLive={noLive} flightFrom={moveLeg?.kind === "flight" ? placeName(moveLeg, "from", lang) : undefined} />
+        {move.check?.text && (
+          <div className="mv-check">
+            <p lang={a.journey.lang}>{move.check.text}</p>
+            {move.check.ruleId && (
+              <a className="mv-rule" href="/rights/">
+                {t("rule")}
+              </a>
+            )}
+          </div>
+        )}
         {a.otherMoves.length > 0 && (
           <details className="options">
             <summary>
@@ -189,7 +199,7 @@ export function AnswerScreen({
       </section>
 
       {/* What could go wrong on this trip: the API's ranked risks, after the move and before the detail. */}
-      <RiskBlock risks={risksOf(a)} present={Array.isArray(a.risks)} apiLang={a.journey.lang} />
+      <RiskBlock risks={risksOf(a)} present={Array.isArray(a.risks)} apiLang={a.journey.lang} summary={a.riskSummary} />
 
       {/* The rest of a longer plan comes straight after the move, before the detail of this trip. */}
       {a.trips && a.trips.length > 1 && <LaterTrips a={a} now={now} t={t} lang={lang} onWatchTrip={onWatchTrip} />}
@@ -416,7 +426,8 @@ function HandoverRow({ h, legs, weak, t, lang, sample, apiLang }: { h: Handover;
             {t("spare", { min: s.likely })}; {s.min < 0 ? t("spareWorstNeg", { min: -s.min }) : t("spareWorstPos", { min: s.min })} <Tag label={sample ? "sample" : "estimate"} />
           </p>
         )}
-        {h.text && (
+        {/* The weakest change already shows this sentence in its card above. */}
+        {h.text && !weak && (
           <p className="ln-src" lang={apiLang}>
             {h.text}
           </p>
@@ -464,7 +475,7 @@ function StepRow({ l, est, t, lang, legs, apiLang, a }: { l: JourneyLeg; est?: L
           <p className="ln-sub">{est.state === "on-time" ? t("onTimeNow") : t("delayedNow")}</p>
         )}
         {/* The timetable lines speak of trains; a flight says where its times come from instead. */}
-        {l.kind === "train" ? <TimetableLine est={est} t={t} /> : <FlightSource est={est} t={t} apiLang={apiLang} />}
+        {l.kind === "train" && <TimetableLine est={est} t={t} />}
         {est?.depart && (
           <p className="ln-time time">
             {isPoint(est.depart) ? t("depAt", { time: clockText(est.depart.likely, lang) }) : t("depRange", rangeText(est.depart, lang))}
@@ -477,7 +488,7 @@ function StepRow({ l, est, t, lang, legs, apiLang, a }: { l: JourneyLeg; est?: L
             {likelyInside(est.arrive) && <span className="ln-likely">, {t("rLikely", { time: clockText(est.arrive.likely, lang) })}</span>} <Tag label={est.arrive.label} />
           </p>
         )}
-        {a && <LegRecord l={l} est={est} a={a} lang={lang} />}
+        {a && <LegRecord l={l} est={est} a={a} lang={lang} lead={l.kind === "flight" ? <FlightSource est={est} t={t} apiLang={apiLang} /> : undefined} />}
         {a && <LaterTrains a={a} legId={l.id} lang={lang} />}
       </div>
     </li>
@@ -503,7 +514,7 @@ const SpeakerIcon = () => (
 );
 
 /** A flight timed from the seasonal schedule says so, and why there is no live status (the API's sentence). */
-function FlightSource({ est, t, apiLang }: { est?: LegEstimate; t: T; apiLang?: Lang }) {
+export function FlightSource({ est, t, apiLang }: { est?: LegEstimate; t: T; apiLang?: Lang }) {
   if (!est) return null;
   const fromSchedule = est.inputs.some((i) => i.source?.id === "dgca-schedule");
   const noLive = est.inputs.find((i) => i.kind === "live-delay" && i.label !== "live" && i.reasonCode === "no-live-data");
@@ -537,11 +548,13 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
           const open = !!trip.watchFrom && Date.parse(trip.watchFrom) <= now;
           return (
             <li key={trip.index} className={`later-trip later-${trip.state}`}>
-              <p className="later-h">
-                {head}
+              {/* One row per trip with its level; legs, risks and watching open on tap. */}
+              <details className="later-fold">
+              <summary className="later-h">
+                <span className="later-head">{head}</span>
                 {trip.state === "done" && <span className="later-badge">, {t("tripDone")}</span>}
                 {trip.state === "later" && topLevel(risksOf(trip)) && <LevelWord level={topLevel(risksOf(trip))!} t={t} />}
-              </p>
+              </summary>
               <ul className="later-legs">
                 {legs.map((l) =>
                   l.kind === "train" || l.kind === "flight" ? (
@@ -575,6 +588,7 @@ function LaterTrips({ a, now, t, lang, onWatchTrip }: { a: JourneyAssessment; no
                   ) : null}
                 </>
               )}
+              </details>
             </li>
           );
         })}

@@ -1,6 +1,7 @@
 // Fog along the route, stop by stop: when the train or flight passes, which figure is used (live report, forecast or
 // past winters), and the reporting airport by name with its distance when it is not near the stop. Then how the
 // arrival range was built, one line per input, in the order the API applied them.
+import { useEffect, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
@@ -16,17 +17,27 @@ export function RouteFog({ a }: { a: JourneyAssessment }) {
   const { lang } = useI18n();
   const sample = a.sources.some((s) => s.freshness === "sample");
   const inputs = a.legs.flatMap((l) => l.inputs.map((x) => ({ leg: l.legId, x })));
+  // On a phone the stop list folds (it is long); on a wide screen, or when the route link is followed, it is open.
+  const [open, setOpen] = useState(() => typeof window !== "undefined" && (matchMedia("(min-width: 1024px)").matches || location.hash === "#route"));
+  useEffect(() => {
+    const on = () => location.hash === "#route" && setOpen(true);
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
   if (a.routeFog.length === 0) return null;
   return (
     <section className="route" id="route" aria-labelledby="route-h">
       <h2 id="route-h" className="kicker">
         {t("fogRoute")}
       </h2>
-      <ol className="stops">
-        {a.routeFog.map((s) => (
-          <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} apiLang={a.journey.lang} sample={sample} />
-        ))}
-      </ol>
+      <details className="stops-fold" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>{t("routeStops", { n: a.routeFog.length })}</summary>
+        <ol className="stops">
+          {a.routeFog.map((s) => (
+            <Stop key={`${s.legId}-${s.code}`} s={s} lang={lang} apiLang={a.journey.lang} sample={sample} />
+          ))}
+        </ol>
+      </details>
       {inputs.length > 0 && (
         <details className="options built">
           <summary>{t("howBuilt")}</summary>

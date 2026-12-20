@@ -1382,3 +1382,58 @@ h2[tabindex="-1"]:focus {
 .rec-if { display: grid; gap: 2px; margin-top: var(--s-2); }
 .rec-if-h { font-size: var(--t-15); font-weight: 650; }
 .later-hist { display: block; font-size: var(--t-13); color: var(--ink-2); }
+/* Before you set out: the one check the API asks for, set apart under the move. */
+.mv-check {
+  display: grid;
+  gap: var(--s-1);
+  max-width: 40rem;
+  padding: var(--s-3) var(--s-4);
+  border-left: 4px solid var(--miss);
+  border-radius: var(--r-field);
+  background: color-mix(in srgb, var(--miss) 8%, transparent);
+  font-size: var(--t-15);
+  line-height: 1.45;
+}
+.mv-check .mv-rule { justify-self: start; }
+.risk-summary { font-size: var(--t-17); }
+.later-fold > summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.later-fold > summary::-webkit-details-marker { display: none; }
+.later-fold > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 1.8px solid var(--ink-2);
+  border-bottom: 1.8px solid var(--ink-2);
+  transform: rotate(45deg);
+  transition: transform var(--d-quick) var(--ease-out);
+}
+.later-fold[open] > summary::after { transform: rotate(-135deg); }
+.later-fold[open] > summary { margin-bottom: var(--s-2); }
+.later-fold > summary .lvl { margin-left: 0; }
+.later-fold > :not(summary) + :not(summary) { margin-top: var(--s-2); }
+.later-list { gap: var(--s-1); }
+.later-trip { border-top: 1px solid var(--rule); padding-top: var(--s-1); }
+.stops-fold > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--t-15);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--rule-strong);
+}
+.stops-fold[open] > summary { margin-bottom: var(--s-3); }
+@media (min-width: 1024px) {
+  .later-list { gap: var(--s-1) var(--s-8); max-width: 60rem; }
+}

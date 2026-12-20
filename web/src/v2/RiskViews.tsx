@@ -79,7 +79,7 @@ export function RiskList({ risks, apiLang, max = 3, compact }: { risks: Risk[]; 
 }
 
 /** "What could go wrong" for the trip being answered. Hidden when the API sends no risk list at all. */
-export function RiskBlock({ risks, present, apiLang }: { risks: Risk[]; present: boolean; apiLang: Lang }) {
+export function RiskBlock({ risks, present, apiLang, summary }: { risks: Risk[]; present: boolean; apiLang: Lang; summary?: string }) {
   const t = usePageT(v2Strings);
   if (!present) return null;
   return (
@@ -87,13 +87,18 @@ export function RiskBlock({ risks, present, apiLang }: { risks: Risk[]; present:
       <h2 id="risk-h" className="kicker">
         {t("riskTitle")}
       </h2>
-      {risks.length > 0 ? <RiskList risks={risks} apiLang={apiLang} /> : <p className="risk-none">{t("riskNone")}</p>}
+      {summary && (
+        <p className="risk-summary" lang={apiLang}>
+          {summary}
+        </p>
+      )}
+      {risks.length > 0 ? <RiskList risks={risks} apiLang={apiLang} max={summary ? 0 : 3} /> : !summary && <p className="risk-none">{t("riskNone")}</p>}
     </section>
   );
 }
 
 /** A leg's delay record: state now, what it usually loses, its recorded runs, fog along it, platform and position. */
-export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate | undefined; a: JourneyAssessment; lang: Lang }) {
+export function LegRecord({ l, est, a, lang, lead }: { l: JourneyLeg; est: LegEstimate | undefined; a: JourneyAssessment; lang: Lang; lead?: ReactNode }) {
   const t = usePageT(v2Strings);
   if (!est || (l.kind !== "train" && l.kind !== "flight")) return null;
   const apiLang = a.journey.lang;
@@ -133,11 +138,12 @@ export function LegRecord({ l, est, a, lang }: { l: JourneyLeg; est: LegEstimate
       ),
     });
   const ifs = facts.filter((f) => f.kind === "if-it-happens");
-  if (rows.length === 0 && ifs.length === 0) return null;
+  if (rows.length === 0 && ifs.length === 0 && !lead) return null;
   const src = h?.source?.label ?? facts.find((f) => f.source)?.source?.label;
   return (
     <details className="rec" open={special}>
       <summary>{l.kind === "flight" ? t("legFacts") : t("legRecord")}</summary>
+      {lead}
       <ul className="rec-list">
         {rows.map((r) => (
           <li key={r.key}>{r.node}</li>
@@ -193,8 +199,14 @@ export function ChangeAbsorb({ h, apiLang }: { h: Handover; apiLang: Lang }) {
 export function LaterTrains({ a, legId, lang }: { a: JourneyAssessment; legId: string; lang: Lang }) {
   const t = usePageT(v2Strings);
   const later = laterTrainsFor(a, legId);
+  const note = a.alternatives?.forLegId === legId ? a.alternatives.note : undefined;
   return (
     <>
+      {note && later.length === 0 && (
+        <p className="ln-src" lang={a.journey.lang}>
+          {note}
+        </p>
+      )}
       {later.length > 0 && (
         <div className="later-trains">
           <p className="later-trains-h">{t("rLater")}</p>
@@ -211,6 +223,11 @@ export function LaterTrains({ a, legId, lang }: { a: JourneyAssessment; legId: s
               </li>
             ))}
           </ul>
+          {note && (
+            <p className="ln-src" lang={a.journey.lang}>
+              {note}
+            </p>
+          )}
         </div>
       )}
     </>
