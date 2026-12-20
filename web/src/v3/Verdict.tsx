@@ -194,7 +194,7 @@ function VerdictAnswers({ v, apiLang }: { v: Verdict; apiLang: Lang }) {
   return (
     <dl className="vd-answers" aria-label={t("vd_answers")}>
       {v.answers.map((x) => (
-        <div key={x.key} className={`vd-a${x.lead ? " vd-lead" : ""}`}>
+        <div key={x.key} className={`vd-a${x.lead ? " vd-lead" : ""}`} data-k={x.key}>
           <dt>{x.q}</dt>
           <dd>
             {x.level && <LevelMark level={x.level} />}

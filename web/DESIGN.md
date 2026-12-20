@@ -74,9 +74,70 @@ no arrows on links. Hindi gets more line height for the matras.
   shadows, no gradient buttons.
 - Buttons: primary is solid Ink with Mist text; secondary is text with an underline that thickens on hover. Focus is a
   2 px Ink ring with a 2 px Mist gap; headings that receive focus by script show none.
-- One moment: when an answer arrives the fog clears. The verdict, the answers and the journey come in from an 8 px blur
-  over about 700 ms, top first, and the lamp's halo blooms last. Apart from that only the ground drifts. Reduced motion:
-  none of it.
+- Motion lives in `src/styles/motion.css` (tokens and every motion) and `src/fx/motion.tsx` (the pieces that need
+  code). See "Motion" below.
+
+## Shader layers (`src/fx/`)
+
+- **Ground** (`Ground.tsx`): one fixed canvas behind every page, a mesh-gradient shader (`@paper-design/shaders-react`,
+  pinned 0.0.84, Apache-2.0) in five fog greys at speed 0.12, at 72% over the CSS horizon. Pixel count capped at one
+  million wide and 400,000 on phones, pixel ratio 1; paused when the tab is hidden; one still frame under reduced
+  motion; the CSS ground shows wherever WebGL is missing.
+- **Lamp** (`LampGlow.tsx`): a smoke-ring shader in the level colour behind the answer's lamp disc and the receiver's
+  leave time, feathered by a radial mask, at 50%; mounted only at 1100 px and up (phones keep the CSS halo); it shifts
+  a few pixels with the pointer.
+
+## Motion
+
+Tokens: quick 120 ms, base 200, slow 360, clear 700; one ease `cubic-bezier(.2,.8,.2,1)` and one spring; distance
+6/12 px; blur 4/8 px. Only transform, opacity and filter move (accordions use grid rows). State is always in the
+DOM text. Under reduced motion every animation and transition runs in 1 ms: everything is in its final state.
+
+| Motion | Where |
+|---|---|
+| Clearing words: each word from an 8 px blur to sharp, total capped | the verdict (900 ms), conversation replies, Start's question, cannot say |
+| Press dip to 0.97; hover fades in at 120 ms and out at 360 ms | every button |
+| Magnetic lean 2 to 4 px and one sheen sweep | the primary Ink button (fine pointers) |
+| Loading: label hidden, spinner, width locked | Read it, Send, Check again |
+| Rolling value: old slides up and out, new slides up and in | receiver leave time, station late minutes and worst delay, fog visibility |
+| Sliding underline | trip rail, header nav; the language switch's pill |
+| Journey draws itself: line top to bottom, stops pop in order, its tail fades | answer journey line |
+| Bands grow from the likely time; tallies fill square by square (30 ms); split bars grow | answers, leg sheet, receiver, option cards |
+| Spotlight following the pointer | journey rows, answers, sample plans, station and fog rows |
+| Rows enter in order (flip or rise) | station board, fog tonight, record, rights, how |
+| Accordion by grid rows with a turning chevron | every stop, other trains checked, rules, details |
+| Sheet springs in over a blurred backdrop | leg sheet, conversation on phones, all sheets |
+| Shimmer text; skeletons as drifting fog | waiting states |
+| Shake | the station field when nothing is found |
+| Plan switch: new legs slide in with a faint wash; the answer clears again | after "Check this instead" or "Switch my plan to this" |
+| The orb: breathes at rest, swirls while thinking, pulses while a reply streams | conversation header |
+
+Nothing animates forever except the ground, the lamp and the orb's breathing.
+
+## Components and their states
+
+| Component | Rest | Hover | Press | Focus | Disabled | Loading | Error |
+|---|---|---|---|---|---|---|---|
+| Primary button | Ink, Mist text, radius 8 | sheen, magnetic lean | dip 0.97 | 2 px Ink ring, 2 px Mist gap | 40% | spinner, width locked | not used |
+| Quiet button / link | text, Steel underline | Ink underline 2 px | dip | ring | 40% | not used | not used |
+| Icon button (Hear it) | Ink circle, Mist mark | fast fade | dip | ring | hidden when no audio | not used | "Could not play" line |
+| Composer | frosted, Slate edge | not used | not used | Ink edge with Mist gap | not used | Read it spins | failed block; drop zone dashed while a file is over it; "Looks like an itinerary" on a plan-like paste |
+| Conversation input | one line, grows to 160 px | not used | not used | ring | while thinking | Send spins | error line; limit line in the checker's words |
+| Level mark | shape + Ink word | not used | not used | not used | not used | not used | not used |
+| Data label | mark + lowercase word | tooltip with its meaning after 350 ms | not used | not used | not used | not used | not used |
+| Tally / split bar | outlined / filled | not used | not used | not used | not used | fills in order | not used |
+| Range band | solid at likely, feathered ends | not used | not used | not used | not used | grows from likely | not used |
+| Journey stop / change | filled, hollow or red lamp | spotlight | opens the leg sheet | ring | not used | not used | not used |
+| Option card | ruled block | lifts 1 px, Ink edge | Check this instead dips | ring | not used | not used | not used |
+| Trip chip | dated word + shape, later trips paler | underline darkens | dip | ring | not used | not used | not used |
+| Nav item | Slate | Ink | not used | ring | not used | not used | not used |
+| Language switch | EN / हिं with Ink pill | not used | pill slides | ring | not used | not used | not used |
+| Sheet | frosted, from below (phone) or right (wide) | not used | not used | first heading | not used | not used | not used |
+| Action bar | frosted, phone only | not used | not used | ring | not used | not used | not used |
+| Skeleton | drifting fog band | not used | not used | not used | not used | drifts | not used |
+| Empty / error | one sentence that says what to do, an Ink retry | not used | not used | not used | not used | not used | shown |
+
+Text selection is sodium at 32% with Ink text; scroll bars are thin Steel.
 
 ## Parts
 

@@ -280,3 +280,24 @@ textarea.chat-in { width: 100%; min-width: 0; }
 .lang-en .lt-opt[lang="en"], .lang-hi .lt-opt[lang="hi"] { color: var(--mist); }
 .lt-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring); }
 .lang-hi .lt-pill { transform: translateX(100%); }
+
+/* Counterparts: an answer and its place on the journey light up together. */
+.board-list > li > .br, .board-list > li.cr, .vd-a { transition: background-color var(--m-slow) var(--m-ease); border-radius: 8px; }
+@media (hover: hover) {
+  .fz-grid:has(.vd-a[data-k="leave"]:hover) .board-list > li:first-child > .br,
+  .fz-grid:has(.vd-a[data-k*="chang"]:hover) .board-list > li.cr,
+  .fz-grid:has(.vd-a[data-k="run"]:hover) .board-list > li.lv-high > .br,
+  .fz-grid:has(.vd-a[data-k="late"]:hover) .board-list > li.lv-medium > .br,
+  .fz-grid:has(.vd-a[data-k="late"]:hover) .board-list > li.lv-high > .br,
+  .fz-grid:has(.vd-a[data-k*="arriv"]:hover) .board-list > li.br-li:nth-last-child(1 of .br-li) > .br {
+    background-color: rgba(255, 255, 255, 0.72);
+    transition-duration: var(--m-quick);
+  }
+  .fz-grid:has(.board-list > li:first-child:hover) .vd-a[data-k="leave"],
+  .fz-grid:has(.board-list > li.cr:hover) .vd-a[data-k*="chang"],
+  .fz-grid:has(.board-list > li.lv-high:hover) .vd-a[data-k="run"],
+  .fz-grid:has(.board-list > li.br-li:nth-last-child(1 of .br-li):hover) .vd-a[data-k*="arriv"] {
+    background-color: rgba(255, 255, 255, 0.72);
+    transition-duration: var(--m-quick);
+  }
+}
