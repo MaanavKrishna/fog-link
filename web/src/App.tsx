@@ -83,8 +83,10 @@ export function App({ sharedCode, view = "home" }: { sharedCode?: string; view?:
             <span>{t("appName")}</span>
           </a>
           <Nav view={view} hasTrip={hasSavedTrip()} />
-          <button type="button" className="quiet" lang={lang === "en" ? "hi" : "en"} aria-label={t("langToggleLabel")} onClick={() => setLang(lang === "en" ? "hi" : "en")}>
-            {t("langToggle")}
+          <button type="button" className={`quiet lang-toggle lang-${lang}`} aria-label={t("langToggleLabel")} onClick={() => setLang(lang === "en" ? "hi" : "en")}>
+            <span className="lt-pill" aria-hidden="true" />
+            <span lang="en" className="lt-opt">EN</span>
+            <span lang="hi" className="lt-opt">हिं</span>
           </button>
         </header>
         {healthChecked && !health && (

@@ -170,3 +170,49 @@
 /* When the likely time is an end, the end already prints it: no second label under the band. */
 .rb-row-edge .rb-track { height: 26px; }
 .v3b-cannot .v3-verdict { gap: var(--s-3); }
+
+/* ---------- motion for these views (tokens from motion.css; reduced motion there sets every one to its end) ---------- */
+
+/* Leg sheet: once the sheet opens, its blocks come up in order, 40 ms apart. */
+.ls > * { animation: ls-in var(--m-slow) var(--m-ease) both; }
+.ls > :nth-child(1) { animation-delay: 120ms; }
+.ls > :nth-child(2) { animation-delay: 160ms; }
+.ls > :nth-child(3) { animation-delay: 200ms; }
+.ls > :nth-child(4) { animation-delay: 240ms; }
+.ls > :nth-child(5) { animation-delay: 280ms; }
+.ls > :nth-child(6) { animation-delay: 320ms; }
+.ls > :nth-child(7) { animation-delay: 360ms; }
+.ls > :nth-child(n + 8) { animation-delay: 400ms; }
+@keyframes ls-in { from { opacity: 0; transform: translateY(var(--m-d2)); } }
+
+/* Range band: the band grows from the likely time (motion.css), then the likely tick pops and its time settles. */
+.rb-mark { transform-origin: 50% 100%; animation: rb-tick 420ms var(--m-spring) 900ms both; }
+@keyframes rb-tick { from { transform: scaleY(0); opacity: 0; } }
+.rb-likely { animation: fade-in var(--m-base) var(--m-ease) 1000ms both; }
+
+/* "See every stop": a grid-rows accordion; the chevron's arms fold from down to up. */
+.ls .ls-acc-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.ls-chev { position: relative; flex: none; width: 14px; height: 14px; }
+.ls-chev::before, .ls-chev::after { content: ""; position: absolute; top: 6px; width: 8px; height: 2px; border-radius: 1px; background: currentColor; transition: transform var(--m-slow) var(--m-spring); }
+.ls-chev::before { left: 0; transform: rotate(40deg); transform-origin: 100% 50%; }
+.ls-chev::after { right: 0; transform: rotate(-40deg); transform-origin: 0 50%; }
+.ls-acc-btn[aria-expanded="true"] .ls-chev::before { transform: rotate(-40deg); }
+.ls-acc-btn[aria-expanded="true"] .ls-chev::after { transform: rotate(40deg); }
+.ls-acc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--m-slow) var(--m-ease), visibility 0s linear var(--m-slow); visibility: hidden; }
+.ls-acc.is-open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows var(--m-slow) var(--m-ease), visibility 0s; }
+.ls-acc-in { min-height: 0; overflow: hidden; }
+.ls-acc-in > .ls-list { opacity: 0; transform: translateY(-4px); transition: opacity var(--m-base) var(--m-ease), transform var(--m-base) var(--m-ease); }
+.ls-acc.is-open .ls-acc-in > .ls-list { opacity: 1; transform: none; transition-delay: 80ms; }
+
+/* Receiver: the rolling leave time keeps the numerals' full height; the stepper keys dip on press. */
+.v3b-rx .v3-big .roll { line-height: inherit; padding-bottom: 0.06em; margin-bottom: -0.06em; }
+.v3b-min .stepper button { transition: transform var(--m-slow) var(--m-spring), background-color var(--m-slow) var(--m-ease); }
+.v3b-min .stepper button:active { transform: scale(0.92); transition-duration: 60ms; }
+.rx-again { position: relative; }
+/* Wide screens with WebGL: the shader lamp replaces the CSS halo behind the time; phones keep the CSS halo. */
+.rx-lamp { position: absolute; z-index: -1; left: -14%; top: 50%; transform: translateY(-56%); pointer-events: none; }
+.rx-hero:has(.rx-lamp) .rx-halo { display: none; }
+
+/* Cannot say: the heading clears word by word (StreamText), so it does not also slide; the legs enter with the line. */
+.v3b-cannot .v3b-title { animation: none; }
+.v3b-read .board-list > li { animation-delay: calc(200ms + var(--i, 0) * 90ms); }

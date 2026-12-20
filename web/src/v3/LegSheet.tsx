@@ -1,6 +1,6 @@
 // The leg sheet, opened from a board row: now (only while the run is under way), times as range bands, its
 // recorded runs as tallies, fog along it, a flight's fog and landing facts, what to do if it goes wrong, the source.
-import { useState } from "react";
+import { useId, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { Sheet } from "../components/Sheet";
 import type { JourneyAssessment, Lang, RouteFogStop, TimeRange } from "../v2/types";
@@ -213,6 +213,7 @@ function Scale({ label, r, lang }: { label: string; r: TimeRange; lang: Lang }) 
 /** The worst stop and hour with ten dots, then every stop on request; quiet stops fold under one line. */
 function FogAlong({ stops, t, lang }: { stops: RouteFogStop[]; t: T; lang: Lang }) {
   const [all, setAll] = useState(false);
+  const id = useId();
   const odds = (s: RouteFogStop) => (s.fogProbability && !s.fogProbability.supersededBy ? Math.round(s.fogProbability.probability * 10) : 0);
   const worst = [...stops].sort((x, y) => odds(y) - odds(x))[0];
   const news = stops.filter(hasNews);
@@ -230,21 +231,23 @@ function FogAlong({ stops, t, lang }: { stops: RouteFogStop[]; t: T; lang: Lang 
       ) : (
         <p>{t("fogRare")}</p>
       )}
-      {!all ? (
-        <button type="button" className="textbtn" onClick={() => setAll(true)}>
-          {t("legSeeStops")}
-        </button>
-      ) : (
-        <ul className="ls-list">
-          {news.map((s) => (
-            <li key={s.code}>
-              {place(s.name ?? s.code, lang)}
-              {s.passAt ? `, ${clockText(s.passAt.likely, lang)}` : ""}: {stopWords(s, odds(s), t, lang)}
-            </li>
-          ))}
-          {quiet > 0 && <li className="ls-quiet">{t("routeQuiet", { n: quiet })}</li>}
-        </ul>
-      )}
+      <button type="button" className="textbtn ls-acc-btn" aria-expanded={all} aria-controls={id} onClick={() => setAll((x) => !x)}>
+        <span>{t("legSeeStops")}</span>
+        <span className="ls-chev" aria-hidden="true" />
+      </button>
+      <div id={id} className={`ls-acc${all ? " is-open" : ""}`} inert={!all}>
+        <div className="ls-acc-in">
+          <ul className="ls-list">
+            {news.map((s) => (
+              <li key={s.code}>
+                {place(s.name ?? s.code, lang)}
+                {s.passAt ? `, ${clockText(s.passAt.likely, lang)}` : ""}: {stopWords(s, odds(s), t, lang)}
+              </li>
+            ))}
+            {quiet > 0 && <li className="ls-quiet">{t("routeQuiet", { n: quiet })}</li>}
+          </ul>
+        </div>
+      </div>
     </section>
   );
 }

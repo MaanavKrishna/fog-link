@@ -6,6 +6,7 @@ import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { v3bStrings } from "../i18n/pages/v3b";
 import { BoardRow, ChangeRow, PointRow } from "../v3/parts";
+import { StreamText } from "../fx/motion";
 import type { JourneyAssessment, JourneyLeg, LegEstimate } from "./types";
 import { Credits, boardName, clockText, dayText, otherDay, placeLabel, placeName } from "./ui";
 
@@ -47,7 +48,7 @@ export function CannotAssess({
               </p>
             )}
             <h1 id="answer-title" className="v3b-title v3-in" tabIndex={-1}>
-              {tb("cvTitle")}
+              <StreamText text={tb("cvTitle")} cap={700} />
             </h1>
             <p className="v3b-reason" lang={a.journey.lang}>
               {sentence}
@@ -68,7 +69,7 @@ export function CannotAssess({
 
           <div className="v3b-acts">
             {suggestions.map((s) => (
-              <button key={`${s.role}-${s.code}`} type="button" className="board" onClick={() => leg && onUseStation(leg.id, s)}>
+              <button key={`${s.role}-${s.code}`} type="button" className="board v3b-fix" onClick={() => leg && onUseStation(leg.id, s)}>
                 <span className="label">{t(s.role === "from" ? "cannotUseFrom" : "cannotUseTo", { name: lang === "hi" && s.nameHi ? s.nameHi : s.name })}</span>
               </button>
             ))}

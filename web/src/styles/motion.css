@@ -273,3 +273,10 @@ textarea.chat-in { width: 100%; min-width: 0; }
 /* Only a reply that just arrived animates; reopening the sheet shows the thread as it is. */
 .chat-reply:not(.is-fresh) .chat-card, .chat-reply:not(.is-fresh) .chat-switch { animation: none; }
 .chat:not(:has(.is-fresh)) .chat-starters li { animation-delay: 0ms !important; }
+
+/* The language switch: a small toggle whose pill slides to the language shown. */
+.lang-toggle { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 3px; min-height: 36px; border: 1px solid var(--rail-c) !important; border-radius: 999px; background: rgba(246, 248, 249, 0.7) !important; text-decoration: none !important; }
+.lt-opt { position: relative; z-index: 1; min-width: 34px; padding: 0 8px; text-align: center; font-size: 14px; font-weight: 640; color: var(--slate); transition: color var(--m-slow) var(--m-ease); }
+.lang-en .lt-opt[lang="en"], .lang-hi .lt-opt[lang="hi"] { color: var(--mist); }
+.lt-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px; background: var(--ink-c); transition: transform var(--m-slow) var(--m-spring); }
+.lang-hi .lt-pill { transform: translateX(100%); }

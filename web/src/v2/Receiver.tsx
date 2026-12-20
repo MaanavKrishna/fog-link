@@ -8,14 +8,23 @@ import { v2Strings } from "../i18n/pages/v2";
 import { v3bStrings } from "../i18n/pages/v3b";
 import { DataLabel } from "../v3/parts";
 import { RangeBand } from "../v3/RangeBand";
+import { Roll } from "../fx/motion";
+import { LampGlow } from "../fx/LampGlow";
 import { v2api } from "./api";
 import { sampleReceiver } from "./sample";
 import { isPoint } from "./journey";
 import recordedView from "./recorded/receiver.json";
-import type { ReceiverView } from "./types";
+import type { ReceiverView, TimeRange } from "./types";
 import { AIRPORT_CITY, Credits, clock, clockText, dayText, otherDay, Loading } from "./ui";
 
 const KEY = "foglink.v2.receiverMinutes";
+
+/** Leave-at is the arrival less the minutes to get there, the same rule the server uses; sample and recorded views
+ *  apply it here so the stepper works without a network. */
+function leaveFrom(arrival: TimeRange, mins: number): TimeRange {
+  const back = (iso: string) => new Date(Date.parse(iso) - mins * 60_000).toISOString();
+  return { earliest: back(arrival.earliest), likely: back(arrival.likely), latest: back(arrival.latest), label: "estimate" };
+}
 
 export function Receiver({ code, now }: { code: string; now: number }) {
   const t = usePageT(v2Strings);
@@ -26,6 +35,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
   const sample = code === "sample";
   const recorded = code === "recorded";
   const [asked, setAsked] = useState(0);
+  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     try {
@@ -43,7 +53,8 @@ export function Receiver({ code, now }: { code: string; now: number }) {
         v2api
           .receiver(code, mins, lang)
           .then((v) => live && setView({ s: "ok", v }))
-          .catch((e) => live && setView({ s: e?.status === 404 ? "gone" : "error" })),
+          .catch((e) => live && setView({ s: e?.status === 404 ? "gone" : "error" }))
+          .finally(() => live && setChecking(false)),
       250, // wait for the stepper to settle
     );
     return () => {
@@ -63,7 +74,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
         </div>
       </main>
     );
-  const v = view.v;
+  const v = (sample || recorded) && view.v.arrival ? { ...view.v, leaveAt: leaveFrom(view.v.arrival, mins) } : view.v;
   const where = place(v.placeName ?? AIRPORT_CITY[v.place] ?? v.place, lang) || t("rxTheStation");
   // The top medium or high risk of the trip, when the API sends it (optional field).
   const r = (v as typeof v & { risk?: { level?: string; text?: string } }).risk;
@@ -92,6 +103,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
             <p className="v3-kicker">{tb("rxGoing", { place: where })}</p>
             <div className={`rx-hero${risk ? ` rx-hero-${risk.level}` : ""}`}>
               {risk && <span className={`rx-halo halo-${risk.level}`} aria-hidden="true" />}
+              {risk && <LampGlow level={risk.level} size={560} className="rx-lamp" />}
               <h1 id="answer-title" className="v3-time v3-in" tabIndex={-1}>
                 {v.leaveAt && otherDay(v.leaveAt.likely, Date.parse(v.updatedAt)) && <span className="v3-day">{dayText(v.leaveAt.likely, lang)}</span>}
                 {leave ? (
@@ -99,7 +111,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
                     <>
                       <span className="v3-big">
                         <span className="v3-part v3-part-pre">{leave.part}</span>
-                        {leave.time}
+                        <Roll value={leave.time} />
                       </span>
                       <span className="v3-word">{t("v3LeaveAt")}</span>
                     </>
@@ -107,7 +119,7 @@ export function Receiver({ code, now }: { code: string; now: number }) {
                     <>
                       <span className="v3-word">{t("v3LeaveAt")}</span>
                       <span className="v3-big">
-                        {leave.time}
+                        <Roll value={leave.time} />
                         <span className="v3-part">{leave.part}</span>
                       </span>
                     </>
@@ -160,8 +172,16 @@ export function Receiver({ code, now }: { code: string; now: number }) {
             <p className="checked v3b-checked">
               {t("checked", { time: clockText(v.updatedAt, lang) })}{" "}
               {!sample && !recorded && (
-                <button type="button" className="v3b-second" onClick={() => setAsked((n) => n + 1)}>
-                  {t("rxCheckAgain")}
+                <button
+                  type="button"
+                  className={`v3b-second rx-again${checking ? " is-loading" : ""}`}
+                  aria-busy={checking}
+                  onClick={() => {
+                    setChecking(true);
+                    setAsked((n) => n + 1);
+                  }}
+                >
+                  <span className="label">{t("rxCheckAgain")}</span>
                 </button>
               )}
             </p>
