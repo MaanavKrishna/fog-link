@@ -11,6 +11,7 @@ import type { Rule } from "../api/types";
 import { PlaneIcon, TrainIcon } from "../components/Icons";
 import type { JourneyLeg } from "./types";
 import { Credits, dayText, placeName } from "./ui";
+import { nth, useReveal } from "./FogRecord";
 
 type GroupKey = "g_trainLate" | "g_flightDelay" | "g_flightCancel" | "g_missed" | "g_cancelSelf" | "g_other";
 const GROUP_ORDER: GroupKey[] = ["g_trainLate", "g_flightDelay", "g_flightCancel", "g_missed", "g_cancelSelf", "g_other"];
@@ -78,6 +79,7 @@ export function WhatYouCanDo() {
   // Rules for the trip's kinds of travel, except cancelling by choice, which is not something fog does to a trip.
   const forTrip = rules.filter((r) => modes.has(r.mode as "train" | "flight") && r.trigger !== "user-cancels");
   const rest = rules.filter((r) => !forTrip.includes(r));
+  const legsRv = useReveal<HTMLUListElement>();
   const note = (r: Rule) => (r.id === "train-late-3h" && firstTrain ? t2("wyDeadlineFor", { number: firstTrain.number }) : undefined);
 
   return (
@@ -92,14 +94,19 @@ export function WhatYouCanDo() {
           {travel.length > 0 ? (
             <div className="r3-trip">
               <p className="r3-k">{t("rLegs")}</p>
-              <ul className="r3-legs">
+              <ul ref={legsRv.ref} className={`r3-legs ${legsRv.cls}`}>
                 {travel.map((l, i) => (
-                  <li key={i}>
+                  <li key={i} style={nth(i)}>
                     <span className="r3-icon" aria-label={l.kind === "train" ? t("rTrainKind") : t("rFlightKind")}>
                       {l.kind === "train" ? <TrainIcon /> : <PlaneIcon />}
                     </span>
                     <span className="r3-num">{l.number}</span>
-                    <span className="r3-route">{t2("fromTo", { from: placeName(l, "from", lang), to: placeName(l, "to", lang) })}</span>
+                    <span className="r3-route">
+                      {t2("fromTo", {
+                        from: placeName(l, "from", lang),
+                        to: placeName(l, "to", lang),
+                      })}
+                    </span>
                     <span className="r3-day">{dayText(`${l.date}T12:00:00+05:30`, lang)}</span>
                   </li>
                 ))}
@@ -210,36 +217,38 @@ function RuleRow({ r, note }: { r: Rule; note?: string }) {
           {r.status === "unsettled" && <span className="r3-tag">{t("rUnsettledTag")}</span>}
           <span className="r3-chev" aria-hidden="true" />
         </summary>
-        <div className="r3-body">
-          {more && <p className="r3-more">{more}</p>}
-          <dl className="r3-facts">
-            <div>
-              <dt>{t("rWhen")}</dt>
-              <dd>{h.situation}</dd>
-            </div>
-            <div>
-              <dt>{t("rDo")}</dt>
-              <dd>{h.action}</dd>
-            </div>
-          </dl>
-          {note && <p className="r3-deadline">{note}</p>}
-          {r.status === "unsettled" && <p className="r3-unsettled">{t2("wyUnsettled")}</p>}
-          {h.caveat && (
-            <div className="r3-caveat">
-              <p className="r3-k">{t("rWhy")}</p>
-              <p>{h.caveat}</p>
-            </div>
-          )}
-          <blockquote className="r3-quote" lang="en">
-            “{r.quote}”
-          </blockquote>
-          <p className="r3-src">
-            {t("rRule")}:{" "}
-            <a href={r.source.url} target="_blank" rel="noreferrer" lang="en">
-              {r.source.label}
-              {r.source.asOf ? ` (${r.source.asOf})` : ""}
-            </a>
-          </p>
+        <div className="r3-acc">
+          <div className="r3-body">
+            {more && <p className="r3-more">{more}</p>}
+            <dl className="r3-facts">
+              <div>
+                <dt>{t("rWhen")}</dt>
+                <dd>{h.situation}</dd>
+              </div>
+              <div>
+                <dt>{t("rDo")}</dt>
+                <dd>{h.action}</dd>
+              </div>
+            </dl>
+            {note && <p className="r3-deadline">{note}</p>}
+            {r.status === "unsettled" && <p className="r3-unsettled">{t2("wyUnsettled")}</p>}
+            {h.caveat && (
+              <div className="r3-caveat">
+                <p className="r3-k">{t("rWhy")}</p>
+                <p>{h.caveat}</p>
+              </div>
+            )}
+            <blockquote className="r3-quote" lang="en">
+              “{r.quote}”
+            </blockquote>
+            <p className="r3-src">
+              {t("rRule")}:{" "}
+              <a href={r.source.url} target="_blank" rel="noreferrer" lang="en">
+                {r.source.label}
+                {r.source.asOf ? ` (${r.source.asOf})` : ""}
+              </a>
+            </p>
+          </div>
         </div>
       </details>
     </li>

@@ -34,7 +34,7 @@ html[lang="hi"] .v3-record .page-title { letter-spacing: 0; }
 .v3r-out.v3r-quiet .lm-word { color: var(--slate); font-weight: 500; }
 
 /* ---------- band 2: the model's facts, behind one sharp Ink rule ---------- */
-.v3r-facts { display: grid; gap: var(--s-3); padding-left: var(--s-4); border-left: 2px solid var(--ink-c); max-width: 40rem; list-style: none; font-size: var(--t-17); line-height: 1.5; color: var(--ink-c); }
+.v3r-facts { position: relative; display: grid; gap: var(--s-3); padding-left: var(--s-4); max-width: 40rem; list-style: none; font-size: var(--t-17); line-height: 1.5; color: var(--ink-c); }
 .v3r-fail { font-weight: 620; }
 .v3r-more > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: var(--t-15); font-weight: 600; color: var(--ink-c); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: var(--steel); list-style: none; }
 .v3r-more > summary::-webkit-details-marker { display: none; }
@@ -58,7 +58,8 @@ html[lang="hi"] .v3-record .page-title { letter-spacing: 0; }
 .v3r-v-tooFew .v3r-verdict::before { border: 1.5px solid var(--steel); width: 8px; height: 8px; }
 .v3r-misses { display: grid; gap: 0; }
 .v3r-misses ul { list-style: none; display: grid; margin-bottom: var(--s-4); font-size: var(--t-15); border-top: 1px solid var(--rail-c); }
-.v3r-misses li { padding: var(--s-2) 0; border-bottom: 1px solid var(--rail-c); }
+.v3r-misses li { padding: var(--s-2) var(--s-1); border-bottom: 1px solid var(--rail-c); transition: background-color var(--m-slow) var(--m-ease); }
+@media (hover: hover) { .v3r-misses li:hover { background-color: rgba(246, 248, 249, 0.72); transition-duration: var(--m-quick); } }
 .v3r-mcity { font-weight: 650; color: var(--ink-c); }
 .v3r-mcount { color: var(--ink-c); font-weight: 650; }
 .v3r-mcount::before { content: ""; display: inline-block; width: 0; height: 0; margin: 0 6px 0 2px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 9px solid var(--red); vertical-align: 0; }
@@ -81,4 +82,25 @@ html[lang="hi"] .v3-record .page-title { letter-spacing: 0; }
   .v3r-left { position: sticky; top: var(--s-5); align-self: start; gap: var(--s-5); }
   .v3r-num .time { font-size: clamp(6rem, 3rem + 4.6vw, 8.5rem); }
   .v3r-right { padding-top: var(--s-1); }
+}
+
+/* ---------- motion: shared entrances for the track record, If it goes wrong and How it works ----------
+   A list armed with .rv waits with its items paused at their first frame; .is-in (first time in view) plays them in
+   order by --i. Nothing is armed under reduced motion or before the page runs, so the final state shows there. */
+.rv > * { animation: rv-in 460ms var(--m-ease) both; animation-delay: calc(80ms + var(--i, 0) * 55ms); animation-play-state: paused; }
+.rv.is-in > * { animation-play-state: running; }
+@keyframes rv-in { from { opacity: 0; transform: translateY(var(--m-d1)); } }
+
+/* The big number counts up once; the drawn count keeps its width, the real number is in the text. */
+.v3r-count-vis { display: inline-block; text-align: left; }
+
+/* The model's facts sit behind one sharp Ink rule that draws down when it comes into view. */
+.v3r-facts::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--ink-c); transform-origin: top; }
+.v3r-facts.rv::before { animation: rule-draw 900ms var(--m-ease) 60ms both paused; }
+.v3r-facts.rv.is-in::before { animation-play-state: running; }
+@keyframes rule-draw { from { transform: scaleY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv > *, .v3r-facts.rv::before { animation: none !important; }
+  .v3r-misses li { transition: none; }
 }

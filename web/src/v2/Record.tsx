@@ -8,7 +8,7 @@ import { v2api } from "./api";
 import type { TimeRange, TrackRecord, TrackRecordEntry } from "./types";
 import { clockText, dayText, rangeText } from "./ui";
 import { DataLabel } from "../v3/parts";
-import { Band, BandError, BandSkeleton, FogRecordSection } from "./FogRecord";
+import { Band, BandError, BandSkeleton, CountUp, FogRecordSection, nth, useReveal } from "./FogRecord";
 
 type Load<T> = { s: "loading" } | { s: "ok"; v: T } | { s: "error" };
 
@@ -75,7 +75,10 @@ function AnswersLead({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
   return (
     <div className="v3r-lead">
       <p className="v3r-num">
-        <span className="time">{r.settled}</span> <span className="v3r-unit">{t("b1Checked")}</span>
+        <span className="time">
+          <CountUp value={r.settled} />
+        </span>{" "}
+        <span className="v3r-unit">{t("b1Checked")}</span>
       </p>
       <p className="v3r-sent">
         {t("b1Line", { within: r.within, misses: r.misses })}
@@ -94,13 +97,14 @@ function AnswersLead({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
 function AnswersChecks({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
   const t = usePageT(v3RecordStrings);
   const rows = r.settled === 0 ? [] : checkedRows(r);
+  const rv = useReveal<HTMLUListElement>();
   if (rows.length === 0) return null;
   return (
     <div className="v3r-checks">
       <h3 className="v3r-sub">{t("b1Latest")}</h3>
-      <ul className="v3r-list">
-        {rows.map((e) => (
-          <Check key={e.id} e={e} lang={lang} />
+      <ul ref={rv.ref} className={`v3r-list ${rv.cls}`}>
+        {rows.map((e, i) => (
+          <Check key={e.id} e={e} lang={lang} i={i} />
         ))}
       </ul>
     </div>
@@ -108,7 +112,7 @@ function AnswersChecks({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
 }
 
 /** One checked answer: what, when we said it, what we said, what happened, and inside or missed by how much. */
-function Check({ e, lang }: { e: TrackRecordEntry; lang: "en" | "hi" }) {
+function Check({ e, lang, i }: { e: TrackRecordEntry; lang: "en" | "hi"; i: number }) {
   const t = usePageT(v3RecordStrings);
   const missed = e.outcome === "late" || e.outcome === "early" || e.outcome === "miss";
   const said = "probability" in e.said ? t("b1SaidFog", { n: Math.round(e.said.probability * 10) }) : t("b1Said", rangeText(e.said as TimeRange, lang));
@@ -136,7 +140,7 @@ function Check({ e, lang }: { e: TrackRecordEntry; lang: "en" | "hi" }) {
             ? t("oUnchecked")
             : t("oInside");
   return (
-    <li className={`v3r-check${missed ? " v3r-missed" : ""}`}>
+    <li className={`v3r-check${missed ? " v3r-missed" : ""}`} style={nth(i)}>
       <span className="v3r-what">
         <span className="v3r-subject" lang="en">
           {e.subject}

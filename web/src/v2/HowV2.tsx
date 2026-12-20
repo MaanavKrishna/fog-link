@@ -10,6 +10,7 @@ import type { SourceRef } from "../api/types";
 import { v2api } from "./api";
 import type { FogModelCard } from "./types";
 import { Credits, Tag } from "./ui";
+import { nth, useReveal } from "./FogRecord";
 
 /** The services in the deployed stack, as listed from it. Names are product names and stay in English. */
 const AWS = [
@@ -39,7 +40,13 @@ const STEPS = [
  * the 120 km / 3 hour fog rule, no booking routes, PII stripping on parse, and WATCH_MAX_DAYS_AHEAD. */
 const LIMITS = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim6", "lim7"] as const;
 
-const ICAO_CITY: Record<string, string> = { VIDP: "Delhi", VILK: "Lucknow", VIAR: "Amritsar", VEPT: "Patna", VEGY: "Gaya" };
+const ICAO_CITY: Record<string, string> = {
+  VIDP: "Delhi",
+  VILK: "Lucknow",
+  VIAR: "Amritsar",
+  VEPT: "Patna",
+  VEGY: "Gaya",
+};
 
 export function HowV2() {
   const t = usePageT(v3RightsStrings);
@@ -47,11 +54,16 @@ export function HowV2() {
   const { lang, t: tg } = useI18n();
   const [card, setCard] = useState<FogModelCard | null | "none">(null);
   const [sources, setSources] = useState<SourceRef[]>([]);
+  const steps = useReveal<HTMLOListElement>();
+  const aws = useReveal<HTMLDListElement>();
   useEffect(() => {
     v2api.model(lang).then(setCard, () => setCard("none"));
   }, [lang]);
   useEffect(() => {
-    api.sources().then((r) => r.origin === "api" && setSources(r.data), () => {});
+    api.sources().then(
+      (r) => r.origin === "api" && setSources(r.data),
+      () => {},
+    );
   }, []);
   return (
     <main id="main" className="page h3" tabIndex={-1}>
@@ -64,9 +76,9 @@ export function HowV2() {
         <h2 id="h3-steps" className="r3-h">
           {t("hStepsH")}
         </h2>
-        <ol className="h3-line">
+        <ol ref={steps.ref} className={`h3-line ${steps.cls}`}>
           {STEPS.map(([h, body], i) => (
-            <li key={h} className="h3-step">
+            <li key={h} className="h3-step" style={nth(i)}>
               <span className="h3-dot" aria-hidden="true">
                 {i + 1}
               </span>
@@ -83,13 +95,13 @@ export function HowV2() {
             {t2("hwAwsH")}
           </h2>
           <p className="r3-note">{t2("hwAwsLead")}</p>
-          <dl className="h3-aws">
+          <dl ref={aws.ref} className={`h3-aws ${aws.cls}`}>
             <div className="h3-aws-head" aria-hidden="true">
               <span>{t("hService")}</span>
               <span>{t("hDoes")}</span>
             </div>
-            {AWS.map(([k, name]) => (
-              <div key={k} className="h3-aws-row">
+            {AWS.map(([k, name], i) => (
+              <div key={k} className="h3-aws-row" style={nth(i)}>
                 <dt lang="en">{name}</dt>
                 <dd>{t2(`aws_${k}`)}</dd>
               </div>
@@ -119,14 +131,16 @@ export function HowV2() {
                   <span className="r3-title">{t2("hwLeaveH")}</span>
                   <span className="r3-chev" aria-hidden="true" />
                 </summary>
-                <div className="r3-body">
-                  <ol className="h3-ol">
-                    <li>{t2("hwLeave1")}</li>
-                    <li>{t2("hwLeave2")}</li>
-                    <li>{t2("hwLeave3")}</li>
-                    <li>{t2("hwLeave4")}</li>
-                  </ol>
-                  <p>{t2("hwPlain")}</p>
+                <div className="r3-acc">
+                  <div className="r3-body">
+                    <ol className="h3-ol">
+                      <li>{t2("hwLeave1")}</li>
+                      <li>{t2("hwLeave2")}</li>
+                      <li>{t2("hwLeave3")}</li>
+                      <li>{t2("hwLeave4")}</li>
+                    </ol>
+                    <p>{t2("hwPlain")}</p>
+                  </div>
                 </div>
               </details>
             </li>
@@ -136,17 +150,19 @@ export function HowV2() {
                   <span className="r3-title">{t2("hwLabelsH")}</span>
                   <span className="r3-chev" aria-hidden="true" />
                 </summary>
-                <div className="r3-body">
-                  <dl className="h3-labels">
-                    {(["live", "forecast", "history", "estimate", "schedule", "sample"] as const).map((l) => (
-                      <div key={l}>
-                        <dt>
-                          <Tag label={l} />
-                        </dt>
-                        <dd>{t2(`lab_${l}`)}</dd>
-                      </div>
-                    ))}
-                  </dl>
+                <div className="r3-acc">
+                  <div className="r3-body">
+                    <dl className="h3-labels">
+                      {(["live", "forecast", "history", "estimate", "schedule", "sample"] as const).map((l) => (
+                        <div key={l}>
+                          <dt>
+                            <Tag label={l} />
+                          </dt>
+                          <dd>{t2(`lab_${l}`)}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
                 </div>
               </details>
             </li>
@@ -156,10 +172,12 @@ export function HowV2() {
                   <span className="r3-title">{t2("hwFogH")}</span>
                   <span className="r3-chev" aria-hidden="true" />
                 </summary>
-                <div className="r3-body">
-                  <p>{t2("hwFog1")}</p>
-                  <p>{t2("hwFog2")}</p>
-                  <p>{t2("hwFog3")}</p>
+                <div className="r3-acc">
+                  <div className="r3-body">
+                    <p>{t2("hwFog1")}</p>
+                    <p>{t2("hwFog2")}</p>
+                    <p>{t2("hwFog3")}</p>
+                  </div>
                 </div>
               </details>
             </li>
@@ -169,22 +187,28 @@ export function HowV2() {
                   <span className="r3-title">{t2("hwModelH")}</span>
                   <span className="r3-chev" aria-hidden="true" />
                 </summary>
-                <div className="r3-body">
-                  {card === null ? (
-                    <p className="r3-skel-text" role="status">
-                      {t("hModelLoading")}
-                    </p>
-                  ) : card !== "none" ? (
-                    <>
-                      <p>{t2("hwModelAt", { cities: card.modelAirports.map((c) => place(ICAO_CITY[c] ?? c, lang)).join(", ") })}</p>
-                      {card.selectionNoteShort && <p>{card.selectionNoteShort}</p>}
-                    </>
-                  ) : (
-                    <p>{t2("hwModelNone")}</p>
-                  )}
-                  <a className="textbtn r3-link" href="/record/">
-                    {t2("hwRecordLink")}
-                  </a>
+                <div className="r3-acc">
+                  <div className="r3-body">
+                    {card === null ? (
+                      <p className="r3-skel-text" role="status">
+                        {t("hModelLoading")}
+                      </p>
+                    ) : card !== "none" ? (
+                      <>
+                        <p>
+                          {t2("hwModelAt", {
+                            cities: card.modelAirports.map((c) => place(ICAO_CITY[c] ?? c, lang)).join(", "),
+                          })}
+                        </p>
+                        {card.selectionNoteShort && <p>{card.selectionNoteShort}</p>}
+                      </>
+                    ) : (
+                      <p>{t2("hwModelNone")}</p>
+                    )}
+                    <a className="textbtn r3-link" href="/record/">
+                      {t2("hwRecordLink")}
+                    </a>
+                  </div>
                 </div>
               </details>
             </li>
@@ -194,8 +218,10 @@ export function HowV2() {
                   <span className="r3-title">{t2("hwPrivacyH")}</span>
                   <span className="r3-chev" aria-hidden="true" />
                 </summary>
-                <div className="r3-body">
-                  <p>{t2("hwPrivacy")}</p>
+                <div className="r3-acc">
+                  <div className="r3-body">
+                    <p>{t2("hwPrivacy")}</p>
+                  </div>
                 </div>
               </details>
             </li>
