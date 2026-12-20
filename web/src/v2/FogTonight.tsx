@@ -95,7 +95,7 @@ export function FogTonight({ now }: { now: number }) {
         <p className="v3f-lead">{t("lead")}</p>
         {worst && (
           <p className="v3f-worst">
-            {worst.visibilityM! < 1000 ? t("thickest", { city: place(worst.airport.city, lang), vis: vis(worst.visibilityM!, lang) }) : t("allClear")}{" "}
+            {worst.visibilityM! < 1000 ? t(labelOf(worst) === "live" ? "thickest" : "thickestForecast", { city: place(worst.airport.city, lang), vis: vis(worst.visibilityM!, lang) }) : t("allClear")}{" "}
             <DataLabel label={labelOf(worst)} source={worst.source.label} />
           </p>
         )}

@@ -50,6 +50,7 @@ const HI_PLACES: Record<string, string> = {
   Jaipur: "जयपुर",
   Varanasi: "वाराणसी",
   Patna: "पटना",
+  Gorakhpur: "गोरखपुर",
   Mumbai: "मुंबई",
   Kolkata: "कोलकाता",
   Kanpur: "कानपुर",

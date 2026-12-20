@@ -276,12 +276,21 @@ function StationSlice({
         <line className="c-post" x1={r2.x} y1={r2.y} x2={r2.x} y2={tl.y} strokeWidth="2.4" />
         <rect className="c-sign" x={tl.x} y={tl.y} width={w} height={h} rx="2" />
         <rect className="c-sign-edge" x={tl.x + 4} y={tl.y + 4} width={w - 8} height={h - 8} rx="1.5" />
-        <text className="c-sign-text sign-hi" x={tl.x + w / 2} y={tl.y + h * 0.47} textAnchor="middle" fontSize={h * 0.32}>
-          {board.hi}
-        </text>
-        <text className="c-sign-text sign-en" x={tl.x + w / 2} y={tl.y + h * 0.83} textAnchor="middle" fontSize={h * 0.27}>
-          {board.en.toUpperCase()}
-        </text>
+        {/* Hindi over English; with no Hindi name, the English name alone on one line. */}
+        {board.hi.trim().toLowerCase() !== board.en.trim().toLowerCase() ? (
+          <>
+            <text className="c-sign-text sign-hi" x={tl.x + w / 2} y={tl.y + h * 0.47} textAnchor="middle" fontSize={h * 0.32}>
+              {board.hi}
+            </text>
+            <text className="c-sign-text sign-en" x={tl.x + w / 2} y={tl.y + h * 0.83} textAnchor="middle" fontSize={h * 0.27}>
+              {board.en.toUpperCase()}
+            </text>
+          </>
+        ) : (
+          <text className="c-sign-text sign-en" x={tl.x + w / 2} y={tl.y + h * 0.64} textAnchor="middle" fontSize={h * 0.32}>
+            {board.en.toUpperCase()}
+          </text>
+        )}
       </g>,
     );
   }
