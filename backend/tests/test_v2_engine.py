@@ -131,7 +131,9 @@ def test_assessment_on_recorded_run(services: Services) -> None:
     assert a.recommendedMove.deadline == a.leaveHome.range.latest
     assert a.waitAvoided is not None and a.waitAvoided.minutes > 0
     assert a.receiver is not None and a.receiver.place == "LKO"
-    assert a.spoken.en.startswith("Leave home by") and "घर से" in a.spoken.hi
+    # The verdict headline comes first, then arrival and the leave time.
+    assert a.spoken.en.startswith(a.verdict.headline) if a.verdict else False
+    assert "Leave home by" in a.spoken.en and "घर से" in a.spoken.hi
     assert {s.code for s in a.routeFog} >= {"MB", "LKO"}
     # The recorded airport reports are from 17 Dec, too old on 19 Dec: no stop shows a live reading, and says so.
     assert all(s.airport is None and "no-fog-reading-near" in s.caveats for s in a.routeFog)
@@ -459,7 +461,7 @@ def test_speech_uses_names_and_12_hour_times(services: Services) -> None:
     en, hi = a.spoken.en, a.spoken.hi
     assert "Lucknow Charbagh" in en and " LKO" not in en
     assert re.search(r"\b\d{1,2}:\d{2} am\b", en) and not re.search(r"\b\d{1,2}:\d{2}\b(?! [ap]m)", en)
-    assert "Lucknow Mail" in hi and re.search(r"(रात|सुबह) \d{1,2}:\d{2}", hi)
+    assert "Lucknow Charbagh" in hi and re.search(r"(रात|सुबह) \d{1,2}:\d{2}", hi)
     # Into an appointment the weakest link is "reaching <place> by <time>", not "the change from ... to ...".
     assert a.weakestLink is not None and a.weakestLink.text == "Weakest link: reaching Office by 09:30."
 

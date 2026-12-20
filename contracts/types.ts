@@ -850,9 +850,29 @@ export interface JourneyAssessment {
   risks?: Risk[];
   /** v2.22: one line when every risk is low. */
   riskSummary?: string;
+  /** v2.27: the verdict on the assessed trip: lead with this; the leave time is one of its answers. */
+  verdict?: TripVerdict;
   /** v2.21: up to three later trains (each with `history`) when the move is "fix-handover" for a train leg, or a
    *  train leg is high risk for cancellation. */
   alternatives?: Alternatives;
+}
+
+/** v2.27: one traveller question answered, in this order when present. */
+export interface VerdictAnswer {
+  key: "will-it-run" | "how-late" | "changes" | "arrive" | "leave" | "fog";
+  question: string; // "Will it run?"
+  answer: string; // "11905 was cancelled on 3 of its last 14 recorded runs"
+  label: Label;
+  level?: "low" | "medium" | "high";
+}
+
+/** v2.27: the verdict on the whole trip, ahead of the leave time. Plain code from the risks and handovers.
+ *  (Named TripVerdict: `Verdict` is the v1 connection verdict.) */
+export interface TripVerdict {
+  level: "low" | "medium" | "high"; // the highest risk level
+  headline: string; // "One serious risk on this trip: ..." / "This trip should work, with 1 thing to watch: ..." /
+  // "This trip looks steady: ..."; a cannot-assess trip keeps its own text
+  answers: VerdictAnswer[];
 }
 
 /** v2.17: one trip of a longer itinerary. */
@@ -870,6 +890,8 @@ export interface TripSummary {
   risks?: Risk[];
   /** v2.22: one line when every item is low: "12013: on time on 80 of 82 recorded runs; nothing unusual." */
   riskSummary?: string;
+  /** v2.27: later trips answer will-it-run, how-late and fog from history; "leave" says when checking opens. */
+  verdict?: TripVerdict;
 }
 
 // ---------- ways in ----------

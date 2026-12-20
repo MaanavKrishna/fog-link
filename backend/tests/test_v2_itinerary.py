@@ -289,7 +289,7 @@ def test_same_airport_flight_connection_is_tight_not_missed(make_services: Calla
     )
     assert any(c.id == "flight-connection" and c.value == 45 and c.label == "estimate" for c in a.constants)
     assert a.weakestLink is not None and a.weakestLink.handover is not None
-    assert "is tight: as little as 5 minutes to spare" in a.spoken.en
+    assert a.spoken.en.startswith("This trip should work, with 1 thing to watch: the change at Bengaluru is tight.")
 
 
 def test_leave_home_by_when_the_window_is_one_time(make_services: Callable[..., Services]) -> None:

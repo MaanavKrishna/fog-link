@@ -349,3 +349,64 @@ def test_receiver_sees_the_risk_to_the_arrival(make_services: Callable[..., Serv
     legs = [leg for leg in itin.parse(itin.ITINERARY).legs if isinstance(leg, TrainLegInput) and leg.number == "12013"]
     low = assess(Journey(list(legs), 30, "hi"), deps_for(services, None))
     assert receiver_view("abc123", low, None, "hi").risk is None  # all low: nothing for the receiver
+
+
+def test_trip_one_verdict_and_answers(make_services: Callable[..., Services]) -> None:
+    from foglink.v2 import verdict as verdict_mod
+    from foglink.v2.assess import namer
+
+    a = itin._risk_run(make_services)
+    v = a.verdict
+    assert v is not None and v.level == "high"
+    assert [x.key for x in v.answers] == ["will-it-run", "how-late", "changes", "leave", "fog"]
+    run = v.answers[0]
+    assert run.answer == "11905 was cancelled on 3 of its last 14 recorded runs" and run.level == "high"
+    assert v.answers[1].answer == "11905: usually about 25 min late at CDG; worst recorded 256 min"
+    assert v.answers[2].answer.startswith("Bengaluru is tight: 15 min to spare.")
+    assert v.answers[3].answer == "Leave home by 6:25 am"
+    # In tests 11905 cannot be read (no recorded schedule), so the cannot-assess text is the headline; the risk
+    # headline itself, as it reads live:
+    services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST), train_key="test-key")
+    names = namer(deps_for(services, None), {})
+    by_id = {leg.id: leg for leg in a.journey.legs}
+    level, line = verdict_mod.headline(a.risks or [], by_id, a.handovers, names, "en")
+    assert (level, line) == (
+        "high",
+        "One serious risk on this trip: 11905 was cancelled on 3 of its last 14 recorded runs.",
+    )
+    hi = verdict_mod.headline(a.risks or [], by_id, a.handovers, names, "hi")[1]
+    assert hi == "इस यात्रा में एक गंभीर जोखिम: 11905 पिछली 14 दर्ज यात्राओं में से 3 में रद्द हुई।"
+    assert a.trips is not None and a.trips[0].verdict == v
+
+
+def test_later_trip_verdict_answers_from_history(make_services: Callable[..., Services]) -> None:
+    a = itin._risk_run(make_services)
+    v = a.trips[1].verdict
+    assert v is not None and v.level == "low"
+    assert v.headline == "This trip looks steady: nothing unusual in the recorded runs or the fog record."
+    assert [x.key for x in v.answers] == ["will-it-run", "how-late", "leave"]
+    assert v.answers[2].answer == "We give a leave time from Thu 14 Jan, when live train data opens"
+
+
+def test_12230_verdict_and_spoken_order(services_12230: Any) -> None:
+    a = services_12230
+    v = a.verdict
+    assert v.level == "medium"
+    assert v.headline == "This trip should work, with 1 thing to watch: 12230 was late on 29 of 72 recorded runs."
+    keys = [x.key for x in v.answers]
+    assert keys == ["will-it-run", "how-late", "arrive", "leave"]
+    assert v.answers[1].answer == "12230: running 47 min late now (live)" and v.answers[1].label == "live"
+    assert v.answers[2].answer == "Lucknow Charbagh between 7:27 am and 7:55 am, Sat 19 Dec"
+    en = a.spoken.en
+    assert en.startswith(v.headline)
+    assert en.index("reach Lucknow Charbagh") < en.index("Leave home by") < en.index("These are estimates")
+    before_caveat = en.split("These are estimates")[0]
+    assert len(before_caveat.split()) <= 45
+
+
+@pytest.fixture
+def services_12230(make_services: Callable[..., Services]) -> Any:
+    import test_v2_engine as eng
+
+    services = make_services(now=eng.NOW, train_key="test-key")
+    return assess(eng.journey(eng.MB_LKO), deps_for(services, None))

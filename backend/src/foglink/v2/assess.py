@@ -26,6 +26,7 @@ from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
 from foglink.v2 import risks as risks_mod
 from foglink.v2 import trips as trips_mod
+from foglink.v2 import verdict as verdict_mod
 from foglink.v2.airport_names import airport_city
 from foglink.v2.flightfacts import flight_facts
 from foglink.v2.model import (
@@ -63,6 +64,7 @@ from foglink.v2.model import (
     TrainLegInput,
     TrainRoute,
     TripSummary,
+    Verdict,
     WaitAvoided,
     WeakestLink,
 )
@@ -513,10 +515,12 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
         if i == current:
             summary.risks = result.risks
         elif i > current:
-            later, line = _later_risks(split[i], deps, overlay, now, journey.lang)
+            later, line, hists = _later_risks(split[i], deps, overlay, now, journey.lang)
             summary.risks, summary.riskSummary = later or None, line
+            summary.verdict = _later_verdict(split[i], later, hists, deps, journey.lang)
     if 0 <= current < len(result.trips):
         result.trips[current].riskSummary = result.riskSummary
+        result.trips[current].verdict = result.verdict
     return result
 
 
@@ -543,7 +547,7 @@ def _history_source(overlay: Overlay) -> SourceRef:
 
 def _later_risks(
     trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: datetime, lang: Lang
-) -> tuple[list[Risk], str | None]:
+) -> tuple[list[Risk], str | None, dict[str, LegHistory | None]]:
     """Risks for a trip days away: recorded runs (they do not need the day to be near) and fog climatology for that
     calendar date and hour at the airports reporting for each end. Handovers are judged on the day."""
     names = namer(deps, {})
@@ -591,7 +595,10 @@ def _later_risks(
             if r is not None:
                 out.append(r)
     ranked = risks_mod.rank(out)
-    return ranked, risks_mod.summary(ranked, histories, lang)
+    hist_by_leg = {
+        leg.id: h for leg, (_, h) in zip([lg for lg in trip if isinstance(lg, TrainLegInput)], histories, strict=False)
+    }
+    return ranked, risks_mod.summary(ranked, histories, lang), hist_by_leg
 
 
 MAX_RISK_ALTERNATIVES = 3
@@ -778,6 +785,28 @@ def _risk_alternatives(
             stand_in, delays, rel, _history_source(({}, {}, fetched)), lambda c, lg: names(c, lg, "train"), lang
         )
     return replace(found, trains=trains, note=" ".join(notes) or None)
+
+
+def _fog_statement(risks: list[Risk], has_fog_data: bool, lang: Lang) -> str | None:
+    """The worst fog statement (medium or high), or "fog is unusual" when fog figures exist and none is notable."""
+    top = next((r for r in risks if r.kind in ("fog", "flight-fog") and r.level != "low"), None)
+    if top is not None:
+        return top.text
+    return t(lang, "ans.fog.unusual") if has_fog_data else None
+
+
+def _later_verdict(
+    trip: list[JourneyLeg], risks: list[Risk], hists: dict[str, LegHistory | None], deps: Deps, lang: Lang
+) -> Verdict:
+    """A later trip: the answers history and climatology can give now; the leave time opens with live train data."""
+    names = namer(deps, {})
+    start = trips_mod.trip_start(trip)
+    check_from = start - timedelta(days=LIVE_WINDOW_DAYS[1]) if start is not None else None
+    has_fog = any(r.kind in ("fog", "flight-fog") for r in risks)
+    answers = verdict_mod.answers(
+        trip, {}, hists, risks, [], None, None, _fog_statement(risks, has_fog, lang), names, lang, check_from
+    )
+    return verdict_mod.verdict(risks, trip, [], answers, names, lang)
 
 
 def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
@@ -1137,22 +1166,31 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         receiver = ReceiverSummary(final[0], final[2], None, placeName=names(final[2], lang, final[3]))
 
     temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang, fetched)
-    weak_say: dict[Lang, str] | None = None
-    weak_h = next(
-        (h for h in sorted(handovers, key=lambda h: h.verdict != "miss") if h.verdict in ("miss", "tight")), None
+    has_fog_data = any(st.fogProbability is not None for st in route_fog) or any(
+        r.kind in ("fog", "flight-fog") for r in ranked_risks
     )
-    if weak_h is not None and weak_h.bufferMinutes is not None:
-        a_leg, b_leg = by_id[weak_h.fromLegId], by_id[weak_h.toLegId]
-        weak_say = {
-            lg: t(
-                lg,
-                f"say.handover.{weak_h.verdict}",
-                a=_label(a_leg, lg, names, trains),
-                b=_label(b_leg, lg, names, trains),
-                min=max(0, weak_h.bufferMinutes.min - weak_h.neededMinutes),
-            )
-            for lg in ("en", "hi")
-        }
+    histories = {leg.id: estimates[leg.id].history for leg in journey.legs if leg.id in estimates}
+    final_place = (final[0], final[2], final[3]) if final is not None else None
+    override = recommended.text if recommended.kind == "cannot-assess" else None
+    trip_answers = verdict_mod.answers(
+        journey.legs,
+        estimates,
+        histories,
+        ranked_risks,
+        handovers,
+        final_place,
+        leave,
+        _fog_statement(ranked_risks, has_fog_data, lang),
+        names,
+        lang,
+    )
+    for ans in trip_answers:
+        ans.answer = speech_times(ans.answer, lang)  # "Leave home by 6:25 am", as said aloud
+    trip_verdict = verdict_mod.verdict(ranked_risks, journey.legs, handovers, trip_answers, names, lang, override)
+    headlines: dict[Lang, str] = {}
+    for lg in ("en", "hi"):
+        line = verdict_mod.headline(ranked_risks, by_leg, handovers, names, lg)[1]
+        headlines[lg] = in_both[lg].text if recommended.kind == "cannot-assess" else line
     risk_say = _top_risk_said(ranked_risks, by_leg, estimates, route_fog, names, trains)
     if recommended.check is not None:
         # The check line says the cancellation risk and what to do: it replaces the bare risk sentence.
@@ -1160,7 +1198,8 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         check_hi = _cancel_check(recommended, ranked_risks, by_leg, alternatives, deps, names, trains, "hi")
         if check_en is not None and check_hi is not None:
             risk_say = {"en": check_en.text, "hi": check_hi.text}
-    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, weak_say, risk_say)
+    check_say = risk_say if recommended.check is not None else None
+    spoken = _spoken(estimates, trains, leave, in_both, route_fog, final, deps, headlines, check_say)
 
     sources = _sources(estimates, route_fog, temperature, deps)
     return JourneyAssessment(
@@ -1182,6 +1221,7 @@ def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -
         sources=[*sources, _history_source(overlay)] if overlay[0] or overlay[1] else sources,
         risks=ranked_risks or None,
         riskSummary=risk_line,
+        verdict=trip_verdict,
         alternatives=alternatives,
     )
 
@@ -1668,18 +1708,14 @@ def _spoken(
     route_fog: list[RouteFogStop],
     final: tuple[TimeRange, int, str, str] | None,
     deps: Deps,
-    weak_say: dict[Lang, str] | None = None,
-    risk_say: dict[Lang, str] | None = None,
+    headline: dict[Lang, str] | None = None,
+    check_say: dict[Lang, str] | None = None,
 ) -> Spoken:
+    """Verdict headline first, then the arrival, the leave time, the check line, then the estimates caveat."""
     out: dict[Lang, list[str]] = {"en": [], "hi": []}
     for lang in ("en", "hi"):
-        if leave is not None:
-            out[lang].append(t(lang, "say.leave", latest=leave.range.latest[11:16]))
-        first_train = next((w for w in trains.values()), None)
-        if first_train and first_train.run and first_train.run.live and first_train.run.delay_now is not None:
-            name = first_train.name or first_train.leg.number
-            key = "say.train" if first_train.run.delay_now >= 5 else "say.train_ontime"
-            out[lang].append(t(lang, key, name=name, minutes=first_train.run.delay_now))
+        if headline is not None:
+            out[lang].append(headline[lang])
         if final is not None:
             a = final[0]
             out[lang].append(
@@ -1692,17 +1728,10 @@ def _spoken(
                     latest=a.latest[11:16],
                 )
             )
-        kinds = [k for k in ("observed", "forecast") if any(_ev(s) == k for s in route_fog)]
-        if kinds:
-            out[lang].append(t(lang, "say.fog", kind=t(lang, f"fogkind.{kinds[0]}")))
-        if weak_say is not None and move[lang].kind != "fix-handover":  # the move already says it
-            out[lang].append(weak_say[lang])
-        if risk_say is not None:
-            out[lang].append(risk_say[lang])
-        if move[lang].kind == "cannot-assess":
-            out[lang].append(move[lang].text)  # no "Best move:" before "we could not read the train"
-        else:
-            out[lang].append(t(lang, "say.move", text=move[lang].text))
+        if leave is not None and move[lang].kind != "cannot-assess":
+            out[lang].append(t(lang, "say.leave", latest=leave.range.latest[11:16]))
+        if check_say is not None:
+            out[lang].append(check_say[lang])
         if move[lang].kind != "cannot-assess":  # no "estimates" tail after "we could not read the train"
             out[lang].append(t(lang, "say.estimate"))
     en, hi = speech_times(" ".join(out["en"]), "en"), speech_times(" ".join(out["hi"]), "hi")

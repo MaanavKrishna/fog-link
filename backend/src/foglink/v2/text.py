@@ -193,6 +193,101 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Fog is rare at {city} at this hour in past winters.",
         "hi": "पिछली सर्दियों में इस समय {city} पर कोहरा कम ही होता था।",
     },
+    # verdict and answers (v2.27)
+    "verdict.high.one": {"en": "One serious risk on this trip: {what}.", "hi": "इस यात्रा में एक गंभीर जोखिम: {what}।"},
+    "verdict.high.many": {
+        "en": "{count} serious risks on this trip; the first: {what}.",
+        "hi": "इस यात्रा में {count} गंभीर जोखिम; पहला: {what}।",
+    },
+    "verdict.medium.one": {
+        "en": "This trip should work, with 1 thing to watch: {what}.",
+        "hi": "यह यात्रा ठीक रहनी चाहिए, बस 1 बात पर ध्यान दें: {what}।",
+    },
+    "verdict.medium.many": {
+        "en": "This trip should work, with {n} things to watch; the first: {what}.",
+        "hi": "यह यात्रा ठीक रहनी चाहिए, बस {n} बातों पर ध्यान दें; पहली: {what}।",
+    },
+    "verdict.low": {
+        "en": "This trip looks steady: nothing unusual in the recorded runs or the fog record.",
+        "hi": "यह यात्रा स्थिर दिखती है: दर्ज यात्राओं या कोहरे के रिकॉर्ड में कुछ असामान्य नहीं।",
+    },
+    "verdict.none": {
+        "en": "No risk figures for this trip yet.",
+        "hi": "इस यात्रा के जोखिम के आँकड़े अभी नहीं हैं।",
+    },
+    "verdict.r.cancel": {
+        "en": "{number} was cancelled on {n} of its last {of} recorded runs",
+        "hi": "{number} पिछली {of} दर्ज यात्राओं में से {n} में रद्द हुई",
+    },
+    "verdict.r.late": {
+        "en": "{number} was late on {n} of {of} recorded runs",
+        "hi": "{number} {of} दर्ज यात्राओं में से {n} में देर से पहुँची",
+    },
+    "verdict.r.diverted": {"en": "{number} is diverted today", "hi": "{number} का आज रास्ता बदला गया है"},
+    "verdict.r.miss": {
+        "en": "the change at {place} is likely to be missed",
+        "hi": "{place} पर बदलाव छूटने की संभावना है",
+    },
+    "verdict.r.tight": {"en": "the change at {place} is tight", "hi": "{place} पर बदलाव में कम समय है"},
+    "verdict.r.fog": {
+        "en": "fog on about {n} mornings in 10 on {number}'s route",
+        "hi": "{number} के रास्ते पर 10 में से लगभग {n} सुबह कोहरा",
+    },
+    "verdict.r.fog_now": {"en": "fog around {number}'s times", "hi": "{number} के समय के आसपास कोहरा"},
+    "q.run": {"en": "Will it run?", "hi": "क्या ट्रेन चलेगी?"},
+    "q.late": {"en": "How late?", "hi": "कितनी देर?"},
+    "q.changes": {"en": "Will my changes hold?", "hi": "क्या बदलाव हो पाएँगे?"},
+    "q.arrive": {"en": "When do I arrive?", "hi": "मैं कब पहुँचूँगा?"},
+    "q.leave": {"en": "When do I leave?", "hi": "मैं कब निकलूँ?"},
+    "q.fog": {"en": "Fog?", "hi": "कोहरा?"},
+    "ans.run.cancelled_runs": {
+        "en": "{number} was cancelled on {n} of its last {of} recorded runs",
+        "hi": "{number} पिछली {of} दर्ज यात्राओं में से {n} में रद्द हुई",
+    },
+    "ans.run.none": {
+        "en": "{number}: no cancellations in its last {of} recorded runs",
+        "hi": "{number}: पिछली {of} दर्ज यात्राओं में एक बार भी रद्द नहीं",
+    },
+    "ans.run.cancelled": {"en": "{number} is cancelled today (live)", "hi": "{number} आज रद्द है (लाइव)"},
+    "ans.run.diverted": {
+        "en": "{number} is diverted today and will not reach your station (live)",
+        "hi": "{number} का आज रास्ता बदला गया है और यह आपके स्टेशन नहीं पहुँचेगी (लाइव)",
+    },
+    "ans.late.live": {
+        "en": "{number}: running {minutes} min late now (live)",
+        "hi": "{number}: अभी {minutes} मिनट देर से (लाइव)",
+    },
+    "ans.late.history": {
+        "en": "{number}: usually about {mean} min late at {place}; worst recorded {worst} min",
+        "hi": "{number}: {place} पर आम तौर पर लगभग {mean} मिनट देर; सबसे ज़्यादा दर्ज {worst} मिनट",
+    },
+    "ans.late.early": {
+        "en": "{number}: usually on time or early at {place}; worst recorded {worst} min",
+        "hi": "{number}: {place} पर आम तौर पर समय पर या पहले; सबसे ज़्यादा दर्ज {worst} मिनट",
+    },
+    "ans.change.tight": {
+        "en": "{place} is tight: {spare} min to spare.",
+        "hi": "{place} पर कम समय: {spare} मिनट बचते हैं।",
+    },
+    "ans.change.safe": {"en": "{place} is safe: {spare}.", "hi": "{place} सुरक्षित: {spare}।"},
+    "ans.change.miss": {
+        "en": "{place} is likely to be missed: {likely} min against {needed} needed.",
+        "hi": "{place} पर बदलाव छूट सकता है: ज़रूरत {needed} मिनट, बचते {likely} मिनट।",
+    },
+    "ans.change.unknown": {"en": "{place}: cannot time it yet.", "hi": "{place}: अभी आँका नहीं जा सकता।"},
+    "ans.arrive": {
+        "en": "{place} between {earliest} and {latest}, {day}",
+        "hi": "{place}, {earliest} से {latest} के बीच, {day}",
+    },
+    "ans.leave": {"en": "Leave home by {latest}", "hi": "घर से {latest} तक निकलें"},
+    "ans.leave.later": {
+        "en": "We give a leave time from {day}, when live train data opens",
+        "hi": "निकलने का समय {day} से बताएँगे, जब लाइव ट्रेन डेटा मिलने लगता है",
+    },
+    "ans.fog.unusual": {
+        "en": "Fog is unusual on this route at these hours",
+        "hi": "इन घंटों में इस रास्ते पर कोहरा असामान्य है",
+    },
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {

@@ -529,6 +529,26 @@ class Constant:
 
 
 @dataclass
+class VerdictAnswer:
+    """v2.27: one traveller question answered: will-it-run, how-late, changes, arrive, leave, fog."""
+
+    key: Literal["will-it-run", "how-late", "changes", "arrive", "leave", "fog"]
+    question: str
+    answer: str
+    label: Label
+    level: Literal["low", "medium", "high"] | None = opt()
+
+
+@dataclass
+class Verdict:
+    """v2.27: the verdict on the whole trip: the highest risk level, one headline, then the answers."""
+
+    level: Literal["low", "medium", "high"]
+    headline: str
+    answers: list[VerdictAnswer]
+
+
+@dataclass
 class TripSummary:
     """One trip of a longer itinerary (legs joined by handovers under 12 hours). Only the "now" trip is assessed."""
 
@@ -541,6 +561,7 @@ class TripSummary:
     watchFrom: str | None = opt()  # for a later trip: the earliest a night watch can be started for it
     risks: list[Risk] | None = opt()  # ranked; for later trips from recorded runs and fog climatology
     riskSummary: str | None = opt()  # v2.22: one line when every item is low
+    verdict: Verdict | None = opt()  # v2.27
 
 
 @dataclass
@@ -564,6 +585,7 @@ class JourneyAssessment:
     trips: list[TripSummary] | None = opt()  # set when the journey holds more than one trip
     risks: list[Risk] | None = opt()  # ranked, for the assessed trip
     riskSummary: str | None = opt()  # v2.22: one line when every item is low
+    verdict: Verdict | None = opt()  # v2.27
     alternatives: Alternatives | None = opt()  # v2.21: later trains when a change is likely missed or a leg high risk
 
 

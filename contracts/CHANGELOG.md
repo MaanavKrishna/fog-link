@@ -287,3 +287,12 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - The optional Strands Agents SDK is removed from the backend (dependency, client, bundling option `bundleStrands`).
   What remains of the v1 text model: the plain Bedrock Converse client, off unless `bedrockModelId` is set, not set
   in the deployed stack.
+
+## v2.27 (20 Dec 2026)
+- `JourneyAssessment.verdict` and `TripSummary.verdict` (type `TripVerdict`): {level (the highest risk level), headline, answers[]}.
+  Headline: "One serious risk on this trip: 11905 was cancelled on 3 of its last 14 recorded runs." (counted when
+  several), "This trip should work, with 1 thing to watch: ...", or "This trip looks steady: nothing unusual in the
+  recorded runs or the fog record."; a cannot-assess trip keeps its own text. Answers, in order when they apply:
+  will-it-run, how-late, changes, arrive, leave, fog. Later trips: will-it-run, how-late, fog, and "leave" saying when
+  checking opens.
+- Spoken summary order: verdict headline, arrival, leave time, the check line, then the estimates caveat.
