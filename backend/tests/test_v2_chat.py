@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import sys
+import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -529,3 +530,22 @@ def test_model_time_per_turn_is_bounded(trip: Any, monkeypatch: Any) -> None:
     started = _time.monotonic()
     r = ask(trip, "what should I watch out for at Bengaluru?", models=[Hang(), after])
     assert r.readBy == "rules" and _time.monotonic() - started < 1.8 and not after.seen
+
+
+YES_WORDS = ["हाँ", "हां", "जी हाँ", "हाँ जी", "haan", "ha", "ji", "ठीक है", "कर दो"]
+NO_WORDS = ["नहीं", "नही", "मत करो"]
+
+
+@pytest.mark.parametrize("word", YES_WORDS + NO_WORDS)
+@pytest.mark.parametrize("tail", ["", ", इससे मेरी यात्रा जाँचिए", " please"])
+def test_hindi_yes_and_no(word: str, tail: str) -> None:
+    text = word + tail
+    is_yes = bool(C.YES_RE.search(unicodedata.normalize("NFC", text))) and not C.NO_RE.search(text)
+    assert is_yes == (word in YES_WORDS), text
+
+
+def test_hindi_yes_answers_the_offer(trip: Any) -> None:
+    first = ask(trip, "what if my first flight is late?")
+    r = ask(trip, "हाँ, इससे मेरी यात्रा जाँचिए", offer=first.offer)
+    assert r.reply.startswith("Checked your trip with 6E 6081")
+    assert not ask(trip, "नहीं", offer=first.offer).reply.startswith("Checked your trip")

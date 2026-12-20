@@ -736,11 +736,16 @@ def write_reply(
 # plus one next question. The model may only rephrase that skeleton; if its words lose a key fact, the code reply
 # is used.
 
+# "\b" fails after a Devanagari word ending in a combining mark ("हाँ", "हां"): end such words with a lookahead.
+_END = r"(?=[\s,।!.?]|$)"
 YES_RE = re.compile(
-    r"^\s*(?:yes|yeah|yep|ok|okay|sure|please|haan|han|ha|ji|हाँ|हां|ठीक)\b"
-    r"|check (?:my )?(?:whole )?trip with|do that|go ahead",
+    r"^\s*(?:yes|yeah|yep|ok|okay|sure|please|haan|han|ha|ji|ji haan|haan ji|जी हाँ|जी हां|हाँ जी|हां जी|हाँ|हां"
+    r"|ठीक है|ठीक|कर दो|कर दीजिए|kar do|theek hai|thik hai)"
+    + _END
+    + r"|check (?:my )?(?:whole )?trip with|is ?se check|इससे (?:मेरी )?यात्रा जाँच|do that|go ahead",
     re.I,
 )
+NO_RE = re.compile(r"^\s*(?:no|nope|nahi|nahin|mat|नहीं|नही|मत)" + _END, re.I)
 NEXT_DAY_RE = re.compile(r"next (?:morning|day)|tomorrow|agle din|agli subah|kal subah|अगले दिन|अगली सुबह|कल सुबह", re.I)
 DAY_BEFORE_RE = re.compile(r"day (?:earlier|before)|ek din pehle|ek din pahle|एक दिन पहले|एक दिन पूर्व", re.I)
 FROM_RE = re.compile(r"(?:from|after|se|से)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे)?", re.I)
@@ -822,7 +827,7 @@ def read_turn(text: str, legs: list[JourneyLeg], offer: Any) -> Turn:
         args["allowChange"] = False
     elif ONE_CHANGE_RE.search(text):
         args["allowChange"] = True
-    if offer and YES_RE.search(text) and not args:
+    if offer and YES_RE.search(text) and not NO_RE.search(text) and not args:
         if isinstance(offer, dict) and offer.get("kind") == "question":
             target = next((x for x in legs if x.id == offer.get("legId")), leg)
             return Turn(str(offer.get("action") or "options"), target, dict(offer.get("args") or {}))

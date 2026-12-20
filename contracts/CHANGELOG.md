@@ -456,3 +456,8 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   normalised to NFC; 26 tested pairs, including the Hindi suggestion chips). All model calls of a turn share a
   wall-clock bound of 8 s, after which the code reply is sent; the fallback model is tried only when the first one
   errors with time left. A chat request returns within about 9 s (assessment plus at most 8 s of model time).
+
+## v2.48 (20 Dec 2026)
+- Conversation: Hindi yes words ending in a combining mark ("हाँ", "हां", "जी हाँ", "हाँ जी") now answer an offer, as do
+  "ठीक है", "कर दो", "haan", "ji" and "इससे मेरी यात्रा जाँचिए"; "नहीं", "नही", "मत करो" never count as yes. Audited
+  every regex in the backend that puts a word boundary next to Devanagari: only the yes pattern was affected.
