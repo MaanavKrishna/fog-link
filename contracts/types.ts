@@ -773,7 +773,8 @@ export interface JourneyAssessment {
   otherMoves: Move[]; // ranked
   /** Scheduled departure minus advised arrival at the station; label "estimate". */
   waitAvoided: { minutes: number; text: string; label: Label } | null;
-  receiver: { arrival: TimeRange | null; place: string; shareCode: string | null } | null;
+  /** v2.19: `placeName`: the arrival place by name (an airport's city for a flight, the station for a train). */
+  receiver: { arrival: TimeRange | null; place: string; shareCode: string | null; placeName?: string } | null;
   spoken: { en: string; hi: string; audioKey: string }; // GET /v2/speak/:audioKey?lang=
   constants: { id: string; value: number; unit: "minutes" | "factor" | "km" | "hours"; text: string; label: "estimate" }[];
   sources: SourceRef[];

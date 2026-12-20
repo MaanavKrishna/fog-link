@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
-from typing import Any
+from typing import Any, Protocol
 
 from foglink.adapters.http import BudgetExhausted, SourceUnavailable, next_reset
 from foglink.adapters.railradar_v2 import SOURCE as RR_SOURCE
@@ -754,7 +754,7 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
 
     receiver = None
     if final is not None:
-        receiver = ReceiverSummary(final[0], final[2], None)
+        receiver = ReceiverSummary(final[0], final[2], None, placeName=names(final[2], lang, final[3]))
 
     temperature, temperature_note = _temperature(first, deps, fog, route_fog, now, lang, fetched)
     weak_say: dict[Lang, str] | None = None
@@ -1009,7 +1009,7 @@ def _place_label(leg: JourneyLeg, code: str, lang: Lang, name: Namer, data: Data
     if isinstance(leg, FlightLegInput) and data is not None and code in data.airports:
         city = airport_city(code, data.airports[code].city, lang)
         return f"{t(lang, 'place.airport', city=city)} ({code})"
-    return f"{name(code, lang)} ({code})"
+    return f"{name(code, lang, getattr(leg, 'kind', None))} ({code})"
 
 
 def _handovers(
@@ -1032,7 +1032,7 @@ def _handovers(
             transfer = None if given or data is None else _city_transfer(prev, leg, data)
             h = _handover(prev, leg, ground + (CITY_TRANSFER_MINUTES if transfer else 0), estimates, lang)
             if transfer is not None:
-                place = names or (lambda code, _lang: code)
+                place: Namer = names or (lambda code, _lang, _mode=None: code)
                 h.transferMinutes = CITY_TRANSFER_MINUTES
                 h.text = " ".join(
                     [
@@ -1087,15 +1087,21 @@ def _handover(a: JourneyLeg, b: JourneyLeg, ground: int, estimates: dict[str, Le
     return Handover(a.id, b.id, verdict, rng, needed, reason, text)  # type: ignore[arg-type]
 
 
-Namer = Callable[[str, Lang], str]
+class Namer(Protocol):
+    def __call__(self, code: str, lang: Lang, mode: str | None = None) -> str: ...
 
 
 def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
-    """Station or airport name for a code: the Hindi name from stations.json when asked for Hindi and present, else
-    the English name from stations.json, the train's schedule, or the airport's city; the code as a last resort."""
+    """Station or airport name for a code. Many airport codes are also station codes (MAA is Chennai airport and Maval
+    station), so a flight's place is named only from the airport table (its city) and a train's only from the station
+    list or the train's schedule. Without a mode (an appointment place): station first, then airport. The code is the
+    last resort."""
     halts = {h.code: h.name for w in trains.values() for h in w.halts if h.name}
 
-    def name(code: str, lang: Lang) -> str:
+    def name(code: str, lang: Lang, mode: str | None = None) -> str:
+        airport = deps.data.airports.get(code)
+        if mode == "flight":
+            return airport_city(code, airport.city, lang) if airport is not None else code
         st = deps.data.stations.get(code)
         if lang == "hi" and st is not None and st.nameHi:
             return st.nameHi
@@ -1103,7 +1109,8 @@ def namer(deps: Deps, trains: dict[str, TrainWork]) -> Namer:
             return halts[code]
         if st is not None:
             return st.name
-        airport = deps.data.airports.get(code)
+        if mode == "train":
+            return code
         return airport_city(code, airport.city, lang) if airport is not None else code
 
     return name
@@ -1113,7 +1120,7 @@ def _label(leg: JourneyLeg, lang: Lang, name: Namer, trains: dict[str, TrainWork
     if isinstance(leg, TrainLegInput | FlightLegInput):
         work = trains.get(leg.id)
         title = (work.name if work is not None and work.name else None) or leg.number
-        return t(lang, "label.leg", title=title, a=name(leg.from_, lang), b=name(leg.to, lang))
+        return t(lang, "label.leg", title=title, a=name(leg.from_, lang, leg.kind), b=name(leg.to, lang, leg.kind))
     if isinstance(leg, AppointmentLegInput):
         return name(leg.place, lang) if leg.place.isupper() else leg.place
     return t(lang, "label.ground")
@@ -1156,7 +1163,7 @@ def _weakest(
     return WeakestLink(reason, t(lang, "weak.leg", a=_label(by_id[widest[1]], lang, name, trains)), legId=widest[1])
 
 
-def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) -> tuple[TimeRange, int, str] | None:
+def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) -> tuple[TimeRange, int, str, str] | None:
     for leg in reversed(legs):
         if isinstance(leg, TrainLegInput | FlightLegInput):
             e = estimates.get(leg.id)
@@ -1165,7 +1172,7 @@ def _final_arrival(legs: list[JourneyLeg], estimates: dict[str, LegEstimate]) ->
             late = 0
             if e.scheduledArr:
                 late = round((parse_iso(e.arrive.likely) - parse_iso(e.scheduledArr)).total_seconds() / 60)
-            return e.arrive, late, leg.to
+            return e.arrive, late, leg.to, leg.kind
     return None
 
 
@@ -1216,7 +1223,7 @@ def _spoken(
     leave: LeaveHome | None,
     move: dict[Lang, Move],
     route_fog: list[RouteFogStop],
-    final: tuple[TimeRange, int, str] | None,
+    final: tuple[TimeRange, int, str, str] | None,
     deps: Deps,
     weak_say: dict[Lang, str] | None = None,
 ) -> Spoken:
@@ -1235,7 +1242,7 @@ def _spoken(
                 t(
                     lang,
                     "say.arrive",
-                    place=namer(deps, trains)(final[2], lang),
+                    place=namer(deps, trains)(final[2], lang, final[3]),
                     likely=a.likely[11:16],
                     earliest=a.earliest[11:16],
                     latest=a.latest[11:16],

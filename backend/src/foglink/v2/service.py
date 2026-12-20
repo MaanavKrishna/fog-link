@@ -342,7 +342,7 @@ def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lan
         text = t(
             lang,
             "recv.text",
-            place=r.place if r else "",
+            place=(f"{r.placeName} ({r.place})" if r.placeName and r.placeName != r.place else r.place) if r else "",
             likely=arrival.likely[11:16],
             earliest=arrival.earliest[11:16],
             latest=arrival.latest[11:16],
@@ -366,6 +366,7 @@ def receiver_view(code: str, a: JourneyAssessment, travel: int | None, lang: Lan
         lang=lang,
         text=text,
         sources=a.sources,
+        placeName=r.placeName if r else None,
     )
 
 

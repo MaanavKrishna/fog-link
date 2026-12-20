@@ -211,3 +211,10 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
 - `MoveKind` adds "fix-handover": a handover likely to be missed is the recommended move (above leave advice), so
   "leave-as-planned" never appears with a missed handover. A tight or missed handover is said in the spoken summary.
 - Leave-home text says "Leave home by 06:25" when the earliest and latest times are the same.
+
+## v2.19 (20 Dec 2026)
+- Place names follow the leg's mode: a flight's places come only from the airport table (city), a train's only from
+  the station list or its schedule, in every text (leg labels, weakest link, handovers, moves, spoken, receiver).
+  25 airport codes are also station codes (MAA, AGR, LKO, BOM ...), which named flights after stations before.
+- `JourneyAssessment.receiver.placeName?` and `ReceiverView.placeName` (now set); the receiver text reads
+  "Likely arrival at Chennai (MAA): ...".

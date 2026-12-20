@@ -427,6 +427,7 @@ class ReceiverSummary:
     arrival: TimeRange | None
     place: str
     shareCode: str | None
+    placeName: str | None = opt()  # the arrival place by name (airport city for a flight, station for a train)
 
 
 @dataclass
