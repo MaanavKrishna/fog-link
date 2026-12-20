@@ -10,6 +10,13 @@ from foglink.engine.contract import Lang
 APP_NAME = "Fog Link"  # the one place the product name lives ; templates use {app}
 
 _T: dict[str, dict[Lang, str]] = {
+    # trips of a longer itinerary
+    "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
+    "trip.later": {
+        "en": "Trip {n} of {total}, {day}: we will check this nearer the day",
+        "hi": "यात्रा {n} / {total}, {day}: इसे यात्रा के दिन के पास जाँचेंगे",
+    },
+    "trip.done": {"en": "Trip {n} of {total}: already over", "hi": "यात्रा {n} / {total}: पूरी हो चुकी"},
     # estimate inputs
     "in.schedule": {"en": "Scheduled {time}", "hi": "तय समय {time}"},
     "in.live": {

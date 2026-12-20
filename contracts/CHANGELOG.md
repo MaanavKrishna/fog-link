@@ -193,3 +193,11 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   never exceeds the day's. The older v1 endpoint uses the same per-visitor limit (20 by default).
 - A leg whose live read was refused by an allowance carries the input reason "train-data-limit" with the reset time
   ("Your train-data allowance for today is used up (it opens again at 05:30); this is from the timetable").
+
+## v2.17 (20 Dec 2026)
+- `JourneyAssessment.trips?: TripSummary[]`: a long itinerary is split into trips (handovers under 12 hours keep legs
+  together). The current or next trip is assessed; later trips say "we will check this nearer the day" and carry
+  `watchFrom`. `journey` still holds every leg; `legs`, `handovers` and the moves cover the assessed trip only.
+- Parsing multi-day itineraries: a line with a date and no number above numbered legs is a section header (its date
+  dates the legs under it, not a leg itself); a title with a date range sets nothing; "08:55 AM - 10:05 AM" before a
+  number is departure-arrival, with "(Jan 10)" beside a time dating it; other times on the line are ignored.

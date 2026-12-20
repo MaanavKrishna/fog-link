@@ -772,6 +772,23 @@ export interface JourneyAssessment {
   spoken: { en: string; hi: string; audioKey: string }; // GET /v2/speak/:audioKey?lang=
   constants: { id: string; value: number; unit: "minutes" | "factor" | "km" | "hours"; text: string; label: "estimate" }[];
   sources: SourceRef[];
+  /** v2.17: present only when the journey holds more than one trip (legs joined by handovers under 12 hours; without
+   *  times, legs two or more days apart). Only the "now" trip is assessed: `legs`, `handovers`, `leaveHome` and the
+   *  moves cover it alone, while `journey` still holds every leg. */
+  trips?: TripSummary[];
+}
+
+/** v2.17: one trip of a longer itinerary. */
+export interface TripSummary {
+  index: number; // 1-based, in travel order
+  legIds: string[];
+  state: "done" | "now" | "later";
+  start: string | null; // first departure, ISO +05:30 (midnight when only the date is known)
+  end: string | null;
+  text: string; // "Trip 2 of 3, 15 Jan: we will check this nearer the day"
+  /** For a later trip: the earliest a night watch can be started for it (7 days before `start`). To watch it, send
+   *  only its legs as the journey of POST /v2/watch. */
+  watchFrom?: string;
 }
 
 // ---------- ways in ----------

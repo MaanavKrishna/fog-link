@@ -23,6 +23,7 @@ from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso, utc_no
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
+from foglink.v2 import trips as trips_mod
 from foglink.v2.airport_names import airport_city
 from foglink.v2.model import (
     AppointmentLegInput,
@@ -52,6 +53,7 @@ from foglink.v2.model import (
     TimeRange,
     TrainLegInput,
     TrainRoute,
+    TripSummary,
     WaitAvoided,
     WeakestLink,
 )
@@ -478,6 +480,52 @@ def _train_inputs(
 
 
 def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
+    """The whole journey when it is one trip. A longer itinerary is split into trips (trips.split_trips): the current
+    or next trip is assessed now, and every trip is listed in `trips`, the later ones to check nearer the day."""
+    split = trips_mod.split_trips(journey.legs)
+    if len(split) <= 1:
+        return _assess_trip(journey, deps)
+    now = deps.clock()
+    current = trips_mod.current_trip(split, now)
+    result = _assess_trip(replace(journey, legs=split[current]), deps)
+    resolved = {leg.id: leg for leg in result.journey.legs}
+    result.journey = replace(journey, legs=[resolved.get(leg.id, leg) for leg in journey.legs])
+    result.trips = [_trip_summary(i, trip, current, len(split), journey.lang) for i, trip in enumerate(split)]
+    return result
+
+
+def _trip_summary(index: int, trip: list[JourneyLeg], current: int, total: int, lang: Lang) -> TripSummary:
+    start, end = trips_mod.trip_start(trip), trips_mod.trip_end(trip)
+    n = index + 1
+    watch_from = None
+    if index < current:
+        state, text = "done", t(lang, "trip.done", n=n, total=total)
+    elif index == current:
+        state, text = "now", t(lang, "trip.now", n=n, total=total)
+    else:
+        day = start.astimezone(IST).date() if start else None
+        label = f"{day.day} {_MONTHS[lang][day.month - 1]}" if day else "?"
+        state, text = "later", t(lang, "trip.later", n=n, total=total, day=label)
+        if start is not None:
+            watch_from = to_ist_iso(start - timedelta(days=trips_mod.WATCH_MAX_DAYS_AHEAD))
+    return TripSummary(
+        index=n,
+        legIds=[leg.id for leg in trip],
+        state=state,  # type: ignore[arg-type]
+        start=to_ist_iso(start) if start else None,
+        end=to_ist_iso(end) if end else None,
+        text=text,
+        watchFrom=watch_from,
+    )
+
+
+_MONTHS: dict[Lang, tuple[str, ...]] = {
+    "en": ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+    "hi": ("जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अग॰", "सित॰", "अक्टू॰", "नव॰", "दिस॰"),
+}
+
+
+def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
     now = deps.clock()
     lang = journey.lang
     # Schedules and delay histories for every train do not depend on each other: read them side by side first.

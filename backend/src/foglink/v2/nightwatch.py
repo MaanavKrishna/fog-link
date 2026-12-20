@@ -43,6 +43,7 @@ from foglink.v2.model import (
     WatchAlert,
 )
 from foglink.v2.text import t
+from foglink.v2.trips import WATCH_MAX_DAYS_AHEAD
 
 log = logging.getLogger("foglink.nightwatch")
 
@@ -56,7 +57,7 @@ PER_CLIENT_DAILY_WATCHES = 5
 MAX_WAIT_SECONDS = 3 * 24 * 3600
 RETRY_SECONDS = 10 * 60
 MAX_FAILURES = 6  # about an hour of failed checks in a row ends the watch, with its status set
-MAX_DAYS_AHEAD = 7  # a watch starts at most this many days before the first departure
+MAX_DAYS_AHEAD = WATCH_MAX_DAYS_AHEAD  # a watch starts at most this many days before the first departure
 
 
 class WatchError(Exception):

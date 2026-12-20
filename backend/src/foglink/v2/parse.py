@@ -458,6 +458,15 @@ _DEP_LABEL_RE = re.compile(
 )
 _ARR_LABEL_RE = re.compile(r"(?i:\b(?:arr(?:ival|ives?)?|sta|eta|reach(?:es)?|pahunch\w*)\b)|पहुँच|पहुंच|आगमन")
 _LABEL_WINDOW = 30
+# "08:55 AM - 10:05 AM" or "07:10 PM (Jan 9) - 03:13 AM (Jan 10)" (any dash or "to"): departure-arrival, each end
+# optionally dated.
+_RANGE_DASH = r"\s*(?:[-\u2013\u2014]|(?i:to|till|until))\s*"
+_TIME_RANGE_RE = re.compile(
+    rf"(?P<t1>{_TIME_NC})(?:\s*\((?P<d1>[^()\n]{{3,24}})\))?{_RANGE_DASH}"
+    rf"(?P<t2>{_TIME_NC})(?:\s*\((?P<d2>[^()\n]{{3,24}})\))?"
+)
+# "(Flight)", "(Train)", "(by air)": the mode tag of a section summary such as "Chennai → Agra (Flight)".
+_MODE_TAG_RE = re.compile(r"\((?i:\s*(?:by\s+)?(?:flights?|trains?|air|rail)\s*)\)")
 
 # ---------------------------------------------------------------- appointments and ground legs
 
@@ -1241,6 +1250,9 @@ class _Value:
     conf: Conf
 
 
+_Day = date  # the `date` field of _Transport shadows the type inside the class body
+
+
 @dataclass
 class _Transport:
     start: int
@@ -1253,6 +1265,7 @@ class _Transport:
     date_conf: Conf = "low"
     dep: tuple[time, Conf] | None = None
     arr: tuple[time, Conf] | None = None
+    arr_date: _Day | None = None  # when the text dates the arrival itself ("03:13 AM (Jan 10)")
     notes: list[str] = field(default_factory=list)
     lang: Lang = "en"
 
@@ -1318,9 +1331,43 @@ def _read_transport(piece_start: int, text: str, places: _Places, today: date, l
     if leg.mode == "train" and leg.number is None and train_name is not None:
         leg.notes.append(_note(lang, "train_named_no_number", name=train_name.group(0).strip()))
     _read_route(leg, masked, mentions)
-    _read_date(leg, masked, today)
-    _read_times(leg, masked)
+    span = _read_range(leg, masked, today)
+    if span is not None:
+        # The range's times and dates are read; any other time on the line (a later "(departs CDG at 03:30 AM)")
+        # is not this leg's departure or arrival.
+        masked = _mask(masked, [span])
+        if leg.date is None:
+            _read_date(leg, masked, today)
+    else:
+        _read_date(leg, masked, today)
+        _read_times(leg, masked)
     return leg
+
+
+def _read_range(leg: _Transport, text: str, today: date) -> tuple[int, int] | None:
+    """A "departs - arrives" time range: the first one on the line, with the date written beside either end."""
+    m = _TIME_RANGE_RE.search(text)
+    if m is None:
+        return None
+    t1, t2 = _TIME_RE.fullmatch(m.group("t1")), _TIME_RE.fullmatch(m.group("t2"))
+    v1 = _time_value(t1) if t1 else None
+    v2 = _time_value(t2) if t2 else None
+    if v1 is None or v2 is None:
+        return None
+    leg.dep, leg.arr = v1, v2
+
+    def day(raw: str | None) -> tuple[date, Conf] | None:
+        if raw is None:
+            return None
+        hit = next((h for h in _find_dates(raw, today) if h.value is not None and h.kind == "explicit"), None)
+        return (hit.value, hit.conf) if hit and hit.value else None
+
+    d1, d2 = day(m.group("d1")), day(m.group("d2"))
+    if d1 is not None:
+        leg.date, leg.date_conf = d1
+    if d2 is not None:
+        leg.arr_date = d2[0]
+    return m.span()
 
 
 def _read_route(leg: _Transport, text: str, mentions: list[_Mention]) -> None:
@@ -1521,6 +1568,7 @@ class _Piece:
     text: str = ""
     appt: _Appointment | None = None
     ground: _Ground | None = None
+    section: tuple[date, Conf] | None = None  # the date of the section header above a numbered leg
 
 
 def _chunks(text: str) -> list[tuple[int, str]]:
@@ -1580,6 +1628,58 @@ def _split_numbers(text: str) -> list[tuple[int, str]]:
         prev_end = end
     cuts.append(len(text))
     return [(cuts[i], text[cuts[i] : cuts[i + 1]]) for i in range(len(cuts) - 1)]
+
+
+def _sections(pieces: list[_Piece], places: _Places, today: date, lang: Lang = "en") -> list[_Piece]:
+    """Section headers and titles of a multi-day itinerary.
+
+    A line with no train or flight number that is followed by numbered legs is a section header when it carries a
+    date, an "A → B" summary of the legs under it, or a mode tag ("(Flight)"): it is not a leg itself, and its date
+    (the first, for "Sat, Jan 9 - Sun, Jan 10") dates every numbered leg under it that has no date of its own, until
+    the next header. A line with a date range and no place or number (a title such as "TRAVEL SCHEDULE (JAN 9 -
+    JAN 17)") sets nothing. A plain date line under a leg ("Date: 15 Jan") still belongs to that leg."""
+    out: list[_Piece] = []
+    section: tuple[date, Conf] | None = None
+    for index, piece in enumerate(pieces):
+        if piece.kind not in ("transport", "context") or _numbers(piece.text):
+            if piece.kind == "transport" and section is not None:
+                piece.section = section
+            out.append(piece)
+            continue
+        dates = [h for h in _find_dates(piece.text, today) if h.value is not None and h.kind != "relative"]
+        explicit = [h for h in dates if h.kind == "explicit"] or dates
+        has_places = bool(places.mentions(_mask(piece.text, [(h.start, h.end) for h in dates])))  # "JAN" is a code
+        if len({h.value for h in explicit}) > 1 and not has_places and not _find_times(piece.text):
+            continue  # a title with the whole trip's date range
+        nxt = next((p for p in pieces[index + 1 :] if p.kind != "context"), None)
+        if nxt is None or nxt.kind != "transport" or not _numbers(nxt.text):
+            out.append(piece)
+            continue
+        summary = piece.kind == "transport" or bool(_MODE_TAG_RE.search(piece.text)) or "|" in piece.text
+        if not summary and explicit:
+            # A bare date line between legs heads the legs below it when the leg above is already dated (or there is
+            # none); otherwise it is that leg's date ("6E 584 ATQ-DEL" then "Date: 15 Jan").
+            above = next((p for p in reversed(out) if p.kind == "transport"), None)
+            summary = (
+                above is None
+                or above.section is not None
+                or (_read_transport(above.start, above.text, places, today, lang).date is not None)
+            )
+        if piece.kind == "transport" and not explicit and not _MODE_TAG_RE.search(piece.text):
+            # "DEL to LKO" then "Flight 6E 2135": the route of the numbered leg below, unless that leg has its own.
+            following = _read_transport(nxt.start, nxt.text, places, today, lang)
+            summary = following.from_ is not None and following.to is not None
+        if not summary or (piece.kind == "context" and not explicit):
+            out.append(piece)
+            continue
+        if piece.kind == "transport" and explicit:
+            following = _read_transport(nxt.start, nxt.text, places, today, lang)
+            if following.from_ is None or following.to is None:
+                out.append(piece)  # the leg below needs this line's route: keep the two joined
+                continue
+        first = explicit[0] if explicit else None
+        section = (first.value, first.conf) if first is not None and first.value is not None else None
+    return out
 
 
 def _attach_context(pieces: list[_Piece]) -> list[_Piece]:
@@ -1694,12 +1794,18 @@ def _parse(
 ) -> tuple[list[JourneyLeg], list[ParseField], list[MissingFields], list[str]]:
     places = _Places(stations, airports)
     text = rename_in_text(_normalise_numbers(text), OUR_ALIASES if aliases is None else aliases)  # old codes
-    pieces = _merge_transport(_attach_context(_pieces(text, places)), places, today, lang)
+    pieces = _merge_transport(
+        _attach_context(_sections(_pieces(text, places), places, today, lang)), places, today, lang
+    )
     notes: list[str] = []
     items: list[_Transport | _Appointment | _Ground] = []
     for piece in pieces:
         if piece.kind == "transport":
             leg = _read_transport(piece.start, piece.text, places, today, lang)
+            if leg.date is None and piece.section is not None:
+                leg.date, leg.date_conf = piece.section
+                if leg.date < today:
+                    leg.notes.append(_note(lang, "date_past", date=leg.date.isoformat()))
             notes.extend(leg.notes)
             items.append(leg)
         elif piece.appt is not None:
@@ -1777,8 +1883,8 @@ def _build_transport(t: _Transport, places: _Places) -> _Built:
         dep_dt = datetime.combine(t.date, t.dep[0], IST)
         dep = to_ist_iso(dep_dt)
         if t.arr is not None:
-            arr_dt = datetime.combine(t.date, t.arr[0], IST)
-            if arr_dt <= dep_dt:
+            arr_dt = datetime.combine(t.arr_date or t.date, t.arr[0], IST)
+            if arr_dt <= dep_dt and t.arr_date is None:
                 arr_dt += timedelta(days=1)
                 t.notes.append(_note(t.lang, "arrival_next_day"))
             arr = to_ist_iso(arr_dt)

@@ -444,6 +444,19 @@ class Constant:
 
 
 @dataclass
+class TripSummary:
+    """One trip of a longer itinerary (legs joined by handovers under 12 hours). Only the "now" trip is assessed."""
+
+    index: int  # 1-based, in travel order
+    legIds: list[str]
+    state: Literal["done", "now", "later"]
+    start: str | None  # first departure, ISO with +05:30 (midnight when only the date is known)
+    end: str | None
+    text: str
+    watchFrom: str | None = opt()  # for a later trip: the earliest a night watch can be started for it
+
+
+@dataclass
 class JourneyAssessment:
     generatedAt: str
     journey: Journey
@@ -461,6 +474,7 @@ class JourneyAssessment:
     constants: list[Constant]
     sources: list[SourceRef]
     temperatureNote: TemperatureNote | None = opt()
+    trips: list[TripSummary] | None = opt()  # set when the journey holds more than one trip
 
 
 @dataclass
