@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
 import { Start, type StartInput } from "./Start";
-import { AnswerScreen } from "./Answer";
+import { AnswerV3 as AnswerScreen } from "../v3/AnswerV3";
 import { CannotAssess, withStation } from "./CannotAssess";
 import { makeReader, v2api } from "./api";
 import { sampleAnswer, sampleParse, samplePartial } from "./sample";

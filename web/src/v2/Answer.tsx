@@ -295,7 +295,7 @@ export function AnswerScreen({
 }
 
 /** "Reach Exam centre, Lucknow by 10:00 am" into a fixed time; "Change at Lucknow" between trains and flights. */
-function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): string {
+export function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): string {
   const k = handoverKind(h, legs);
   if (k.kind === "reach") return t("reachBy", { place: placeLabel(k.place, legs, lang), time: clockText(k.by, lang) });
   const from = legs.find((l) => l.id === h.fromLegId);
@@ -305,7 +305,7 @@ function handoverTitle(h: Handover, legs: JourneyLeg[], t: T, lang: Lang): strin
   return t("handover", { place: handoverPlace(h, legs, lang) });
 }
 
-function TimetableLine({ est, t, lang }: { est: LegEstimate | undefined; t: T; lang?: Lang }) {
+export function TimetableLine({ est, t, lang }: { est: LegEstimate | undefined; t: T; lang?: Lang }) {
   const cause = timetableCause(est);
   if (!cause) return null;
   // The allowance sentence from the API also says when it opens again, so it is shown as sent (in the asked language).
@@ -322,7 +322,7 @@ function handoverPlace(h: Handover, legs: JourneyLeg[], lang: Lang): string {
   return from && (from.kind === "train" || from.kind === "flight") ? placeName(from, "to", lang) : "";
 }
 
-function Speak({ url, lang }: { url: string | null; lang: Lang }) {
+export function Speak({ url, lang }: { url: string | null; lang: Lang }) {
   const t = usePageT(v2Strings);
   const ref = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -395,7 +395,7 @@ function MoveBlock({ m, t, lang, big, noLive, flightFrom }: { m: Move; t: T; lan
   );
 }
 
-function moveTitle(m: Move, t: T, lang: Lang): string {
+export function moveTitle(m: Move, t: T, lang: Lang): string {
   const k = `mk_${m.kind}` as keyof typeof v2Strings.en;
   if (m.kind === "wait-at-home") return t(k, { time: m.until ? clockText(m.until, lang) : "" });
   if (m.kind === "leave-by") return t(k, { time: m.deadline ? clockText(m.deadline, lang) : "" });

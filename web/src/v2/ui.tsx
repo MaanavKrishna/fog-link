@@ -83,6 +83,7 @@ export const AIRPORT_CITY: Record<string, string> = {
   AGR: "Agra",
   HYD: "Hyderabad",
   MAA: "Chennai",
+  PGH: "Pantnagar",
 };
 
 /** Date label "Sat 20 Dec" in IST. */

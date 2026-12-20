@@ -148,6 +148,38 @@ forecast hour. What you can do puts waiting and another train before refunds, wi
 service does not answer, one Board-yellow notice says so on every screen, and every saved or sample figure carries
 its own label.
 
+## Version 3: the plan as a departure board
+
+The product answers a whole plan, not one train. Its structure is the station departure board: one row per leg in
+travel order, each with time, number, places and a status. Risk is the status column. The station announcement is
+the advice. The fog platform scene stays the one picture; the board is the one structure.
+
+The Answer page (`src/v3/AnswerV3.tsx`), phone order: plan rail, verdict (the time is the largest type), the
+announcement, what could go wrong (at most three risks; more open in place; an all-low trip is one calm line), your
+journey (the board, with change rows between legs and a "weakest link" tag in place of a separate card), three quiet
+links that open sheets, one sources line, and the fixed action bar. Target: two phone screens for one train, three for
+a three-leg trip. Wide (1100 px and up): the plan rail on top, a sticky 420 px verdict column on the left with the
+scene low beneath it, risks and the board in a panel on the right; sheets open as a 480 px panel from the right.
+
+Shared components (`src/v3/parts.tsx`, levels and facts worked out in `src/v3/model.ts`):
+
+| Component | What it is |
+|---|---|
+| Level mark | shape, word and colour together: ● Low (Clear), ◆ Medium (Tight), ▲ High (Miss) |
+| Run tally | a count as marks: up to 20 runs one square each, counted ones filled first; more than 20, one bar split in proportion with both numbers at its ends; the words always follow; never a percent |
+| Ten dots | "N mornings in 10"; zero is said ("fog is rare here at this hour"), never drawn |
+| Data label | the small tag after a figure: live, forecast, history, estimate, timetable, sample; one outline style, lower case, never filled; source on hover |
+| Board row | time, number, from to, level mark; a second line with the one fact that matters; the row opens the leg sheet |
+| Change row | between two board rows, indented: level, "Change at Bengaluru airport", spare minutes and the lateness that breaks it |
+| Risk row | level, the API's sentence without the flight caveat, its tally or dots, its label; the caveat once at the foot |
+| Announcement | Board-yellow left rule, the move as heading, the check's first line in view, the rest in place behind "If it does not run" |
+| Sheet | the only raised surface: leg record, route fog, if it goes wrong, how it was worked out, sources |
+| Action bar | phone only, fixed; the page pads for it so it never covers content; on wide screens the actions sit in the verdict column |
+| Plan rail | one chip per trip with its level; the chosen trip is filled; a later trip shows its board and recorded risks, and when checking opens |
+
+Motion: one moment. The time settles in (opacity and 8 px rise, 240 ms), then the board rows follow 40 ms apart, once.
+Sheets slide. Reduced motion: none of it.
+
 ## The whole-trip screens
 
 The first moment is 10 pm at home on a fog night with a journey tomorrow. Start asks one question ("When should you
