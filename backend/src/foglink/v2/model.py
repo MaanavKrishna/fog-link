@@ -30,6 +30,9 @@ ReasonCode = Literal[
     "leave-time-passed",
     "late-over-3h",
     "cancelled",
+    "diverted",
+    "partially-cancelled",
+    "rescheduled",
     "not-started-yet",
     "no-live-data",
     "fog-observed-on-route",
@@ -194,6 +197,56 @@ class LegProblem:
 
 
 @dataclass
+class HistoryStop:
+    """Recorded runs at one station (RailRadar journeys overlay): how often on time, how late on average, the worst."""
+
+    code: str
+    event: Literal["arrival", "departure"]
+    onTimeRuns: int
+    runs: int
+    meanLateMinutes: int
+    worstLateMinutes: int
+    text: str
+
+
+@dataclass
+class HistoryReliability:
+    """Cancelled and diverted runs among the train's recent recorded runs: round(rate x runs), runs shown."""
+
+    cancelledRuns: int
+    divertedRuns: int
+    runsChecked: int
+    text: str
+
+
+@dataclass
+class LegHistory:
+    label: Literal["history"]
+    source: SourceRef
+    departure: HistoryStop | None
+    arrival: HistoryStop | None
+    reliability: HistoryReliability | None
+    notes: list[str] = field(default_factory=list)  # "too few recorded runs" for a block left out
+
+
+@dataclass
+class RiskCount:
+    n: int
+    of: int
+
+
+@dataclass
+class Risk:
+    kind: Literal["cancellation", "long-delay", "tight-change", "fog", "flight-fog", "diverted"]
+    level: Literal["low", "medium", "high"]
+    text: str
+    label: Label
+    legId: str | None = opt()
+    handover: HandoverRef | None = opt()
+    count: RiskCount | None = opt()
+
+
+@dataclass
 class LegEstimate:
     legId: str
     kind: JourneyLegKind
@@ -208,6 +261,7 @@ class LegEstimate:
     scheduledArr: str | None = opt()
     name: str | None = opt()
     problem: LegProblem | None = opt()
+    history: LegHistory | None = opt()  # trains: recorded runs (label history), not a probability
 
 
 @dataclass
@@ -220,6 +274,8 @@ class Handover:
     reasonCode: ReasonCode
     text: str
     transferMinutes: int | None = opt()  # assumed minutes between two different places in one city (estimate)
+    absorbMinutes: int | None = opt()  # how late the arriving leg can be (likely case) before the change is missed
+    absorbText: str | None = opt()  # that, set against the arriving train's recorded runs
 
 
 @dataclass
@@ -457,6 +513,7 @@ class TripSummary:
     end: str | None
     text: str
     watchFrom: str | None = opt()  # for a later trip: the earliest a night watch can be started for it
+    risks: list[Risk] | None = opt()  # ranked; for later trips from recorded runs and fog climatology
 
 
 @dataclass
@@ -478,6 +535,7 @@ class JourneyAssessment:
     sources: list[SourceRef]
     temperatureNote: TemperatureNote | None = opt()
     trips: list[TripSummary] | None = opt()  # set when the journey holds more than one trip
+    risks: list[Risk] | None = opt()  # ranked, for the assessed trip
 
 
 @dataclass

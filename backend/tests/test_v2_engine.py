@@ -154,9 +154,14 @@ def test_calls_are_cached(services: Services, transport: RecordedTransport) -> N
     deps = deps_for(services, None)
     assess(journey(MB_LKO), deps)
     rr = [r for r in transport.requests if r.url.host == "api.railradar.in"]
-    assert sorted(r.url.path for r in rr) == ["/v1/trains/12230", "/v1/trains/12230/delay", "/v1/trains/12230/live"]
+    assert sorted(r.url.path for r in rr) == [
+        "/v1/journeys/overlay",
+        "/v1/trains/12230",
+        "/v1/trains/12230/delay",
+        "/v1/trains/12230/live",
+    ]
     assess(journey(MB_LKO), deps)
-    assert len([r for r in transport.requests if r.url.host == "api.railradar.in"]) == 3
+    assert len([r for r in transport.requests if r.url.host == "api.railradar.in"]) == 4
 
 
 def test_no_key_falls_back_without_calls(make_services: Callable[..., Services], transport: RecordedTransport) -> None:
@@ -618,7 +623,7 @@ def _counts(services: Services, client: str) -> tuple[int, int]:
 def test_cached_assessments_cost_nothing(services: Services) -> None:
     assess(journey(MB_LKO), deps_for(services, "judge"))
     after_first = _counts(services, "judge")
-    assert after_first == (3, 3)  # schedule, delay history, live: three calls sent
+    assert after_first == (4, 4)  # schedule, delay history, live, recorded-runs overlay: four calls sent
     for _ in range(10):
         assess(journey(MB_LKO), deps_for(services, "judge"))  # all from the cache
     assert _counts(services, "judge") == after_first
@@ -670,3 +675,28 @@ def test_train_into_a_city_then_its_airport_allows_a_transfer(services: Services
     assert "Lucknow airport (LKO) are different places: 45 min allowed to get across" in h.text
     with_ground = assess(journey(MB_LKO, GroundLegInput("g", 30), flight), deps_for(services, None))
     assert with_ground.handovers[0].transferMinutes is None  # the traveller's own ground minutes replace it
+
+
+def test_handover_absorb_against_recorded_runs(services: Services) -> None:
+    from foglink.v2.model import FlightLegInput
+
+    flight = FlightLegInput(
+        "f1",
+        "IX 2173",
+        "LKO",
+        "DEL",
+        "2026-12-19",
+        scheduledDep="2026-12-19T13:00:00+05:30",
+        scheduledArr="2026-12-19T14:20:00+05:30",
+    )
+    a = assess(journey(MB_LKO, flight), deps_for(services, None))
+    (h,) = a.handovers
+    assert h.absorbMinutes is not None and h.absorbText is not None
+    if h.absorbMinutes >= 204:
+        assert "never that late in 72 recorded runs (worst 204 min)" in h.absorbText
+    else:
+        assert "It was on time on 43 of 72 recorded runs; worst 204 min." in h.absorbText
+    e = a.legs[0]
+    assert e.history is not None and e.history.reliability is not None
+    assert e.history.reliability.text == "Cancelled on 1 of its last 14 recorded runs. Diverted on 1."
+    assert any(c.id == "risk-cancel-high" for c in a.constants)

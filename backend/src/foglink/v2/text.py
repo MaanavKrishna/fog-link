@@ -10,6 +10,98 @@ from foglink.engine.contract import Lang
 APP_NAME = "Fog Link"  # the one place the product name lives ; templates use {app}
 
 _T: dict[str, dict[Lang, str]] = {
+    # recorded runs (RailRadar journeys overlay): counts, never a probability
+    "hist.arrival": {
+        "en": "On time on {n} of {runs} recorded runs at {place}; about {mean} min late on average; worst recorded "
+        "{worst} min.",
+        "hi": "{place} पर {runs} दर्ज यात्राओं में से {n} में समय पर; औसतन लगभग {mean} मिनट देर; सबसे ज़्यादा दर्ज देरी "
+        "{worst} मिनट।",
+    },
+    "hist.arrival.early": {
+        "en": "On time on {n} of {runs} recorded runs at {place}; on average about {mean} min early; worst recorded "
+        "{worst} min late.",
+        "hi": "{place} पर {runs} दर्ज यात्राओं में से {n} में समय पर; औसतन लगभग {mean} मिनट पहले; सबसे ज़्यादा दर्ज "
+        "देरी {worst} मिनट।",
+    },
+    "hist.departure": {
+        "en": "Left {place} on time on {n} of {runs} recorded runs; about {mean} min late on average; worst recorded "
+        "{worst} min.",
+        "hi": "{runs} दर्ज यात्राओं में से {n} में {place} से समय पर चली; औसतन लगभग {mean} मिनट देर; सबसे ज़्यादा दर्ज "
+        "देरी {worst} मिनट।",
+    },
+    "hist.departure.early": {
+        "en": "Left {place} on time on {n} of {runs} recorded runs; worst recorded {worst} min late.",
+        "hi": "{runs} दर्ज यात्राओं में से {n} में {place} से समय पर चली; सबसे ज़्यादा दर्ज देरी {worst} मिनट।",
+    },
+    "hist.too_few": {
+        "en": "Too few recorded runs at {place} to say ({runs}).",
+        "hi": "{place} पर कहने के लिए दर्ज यात्राएँ बहुत कम हैं ({runs})।",
+    },
+    "hist.rel_too_few": {
+        "en": "Too few recorded runs to say how often it is cancelled ({runs}).",
+        "hi": "यह कितनी बार रद्द होती है, कहने के लिए दर्ज यात्राएँ बहुत कम हैं ({runs})।",
+    },
+    "hist.cancelled": {
+        "en": "Cancelled on {n} of its last {runs} recorded runs.",
+        "hi": "पिछली {runs} दर्ज यात्राओं में से {n} में रद्द हुई।",
+    },
+    "hist.not_cancelled": {
+        "en": "Not cancelled in its last {runs} recorded runs.",
+        "hi": "पिछली {runs} दर्ज यात्राओं में एक बार भी रद्द नहीं हुई।",
+    },
+    "hist.diverted": {"en": "Diverted on {n}.", "hi": "{n} बार रास्ता बदला गया।"},
+    "absorb.plain": {
+        "en": "You miss this only if {leg} is more than {minutes} min late.",
+        "hi": "यह तभी छूटेगा जब {leg} {minutes} मिनट से ज़्यादा देर हो।",
+    },
+    "absorb.history": {
+        "en": "You miss this only if {leg} is more than {minutes} min late. It was on time on {n} of {runs} recorded "
+        "runs; worst {worst} min.",
+        "hi": "यह तभी छूटेगा जब {leg} {minutes} मिनट से ज़्यादा देर हो। {runs} दर्ज यात्राओं में से {n} में यह समय पर "
+        "थी; सबसे ज़्यादा {worst} मिनट।",
+    },
+    "absorb.never": {
+        "en": "You miss this only if {leg} is more than {minutes} min late: never that late in {runs} recorded runs "
+        "(worst {worst} min).",
+        "hi": "यह तभी छूटेगा जब {leg} {minutes} मिनट से ज़्यादा देर हो: {runs} दर्ज यात्राओं में कभी इतनी देर नहीं हुई "
+        "(सबसे ज़्यादा {worst} मिनट)।",
+    },
+    "risk.cancel": {
+        "en": "{leg}: cancelled on {n} of its last {runs} recorded runs.",
+        "hi": "{leg}: पिछली {runs} दर्ज यात्राओं में से {n} में रद्द हुई।",
+    },
+    "risk.late": {
+        "en": "{leg}: late on {n} of {runs} recorded runs at your station; about {mean} min on average, worst {worst} "
+        "min.",
+        "hi": "{leg}: आपके स्टेशन पर {runs} दर्ज यात्राओं में से {n} में देर; औसतन लगभग {mean} मिनट, सबसे ज़्यादा {worst} मिनट।",
+    },
+    "risk.late.early": {
+        "en": "{leg}: late on {n} of {runs} recorded runs at your station; usually on time or early, worst "
+        "{worst} min.",
+        "hi": "{leg}: आपके स्टेशन पर {runs} दर्ज यात्राओं में से {n} में देर; आम तौर पर समय पर या पहले, सबसे ज़्यादा {worst} मिनट।",
+    },
+    "risk.change.miss": {
+        "en": "The change from {a} to {b} is likely to be missed.",
+        "hi": "{a} से {b} का बदलाव छूटने की संभावना है।",
+    },
+    "risk.change.tight": {"en": "The change from {a} to {b} is tight.", "hi": "{a} से {b} का बदलाव कम समय वाला है।"},
+    "risk.change.worst": {
+        "en": "The change from {a} to {b} holds up to {minutes} min of delay; the worst recorded was {worst} min.",
+        "hi": "{a} से {b} का बदलाव {minutes} मिनट तक की देरी झेल सकता है; सबसे ज़्यादा दर्ज देरी {worst} मिनट थी।",
+    },
+    "risk.fog": {
+        "en": "Fog below 550 m on about {n} mornings in 10 at {place} around {hour}.",
+        "hi": "{place} पर {hour} के आसपास 10 में से लगभग {n} सुबह कोहरा (550 मी से कम)।",
+    },
+    "risk.fog.climatology": {
+        "en": "Fog below 550 m on about {n} mornings in 10 at {place} around {hour} at this time of year (past "
+        "winters).",
+        "hi": "साल के इस समय {place} पर {hour} के आसपास 10 में से लगभग {n} सुबह कोहरा (550 मी से कम; पिछली सर्दियाँ)।",
+    },
+    "risk.diverted": {
+        "en": "{leg} is diverted today and will not reach your station.",
+        "hi": "{leg} का आज रास्ता बदला गया है और यह आपके स्टेशन नहीं पहुँचेगी।",
+    },
     # trips of a longer itinerary
     "trip.now": {"en": "Trip {n} of {total}: checked now", "hi": "यात्रा {n} / {total}: अभी जाँची गई"},
     "trip.later": {
@@ -160,6 +252,28 @@ _T: dict[str, dict[Lang, str]] = {
         "en": "Train {number} is 3+ hours late at your station: cancel for a full refund before it leaves "
         "(about {deadline} at the earliest).",
         "hi": "ट्रेन {number} आपके स्टेशन पर 3+ घंटे देर है: पूरे रिफ़ंड के लिए इसके चलने से पहले रद्द करें (सबसे जल्दी लगभग {deadline})।",
+    },
+    "move.cancel-and-refund.diverted": {
+        "en": "Train {number} is diverted and will not reach your station: plan another way; ask the railway about a "
+        "refund for the part not travelled.",
+        "hi": "ट्रेन {number} का रास्ता बदला गया है और यह आपके स्टेशन नहीं पहुँचेगी: दूसरा साधन देखें; न की गई यात्रा "
+        "के रिफ़ंड के बारे में रेलवे से पूछें।",
+    },
+    "in.partly_cancelled": {
+        "en": "Partly cancelled today: this run stops short of your station (live)",
+        "hi": "आज आंशिक रूप से रद्द: यह ट्रेन आपके स्टेशन से पहले रुक जाएगी (लाइव)",
+    },
+    "in.diverted": {
+        "en": "Diverted today, but your stations are still on its route (live)",
+        "hi": "आज रास्ता बदला गया, पर आपके स्टेशन अब भी रास्ते में हैं (लाइव)",
+    },
+    "in.diverted_past": {
+        "en": "Diverted today: it will not reach your station (live)",
+        "hi": "आज रास्ता बदला गया: यह आपके स्टेशन नहीं पहुँचेगी (लाइव)",
+    },
+    "in.rescheduled": {
+        "en": "Rescheduled today: it leaves later than its timetable (live)",
+        "hi": "आज समय बदला गया: यह समय-सारणी से देर से चलेगी (लाइव)",
     },
     "move.cancel-and-refund.cancelled": {
         "en": "Train {number} is cancelled: the fare is refunded in full.",

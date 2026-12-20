@@ -23,6 +23,7 @@ from foglink.engine.timeutil import IST, ist_hhmm, parse_iso, to_ist_iso, utc_no
 from foglink.store.base import Store
 from foglink.v2 import estimate as est
 from foglink.v2 import fogprob, track
+from foglink.v2 import risks as risks_mod
 from foglink.v2 import trips as trips_mod
 from foglink.v2.airport_names import airport_city
 from foglink.v2.model import (
@@ -31,6 +32,7 @@ from foglink.v2.model import (
     CurrentStop,
     EstimateInput,
     FlightLegInput,
+    FogProbability,
     GroundLegInput,
     Handover,
     HandoverRef,
@@ -45,6 +47,7 @@ from foglink.v2.model import (
     Move,
     ReasonCode,
     ReceiverSummary,
+    Risk,
     RouteFogStop,
     Spoken,
     SuggestedStation,
@@ -490,15 +493,103 @@ def assess(journey: Journey, deps: Deps) -> JourneyAssessment:
     """The whole journey when it is one trip. A longer itinerary is split into trips (trips.split_trips): the current
     or next trip is assessed now, and every trip is listed in `trips`, the later ones to check nearer the day."""
     split = trips_mod.split_trips(journey.legs)
+    overlay = _overlay(journey, deps)  # one call for every train leg of every trip
     if len(split) <= 1:
-        return _assess_trip(journey, deps)
+        return _assess_trip(journey, deps, overlay)
     now = deps.clock()
     current = trips_mod.current_trip(split, now)
-    result = _assess_trip(replace(journey, legs=split[current]), deps)
+    result = _assess_trip(replace(journey, legs=split[current]), deps, overlay)
     resolved = {leg.id: leg for leg in result.journey.legs}
     result.journey = replace(journey, legs=[resolved.get(leg.id, leg) for leg in journey.legs])
     result.trips = [_trip_summary(i, trip, current, len(split), journey.lang) for i, trip in enumerate(split)]
+    for i, summary in enumerate(result.trips):
+        if i == current:
+            summary.risks = result.risks
+        elif i > current:
+            summary.risks = _later_risks(split[i], deps, overlay, now, journey.lang) or None
     return result
+
+
+Overlay = tuple[dict[tuple[str, str], dict[str, Any]], dict[str, dict[str, Any]], str | None]
+
+
+def _overlay(journey: Journey, deps: Deps) -> Overlay:
+    """Recorded runs for each train leg at the traveller's boarding and alighting stations (RailRadar journeys
+    overlay, one call, cached 12 h). Any failure leaves the answer without history."""
+    trains = [leg for leg in journey.legs if isinstance(leg, TrainLegInput)]
+    if not trains:
+        return {}, {}, None
+    pairs = [p for leg in trains for p in ((leg.number, leg.from_), (leg.number, leg.to))]
+    dates = sorted({leg.date for leg in trains})
+    try:
+        return deps.rail.overlay(pairs, dates, deps.client, fetch=deps.time_left())
+    except Exception:  # pragma: no cover - history is extra; it never breaks the answer
+        return {}, {}, None
+
+
+def _history_source(overlay: Overlay) -> SourceRef:
+    return replace(RR_SOURCE, freshness="history", asOf=overlay[2])
+
+
+def _later_risks(trip: list[JourneyLeg], deps: Deps, overlay: Overlay, now: datetime, lang: Lang) -> list[Risk]:
+    """Risks for a trip days away: recorded runs (they do not need the day to be near) and fog climatology for that
+    calendar date and hour at the airports reporting for each end. Handovers are judged on the day."""
+    names = namer(deps, {})
+    model = deps.fog_model() if deps.fog_model else None
+    out: list[Risk] = []
+    for leg in trip:
+        if not isinstance(leg, TrainLegInput | FlightLegInput):
+            continue
+        label = _label(leg, lang, names, {})
+        if isinstance(leg, TrainLegInput):
+            hist = risks_mod.leg_history(
+                leg, overlay[0], overlay[1], _history_source(overlay), lambda c, lg: names(c, lg, "train"), lang
+            )
+            out += risks_mod.history_risks(leg.id, label, hist, lang)
+        worst: tuple[FogProbability, str] | None = None
+        for code, when in ((leg.from_, leg.scheduledDep), (leg.to, leg.scheduledArr)):
+            if not when or model is None:
+                continue
+            icao: str | None = None
+            iata: str | None = None
+            if isinstance(leg, FlightLegInput):
+                airport = deps.data.airports.get(code)
+                if airport is not None:
+                    icao, iata = airport.icao, airport.iata
+            else:
+                st = deps.data.stations.get(code)
+                ref = st.fogAirport if st is not None else None
+                if ref is not None:
+                    icao, iata = ref.icao, ref.iata
+            if icao is None or iata is None:
+                continue
+            fp = fogprob.probability(model, deps.store, icao, parse_iso(when), now, lang)
+            if fp is not None and (worst is None or fp.probability > worst[0].probability):
+                worst = (fp, names(iata, lang, "flight"))
+        if worst is not None:
+            r = risks_mod.fog_risk(leg.id, isinstance(leg, FlightLegInput), worst[0], worst[1], lang)
+            if r is not None:
+                out.append(r)
+    return risks_mod.rank(out)
+
+
+def _scheduled_slack(legs: list[JourneyLeg], h: Handover, estimates: dict[str, LegEstimate]) -> int | None:
+    """Next departure (earliest) minus the arriving leg's scheduled arrival, minus ground and transfer minutes."""
+    ids = [leg.id for leg in legs]
+    a, b = legs[ids.index(h.fromLegId)], legs[ids.index(h.toLegId)]
+    ea = estimates.get(a.id)
+    sched = (ea.scheduledArr if ea else None) or getattr(a, "scheduledArr", None)
+    nxt: str | None
+    if isinstance(b, AppointmentLegInput):
+        nxt = b.by
+    else:
+        eb = estimates.get(b.id)
+        nxt = eb.depart.earliest if eb and eb.depart else None
+    if not sched or not nxt:
+        return None
+    between = legs[ids.index(a.id) + 1 : ids.index(b.id)]
+    ground = sum(g.minutes for g in between if isinstance(g, GroundLegInput)) + (h.transferMinutes or 0)
+    return round((parse_iso(nxt) - parse_iso(sched)).total_seconds() / 60) - ground
 
 
 def _trip_summary(index: int, trip: list[JourneyLeg], current: int, total: int, lang: Lang) -> TripSummary:
@@ -532,7 +623,7 @@ _MONTHS: dict[Lang, tuple[str, ...]] = {
 }
 
 
-def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
+def _assess_trip(journey: Journey, deps: Deps, overlay: Overlay | None = None) -> JourneyAssessment:
     now = deps.clock()
     lang = journey.lang
     # Schedules and delay histories for every train do not depend on each other: read them side by side first.
@@ -693,6 +784,60 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         if work is not None and work.run is not None and work.run.live and work.run.delay_now is not None:
             first_train_delay = round((parse_iso(dep.likely) - sched_dep).total_seconds() / 60)
 
+    # Recorded runs per train leg, how much delay each change absorbs, and the ranked risks.
+    if overlay is None:
+        overlay = _overlay(journey, deps)
+    by_leg = {leg.id: leg for leg in journey.legs}
+    for leg in journey.legs:
+        if isinstance(leg, TrainLegInput) and leg.id in estimates:
+            estimates[leg.id].history = risks_mod.leg_history(
+                leg, overlay[0], overlay[1], _history_source(overlay), lambda c, lg: names(c, lg, "train"), lang
+            )
+    for ho in handovers:
+        a_leg = by_leg[ho.fromLegId]
+        ea = estimates.get(a_leg.id)
+        risks_mod.absorb(
+            ho,
+            _label(a_leg, lang, names, trains),
+            ea.history if ea else None,
+            _scheduled_slack(journey.legs, ho, estimates),
+            lang,
+        )
+    risk_list: list[Risk] = []
+    for leg in journey.legs:
+        e_r = estimates.get(leg.id)
+        if e_r is None or not isinstance(leg, TrainLegInput | FlightLegInput):
+            continue
+        label = _label(leg, lang, names, trains)
+        if e_r.state == "diverted":
+            risk_list.append(risks_mod.diverted_risk(leg.id, label, lang))
+        if isinstance(leg, TrainLegInput):
+            risk_list += risks_mod.history_risks(leg.id, label, e_r.history, lang)
+        fogged = [
+            s
+            for s in route_fog
+            if s.legId == leg.id and s.fogProbability is not None and s.fogProbability.supersededBy is None
+        ]
+        if fogged:
+            top = max(fogged, key=lambda s: s.fogProbability.probability if s.fogProbability else 0.0)
+            place = top.name or names(top.code, lang, leg.kind)
+            r_fog = risks_mod.fog_risk(leg.id, isinstance(leg, FlightLegInput), top.fogProbability, place, lang)
+            if r_fog is not None:
+                risk_list.append(r_fog)
+    for ho in handovers:
+        ea = estimates.get(ho.fromLegId)
+        worst = ea.history.arrival.worstLateMinutes if ea and ea.history and ea.history.arrival else None
+        r_h = risks_mod.handover_risk(
+            ho,
+            _label(by_leg[ho.fromLegId], lang, names, trains),
+            _label(by_leg[ho.toLegId], lang, names, trains),
+            worst,
+            lang,
+        )
+        if r_h is not None:
+            risk_list.append(r_h)
+    ranked_risks = risks_mod.rank(risk_list)
+
     weakest = _weakest(handovers, estimates, journey.legs, lang, names, trains)
 
     # Moves.
@@ -731,8 +876,9 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         e2 = estimates.get(leg.id)
         if e2 is None:
             continue
-        if isinstance(leg, TrainLegInput) and e2.state == "cancelled" and facts.cancelled_train is None:
+        if isinstance(leg, TrainLegInput) and e2.state in ("cancelled", "diverted") and facts.cancelled_train is None:
             facts.cancelled_train = (leg.id, leg.number)
+            facts.cancelled_is_diversion = e2.state == "diverted"
         if isinstance(leg, FlightLegInput) and facts.flight_trouble is None and e2.depart and e2.scheduledDep:
             late = (parse_iso(e2.depart.likely) - parse_iso(e2.scheduledDep)).total_seconds() / 60
             if e2.state == "cancelled" or late > 360:
@@ -791,8 +937,9 @@ def _assess_trip(journey: Journey, deps: Deps) -> JourneyAssessment:
         waitAvoided=wait,
         receiver=receiver,
         spoken=spoken,
-        constants=[*est.CONSTANTS, *ROUTE_FOG_CONSTANTS],
-        sources=sources,
+        constants=[*est.CONSTANTS, *ROUTE_FOG_CONSTANTS, *risks_mod.CONSTANTS],
+        sources=[*sources, _history_source(overlay)] if overlay[0] or overlay[1] else sources,
+        risks=ranked_risks or None,
     )
 
 
@@ -811,6 +958,10 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
     if run is not None:
         if run.status == "cancelled" or w.board.code in run.cancelled_codes:
             state = "cancelled"
+        elif w.alight.code in run.cancelled_codes:
+            state = "cancelled"  # partly cancelled: the run stops short of the traveller's station
+        elif run.diverted and run.order and w.alight.code not in run.order:
+            state = "diverted"  # diverted away from the traveller's station
         elif run.status == "not-started":
             state = "not-started"
         elif w.alight.code in run.observed and run.observed[w.alight.code][0] is not None:
@@ -830,9 +981,24 @@ def _train_estimate(w: TrainWork, fog_by_leg_code: dict[tuple[str, str], RouteFo
     )
     if not_started:
         state = "not-started"
-    if state == "cancelled":
+    if state in ("cancelled", "diverted"):
         dep = arr = None
     inputs = _train_inputs(w, w.alight, arr, lang, arr_kind) if arr else []
+    if run is not None:
+        if run.partly_cancelled and state == "cancelled" and run.status != "cancelled":
+            inputs.insert(
+                0,
+                EstimateInput(
+                    "live-delay", None, "partially-cancelled", t(lang, "in.partly_cancelled"), "live", RR_SOURCE
+                ),
+            )
+        elif run.diverted:
+            key = "in.diverted_past" if state == "diverted" else "in.diverted"
+            inputs.insert(0, EstimateInput("live-delay", None, "diverted", t(lang, key), "live", RR_SOURCE))
+        if run.rescheduled:
+            inputs.insert(
+                0, EstimateInput("live-delay", None, "rescheduled", t(lang, "in.rescheduled"), "live", RR_SOURCE)
+            )
     if not_started:
         inputs = [i for i in inputs if i.reasonCode != "no-live-data"]
         inputs.insert(0, EstimateInput("schedule", None, "not-started-yet", t(lang, "in.not_started"), "schedule", src))

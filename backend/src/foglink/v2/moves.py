@@ -32,6 +32,7 @@ class Facts:
     leave_home_latest: datetime | None = None
     leave_home_earliest: datetime | None = None
     cancelled_train: tuple[str, str] | None = None  # (leg id, number)
+    cancelled_is_diversion: bool = False  # diverted away from the traveller's station, treated as a cancellation
     flight_trouble: tuple[str, str] | None = None  # (leg id, number): cancelled or likely over 6 h late
     handovers: list[Handover] = field(default_factory=list)
     # The first handover likely to be missed: (from leg, to leg, likely spare, needed, {lang: (from label, to label)})
@@ -57,7 +58,11 @@ def r_cancelled(f: Facts) -> Move | None:
     return _move(
         "cancel-and-refund",
         "cancelled",
-        t(f.lang, "move.cancel-and-refund.cancelled", number=number),
+        t(
+            f.lang,
+            "move.cancel-and-refund.diverted" if f.cancelled_is_diversion else "move.cancel-and-refund.cancelled",
+            number=number,
+        ),
         legId=leg_id,
         ruleId=f.cancel_rule_id,
     )

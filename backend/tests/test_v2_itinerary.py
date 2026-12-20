@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from datetime import date, datetime
 from typing import Any
@@ -325,3 +326,55 @@ def test_missed_handover_is_the_move_never_leave_as_planned(make_services: Calla
     assert "likely to be missed" in a.recommendedMove.text
     assert all(m.kind != "leave-as-planned" for m in [a.recommendedMove, *a.otherMoves])
     assert "likely to be missed" in a.spoken.en
+
+
+# ---------------------------------------------------------------- recorded runs and risks
+
+
+def _risk_run(make_services: Callable[..., Services]) -> Any:
+    services = make_services(now=datetime(2027, 1, 8, 20, 0, tzinfo=IST), train_key="test-key")
+    return assess(Journey(list(parse(ITINERARY).legs), 60, "en"), deps_for(services, None))
+
+
+def test_trip_one_top_risk_is_11905_cancellations(make_services: Callable[..., Services]) -> None:
+    a = _risk_run(make_services)
+    assert a.trips is not None and a.trips[0].state == "now"
+    top = a.risks[0]
+    assert top.kind == "cancellation" and top.level == "high" and top.label == "history"
+    assert top.count is not None and (top.count.n, top.count.of) == (3, 14)
+    assert "cancelled on 3 of its last 14 recorded runs" in top.text
+    assert a.trips[0].risks == a.risks
+    train = next(e for e in a.legs if e.kind == "train")
+    assert train.history is not None and train.history.reliability is not None
+    assert (
+        train.history.arrival is not None
+        and train.history.arrival.text
+        == (
+            "On time on 43 of 90 recorded runs at CDG; about 25 min late on average; worst recorded 256 min."  # stand-in data: no CDG name
+        )
+    )
+    assert train.history.departure is None and any("Too few recorded runs at" in n for n in train.history.notes)
+
+
+def test_trip_two_12013_is_low_risk(make_services: Callable[..., Services]) -> None:
+    a = _risk_run(make_services)
+    later = a.trips[1]
+    assert later.state == "later" and later.risks
+    kinds = {(r.kind, r.level) for r in later.risks}
+    assert ("cancellation", "low") in kinds and ("long-delay", "low") in kinds
+    assert all(r.level == "low" for r in later.risks if r.kind in ("cancellation", "long-delay"))
+
+
+def test_overlay_is_one_call_for_every_trip_and_cached(make_services: Callable[..., Services], transport: Any) -> None:
+    _risk_run(make_services)
+    calls = [r for r in transport.requests if r.url.path == "/v1/journeys/overlay"]
+    assert len(calls) == 1
+    body = json.loads(calls[0].content)
+    assert {(p["train"], p["station"]) for p in body["pairs"]} == {
+        ("11905", "AGC"),
+        ("11905", "CDG"),
+        ("12013", "UMB"),
+        ("12013", "ASR"),
+    }
+    _risk_run(make_services)
+    assert len([r for r in transport.requests if r.url.path == "/v1/journeys/overlay"]) == 1

@@ -69,6 +69,9 @@ class LiveRun:
     platforms: dict[str, str] = field(default_factory=dict)
     order: list[str] = field(default_factory=list)  # halt codes in route order
     cancelled_codes: set[str] = field(default_factory=set)
+    diverted: bool = False  # isDiverted or a DIVERTED exception
+    partly_cancelled: bool = False  # a PARTIALLY_CANCELLED exception (route stops marked cancelled say where)
+    rescheduled: bool = False  # a RESCHEDULED exception: the run leaves later than its timetable
 
 
 @dataclass(frozen=True)
@@ -147,7 +150,8 @@ def live_run(data: dict[str, Any]) -> LiveRun:
     delay = current.get("delayMinutes", data.get("delayMinutes"))
     live = bool(data.get("isLive")) and data.get("trackingMode") == "real-time"
     status = str(data.get("status") or "unknown")
-    if any((e or {}).get("type") == "CANCELLED" for e in data.get("exceptions") or []):
+    kinds = {str((e or {}).get("type") or "").upper() for e in data.get("exceptions") or [] if isinstance(e, dict)}
+    if "CANCELLED" in kinds:
         status = "cancelled"
     return LiveRun(
         status=status,
@@ -160,6 +164,9 @@ def live_run(data: dict[str, Any]) -> LiveRun:
         platforms=platforms,
         order=order,
         cancelled_codes=cancelled,
+        diverted=bool(data.get("isDiverted")) or "DIVERTED" in kinds,
+        partly_cancelled="PARTIALLY_CANCELLED" in kinds,
+        rescheduled="RESCHEDULED" in kinds,
     )
 
 

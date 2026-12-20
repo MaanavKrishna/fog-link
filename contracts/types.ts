@@ -463,6 +463,9 @@ export type ReasonCode =
   | "leave-time-passed" // v2.4
   | "late-over-3h"
   | "cancelled"
+  | "diverted" // v2.20: live: diverted (state "diverted" when it will not reach the traveller's station)
+  | "partially-cancelled" // v2.20: live: the run stops short of the traveller's station (state "cancelled")
+  | "rescheduled" // v2.20: live: leaves later than its timetable
   | "not-started-yet"
   | "no-live-data"
   | "fog-observed-on-route"
@@ -504,6 +507,38 @@ export interface EstimateInput {
   source: SourceRef | null;
 }
 
+/** v2.20: recorded runs at one station (RailRadar journeys overlay). Counts, never a probability. */
+export interface HistoryStop {
+  code: string;
+  event: "arrival" | "departure";
+  onTimeRuns: number;
+  runs: number;
+  meanLateMinutes: number; // negative: early on average
+  worstLateMinutes: number;
+  text: string; // "On time on 43 of 72 recorded runs at Lucknow; about 30 min late on average; worst recorded 204 min."
+}
+
+/** v2.20: per train leg; a block with fewer than 10 recorded runs is left out and named in `notes`. */
+export interface LegHistory {
+  label: "history";
+  source: SourceRef; // railradar, freshness "history"
+  departure: HistoryStop | null; // at the boarding station
+  arrival: HistoryStop | null; // at the alighting station
+  reliability: { cancelledRuns: number; divertedRuns: number; runsChecked: number; text: string } | null;
+  notes: string[];
+}
+
+/** v2.20: one ranked risk. Levels come from named thresholds in `constants` (risk-*). */
+export interface Risk {
+  kind: "cancellation" | "long-delay" | "tight-change" | "fog" | "flight-fog" | "diverted";
+  level: "low" | "medium" | "high";
+  text: string;
+  label: Label; // history, estimate, live, or the fog odds' own label
+  legId?: string;
+  handover?: { fromLegId: string; toLegId: string };
+  count?: { n: number; of: number }; // "3 of 14 recorded runs"; fog: "n mornings in 10"
+}
+
 export interface LegEstimate {
   legId: string;
   kind: JourneyLegKind;
@@ -518,6 +553,8 @@ export interface LegEstimate {
   scheduledArr?: string;
   name?: string; // train or flight name
   source: SourceRef | null;
+  /** v2.20: trains: recorded runs at the boarding and alighting stations, cancellations and diversions. */
+  history?: LegHistory;
   /** v2.9: why this leg cannot be timed (then depart and arrive are null and the move is "cannot-assess"). */
   problem?: {
     reasonCode: ReasonCode;
@@ -542,6 +579,11 @@ export interface Handover {
    *  minutes (constant "city-transfer", an estimate) are taken off the spare time and the text says so. Not set when
    *  the journey has a ground leg there; send one to change the minutes. */
   transferMinutes?: number;
+  /** v2.20: how late the arriving leg can be against its timetable before this change is missed. */
+  absorbMinutes?: number;
+  /** v2.20: "You miss this only if 11905 is more than 65 min late. It was on time on 43 of 72 recorded runs; worst
+   *  204 min." (or "never that late in 72 recorded runs"). */
+  absorbText?: string;
 }
 
 export interface WeakestLink {
@@ -782,6 +824,8 @@ export interface JourneyAssessment {
    *  times, legs two or more days apart). Only the "now" trip is assessed: `legs`, `handovers`, `leaveHome` and the
    *  moves cover it alone, while `journey` still holds every leg. */
   trips?: TripSummary[];
+  /** v2.20: ranked risks for the assessed trip (at most 5). */
+  risks?: Risk[];
 }
 
 /** v2.17: one trip of a longer itinerary. */
@@ -795,6 +839,8 @@ export interface TripSummary {
   /** For a later trip: the earliest a night watch can be started for it (7 days before `start`). To watch it, send
    *  only its legs as the journey of POST /v2/watch. */
   watchFrom?: string;
+  /** v2.20: ranked risks; for a later trip from recorded runs and fog climatology for that date and hour. */
+  risks?: Risk[];
 }
 
 // ---------- ways in ----------

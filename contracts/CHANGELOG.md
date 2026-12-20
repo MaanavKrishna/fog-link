@@ -218,3 +218,15 @@ Additive: every v1 shape and endpoint stays. New endpoints under `/api/v2` (list
   25 airport codes are also station codes (MAA, AGR, LKO, BOM ...), which named flights after stations before.
 - `JourneyAssessment.receiver.placeName?` and `ReceiverView.placeName` (now set); the receiver text reads
   "Likely arrival at Chennai (MAA): ...".
+
+## v2.20 (20 Dec 2026)
+- Recorded runs (RailRadar POST /journeys/overlay: one call per assessment for every train leg of every trip, cached
+  12 h per train and station, one unit of the allowance): `LegEstimate.history` with on-time runs, mean and worst
+  lateness at the boarding and alighting stations, and cancelled and diverted runs as counts (round(rate x runs)).
+  Fewer than 10 runs: left out, named in `notes`. Label "history"; never a probability.
+- `Handover.absorbMinutes` and `absorbText`: how late the arriving leg can be against its timetable, set against
+  its recorded runs.
+- `JourneyAssessment.risks` and `TripSummary.risks`: ranked `Risk[]` (cancellation, long-delay, tight-change, fog,
+  flight-fog, diverted) with levels from named constants (risk-*). Later trips use recorded runs and fog climatology.
+- Live exceptions: DIVERTED / isDiverted, PARTIALLY_CANCELLED and RESCHEDULED give a reason input; a run diverted
+  away from, or cut short of, the traveller's station drives the move as a cancellation does.

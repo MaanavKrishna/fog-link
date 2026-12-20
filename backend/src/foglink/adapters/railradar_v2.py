@@ -39,6 +39,8 @@ DELAY_SECONDS = 12 * 3600
 BOARD_SECONDS = 15 * 60
 STATIC_SECONDS = 7 * 24 * 3600
 BETWEEN_LIVE_SECONDS = 10 * 60
+OVERLAY_SECONDS = 12 * 3600  # recorded delays and cancellations per train and station change slowly
+OVERLAY_MAX_PAIRS = 40
 # v2 reads a few endpoints per trip (schedule, live, delay history); all are cached and shared between visitors.
 PER_CLIENT_DAILY_V2 = env_int("FOGLINK_RAILRADAR_PER_CLIENT", 20)
 # A night watch is its own client ("nightwatch:<id>"): a recheck every 30 minutes reads at most one live run.
@@ -126,6 +128,80 @@ class RailRadarData:
             else:
                 self._store.put(namespace, key, {"value": value, "fetchedAt": fetched_at}, ttl)
 
+    def overlay(
+        self, pairs: list[tuple[str, str]], dates: list[str], client: str | None = None, fetch: bool = True
+    ) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[str, dict[str, Any]], str | None]:
+        """Recorded delays per (train, station) and cancellation and diversion rates per train, for every pair at once:
+        POST /journeys/overlay. Cached 12 h per train+station and per train; only the missing pairs are asked for, in
+        ONE call counted as one unit. A failure (no key, allowance used, source down) returns what is cached.
+        Returns (delays by pair, reliability by train, fetchedAt of the newest answer used)."""
+        pairs = list(dict.fromkeys((t, st) for t, st in pairs if TRAIN_RE.fullmatch(t) and STATION_RE.fullmatch(st)))
+        pairs = pairs[:OVERLAY_MAX_PAIRS]
+        trains = list(dict.fromkeys(t for t, _ in pairs))
+        missing = [p for p in pairs if self._store.get("rr-ovl-d", f"{p[0]}:{p[1]}") is None]
+        missing_trains = [t for t in trains if self._store.get("rr-ovl-r", t) is None]
+        if (missing or missing_trains) and self.configured and fetch:
+            ask = missing or [p for p in pairs if p[0] in missing_trains]
+            ask_trains = list(dict.fromkeys([*(t for t, _ in ask), *missing_trains]))
+            body: dict[str, Any] = {
+                "pairs": [{"train": t, "station": st} for t, st in ask],
+                "trains": ask_trains,
+                "dates": [d for d in dates if DATE_RE.fullmatch(d)][:7],
+            }
+            budget = self.watch_budget if client and client.startswith(WATCH_CLIENT_PREFIX) else self.budget
+            try:
+                budget.spend(1, client)
+                data = self._post("/journeys/overlay", body)
+            except (BudgetExhausted, SourceUnavailable):
+                data = None
+            if isinstance(data, dict):
+                fetched_at = datetime.now(UTC).isoformat(timespec="seconds")
+                got: dict[tuple[str, str], dict[str, Any]] = {}
+                for item in data.get("delays") or []:
+                    if isinstance(item, dict):
+                        key = (
+                            _field(item, "train", "trainNumber", "train_number"),
+                            _field(item, "station", "stationCode", "station_code", "code"),
+                        )
+                        got[key] = item
+                for t, st in ask:
+                    # An answer with no row for a pair is cached too ({}), so it is not asked for again for 12 h.
+                    self._store.put(
+                        "rr-ovl-d",
+                        f"{t}:{st}",
+                        {"value": got.get((t, st), {}), "fetchedAt": fetched_at},
+                        OVERLAY_SECONDS,
+                    )
+                rel: dict[str, dict[str, Any]] = {}
+                for item in data.get("reliability") or []:
+                    if isinstance(item, dict):
+                        rel[_field(item, "train", "trainNumber", "train_number")] = item
+                for t in ask_trains:
+                    self._store.put("rr-ovl-r", t, {"value": rel.get(t, {}), "fetchedAt": fetched_at}, OVERLAY_SECONDS)
+        delays: dict[tuple[str, str], dict[str, Any]] = {}
+        reliability: dict[str, dict[str, Any]] = {}
+        newest: str | None = None
+        for t, st in pairs:
+            hit = self._store.get("rr-ovl-d", f"{t}:{st}")
+            if isinstance(hit, dict) and isinstance(hit.get("value"), dict) and hit["value"]:
+                delays[(t, st)] = hit["value"]
+                newest = max(newest or "", str(hit.get("fetchedAt") or "")) or None
+        for t in trains:
+            hit = self._store.get("rr-ovl-r", t)
+            if isinstance(hit, dict) and isinstance(hit.get("value"), dict) and hit["value"]:
+                reliability[t] = hit["value"]
+        return delays, reliability, newest
+
+    def _post(self, path: str, body: dict[str, Any]) -> Any:
+        try:
+            response = self._client.post(f"{BASE_URL}{path}", json=body, headers={"X-Api-Key": self._key or ""})
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
+            raise SourceUnavailable(f"RailRadar unreachable: {type(e).__name__}") from e
+        answer = json_object(response, "RailRadar")
+        if response.status_code != 200 or not answer.get("success"):
+            raise SourceUnavailable(f"RailRadar answered {response.status_code} for {path}")
+        return answer.get("data")
+
     @staticmethod
     def schedule_read(number: str) -> tuple[str, str, int, str, dict[str, str]]:
         _train(number)
@@ -210,6 +286,15 @@ class RailRadarData:
             STATIC_SECONDS,
             lambda: self._get("/lookup/search/trains", {"q": q, "limit": "10"}, client),
         )
+
+
+def _field(item: dict[str, Any], *names: str) -> str:
+    """The first of `names` present in an overlay row, as an upper-case string ("" when none)."""
+    for name in names:
+        value = item.get(name)
+        if isinstance(value, str | int) and str(value):
+            return str(value).strip().upper()
+    return ""
 
 
 def _train(number: str) -> None:
