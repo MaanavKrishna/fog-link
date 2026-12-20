@@ -516,3 +516,4 @@ dialog.sheet .chat-sheet > .cx { flex: 1 1 auto; min-height: 0; height: auto; }
 .fz-route li::before, .fz-route-stop { opacity: calc(1 - var(--i) * 0.13); }
 /* Pages are capped and centred, so wide screens do not stretch columns into thin ribbons. */
 main.page { max-width: 1240px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
+main.v3-fog, main.v3-station { max-width: 1240px; margin-left: auto; margin-right: auto; box-sizing: border-box; }
