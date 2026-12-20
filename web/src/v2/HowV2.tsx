@@ -1,9 +1,10 @@
-// How it works, for the whole-trip product: what it reads, how the leave time is worked out (plain code), what the
-// labels mean, where the fog numbers come from and their limits, the model's record, privacy, and where it runs.
+// How it works: the four steps of a trip check (reads, looks up, decides, tells) as one line, the AWS services and
+// what each does here, what it cannot do, then the details (leave time, labels, fog numbers, the fog model, privacy).
 import { useEffect, useState } from "react";
 import { place, useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
 import { v2Strings } from "../i18n/pages/v2";
+import { v3RightsStrings } from "../i18n/pages/v3-rights";
 import { api } from "../api/client";
 import type { SourceRef } from "../api/types";
 import { v2api } from "./api";
@@ -26,10 +27,22 @@ const AWS = [
   ["iam", "AWS IAM"],
 ] as const;
 
+const STEPS = [
+  ["s1H", "s1"],
+  ["s2H", "s2"],
+  ["s3H", "s3"],
+  ["s4H", "s4"],
+] as const;
+
+/** Each limit is backed by the code or the API: flight caveat text, live-data fallback, train-data allowance,
+ * the 120 km / 3 hour fog rule, no booking routes, PII stripping on parse, and WATCH_MAX_DAYS_AHEAD. */
+const LIMITS = ["lim1", "lim2", "lim3", "lim4", "lim5", "lim6", "lim7"] as const;
+
 const ICAO_CITY: Record<string, string> = { VIDP: "Delhi", VILK: "Lucknow", VIAR: "Amritsar", VEPT: "Patna", VEGY: "Gaya" };
 
 export function HowV2() {
-  const t = usePageT(v2Strings);
+  const t = usePageT(v3RightsStrings);
+  const t2 = usePageT(v2Strings);
   const { lang, t: tg } = useI18n();
   const [card, setCard] = useState<FogModelCard | null | "none">(null);
   const [sources, setSources] = useState<SourceRef[]>([]);
@@ -40,78 +53,153 @@ export function HowV2() {
     api.sources().then((r) => r.origin === "api" && setSources(r.data), () => {});
   }, []);
   return (
-    <main id="main" className="page v2-page how2" tabIndex={-1}>
-      <h1 className="page-title">{t("hwTitle", { app: tg("appName") })}</h1>
-      <p className="page-lead">{t("hwLead")}</p>
+    <main id="main" className="page h3" tabIndex={-1}>
+      <header className="r3-head">
+        <h1 className="page-title">{t2("hwTitle", { app: tg("appName") })}</h1>
+        <p className="page-lead">{t("hLead")}</p>
+      </header>
 
-      <section className="how2-s">
-        <h2>{t("hwReadH")}</h2>
-        <p>{t("hwRead")}</p>
-      </section>
-
-      <section className="how2-s">
-        <h2>{t("hwLeaveH")}</h2>
-        <ol className="how2-steps">
-          <li>{t("hwLeave1")}</li>
-          <li>{t("hwLeave2")}</li>
-          <li>{t("hwLeave3")}</li>
-          <li>{t("hwLeave4")}</li>
+      <section aria-labelledby="h3-steps">
+        <h2 id="h3-steps" className="r3-h">
+          {t("hStepsH")}
+        </h2>
+        <ol className="h3-line">
+          {STEPS.map(([h, body], i) => (
+            <li key={h} className="h3-step">
+              <span className="h3-dot" aria-hidden="true">
+                {i + 1}
+              </span>
+              <h3 className="h3-sh">{t(h)}</h3>
+              <p className="h3-sp">{t(body)}</p>
+            </li>
+          ))}
         </ol>
-        <p>{t("hwPlain")}</p>
       </section>
 
-      <section className="how2-s">
-        <h2>{t("hwLabelsH")}</h2>
-        <dl className="how2-labels">
-          {(["live", "forecast", "history", "estimate", "schedule", "sample"] as const).map((l) => (
-            <div key={l}>
-              <dt>
-                <Tag label={l} />
-              </dt>
-              <dd>{t(`lab_${l}`)}</dd>
+      <div className="h3-cols">
+        <section aria-labelledby="h3-aws">
+          <h2 id="h3-aws" className="r3-h">
+            {t2("hwAwsH")}
+          </h2>
+          <p className="r3-note">{t2("hwAwsLead")}</p>
+          <dl className="h3-aws">
+            <div className="h3-aws-head" aria-hidden="true">
+              <span>{t("hService")}</span>
+              <span>{t("hDoes")}</span>
             </div>
-          ))}
-        </dl>
-      </section>
+            {AWS.map(([k, name]) => (
+              <div key={k} className="h3-aws-row">
+                <dt lang="en">{name}</dt>
+                <dd>{t2(`aws_${k}`)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
 
-      <section className="how2-s">
-        <h2>{t("hwFogH")}</h2>
-        <p>{t("hwFog1")}</p>
-        <p>{t("hwFog2")}</p>
-        <p>{t("hwFog3")}</p>
-      </section>
+        <section aria-labelledby="h3-limits">
+          <h2 id="h3-limits" className="r3-h">
+            {t("hLimitsH")}
+          </h2>
+          <ul className="h3-limits">
+            {LIMITS.map((k) => (
+              <li key={k}>{t(k)}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
-      <section className="how2-s">
-        <h2>{t("hwModelH")}</h2>
-        {card && card !== "none" ? (
-          <>
-            <p>{t("hwModelAt", { cities: card.modelAirports.map((c) => place(ICAO_CITY[c] ?? c, lang)).join(", ") })}</p>
-            {card.selectionNoteShort && <p>{card.selectionNoteShort}</p>}
-          </>
-        ) : (
-          <p>{t("hwModelNone")}</p>
-        )}
-        <a className="textbtn" href="/record/">
-          {t("hwRecordLink")}
-        </a>
-      </section>
-
-      <section className="how2-s">
-        <h2>{t("hwPrivacyH")}</h2>
-        <p>{t("hwPrivacy")}</p>
-      </section>
-
-      <section className="how2-s" aria-labelledby="hw-aws">
-        <h2 id="hw-aws">{t("hwAwsH")}</h2>
-        <p>{t("hwAwsLead")}</p>
-        <dl className="how2-aws">
-          {AWS.map(([k, name]) => (
-            <div key={k}>
-              <dt lang="en">{name}</dt>
-              <dd>{t(`aws_${k}`)}</dd>
-            </div>
-          ))}
-        </dl>
+      <section aria-labelledby="h3-details">
+        <h2 id="h3-details" className="r3-h">
+          {t("hDetailsH")}
+        </h2>
+        <ul className="r3-rows">
+          <li>
+            <details className="r3-row">
+              <summary>
+                <span className="r3-title">{t2("hwLeaveH")}</span>
+                <span className="r3-chev" aria-hidden="true" />
+              </summary>
+              <div className="r3-body">
+                <ol className="h3-ol">
+                  <li>{t2("hwLeave1")}</li>
+                  <li>{t2("hwLeave2")}</li>
+                  <li>{t2("hwLeave3")}</li>
+                  <li>{t2("hwLeave4")}</li>
+                </ol>
+                <p>{t2("hwPlain")}</p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details className="r3-row">
+              <summary>
+                <span className="r3-title">{t2("hwLabelsH")}</span>
+                <span className="r3-chev" aria-hidden="true" />
+              </summary>
+              <div className="r3-body">
+                <dl className="h3-labels">
+                  {(["live", "forecast", "history", "estimate", "schedule", "sample"] as const).map((l) => (
+                    <div key={l}>
+                      <dt>
+                        <Tag label={l} />
+                      </dt>
+                      <dd>{t2(`lab_${l}`)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details className="r3-row">
+              <summary>
+                <span className="r3-title">{t2("hwFogH")}</span>
+                <span className="r3-chev" aria-hidden="true" />
+              </summary>
+              <div className="r3-body">
+                <p>{t2("hwFog1")}</p>
+                <p>{t2("hwFog2")}</p>
+                <p>{t2("hwFog3")}</p>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details className="r3-row">
+              <summary>
+                <span className="r3-title">{t2("hwModelH")}</span>
+                <span className="r3-chev" aria-hidden="true" />
+              </summary>
+              <div className="r3-body">
+                {card === null ? (
+                  <p className="r3-skel-text" role="status">
+                    {t("hModelLoading")}
+                  </p>
+                ) : card !== "none" ? (
+                  <>
+                    <p>{t2("hwModelAt", { cities: card.modelAirports.map((c) => place(ICAO_CITY[c] ?? c, lang)).join(", ") })}</p>
+                    {card.selectionNoteShort && <p>{card.selectionNoteShort}</p>}
+                  </>
+                ) : (
+                  <p>{t2("hwModelNone")}</p>
+                )}
+                <a className="textbtn r3-link" href="/record/">
+                  {t2("hwRecordLink")}
+                </a>
+              </div>
+            </details>
+          </li>
+          <li>
+            <details className="r3-row">
+              <summary>
+                <span className="r3-title">{t2("hwPrivacyH")}</span>
+                <span className="r3-chev" aria-hidden="true" />
+              </summary>
+              <div className="r3-body">
+                <p>{t2("hwPrivacy")}</p>
+              </div>
+            </details>
+          </li>
+        </ul>
       </section>
 
       <Credits sources={sources} />

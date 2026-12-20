@@ -1,95 +1,120 @@
-// Track record: what we said against what happened, misses shown, and which method each city's fog uses.
+// Track record, in three bands: our leave-time answers against what happened, the fog model in plain words, and
+// December so far per city. Each band leads with one number and a sentence; misses are listed, not hidden.
 import { useEffect, useState } from "react";
 import { useI18n } from "../i18n/i18n";
 import { usePageT } from "../i18n/page";
-import { v2Strings } from "../i18n/pages/v2";
+import { v3RecordStrings } from "../i18n/pages/v3-record";
 import { v2api } from "./api";
 import type { TimeRange, TrackRecord, TrackRecordEntry } from "./types";
-import { clockText, dayText, rangeText, Loading } from "./ui";
-import { FogRecordSection } from "./FogRecord";
+import { clockText, dayText, rangeText } from "./ui";
+import { DataLabel } from "../v3/parts";
+import { BandError, BandSkeleton, FogRecordSection } from "./FogRecord";
+
+type Load<T> = { s: "loading" } | { s: "ok"; v: T } | { s: "error" };
 
 export function RecordPage() {
-  const t = usePageT(v2Strings);
+  const t = usePageT(v3RecordStrings);
   const { lang } = useI18n();
-  const [r, setR] = useState<{ s: "loading" } | { s: "ok"; r: TrackRecord } | { s: "error" }>({ s: "loading" });
+  const [r, setR] = useState<Load<TrackRecord>>({ s: "loading" });
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     v2api
       .record(lang)
-      .then((x) => setR({ s: "ok", r: x }))
+      .then((v) => setR({ s: "ok", v }))
       .catch(() => setR({ s: "error" }));
-  }, [lang]);
-  const said = (e: TrackRecordEntry) =>
-    "probability" in e.said ? t("recProb", { pct: Math.round(e.said.probability * 100) }) : t("rangeLine", rangeText(e.said as TimeRange, lang));
-  const got = (e: TrackRecordEntry) => (e.actual === null ? t("recPending") : e.actual === "fog" ? t("recFog") : e.actual === "no-fog" ? t("recNoFog") : clockText(e.actual, lang));
+  }, [lang, attempt]);
   return (
-    <main id="main" className="page v2-page" tabIndex={-1}>
-      <h1 className="page-title">{t("recTitle")}</h1>
-      <p className="page-lead">{t("recLead")}</p>
-      {r.s === "loading" && <Loading text={t("loadRecord")} rows={2} />}
-      {r.s === "error" && <p role="alert">{t("recFailed")}</p>}
-      {r.s === "ok" && (
-        <>
-          <dl className="rec-sum">
-            <div>
-              <dt>{t("recSettled")}</dt>
-              <dd className="time">{r.r.settled}</dd>
-            </div>
-            <div>
-              <dt>{t("recWithin")}</dt>
-              <dd className="time">{r.r.within}</dd>
-            </div>
-            <div>
-              <dt>{t("recMisses")}</dt>
-              <dd className="time">{r.r.misses}</dd>
-            </div>
-            {r.r.medianErrorMinutes != null && (
-              <div>
-                <dt>{t("recMedian")}</dt>
-                <dd className="time">{t("minutes", { n: r.r.medianErrorMinutes })}</dd>
-              </div>
-            )}
-          </dl>
-          {r.r.settled === 0 && <p className="rec-empty">{t("recEmpty")}</p>}
-          {r.r.note && <p>{r.r.note}</p>}
-          {r.r.recentMisses.length > 0 && <Table title={t("recMissTitle")} rows={r.r.recentMisses} said={said} got={got} lang={lang} />}
-          {r.r.recent.length > 0 && <Table title={t("recRecent")} rows={r.r.recent} said={said} got={got} lang={lang} />}
-        </>
-      )}
+    <main id="main" className="page v3-record" tabIndex={-1}>
+      <header className="v3r-head">
+        <h1 className="page-title">{t("title")}</h1>
+        <p className="page-lead">{t("lead")}</p>
+      </header>
+      <section className="v3r-band" aria-labelledby="v3r-b1">
+        <h2 id="v3r-b1" className="v3r-h">
+          {t("b1H")}
+        </h2>
+        {r.s === "loading" && <BandSkeleton text={t("loading")} />}
+        {r.s === "error" && (
+          <BandError
+            text={t("b1Failed")}
+            retry={() => {
+              setR({ s: "loading" });
+              setAttempt((n) => n + 1);
+            }}
+          />
+        )}
+        {r.s === "ok" && <Answers r={r.v} lang={lang} />}
+      </section>
       <FogRecordSection />
     </main>
   );
 }
 
-function Table({ title, rows, said, got, lang }: { title: string; rows: TrackRecordEntry[]; said: (e: TrackRecordEntry) => string; got: (e: TrackRecordEntry) => string; lang: "en" | "hi" }) {
-  const t = usePageT(v2Strings);
+function Answers({ r, lang }: { r: TrackRecord; lang: "en" | "hi" }) {
+  const t = usePageT(v3RecordStrings);
+  if (r.settled === 0)
+    return (
+      <div className="v3r-lead">
+        <p className="v3r-num time">0</p>
+        <p className="v3r-sent">{t("b1None")}</p>
+      </div>
+    );
+  // The misses first, then the rest of the latest checks, each once.
+  const ids = new Set<string>();
+  const rows = [...r.recentMisses, ...r.recent].filter((e) => e.outcome !== "pending" && !ids.has(e.id) && ids.add(e.id));
   return (
-    <section className="rec-table">
-      <h2 className="kicker">{title}</h2>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t("recWhat")}</th>
-            <th scope="col">{t("recSaid")}</th>
-            <th scope="col">{t("recHappened")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((e) => (
-            <tr key={e.id} className={e.outcome === "miss" || e.outcome === "late" || e.outcome === "early" ? "rec-miss" : undefined}>
-              <td>
-                <span className="time">{e.subject}</span>
-                <br />
-                <span className="rec-day">{dayText(e.saidAt, lang)}</span>
-              </td>
-              <td>{said(e)}</td>
-              <td>
-                {got(e)}
-                {e.errorMinutes != null && e.errorMinutes !== 0 && <span className="rec-err"> ({t("recOff", { n: Math.abs(e.errorMinutes) })})</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+    <>
+      <div className="v3r-lead">
+        <p className="v3r-num">
+          <span className="time">{r.settled}</span> <span className="v3r-unit">{t("b1Checked")}</span>
+        </p>
+        <p className="v3r-sent">
+          {t("b1Line", { within: r.within, misses: r.misses })}
+          {r.medianErrorMinutes != null && r.misses > 0 && <> {t("b1Typical", { n: r.medianErrorMinutes })}</>} <DataLabel label="history" source={r.note} />
+        </p>
+        {r.note && (
+          <p className="v3r-note" lang={lang}>
+            {r.note}
+          </p>
+        )}
+      </div>
+      {rows.length > 0 && (
+        <div className="v3r-checks">
+          <h3 className="v3r-sub">{t("b1Latest")}</h3>
+          <ul className="v3r-list">
+            {rows.map((e) => (
+              <Check key={e.id} e={e} lang={lang} />
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** One checked answer: what, when we said it, what we said, what happened, and inside or missed by how much. */
+function Check({ e, lang }: { e: TrackRecordEntry; lang: "en" | "hi" }) {
+  const t = usePageT(v3RecordStrings);
+  const missed = e.outcome === "late" || e.outcome === "early" || e.outcome === "miss";
+  const said = "probability" in e.said ? t("b1SaidFog", { n: Math.round(e.said.probability * 10) }) : t("b1Said", rangeText(e.said as TimeRange, lang));
+  const got = e.actual === null ? t("b1Pending") : e.actual === "fog" ? t("b1Fog") : e.actual === "no-fog" ? t("b1NoFog") : t("b1Came", { time: clockText(e.actual, lang) });
+  const n = Math.abs(e.errorMinutes ?? 0);
+  const word = e.outcome === "late" ? t("oLate", { n }) : e.outcome === "early" ? t("oEarly", { n }) : e.outcome === "miss" ? t("oMiss") : e.outcome === "pending" ? t("oPending") : t("oInside");
+  return (
+    <li className={`v3r-check${missed ? " v3r-missed" : ""}`}>
+      <span className="v3r-what">
+        <span className="v3r-subject" lang="en">
+          {e.subject}
+        </span>
+        <span className="v3r-day">{dayText(e.saidAt, lang)}</span>
+      </span>
+      <span className="v3r-said">
+        {said}; {got}
+      </span>
+      <span className={`v3r-out ${missed ? "lm lm-high" : "lm lm-low"}`}>
+        <span className="lm-shape" aria-hidden="true" />
+        <span className="lm-word">{word}</span>
+      </span>
+    </li>
   );
 }
