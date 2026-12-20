@@ -10,6 +10,12 @@ Try it: https://dacitsi7v1fok.cloudfront.net
 
 Built for Winter Hacks (17 to 20 December 2026).
 
+| The answer on a phone | The confirm screen |
+|---|---|
+| <img src="docs/img/answer-phone.png" width="300" alt="The trip verdict, then one line per question"> | <img src="docs/img/confirm-phone.png" width="300" alt="What the app understood from a Hindi-English sentence"> |
+
+![The answer on a wide screen: verdict and answers on the left, risks and the journey board on the right](docs/img/answer-desktop.png)
+
 ## Who it is for
 
 Anyone travelling by train or flight across North and East India between December and February: the person
@@ -204,4 +210,9 @@ publishing the site to S3 and CloudFront, is described in [infra/README.md](infr
 - `backend/` the engine, API, parsers and live data adapters
 - `infra/` the AWS stack
 - `web/` the app
-- `docs/` architecture
+- `docs/` architecture and screenshots
+
+## Licence
+
+Code: MIT, see [LICENSE](LICENSE). The datasets in `data/out/` keep the licences of their sources, listed
+in `data/out/sources.json` (station locations and Hindi names are © OpenStreetMap contributors, ODbL).
